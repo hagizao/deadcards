@@ -12,7 +12,8 @@
     <meta property="og:description" content="Cartas estilo FIFA dos jogadores de Deadlock: times, tier list, coleção e packs." />
     <meta name="twitter:card" content="summary" />
     <!-- fundo escuro desde o primeiro quadro, antes do CSS chegar: sem clarão branco no F5 -->
-    <style>html { background: #09090b; }</style>
+    <script>if (/^\/overlay(?:\/|$)/.test(location.pathname)) { document.documentElement.classList.add('stream-overlay'); for (const [name, content] of [['robots', 'noindex, nofollow'], ['referrer', 'no-referrer']]) { const meta = document.createElement('meta'); meta.name = name; meta.content = content; document.head.append(meta); } }</script>
+    <style>html { background: #09090b; } html.stream-overlay, .stream-overlay body, .stream-overlay #root { background: transparent !important; overflow: hidden; } .stream-overlay .boot-screen { display: none; }</style>
   </head>
   <body>
     <!-- tela de carregamento antes do JavaScript: a mesma marcação do src/components/BootScreen.tsx (o React troca quando monta) -->

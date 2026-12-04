@@ -1,5 +1,5 @@
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { useEffect, useId, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
 import { DataProvider, useData } from "./lib/data";
 import { Home } from "./views/Home";
 import { Teams } from "./views/Teams";
@@ -25,6 +25,7 @@ import { ArtSubmit } from "./views/ArtSubmit";
 import { parseRoute, routePath, teamByKey, teamKey } from "./lib/route";
 
 const REPO = "https://github.com/hagizao/deadcards";
+const Streamer = lazy(() => import("./views/Streamer"));
 
 function GitHubIcon() {
   return (
@@ -34,9 +35,9 @@ function GitHubIcon() {
   );
 }
 
-type Tab = "home" | "teams" | "tierlist" | "collection" | "redeem" | "compare" | "editor" | "privacy" | "terms" | "feedback" | "profile" | "art" | "settings";
+type Tab = "home" | "teams" | "tierlist" | "collection" | "redeem" | "compare" | "editor" | "privacy" | "terms" | "feedback" | "profile" | "art" | "settings" | "streamer";
 // ordem da navegação: a tela nova entra pelo lado de quem está à frente ou atrás no menu
-const TAB_ORDER: Tab[] = ["home", "teams", "tierlist", "collection", "redeem", "compare", "profile", "art", "settings", "editor", "feedback", "privacy", "terms"];
+const TAB_ORDER: Tab[] = ["home", "teams", "tierlist", "collection", "redeem", "compare", "profile", "art", "settings", "streamer", "editor", "feedback", "privacy", "terms"];
 const TABS = ["teams", "tierlist", "collection", "redeem", "compare"] as const;
 // aba -> área de cor (o perfil mostra a coleção da pessoa)
 const TAB_AREA: Partial<Record<Tab, AreaKey>> = { teams: "teams", tierlist: "tierlist", collection: "collection", redeem: "redeem", compare: "compare", profile: "collection" };
@@ -325,7 +326,7 @@ function Shell() {
           </nav>
           <div className="ml-auto flex shrink-0 items-center gap-2 xl:ml-0">
             <LangMenu />
-            <Account onProfile={() => { if (me) openProfile(me.handle ?? me.id); }} onArt={() => setTab("art")} onSettings={() => setTab("settings")} onEditor={() => setTab("editor")} />
+            <Account onProfile={() => { if (me) openProfile(me.handle ?? me.id); }} onArt={() => setTab("art")} onSettings={() => setTab("settings")} onStreamer={() => setTab("streamer")} onEditor={() => setTab("editor")} />
           </div>
         </div>
       </header>
@@ -349,6 +350,7 @@ function Shell() {
             {tab === "compare" && <Lab sub={lab ?? "dream"} squad={squad} onSub={(s) => { setSquad(undefined); setLab(s === "compare" ? "compare" : undefined); }} onSquadEdit={() => setSquad(undefined)} onOpenCard={setSpotlight} />}
             {tab === "profile" && profileId && <Profile key={profileId} userId={profileId} onOpenCard={setSpotlight} onRedeem={() => setTab("redeem")} onArtist={setArtistProfile} />}
             {tab === "settings" && me && <Settings link={linkResult} />}
+            {tab === "streamer" && <Suspense fallback={null}><Streamer /></Suspense>}
             {tab === "art" && me && <ArtSubmit />}
             {tab === "editor" && me?.admin && <Editor editId={editId} onEditId={setEditId} />}
             {(tab === "privacy" || tab === "terms") && <Legal page={tab} />}
