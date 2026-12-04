@@ -4,6 +4,7 @@ import { FRAME_PRESETS, getCardTier, RARITY_TIERS } from "./rarity";
 import type { ArtLayer, Frame, Player, Stats, TierBand } from "./types";
 
 export const PROFILE_CARD_PATH = "/api/profile/card";
+export const PROFILE_PREFERENCES_PATH = "/api/profile/preferences";
 /** Envio da arte da carta de perfil: só artistas. A imagem vai para o R2 em profile-art/<conta>/. */
 export const PROFILE_ART_PATH = "/api/profile/card/art";
 export const PROFILE_ART_MAX_BYTES = 5 * 1024 * 1024;
@@ -18,17 +19,19 @@ export const MAX_FAVORITES = 3;
  * frame: a moldura de carta especial (com cores e espessura), também só de artista.
  */
 export type ProfileCard = { name: string; hero: string; position?: string; stats: Stats; art?: ArtLayer; frame?: Frame };
+export type ProfilePreferences = { cardAvatar: boolean; card: ProfileCard | null };
 
 export type ProfileCardVersion = { id: number; card: ProfileCard; updatedAt: number };
 
 export type ProfileCardState = { history: ProfileCardVersion[] };
 
 /** artist: a área de artista (selo, cartas com a arte da pessoa e curtidas); `null` para quem não é artista. */
-export type PublicProfile = { id: string; handle: string | null; name: string; image: string | null; card: ProfileCard | null; cards: string[]; favorites: string[]; artist: ArtistInfo | null;
+export type PublicProfile = { id: string; handle: string | null; name: string; image: string | null; avatarCard?: ProfileCard; card: ProfileCard | null; cards: string[]; favorites: string[]; artist: ArtistInfo | null;
   /** Resgate diário: sequência atual (0 se quebrou), recorde e ciclos completos. */
   streak?: { current: number; best: number; cycles: number } };
 
 export const profileUrl = (key: string) => `/u/${key}`;
+export const wishlistUrl = (key: string) => `${profileUrl(key)}?list=wanted#trade-lists`;
 
 const ART_URL_RE = /^\/img\/profile-art\/[\w-]{1,64}\/[\w-]{1,64}\.(png|jpg|webp)$/;
 const within = (v: unknown, min: number, max: number) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;

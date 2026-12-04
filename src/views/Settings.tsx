@@ -3,6 +3,7 @@ import { auth, finishLink, startLink, type LinkProvider, type LinkResult } from 
 import { useData } from "../lib/data";
 import { strings, useT } from "../lib/i18n";
 import { pageTitle, pill, primaryBtn } from "../lib/ui";
+import { ProfileImageSettings } from "../components/ProfileImageSettings";
 
 const S = strings({
   pt: {
@@ -57,6 +58,7 @@ export function Settings({ link: initial }: { link?: LinkResult }) {
   return (
     <section aria-labelledby="settings-title" className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <h1 id="settings-title" className={pageTitle}>{t.title}</h1>
+      <ProfileImageSettings />
       {result && (
         <div role="alert" className="flex flex-col gap-3 border-l-2 border-zinc-200/30 pl-4">
           <p className={`text-sm ${result.code === "confirm" ? "text-zinc-100" : "text-red-300"}`}>

@@ -7,6 +7,9 @@ describe("rotas do site", () => {
     expect(parseRoute("/t/t-9")).toEqual({ tab: "teams", team: "t-9" });
     expect(parseRoute("/u/%40hagizao")).toEqual({ tab: "profile", profile: "@hagizao" });
     expect(parseRoute("/tierlist/")).toEqual({ tab: "tierlist" });
+    expect(parseRoute("/trades/")).toEqual({ tab: "trades" });
+    expect(parseRoute("/u/alice", "?list=wanted")).toEqual({ tab: "profile", profile: "alice", wishlist: true });
+    expect(parseRoute("/u/alice", "?list=invalid")).toEqual({ tab: "profile", profile: "alice" });
     expect(parseRoute("/")).toEqual({ tab: "home" });
   });
 
@@ -21,6 +24,8 @@ describe("rotas do site", () => {
     expect(routePath({ tab: "profile", profile: "hagizao" })).toBe("/u/hagizao");
     expect(routePath({ tab: "teams", team: "t1" })).toBe("/t/t1");
     expect(routePath({ tab: "teams" })).toBe("/teams");
+    expect(routePath({ tab: "trades" })).toBe("/trades");
+    expect(routePath({ tab: "profile", profile: "alice", wishlist: true })).toBe("/u/alice?list=wanted#trade-lists");
     expect(routePath({ tab: "home" })).toBe("/");
   });
 

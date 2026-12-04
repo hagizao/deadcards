@@ -86,14 +86,24 @@ export async function accountLink(env: Env, request: Request, step: string): Pro
   const noCard = "NOT EXISTS (SELECT 1 FROM profile_cards WHERE user_id = ?1)";
   await env.DB.batch([
     env.DB.prepare("PRAGMA defer_foreign_keys = on"),
+    // Trocas entre as duas contas deixam de ter duas pessoas; as demais propostas e o histórico acompanham a conta.
+    env.DB.prepare("UPDATE card_trades SET status = 'cancelled', updated_at = unixepoch() WHERE status = 'pending' AND ((sender_id = ?1 AND recipient_id = ?2) OR (sender_id = ?2 AND recipient_id = ?1))").bind(source, target),
+    env.DB.prepare("UPDATE card_trades SET sender_id = ?1 WHERE sender_id = ?2").bind(target, source),
+    env.DB.prepare("UPDATE card_trades SET recipient_id = ?1 WHERE recipient_id = ?2").bind(target, source),
+    env.DB.prepare("UPDATE OR IGNORE trade_notifications SET user_id = ?1 WHERE user_id = ?2").bind(target, source),
     // Moved logins get a fresh createdAt so the target's original first login still decides admin.
     env.DB.prepare(`UPDATE "account" SET "userId" = ?1, "createdAt" = ?3, "updatedAt" = ?3 WHERE "userId" = ?2`).bind(target, source, now),
     env.DB.prepare("INSERT OR IGNORE INTO user_cards (user_id, player_id, redeemed_at) SELECT ?1, player_id, redeemed_at FROM user_cards WHERE user_id = ?2").bind(target, source),
+    env.DB.prepare(`INSERT OR IGNORE INTO user_trade_lists (user_id, player_id, kind, created_at)
+      SELECT ?1, player_id, kind, created_at FROM user_trade_lists l WHERE user_id = ?2
+      AND CASE WHEN kind = 'offered' THEN EXISTS (SELECT 1 FROM user_cards WHERE user_id = ?1 AND player_id = l.player_id)
+        ELSE NOT EXISTS (SELECT 1 FROM user_cards WHERE user_id = ?1 AND player_id = l.player_id) END`).bind(target, source),
     env.DB.prepare("DELETE FROM user_cards WHERE user_id = ?").bind(source),
     env.DB.prepare("INSERT OR IGNORE INTO user_favorites (user_id, player_id, created_at) SELECT ?1, player_id, created_at FROM user_favorites WHERE user_id = ?2").bind(target, source),
     env.DB.prepare("DELETE FROM user_favorites WHERE user_id = ?").bind(source),
     env.DB.prepare(`UPDATE profile_card_history SET user_id = ?1 WHERE user_id = ?2 AND ${noCard}`).bind(target, source),
     env.DB.prepare(`UPDATE profile_cards SET user_id = ?1 WHERE user_id = ?2 AND ${noCard}`).bind(target, source),
+    env.DB.prepare("INSERT OR IGNORE INTO profile_preferences (user_id, card_avatar) SELECT ?1, card_avatar FROM profile_preferences WHERE user_id = ?2").bind(target, source),
     env.DB.prepare("UPDATE profile_handles SET user_id = ?1 WHERE user_id = ?2 AND NOT EXISTS (SELECT 1 FROM profile_handles WHERE user_id = ?1)").bind(target, source),
     // um pack por código por pessoa: o repetido fica na conta apagada e some com ela
     env.DB.prepare("UPDATE OR IGNORE user_packs SET user_id = ?1 WHERE user_id = ?2").bind(target, source),

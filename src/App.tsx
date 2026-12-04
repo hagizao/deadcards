@@ -21,6 +21,7 @@ import { Icon } from "./components/Icon";
 import { Profile } from "./views/Profile";
 import { easeOut } from "./lib/ui";
 import { Settings } from "./views/Settings";
+import { Trades } from "./views/Trades";
 import { ArtSubmit } from "./views/ArtSubmit";
 import { parseRoute, routePath, teamByKey, teamKey } from "./lib/route";
 
@@ -34,9 +35,9 @@ function GitHubIcon() {
   );
 }
 
-type Tab = "home" | "teams" | "tierlist" | "collection" | "redeem" | "compare" | "editor" | "privacy" | "terms" | "feedback" | "profile" | "art" | "settings";
+type Tab = "home" | "teams" | "tierlist" | "collection" | "redeem" | "compare" | "editor" | "privacy" | "terms" | "feedback" | "profile" | "art" | "settings" | "trades";
 // ordem da navegação: a tela nova entra pelo lado de quem está à frente ou atrás no menu
-const TAB_ORDER: Tab[] = ["home", "teams", "tierlist", "collection", "redeem", "compare", "profile", "art", "settings", "editor", "feedback", "privacy", "terms"];
+const TAB_ORDER: Tab[] = ["home", "teams", "tierlist", "collection", "redeem", "compare", "profile", "trades", "art", "settings", "editor", "feedback", "privacy", "terms"];
 const TABS = ["teams", "tierlist", "collection", "redeem", "compare"] as const;
 // aba -> área de cor (o perfil mostra a coleção da pessoa)
 const TAB_AREA: Partial<Record<Tab, AreaKey>> = { teams: "teams", tierlist: "tierlist", collection: "collection", redeem: "redeem", compare: "compare", profile: "collection" };
@@ -242,8 +243,9 @@ export default function App() {
 
 function Shell() {
   // o endereço de entrada decide a tela: aba, perfil, time ou carta aberta (links compartilhados)
-  const [start] = useState(() => parseRoute(location.pathname));
+  const [start] = useState(() => parseRoute(location.pathname, location.search));
   const [profileId, setProfileId] = useState(start.profile);
+  const [wishlist, setWishlist] = useState(start.wishlist);
   const [artistProfile, setArtistProfile] = useState(false);
   const [tab, setTab] = useState<Tab>(start.tab);
   // direção da troca de aba, derivada durante a renderização (padrão do React para "valor anterior")
@@ -254,16 +256,23 @@ function Shell() {
   const [focusTeam, setFocusTeam] = useState(start.team);
   const [team, setTeam] = useState(start.team);
   const [spotlight, setSpotlight] = useState<string | null>(start.card ?? null);
+  const [spotlightOwner, setSpotlightOwner] = useState<string>();
   // aba de dentro do Lab e o elenco de um link compartilhado (some quando a pessoa mexe no elenco)
   const [lab, setLab] = useState(start.lab);
   const [squad, setSquad] = useState(start.squad);
   const [editId, setEditId] = useState<string | null>(null);
+  const [tradeRecipient, setTradeRecipient] = useState("");
+  const [tradeRequested, setTradeRequested] = useState("");
+  const [tradeOffered, setTradeOffered] = useState("");
+  const [tradeLaunch, setTradeLaunch] = useState(0);
   const { me, teams } = useData();
   const t = useT(S);
   const go = (id: Tab) => { setFocusTeam(undefined); setTeam(undefined); setLab(undefined); setSquad(undefined); setTab(id); };
   const openTeam = (id: string) => { const key = teamKey(teams, id); setFocusTeam(key); setTeam(key); setTab("teams"); };
   const editCard = (id: string) => { setSpotlight(null); setEditId(id); setTab("editor"); };
-  const openProfile = (id: string) => { setProfileId(id); setTab("profile"); };
+  const openProfile = (id: string) => { setProfileId(id); setWishlist(undefined); setTab("profile"); };
+  const openTrades = (handle = "", requested = "", offered = "") => { setSpotlight(null); setTradeRecipient(handle); setTradeRequested(requested); setTradeOffered(offered); setTradeLaunch((value) => value + 1); setTab("trades"); };
+  const openCard = (id: string, ownerHandle?: string) => { setSpotlightOwner(ownerHandle); setSpotlight(id); };
   useEffect(() => { window.scrollTo(0, 0); }, [tab, profileId]);
   const [linkResult, setLinkResult] = useState<LinkResult>();
   useEffect(() => {
@@ -273,19 +282,21 @@ function Shell() {
   // cada tela vira uma entrada no histórico: o voltar do navegador volta para a tela anterior (e fecha a carta aberta)
   const first = useRef(true);
   useEffect(() => {
-    const path = routePath({ tab, profile: profileId, team, card: spotlight ?? undefined, lab, squad });
-    if (location.pathname !== path) history[first.current ? "replaceState" : "pushState"](null, "", path);
+    const path = routePath({ tab, profile: profileId, wishlist, team, card: spotlight ?? undefined, lab, squad });
+    if (`${location.pathname}${location.search}${location.hash}` !== path) history[first.current ? "replaceState" : "pushState"](null, "", path);
     // o título da prévia (carta, time, perfil) vale só para quem chegou pelo link; navegando, volta ao do site
     if (!first.current) document.title = "Cardslock";
     first.current = false;
-  }, [tab, profileId, team, spotlight, lab, squad]);
+  }, [tab, profileId, wishlist, team, spotlight, lab, squad]);
   useEffect(() => {
     const back = () => {
-      const r = parseRoute(location.pathname);
+      const r = parseRoute(location.pathname, location.search);
       setTab(r.tab);
       setProfileId(r.profile);
+      setWishlist(r.wishlist);
       setTeam(r.team);
       setFocusTeam(r.team);
+      setSpotlightOwner(undefined);
       setSpotlight(r.card ?? null);
       setLab(r.lab);
       setSquad(r.squad);
@@ -325,7 +336,7 @@ function Shell() {
           </nav>
           <div className="ml-auto flex shrink-0 items-center gap-2 xl:ml-0">
             <LangMenu />
-            <Account onProfile={() => { if (me) openProfile(me.handle ?? me.id); }} onArt={() => setTab("art")} onSettings={() => setTab("settings")} onEditor={() => setTab("editor")} />
+            <Account onProfile={() => { if (me) openProfile(me.handle ?? me.id); }} onArt={() => setTab("art")} onSettings={() => setTab("settings")} onEditor={() => setTab("editor")} onTrades={() => openTrades()} />
           </div>
         </div>
       </header>
@@ -341,13 +352,14 @@ function Shell() {
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.25, ease: easeOut }}
           >
-            {tab === "home" && <Home onOpenTeam={openTeam} onOpenCard={setSpotlight} onNavigate={go} />}
-            {tab === "teams" && <Teams focusTeamId={focusTeam && teamByKey(teams, focusTeam)?.id} teamId={team && teamByKey(teams, team)?.id} onOpenCard={setSpotlight} onPick={(id) => setTeam(teamKey(teams, id))} />}
-            {tab === "tierlist" && <TierList onOpenCard={setSpotlight} onOpenTeam={openTeam} />}
-            {tab === "collection" && <Collection onOpenCard={setSpotlight} />}
-            {tab === "redeem" && <Redeem onOpenCard={setSpotlight} />}
-            {tab === "compare" && <Lab sub={lab ?? "dream"} squad={squad} onSub={(s) => { setSquad(undefined); setLab(s === "compare" ? "compare" : undefined); }} onSquadEdit={() => setSquad(undefined)} onOpenCard={setSpotlight} />}
-            {tab === "profile" && profileId && <Profile key={profileId} userId={profileId} onOpenCard={setSpotlight} onRedeem={() => setTab("redeem")} onArtist={setArtistProfile} />}
+            {tab === "home" && <Home onOpenTeam={openTeam} onOpenCard={openCard} onNavigate={go} />}
+            {tab === "teams" && <Teams focusTeamId={focusTeam && teamByKey(teams, focusTeam)?.id} teamId={team && teamByKey(teams, team)?.id} onOpenCard={openCard} onPick={(id) => setTeam(teamKey(teams, id))} />}
+            {tab === "tierlist" && <TierList onOpenCard={openCard} onOpenTeam={openTeam} />}
+            {tab === "collection" && <Collection key={me?.id ?? "guest"} onOpenCard={openCard} />}
+            {tab === "redeem" && <Redeem onOpenCard={openCard} />}
+            {tab === "compare" && <Lab sub={lab ?? "dream"} squad={squad} onSub={(s) => { setSquad(undefined); setLab(s === "compare" ? "compare" : undefined); }} onSquadEdit={() => setSquad(undefined)} onOpenCard={openCard} />}
+            {tab === "profile" && profileId && <Profile key={`${profileId}:${!!wishlist}`} userId={profileId} showWishlist={wishlist} onOpenCard={openCard} onRedeem={() => setTab("redeem")} onArtist={setArtistProfile} onTrade={openTrades} />}
+            {tab === "trades" && <Trades key={`${me?.id}:${tradeRecipient}:${tradeRequested}:${tradeOffered}:${tradeLaunch}`} recipientHandle={tradeRecipient} requestedId={tradeRequested} offeredId={tradeOffered} onOpenCard={openCard} />}
             {tab === "settings" && me && <Settings link={linkResult} />}
             {tab === "art" && me && <ArtSubmit />}
             {tab === "editor" && me?.admin && <Editor editId={editId} onEditId={setEditId} />}
@@ -403,7 +415,7 @@ function Shell() {
       </nav>
 
       <AnimatePresence>
-        {spotlight && <Spotlight key="spotlight" playerId={spotlight} onClose={() => setSpotlight(null)} onSwitch={setSpotlight} onEdit={me?.admin ? editCard : undefined} onOpenProfile={(key) => { setSpotlight(null); openProfile(key); }} />}
+        {spotlight && <Spotlight key="spotlight" playerId={spotlight} onClose={() => setSpotlight(null)} onSwitch={openCard} onTrade={spotlightOwner ? (id) => openTrades(spotlightOwner, id) : undefined} onEdit={me?.admin ? editCard : undefined} onOpenProfile={(key) => { setSpotlight(null); openProfile(key); }} />}
       </AnimatePresence>
     </>
   );

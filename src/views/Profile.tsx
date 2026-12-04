@@ -14,6 +14,8 @@ import { strings, useLocale, useT } from "../lib/i18n";
 import { MAX_FAVORITES, PROFILE_ART_PATH, PROFILE_CARD_PATH, PROFILE_NAME_MAX, profilePlayer, profileUrl, summarizeCollection, type ProfileCard, type ProfileCardState, type PublicProfile } from "../lib/profile";
 import { FRAME_PRESETS, getCardTier } from "../lib/rarity";
 import { useMyCards } from "../lib/myCards";
+import { ProfileTradeLists } from "../components/TradeLists";
+import { ProfileAvatar } from "../components/ProfileAvatar";
 import type { Player } from "../lib/types";
 import { STREAK_BADGE_MIN } from "../lib/daily";
 import { easeOut, field, pill, primaryBtn } from "../lib/ui";
@@ -26,7 +28,7 @@ const S = strings({
     progress: "Almas recolhidas", best: "Maior OVR", catalog: (owned: number, total: number) => `${owned} de ${total} cartas`,
     rarity: "Filtrar por raridade", all: "Todas", search: "Buscar cartas", searchPlaceholder: "Jogador, herói ou time…",
     noResults: "Nenhuma carta corresponde aos filtros.", more: (n: number) => `Mostrar mais (${n})`,
-    name: "Nome na carta", hero: "Herói", role: "Função", stats: "Atributos",
+    name: "Nome na carta", hero: "Herói", role: "Função", stats: "Atributos", trade: "Propor troca",
     hint: "Defina como você se vê no jogo. A carta aparece só no seu perfil, fora da tier list.",
     save: "Salvar carta", saving: "Salvando…", cancel: "Cancelar", unsaved: "Alterações não salvas.",
     loading: "Carregando perfil…", history: "Histórico de versões",
@@ -46,7 +48,7 @@ const S = strings({
     progress: "Souls collected", best: "Highest OVR", catalog: (owned: number, total: number) => `${owned} of ${total} cards`,
     rarity: "Filter by rarity", all: "All", search: "Search cards", searchPlaceholder: "Player, hero or team…",
     noResults: "No cards match your filters.", more: (n: number) => `Show more (${n})`,
-    name: "Name on card", hero: "Hero", role: "Role", stats: "Attributes",
+    name: "Name on card", hero: "Hero", role: "Role", stats: "Attributes", trade: "Offer a trade",
     hint: "Set how you see yourself in game. The card only shows on your profile, outside the tier list.",
     save: "Save card", saving: "Saving…", cancel: "Cancel", unsaved: "Unsaved changes.",
     loading: "Loading profile…", history: "Version history",
@@ -66,7 +68,7 @@ const S = strings({
     progress: "Almas recogidas", best: "OVR más alto", catalog: (owned: number, total: number) => `${owned} de ${total} cartas`,
     rarity: "Filtrar por rareza", all: "Todas", search: "Buscar cartas", searchPlaceholder: "Jugador, héroe o equipo…",
     noResults: "Ninguna carta coincide con los filtros.", more: (n: number) => `Mostrar más (${n})`,
-    name: "Nombre en la carta", hero: "Héroe", role: "Rol", stats: "Atributos",
+    name: "Nombre en la carta", hero: "Héroe", role: "Rol", stats: "Atributos", trade: "Proponer intercambio",
     hint: "Define cómo te ves en el juego. La carta solo aparece en tu perfil, fuera de la tier list.",
     save: "Guardar carta", saving: "Guardando…", cancel: "Cancelar", unsaved: "Cambios sin guardar.",
     loading: "Cargando perfil…", history: "Historial de versiones",
@@ -106,9 +108,9 @@ function issueOf(error: unknown): Issue {
 }
 
 /** `onArtist`: avisa se o perfil aberto é de artista, para o fundo do site ficar em grafite. */
-export function Profile({ userId, onOpenCard, onRedeem, onArtist }: { userId: string; onOpenCard: (id: string) => void; onRedeem: () => void; onArtist: (artist: boolean) => void }) {
+export function Profile({ userId, showWishlist = false, onOpenCard, onRedeem, onArtist, onTrade }: { userId: string; showWishlist?: boolean; onOpenCard: (id: string, ownerHandle?: string) => void; onRedeem: () => void; onArtist: (artist: boolean) => void; onTrade: (handle: string, requested?: string, offered?: string) => void }) {
   const t = useT(S);
-  const { me, settings, heroArt } = useData();
+  const { me, settings, heroArt, refreshMe } = useData();
   const [profile, setProfile] = useState<PublicProfile>();
   const [error, setError] = useState<Issue>();
   const [editing, setEditing] = useState(false);
@@ -150,9 +152,7 @@ export function Profile({ userId, onOpenCard, onRedeem, onArtist }: { userId: st
   const identity = (
     <div className="flex min-w-0 items-center gap-7">
       <div className="relative shrink-0 -rotate-2 bg-dl-text p-1 shadow-[0_8px_20px_rgb(0_0_0/0.5)]">
-        {profile.image
-          ? <img src={profile.image} alt="" className="aspect-square w-16 object-cover grayscale-[0.35] sm:w-20" />
-          : <span aria-hidden="true" className="flex aspect-square w-16 items-center justify-center bg-zinc-800 font-display text-2xl font-black text-dl-text sm:w-20">{profile.name.charAt(0).toUpperCase()}</span>}
+        <ProfileAvatar name={profile.name} image={profile.image} card={profile.avatarCard} size={64} />
         {/* no perfil de artista o carimbo da ficha diz Artista, em rosa */}
         <span aria-hidden={!profile.artist} className={`dossier-stamp absolute -right-4 bottom-1 rotate-[-14deg] ${profile.artist ? "dossier-stamp-artist" : ""}`}>{profile.artist ? t.artistStamp : t.stamp}</span>
       </div>
@@ -196,6 +196,7 @@ export function Profile({ userId, onOpenCard, onRedeem, onArtist }: { userId: st
           <CardExportButton cardRef={cardRef} name={card.name} />
         </div>
       )}
+      {me && !owner && profile.handle && <button type="button" onClick={() => onTrade(profile.handle!)} className={primaryBtn}>{t.trade}</button>}
       {copy && <p role="status" className={`text-sm ${copy === "copied" ? "text-emerald-300" : "text-red-300"}`}>{t[copy]}</p>}
     </>
   );
@@ -207,7 +208,7 @@ export function Profile({ userId, onOpenCard, onRedeem, onArtist }: { userId: st
           <ProfileEditor
             artist={!!profile.artist}
             onCancel={() => setEditing(false)}
-            onSaved={(saved) => { setProfile({ ...profile, card: saved }); setEditing(false); }}
+            onSaved={(saved) => { setProfile({ ...profile, card: saved, ...(profile.avatarCard ? { avatarCard: saved } : {}) }); setEditing(false); void refreshMe().catch(() => undefined); }}
           />
         </EditorDialog>
       )}
@@ -242,8 +243,9 @@ export function Profile({ userId, onOpenCard, onRedeem, onArtist }: { userId: st
 
       {me?.admin && <ArtistAdminPanel userId={profile.id} onChanged={() => setVersion((v) => v + 1)} />}
       {profile.artist && <Achievements ids={profile.cards} profileCard={!!profile.card} favorites={profile.favorites.length} streak={profile.streak} collapsible seenKey={owner ? `achievements-seen:${profile.id}` : undefined} />}
-      <ProfileFavorites ids={profile.cards} profileFavorites={profile.favorites} owner={owner} onOpenCard={onOpenCard} />
-      <ProfileCards ids={profile.cards} profileFavorites={profile.favorites} owner={owner} onOpenCard={onOpenCard} onRedeem={onRedeem} />
+      <ProfileFavorites ids={profile.cards} profileFavorites={profile.favorites} owner={owner} onOpenCard={(id) => onOpenCard(id, !owner ? profile.handle ?? undefined : undefined)} />
+      <ProfileTradeLists userId={profile.id} handle={profile.handle} owner={owner} initialWanted={showWishlist} onTrade={onTrade} onOpenCard={(id) => onOpenCard(id, !owner && profile.cards.includes(id) ? profile.handle ?? undefined : undefined)} />
+      <ProfileCards ids={profile.cards} profileFavorites={profile.favorites} owner={owner} onOpenCard={(id) => onOpenCard(id, !owner ? profile.handle ?? undefined : undefined)} onRedeem={onRedeem} />
     </section>
   );
 }

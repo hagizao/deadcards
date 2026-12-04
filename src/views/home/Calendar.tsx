@@ -7,6 +7,7 @@ import { arrowBtn, homeTitle } from "../../lib/ui";
 import { Reveal } from "../../components/Motion";
 import { Icon } from "../../components/Icon";
 import { TournamentLogo } from "../../components/TournamentLogo";
+import { CalendarExport } from "../../components/CalendarExport";
 import type { ScheduleEntry, Tournament } from "../../lib/types";
 import { dateOf, dayKey as keyOf, dayOf, groupByDay, monthCells, sameDay, weekdayNames, type Day } from "../../lib/calendar";
 
@@ -119,6 +120,7 @@ export function Calendar() {
                       </p>
                       {ev.brazil && <BrazilTag text={t.brazil} />}
                       {ev.t.description && <p className="text-xs text-zinc-300">{ev.t.description}</p>}
+                      <CalendarExport event={ev} tournament={ev.t} />
                       {(ev.stream || ev.watch) && (
                         <span className="flex flex-wrap gap-1.5">
                           {ev.stream && <WatchLink href={ev.stream} icon="play" text={t.stream} />}
