@@ -48,6 +48,11 @@ export function LangProvider({ children }: { children: ReactNode }) {
 
 export const useLang = () => useContext(LangContext);
 
+/** Language is part of the publication, independent of the OBS browser's cookies/locale. */
+export function FixedLangProvider({ lang, children }: { lang: Lang; children: ReactNode }) {
+  return <LangContext.Provider value={{ lang, setLang: () => {} }}>{children}</LangContext.Provider>;
+}
+
 /** Textos ficam junto do componente: `const S = strings({ pt: {...}, en: {...}, es: {...} })`; no componente, `const t = useT(S)`. */
 export const strings = <T,>(d: { pt: T } & Record<Exclude<Lang, "pt">, NoInfer<T>>): Record<Lang, T> => d;
 export const useT = <T,>(d: Record<Lang, T>): T => d[useLang().lang];

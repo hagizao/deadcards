@@ -25,6 +25,8 @@ export type Team = {
 
 export type Player = {
   id: string;
+  /** Admin-maintained Steam account_id. Versions inherit the main card's identity. */
+  accountId?: string;
   teamId: string;
   name: string;
   position: string;

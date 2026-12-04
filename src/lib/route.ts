@@ -6,7 +6,7 @@ import { profileUrl } from "./profile";
  */
 export const TAB_PATHS = {
   home: "/", teams: "/teams", tierlist: "/tierlist", collection: "/collection", redeem: "/redeem", compare: "/lab",
-  profile: "/profile", art: "/art", settings: "/settings", editor: "/editor", feedback: "/feedback", privacy: "/privacy", terms: "/terms",
+  profile: "/profile", art: "/art", settings: "/settings", streamer: "/streamer", editor: "/editor", feedback: "/feedback", privacy: "/privacy", terms: "/terms",
 } as const;
 export type RouteTab = keyof typeof TAB_PATHS;
 

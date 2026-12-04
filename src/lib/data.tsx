@@ -117,3 +117,14 @@ export function useData(): Ctx {
   if (!ctx) throw new Error("useData outside DataProvider");
   return ctx;
 }
+
+/** Rendering-only data for a published overlay. No catalog, authentication or external API requests. */
+export function SnapshotDataProvider({ data, children }: { data: Pick<AppData, "players" | "teams" | "heroes" | "settings">; children: ReactNode }) {
+  const value = useMemo<Ctx>(() => ({
+    ...data, settings: { ...data.settings, tierConfig: data.settings.tierConfig?.length ? data.settings.tierConfig : DEFAULT_TIER_CONFIG },
+    tournaments: [], schedule: [], heroNames: Object.keys(data.heroes),
+    heroArt: (name) => Object.hasOwn(data.heroes, name) ? data.heroes[name] : null,
+    heroIcon: () => null, me: null, reload: async () => {},
+  }), [data]);
+  return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
+}

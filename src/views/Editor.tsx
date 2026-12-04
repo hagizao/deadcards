@@ -15,6 +15,7 @@ import { arrowBtn } from "../lib/ui";
 import { HoldButton } from "../components/HoldButton";
 import { ArtBank } from "./ArtBank";
 import { Icon } from "../components/Icon";
+import { SteamIdentityField } from "../components/streamer/SteamIdentityField";
 import { Range } from "../components/Range";
 import { PackArt } from "../components/Pack";
 import { downloadBlob } from "../lib/cardImage";
@@ -275,6 +276,7 @@ function PlayerForm({ editId, onEditId, versionOf, onNewVersion }: { editId: str
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Nome"><input className={input} value={d.name} maxLength={40} onChange={(e) => set({ name: e.target.value })} placeholder="NOVO JOGADOR" /></Field>
+          {isMainCard(d) && <SteamIdentityField value={d.accountId ?? ""} onChange={(accountId) => set({ accountId })} />}
           <Field label="Time">
             <select className={input} value={d.teamId} onChange={(e) => set({ teamId: e.target.value })}>
               {teams.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.tag})</option>)}
