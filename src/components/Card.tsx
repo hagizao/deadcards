@@ -191,7 +191,7 @@ function ArtMedia({ layer: l, live, alt, style }: { layer: Pick<ArtLayer, "url" 
     if (!v) return;
     if (live) v.play().catch(() => {});
     else v.pause();
-  }, [live]);
+  }, [live, l.anim]);
   return (
     <>
       <img src={live && l.anim && !isVideo ? l.anim : l.url} alt={alt} draggable={false} style={style} />

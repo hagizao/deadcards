@@ -18,6 +18,7 @@ import { Icon } from "../components/Icon";
 import { Range } from "../components/Range";
 import { PackArt } from "../components/Pack";
 import { DAILY_MAX_DAY, DAILY_MAX_REWARDS } from "../lib/daily";
+import { GifOptimizer } from "../components/GifOptimizer";
 import { FINISH_LOOKS, FINISH_PRESETS, STAMP_MAX, resolveFinish, type PackFinish } from "../lib/packFinish";
 import { downloadBlob } from "../lib/cardImage";
 import { PACK_SOUNDS, hasPackFile, previewPackSound, renderPackSoundWav, type PackSoundId, type SoundHandle } from "../lib/packSounds";
@@ -88,7 +89,8 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function ImagePick({ folder, onUrl, label = "Enviar imagem" }: { folder: Parameters<typeof api.upload>[0]; onUrl: (url: string) => void; label?: string }) {
+/** `onGif`: GIF escolhido vai para quem chamou (a arte da carta o converte em vídeo) em vez de subir direto. */
+function ImagePick({ folder, onUrl, onGif, label = "Enviar imagem" }: { folder: Parameters<typeof api.upload>[0]; onUrl: (url: string) => void; onGif?: (file: File) => void; label?: string }) {
   const [busy, setBusy] = useState(false);
   return (
     <label className={`${ghost} inline-flex items-center gap-2 ${busy ? "opacity-50" : ""}`}>
@@ -102,6 +104,7 @@ function ImagePick({ folder, onUrl, label = "Enviar imagem" }: { folder: Paramet
           const f = e.target.files?.[0];
           e.target.value = "";
           if (!f) return;
+          if (onGif && f.type === "image/gif") return onGif(f);
           setBusy(true);
           try { onUrl(await api.upload(folder, f)); } catch (err) { alert((err as Error).message); } finally { setBusy(false); }
         }}
@@ -246,6 +249,26 @@ function PlayerForm({ editId, onEditId, versionOf, onNewVersion }: { editId: str
   const setStat = (k: keyof Stats, v: number) => setD((p) => { const stats = { ...p.stats, [k]: v }; return { ...p, stats, ovr: calculateOVR(stats) }; });
   const preview = withHistory({ ...d, name: d.name || "NOVO JOGADOR" }, date);
   const frame = d.frame ?? { style: "deco" };
+  // GIF da arte esperando a comparação com o vídeo: camada de fundo ou da frente
+  const [gif, setGif] = useState<{ file: Blob; layer: "bg" | "fg"; url?: string }>();
+  const [fetching, setFetching] = useState(false);
+  const oldGif = (l?: { url: string; anim?: string }) => !!l && !l.anim && /\.gif$/i.test(l.url);
+  const gifCards = players.filter((c) => oldGif(c.art) || oldGif(c.art?.fg)).sort((a, b) => a.name.localeCompare(b.name));
+  const optimize = (layer: "bg" | "fg") => {
+    const url = layer === "bg" ? d.art?.url : d.art?.fg?.url;
+    if (!url) return;
+    setFetching(true);
+    fetch(url).then((r) => r.blob()).then((file) => setGif({ file, layer, url })).catch(() => alert("Não foi possível baixar o GIF.")).finally(() => setFetching(false));
+  };
+  const gifDone = (l: { url: string; anim?: string }) => {
+    const layer = gif!.layer;
+    setGif(undefined);
+    setD((p) => {
+      const art = p.art;
+      if (layer === "bg") return { ...p, art: art ? { ...art, url: l.url, anim: l.anim } : { url: l.url, anim: l.anim, zoom: 100, x: 50, y: 50 } };
+      return art ? { ...p, art: { ...art, fg: art.fg ? { ...art.fg, url: l.url, anim: l.anim } : { url: l.url, anim: l.anim, zoom: 100, x: 50, y: 50 } } } : p;
+    });
+  };
 
   const save = () => {
     const id = d.id || newId("p");
@@ -319,6 +342,15 @@ function PlayerForm({ editId, onEditId, versionOf, onNewVersion }: { editId: str
             {players.filter(isMainCard).sort((a, b) => a.name.localeCompare(b.name)).map((p) => <option key={p.id} value={p.id}>{p.name} · {tagOf(p)}</option>)}
           </select>
         </div>
+
+        {gifCards.length > 0 && (
+          <div className="flex flex-col gap-2 rounded-xl bg-amber-400/10 px-4 py-3">
+            <p className="text-xs text-amber-100">{gifCards.length === 1 ? "1 carta ainda usa GIF" : `${gifCards.length} cartas ainda usam GIF`}, que pesa no site. Abra cada uma e use Otimizar:</p>
+            <div className="flex flex-wrap gap-2">
+              {gifCards.map((c) => <button key={c.id} type="button" className={`${chip} border border-amber-200/25 bg-zinc-900/60 text-amber-100 hover:text-white`} onClick={() => onEditId(c.id)}>{c.name} · {c.hero}</button>)}
+            </div>
+          </div>
+        )}
 
         {main && (
           <div className="flex flex-wrap gap-2">
@@ -430,10 +462,20 @@ function PlayerForm({ editId, onEditId, versionOf, onNewVersion }: { editId: str
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-[11px] font-bold tracking-[0.18em] text-zinc-400 uppercase">Arte própria da carta</span>
             <div className="flex gap-2">
-              <ImagePick folder="players" onUrl={(url) => set({ art: { url, zoom: 100, x: 50, y: 50 } })} />
+              <ImagePick folder="players" onUrl={(url) => set({ art: { url, zoom: 100, x: 50, y: 50 } })} onGif={(file) => setGif({ file, layer: "bg" })} />
               {d.art && <button type="button" className={ghost} onClick={() => set({ art: undefined })}>Usar arte do herói</button>}
             </div>
           </div>
+          {(oldGif(d.art) || oldGif(d.art?.fg)) && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-amber-400/10 px-4 py-3">
+              <p className="text-xs text-amber-100">Esta carta usa GIF, que pesa no site. Otimize para vídeo: você compara antes de trocar e depois salva a carta.</p>
+              <div className="flex gap-2">
+                {oldGif(d.art) && <button type="button" className={ghost} disabled={fetching} onClick={() => optimize("bg")}>{fetching ? "Baixando…" : "Otimizar arte"}</button>}
+                {oldGif(d.art?.fg) && <button type="button" className={ghost} disabled={fetching} onClick={() => optimize("fg")}>{fetching ? "Baixando…" : "Otimizar camada"}</button>}
+              </div>
+            </div>
+          )}
+          {gif && <GifOptimizer gif={gif.file} gifUrl={gif.url} onDone={gifDone} onCancel={() => setGif(undefined)} />}
           {d.art && (
             <div className="grid gap-4 sm:grid-cols-3">
               <Range label="Zoom" value={d.art.zoom ?? 100} min={50} max={300} onChange={(v) => set({ art: { ...d.art!, zoom: v } })} />
@@ -445,7 +487,7 @@ function PlayerForm({ editId, onEditId, versionOf, onNewVersion }: { editId: str
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="text-[11px] font-bold tracking-[0.18em] text-zinc-400 uppercase">Camada da frente (PNG transparente, opcional)</span>
               <div className="flex gap-2">
-                <ImagePick folder="players" label={d.art.fg ? "Trocar camada" : "Enviar camada"} onUrl={(url) => set({ art: { ...d.art!, fg: { url, zoom: 100, x: 50, y: 50 } } })} />
+                <ImagePick folder="players" label={d.art.fg ? "Trocar camada" : "Enviar camada"} onUrl={(url) => set({ art: { ...d.art!, fg: { url, zoom: 100, x: 50, y: 50 } } })} onGif={(file) => setGif({ file, layer: "fg" })} />
                 {d.art.fg && <button type="button" className={ghost} onClick={() => set({ art: { ...d.art!, fg: undefined } })}>Remover camada</button>}
               </div>
             </div>
