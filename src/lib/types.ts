@@ -49,7 +49,8 @@ export type Player = {
   art?: ArtLayer & { credit?: ArtCredit; fg?: ArtLayer };
 };
 
-export type ArtLayer = { url: string; zoom?: number; x?: number; y?: number };
+/** `url`: imagem parada (o quadro que aparece nas grades). `anim`: versão animada opcional, vídeo `.mp4` ou `.gif`, que toca só com a carta em foco. */
+export type ArtLayer = { url: string; anim?: string; zoom?: number; x?: number; y?: number };
 
 export type ArtCredit = { name: string; url?: string };
 

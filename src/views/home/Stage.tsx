@@ -198,12 +198,12 @@ export function Stage({ cards, onOpenCard, onOpenTeam }: { cards: Player[]; onOp
                 transition={springSoft}
               >
                 {d === 0 ? (
-                  <Card player={c} onOpen={() => onOpenCard(c.id)} />
+                  <Card player={c} onOpen={() => onOpenCard(c.id)} calm={false} />
                 ) : (
                   <button type="button" tabIndex={far > 2 ? -1 : 0} onClick={() => pick(i)} aria-label={t.show(c.name)}
                     className="block cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-zinc-100">
                     <span className="pointer-events-none block brightness-75">
-                      <Card player={c} />
+                      <Card player={c} calm />
                     </span>
                   </button>
                 )}

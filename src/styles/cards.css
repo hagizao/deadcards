@@ -317,6 +317,9 @@
       .rk-wrap, .rk-wrap:hover, .rk-wrap.sp-card { filter: drop-shadow(0 3px 0 #6b6254); transition: none; }
     }
     .rk-wrap[data-off] *, .rk-wrap[data-off] *::before, .rk-wrap[data-off] *::after { animation-play-state: paused !important; }
+    /* carta calma (grades e listas, components/Card.tsx): tudo parado até o mouse ou o foco chegar. Parado, o navegador desenha a carta e as sombras uma vez só */
+    .rk-wrap[data-calm] *, .rk-wrap[data-calm] *::before, .rk-wrap[data-calm] *::after { animation-play-state: paused !important; }
+    .rk-wrap[data-calm] .rk-particles { visibility: hidden; }
     .rk-ring {
       position: absolute;
       inset: 0;
