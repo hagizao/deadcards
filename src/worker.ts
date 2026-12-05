@@ -32,7 +32,8 @@ export interface Env {
   GITHUB_TOKEN: string;
 }
 
-const IMAGE_TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif" };
+// video/mp4: versão animada da arte de carta, convertida de GIF no Editor (src/lib/gifVideo.ts)
+const IMAGE_TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "video/mp4": "mp4" };
 const UPLOAD_FOLDERS = ["players", "teams", "heroes", "home", "packs", "events"];
 const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 const PLAYER_EXTRA = ["footer", "footerSize", "footerColor", "special", "specialText", "frame", "variantOf", "altHero", "inactive", "exclusive", "art"];
@@ -154,14 +155,26 @@ async function appData(env: Env): Promise<Response> {
   });
 }
 
-async function serveImage(env: Env, key: string): Promise<Response> {
-  const obj = await env.ASSETS_BUCKET.get(key);
+async function serveImage(env: Env, key: string, request: Request): Promise<Response> {
+  // pedaços (Range): o Safari só toca vídeo de servidor que responde 206
+  const ranged = request.headers.has("range");
+  const obj = await env.ASSETS_BUCKET.get(key, ranged ? { range: request.headers } : undefined);
   if (!obj) return new Response("not found", { status: 404 });
   const headers = new Headers();
+  headers.set("accept-ranges", "bytes");
   obj.writeHttpMetadata(headers);
   headers.set("etag", obj.httpEtag);
   headers.set("cache-control", "public, max-age=86400");
   headers.set("x-content-type-options", "nosniff");
+  if (!("body" in obj)) return new Response(null, { status: 412, headers });
+  const r = obj.range as { offset?: number; length?: number; suffix?: number } | undefined;
+  if (ranged && r) {
+    const offset = r.suffix !== undefined ? Math.max(0, obj.size - r.suffix) : r.offset ?? 0;
+    const length = r.suffix !== undefined ? obj.size - offset : r.length ?? obj.size - offset;
+    headers.set("content-range", `bytes ${offset}-${offset + length - 1}/${obj.size}`);
+    headers.set("content-length", String(length));
+    return new Response(obj.body, { status: 206, headers });
+  }
   return new Response(obj.body, { headers });
 }
 
@@ -229,8 +242,11 @@ async function write(env: Env, request: Request, kind: string, id: string): Prom
       if (b.art && typeof b.art === "object") {
         const credit = artCredit((b.art as { credit?: unknown }).credit);
         if (credit === null) return bad("crédito da arte inválido: nome até 60 caracteres e link http(s)");
-        const fg = (b.art as { fg?: { url?: unknown } }).fg;
+        const fg = (b.art as { fg?: { url?: unknown; anim?: unknown } }).fg;
         if (fg != null && (typeof fg !== "object" || typeof fg.url !== "string" || !fg.url.startsWith("/img/"))) return bad("camada da frente inválida");
+        // versão animada: vídeo ou GIF enviado ao R2 pelo Editor
+        const anims = [(b.art as { anim?: unknown }).anim, fg?.anim].filter((a) => a !== undefined);
+        if (anims.some((a) => typeof a !== "string" || !/^\/img\/players\/[\w-]+\.(mp4|gif)$/.test(a))) return bad("arte animada inválida");
         b.art = { ...b.art, credit };
       }
       const extra = Object.fromEntries(PLAYER_EXTRA.filter((k) => b[k] !== undefined && b[k] !== null).map((k) => [k, b[k]]));
@@ -537,7 +553,7 @@ export default {
       if (key === null || !validKey(key)) return new Response("bad key", { status: 400 });
       // artes enviadas para o banco são privadas: só abrem por /api/art-submissions, para quem enviou e admins
       if (key.startsWith("submissions/")) return new Response("not found", { status: 404 });
-      return serveImage(env, key);
+      return serveImage(env, key, request);
     }
     return env.ASSETS.fetch(request);
   },
