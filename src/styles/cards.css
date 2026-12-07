@@ -312,11 +312,33 @@
     }
     /* Spotlight: com a carta em movimento o Chrome corta o brilho num retângulo; some durante o movimento e volta pela transition */
     [data-moving] .rk-wrap { filter: var(--card-vol) drop-shadow(0 0 0 transparent); transition: none; }
-    /* no toque, 5 drop-shadows refeitos a cada quadro das animações de dentro travavam a rolagem: fica só a borda sólida, sem blur */
+    /* no toque, qualquer filter na carta era refeito a cada quadro das animações de dentro e travava a rolagem.
+       A borda sólida de baixo vira uma camada parada atrás da carta, com o mesmo recorte: mesmo visual, sem filter */
     @media (pointer: coarse) {
-      .rk-wrap, .rk-wrap:hover, .rk-wrap.sp-card { filter: drop-shadow(0 3px 0 #6b6254); transition: none; }
+      .rk-wrap, .rk-wrap:hover, .rk-wrap.sp-card, [data-moving] .rk-wrap { position: relative; isolation: isolate; filter: none; transition: none; }
+      .rk-wrap::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: #6b6254;
+        clip-path: var(--rk-clip, polygon(0 0, 100% 0, 100% 88%, 50% 100%, 0 88%));
+        transform: translateY(3px);
+        pointer-events: none;
+      }
+      /* rolando a página, as cartas pausam e voltam quando para (Card.tsx marca o <html> com data-scrolling) */
+      html[data-scrolling] .rk-wrap *, html[data-scrolling] .rk-wrap *::before, html[data-scrolling] .rk-wrap *::after,
+      /* com o destaque aberto, as cartas de trás pausam: só a de dentro do painel do destaque anima */
+      html[data-spotlight] .rk-wrap:not([data-spotlight-panel] *) *, html[data-spotlight] .rk-wrap:not([data-spotlight-panel] *) *::before, html[data-spotlight] .rk-wrap:not([data-spotlight-panel] *) *::after,
+      /* cartas que você não tem (cinzas na Coleção) ficam paradas: o cinza na carta inteira é um filter e animar por baixo dele custa caro */
+      [data-unowned] .rk-wrap *, [data-unowned] .rk-wrap *::before, [data-unowned] .rk-wrap *::after { animation-play-state: paused !important; }
+      /* molduras especiais: o brilho borrado de dentro do SVG é refeito a cada quadro. Sem ele a moldura continua se mexendo;
+         o traço largo que era borrado fica mais apagado no lugar do desfoque */
+      .fr-orn [style*="blur("] { filter: none !important; opacity: 0.35; }
+      .fr-orn [style*="drop-shadow("], .fr-orn .fr-aim { filter: none !important; }
     }
-    .rk-wrap[data-off] *, .rk-wrap[data-off] *::before, .rk-wrap[data-off] *::after { animation-play-state: paused !important; }
+    /* data-off: fora da tela. data-wait: recém-montada, esperando a vez de acordar (Card.tsx), para não animar tudo no carregamento */
+    .rk-wrap:is([data-off], [data-wait]) *, .rk-wrap:is([data-off], [data-wait]) *::before, .rk-wrap:is([data-off], [data-wait]) *::after { animation-play-state: paused !important; }
     .rk-ring {
       position: absolute;
       inset: 0;

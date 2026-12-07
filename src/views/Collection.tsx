@@ -216,7 +216,7 @@ export function Collection({ onOpenCard }: { onOpenCard: (id: string) => void })
             <motion.div key={p.id} layout initial={{ opacity: 0, scale: 0.92, y: settled ? 0 : 16 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.92 }}
               transition={{ duration: settled ? 0.2 : 0.35, ease: easeOut, delay: settled ? 0 : cascade(i) }}>
               {/* em "todas", a carta que você não tem fica em preto e branco; no destaque ela aparece normal */}
-              <div className={me && !mine && !has(p.id) ? "opacity-80 grayscale transition hover:opacity-100" : undefined}>
+              <div className={me && !mine && !has(p.id) ? "opacity-80 grayscale transition hover:opacity-100" : undefined} data-unowned={me && !mine && !has(p.id) ? "" : undefined}>
                 <Card player={p} variant="medium" signature={every && isMainCard(p) && withAlts.has(p.id)} onOpen={() => onOpenCard(p.id)} />
               </div>
             </motion.div>

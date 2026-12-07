@@ -134,6 +134,12 @@ export function Spotlight({ playerId, onClose, onSwitch, onEdit, onOpenProfile, 
     return () => a.stop();
   }, [isPresent]); // eslint-disable-line react-hooks/exhaustive-deps -- roda uma vez, quando o destaque começa a fechar
 
+  // com o destaque aberto, as cartas da página (atrás dele) pausam no celular: ver data-spotlight em cards.css
+  useEffect(() => {
+    document.documentElement.setAttribute("data-spotlight", "");
+    return () => { document.documentElement.removeAttribute("data-spotlight"); };
+  }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -165,7 +171,7 @@ export function Spotlight({ playerId, onClose, onSwitch, onEdit, onOpenProfile, 
       aria-label={t.cardOf(player.name)}
     >
       {/* fundo e vidro animam separados da carta, para a carta voar sem sumir junto com eles; clicar no fundo fecha (Esc também) */}
-      <motion.div aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-black/75 backdrop-blur-md" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} />
+      <motion.div aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-black/75 backdrop-blur-md pointer-coarse:bg-black/85 pointer-coarse:backdrop-blur-none" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} />
       <div className="relative flex max-h-[92dvh] w-full max-w-4xl">
         <motion.div
           aria-hidden="true"

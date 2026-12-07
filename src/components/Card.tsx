@@ -16,14 +16,66 @@ const S = strings({
   es: { view: "Ver Carta", viewOf: (name: string) => `Ver la carta de ${name}`, signature: "Firma" },
 });
 
+// primeiro carregamento: a carta nasce parada (data-wait no CSS) e só anima depois que a página assentou,
+// uma de cada vez, na ordem em que aparecem na tela; assim o celular não liga dezenas de animações junto com o carregamento
+const WAKE_DELAY = 1200;
+const WAKE_STEP = 80;
+const waiting = new Set<Element>();
+let fxReady = false;
+let fxStarting = false;
+let wakeTimer: number | undefined;
+const wakeNext = () => {
+  wakeTimer = undefined;
+  const el = waiting.values().next().value;
+  if (!el) return;
+  waiting.delete(el);
+  el.removeAttribute("data-wait");
+  if (waiting.size) wakeTimer = window.setTimeout(wakeNext, WAKE_STEP);
+};
+const startFx = () => {
+  if (fxStarting) return;
+  fxStarting = true;
+  const go = () => window.setTimeout(() => { fxReady = true; wakeNext(); }, WAKE_DELAY);
+  if (document.readyState === "complete") go();
+  else window.addEventListener("load", go, { once: true });
+};
+const queueWake = (el: Element) => {
+  if (!el.hasAttribute("data-wait") || waiting.has(el)) return;
+  waiting.add(el);
+  startFx();
+  if (fxReady && wakeTimer === undefined) wakeNext();
+};
+
+// no toque: enquanto a página rola, as cartas pausam (data-scrolling no <html>, ver cards.css) e voltam quando ela para
+const COARSE = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+if (COARSE) {
+  let still: number | undefined;
+  window.addEventListener("scroll", () => {
+    if (still === undefined) document.documentElement.setAttribute("data-scrolling", "");
+    else clearTimeout(still);
+    still = window.setTimeout(() => { still = undefined; document.documentElement.removeAttribute("data-scrolling"); }, 150);
+  }, { passive: true, capture: true });
+}
+
 // um observador só para todas as cartas: fora da tela, as animações delas param (data-off no CSS)
 let offscreen: IntersectionObserver | undefined;
 const watchOffscreen = (el: Element) => {
   offscreen ??= new IntersectionObserver((entries) => {
-    for (const e of entries) e.target.toggleAttribute("data-off", !e.isIntersecting);
+    for (const e of entries) {
+      e.target.toggleAttribute("data-off", !e.isIntersecting);
+      if (e.isIntersecting) queueWake(e.target);
+    }
   }, { rootMargin: "200px" });
   offscreen.observe(el);
-  return () => offscreen?.unobserve(el);
+  return () => {
+    offscreen?.unobserve(el);
+    waiting.delete(el);
+  };
+};
+/** A carta aberta no destaque (e as prévias do editor) anima na hora, sem esperar a fila. */
+const wakeNow = (el: Element) => {
+  if (fxReady) el.removeAttribute("data-wait");
+  else queueWake(el);
 };
 
 const STAT_ORDER = ["MIR", "MOV", "MAC", "POL", "SUP", "CON"] as const;
@@ -52,7 +104,13 @@ export function Card({ player, variant = "team", onOpen, signature }: { player: 
   const gx = useTransform(rx, (v) => `${((v + 0.5) * 100).toFixed(1)}%`);
   const gy = useTransform(ry, (v) => `${((v + 0.5) * 100).toFixed(1)}%`);
   const root = useRef<HTMLDivElement>(null);
-  useEffect(() => (root.current ? watchOffscreen(root.current) : undefined), []);
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const stop = watchOffscreen(el);
+    if (editor) wakeNow(el);
+    return stop;
+  }, [editor]);
   // só com mouse de verdade: no toque a carta não inclina nem brilha
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
     if (still || e.pointerType !== "mouse") return;
@@ -78,6 +136,7 @@ export function Card({ player, variant = "team", onOpen, signature }: { player: 
       ref={root}
       className={`rk-wrap${player.special ? " sp-card" : ""}`}
       data-rarity={rk.key}
+      data-wait=""
       style={{ ...(rarityStyleVars(rk) as CSSProperties), rotateX, rotateY, transformPerspective: 900 }}
       onPointerMove={onMove}
       onPointerLeave={onLeave}
@@ -86,8 +145,8 @@ export function Card({ player, variant = "team", onOpen, signature }: { player: 
         <div className="deadlock-card-inner flex flex-col justify-between p-4 sm:p-5" style={topPad ? { paddingTop: topPad } : undefined}>
           {art ? (
             <div className="hero-bg-wrap pointer-events-none absolute inset-0 overflow-hidden">
-              <img src={art.url} alt={player.hero} draggable={false} style={{ ...layerStyle(art), transform: `scale(${art.zoom / 100})` }} />
-              {fg && <motion.img src={fg.url} alt="" draggable={false} style={{ ...layerStyle(fg), x: fgX, y: fgY, scale: fg.zoom / 100 }} />}
+              <img src={art.url} alt={player.hero} draggable={false} loading="lazy" decoding="async" style={{ ...layerStyle(art), transform: `scale(${art.zoom / 100})` }} />
+              {fg && <motion.img src={fg.url} alt="" draggable={false} loading="lazy" decoding="async" style={{ ...layerStyle(fg), x: fgX, y: fgY, scale: fg.zoom / 100 }} />}
             </div>
           ) : (
             <div className="absolute inset-0" style={{ background: "radial-gradient(circle at 50% 30%, #3f3f46 0%, #09090b 100%)" }} />
@@ -171,7 +230,9 @@ const layerStyle = (l: ReturnType<typeof layer>): CSSProperties => ({
 });
 
 function Particles({ tierKey }: { tierKey: ReturnType<typeof getCardTier> }) {
-  const specs = particleSpecs(tierKey);
+  // no toque, metade das partículas: o mesmo efeito, com menos coisa animando
+  const all = particleSpecs(tierKey);
+  const specs = COARSE ? all.filter((_, i) => i % 2 === 0) : all;
   if (!specs.length) return null;
   const f = (n: number) => n.toFixed(2);
   return (

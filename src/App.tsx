@@ -1,5 +1,5 @@
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { useEffect, useId, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useId, useRef, useState } from "react";
 import { DataProvider, useData } from "./lib/data";
 import { Home } from "./views/Home";
 import { Teams } from "./views/Teams";
@@ -10,21 +10,24 @@ import { Spotlight } from "./components/Spotlight";
 import { Login } from "./views/Login";
 import { Account } from "./components/Account";
 import { finishLink, type LinkResult } from "./lib/authClient";
-import { Editor } from "./views/Editor";
-import { Legal } from "./views/Legal";
 import { Lab } from "./views/Lab";
 import { LANGS, LANG_LABEL, LangProvider, type Lang, strings, useLang, useT } from "./lib/i18n";
-import { Feedback } from "./views/Feedback";
 import { areaStyle, areaTier, type AreaKey } from "./lib/areas";
 import { RitualBackground } from "./components/RitualBackground";
 import { Icon } from "./components/Icon";
 import { Profile } from "./views/Profile";
 import { easeOut } from "./lib/ui";
-import { Settings } from "./views/Settings";
-import { ArtSubmit } from "./views/ArtSubmit";
 import { parseRoute, routePath, teamByKey, teamKey } from "./lib/route";
 
 const REPO = "https://github.com/hagizao/deadcards";
+
+// telas que pouca gente abre de cara: baixadas só quando forem usadas, para a primeira visita carregar menos código
+const Editor = lazy(() => import("./views/Editor").then((m) => ({ default: m.Editor })));
+const Legal = lazy(() => import("./views/Legal").then((m) => ({ default: m.Legal })));
+const Feedback = lazy(() => import("./views/Feedback").then((m) => ({ default: m.Feedback })));
+const Settings = lazy(() => import("./views/Settings").then((m) => ({ default: m.Settings })));
+const ArtSubmit = lazy(() => import("./views/ArtSubmit").then((m) => ({ default: m.ArtSubmit })));
+
 
 function GitHubIcon() {
   return (
@@ -45,6 +48,7 @@ const NAV_ICON = { teams: "shield", tierlist: "bars", collection: "cards", redee
 
 const S = strings({
   pt: {
+    loading: "Carregando…",
     tabs: { teams: "Times", tierlist: "Tier List", collection: "Coleção", redeem: "Resgatar", compare: "Lab" },
     mainNav: "Navegação principal",
     projectLinks: "Links do projeto",
@@ -64,6 +68,7 @@ const S = strings({
     rmClose: "Fechar aviso",
   },
   en: {
+    loading: "Loading…",
     tabs: { teams: "Teams", tierlist: "Tier List", collection: "Collection", redeem: "Redeem", compare: "Lab" },
     mainNav: "Main navigation",
     projectLinks: "Project links",
@@ -83,6 +88,7 @@ const S = strings({
     rmClose: "Dismiss notice",
   },
   es: {
+    loading: "Cargando…",
     tabs: { teams: "Equipos", tierlist: "Tier List", collection: "Colección", redeem: "Canjear", compare: "Lab" },
     mainNav: "Navegación principal",
     projectLinks: "Enlaces del proyecto",
@@ -348,11 +354,13 @@ function Shell() {
             {tab === "redeem" && <Redeem onOpenCard={setSpotlight} />}
             {tab === "compare" && <Lab sub={lab ?? "dream"} squad={squad} onSub={(s) => { setSquad(undefined); setLab(s === "compare" ? "compare" : undefined); }} onSquadEdit={() => setSquad(undefined)} onOpenCard={setSpotlight} />}
             {tab === "profile" && profileId && <Profile key={profileId} userId={profileId} onOpenCard={setSpotlight} onRedeem={() => setTab("redeem")} onArtist={setArtistProfile} />}
-            {tab === "settings" && me && <Settings link={linkResult} />}
-            {tab === "art" && me && <ArtSubmit />}
-            {tab === "editor" && me?.admin && <Editor editId={editId} onEditId={setEditId} />}
-            {(tab === "privacy" || tab === "terms") && <Legal page={tab} />}
-            {tab === "feedback" && <Feedback />}
+            <Suspense fallback={<p role="status" className="py-16 text-center text-sm text-zinc-400">{t.loading}</p>}>
+              {tab === "settings" && me && <Settings link={linkResult} />}
+              {tab === "art" && me && <ArtSubmit />}
+              {tab === "editor" && me?.admin && <Editor editId={editId} onEditId={setEditId} />}
+              {(tab === "privacy" || tab === "terms") && <Legal page={tab} />}
+              {tab === "feedback" && <Feedback />}
+            </Suspense>
           </motion.div>
       </main>
       </div>
@@ -383,7 +391,7 @@ function Shell() {
         </div>
       </footer>
 
-      <nav className="noir-glass-strong fixed inset-x-0 bottom-0 z-40 flex border-t border-zinc-200/15 pb-[env(safe-area-inset-bottom)] xl:hidden" aria-label={t.mainNav}>
+      <nav className="noir-glass-strong bottom-nav fixed inset-x-0 bottom-0 z-40 flex border-t border-zinc-200/15 pb-[env(safe-area-inset-bottom)] xl:hidden" aria-label={t.mainNav}>
         {TABS.map((id) => (
           <button
             key={id}

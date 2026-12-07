@@ -683,3 +683,12 @@ html:has(dialog[open]) {
   from { opacity: 0.65; }
   to { opacity: 1; }
 }
+
+/* barra de baixo do celular: o vidro desfocado era refeito a cada quadro da rolagem; no toque, fundo escuro quase opaco */
+@media (pointer: coarse) {
+  .noir-glass-strong.bottom-nav {
+    background: rgb(14 14 17 / 0.96);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
