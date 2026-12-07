@@ -30,7 +30,7 @@ const S = strings({
     heroes: "Dois tipos de herói",
     sigTitle: "Herói de assinatura", sigText: "O herói que o jogador mais joga. É a carta principal dele: quando aparece junto das outras, ganha a faixa Assinatura.",
     playedTitle: "Herói jogado", playedText: (n: number) => `Outro herói que ele também joga. É uma carta à parte, com o OVR e os atributos ${n} pontos abaixo da carta de assinatura.`,
-    point: (part: string) => `Destacar ${part} na carta`, rarity: "Raridade", rarityLead: "A moldura muda com o OVR. Quanto mais rara, mais ela brilha.",
+    point: (part: string) => `Destacar ${part} na carta`, rarity: "Raridade", rarityLead: "A moldura muda com o OVR. Quanto mais rara, mais ela brilha. A letra é a mesma da Tier List.",
   },
   en: {
     title: "How to read a card", lead: "Each card sums up a player from the Deadlock competitive scene. You'll get all of them in 30 seconds.",
@@ -45,7 +45,7 @@ const S = strings({
     heroes: "Two kinds of hero",
     sigTitle: "Signature hero", sigText: "The hero the player plays the most. It's their main card: shown next to the others, it gets the Signature ribbon.",
     playedTitle: "Played hero", playedText: (n: number) => `Another hero they also play. It's a separate card, with OVR and attributes ${n} points below the signature card.`,
-    point: (part: string) => `Highlight ${part} on the card`, rarity: "Rarity", rarityLead: "The frame changes with the OVR. The rarer, the more it shines.",
+    point: (part: string) => `Highlight ${part} on the card`, rarity: "Rarity", rarityLead: "The frame changes with the OVR. The rarer, the more it shines. The letter matches the Tier List.",
   },
   es: {
     title: "Cómo leer una carta", lead: "Cada carta resume a un jugador del competitivo de Deadlock. En 30 segundos las entiendes todas.",
@@ -60,7 +60,7 @@ const S = strings({
     heroes: "Dos tipos de héroe",
     sigTitle: "Héroe insignia", sigText: "El héroe que el jugador más juega. Es su carta principal: junto a las otras, lleva la cinta Firma.",
     playedTitle: "Héroe jugado", playedText: (n: number) => `Otro héroe que también juega. Es una carta aparte, con el OVR y los atributos ${n} puntos por debajo de la carta insignia.`,
-    point: (part: string) => `Resaltar ${part} en la carta`, rarity: "Rareza", rarityLead: "El marco cambia con el OVR. Cuanto más rara, más brilla.",
+    point: (part: string) => `Resaltar ${part} en la carta`, rarity: "Rareza", rarityLead: "El marco cambia con el OVR. Cuanto más rara, más brilla. La letra es la misma de la Tier List.",
   },
 });
 
@@ -177,7 +177,7 @@ export function CardGuide({ sample }: { sample: Player }) {
                 onBlur={() => setHot(null)}
                 onClick={() => setHot((h) => (h === part ? null : part))}
                 style={markAt(part, boxes[part])}
-                className={`${MARK} ${markTone(hot === part)} absolute z-40 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-100 active:scale-95`}
+                className={`${MARK} ${markTone(hot === part)} absolute z-40 cursor-pointer before:absolute before:-inset-2 before:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-100 active:scale-95`}
               >
                 {i + 1}
               </button>
@@ -234,6 +234,7 @@ export function CardGuide({ sample }: { sample: Player }) {
                 <li key={tier.key} className="flex items-center gap-2 rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-bold">
                   <span aria-hidden="true" className="size-2.5 rounded-full" style={{ background: tier.c, boxShadow: `0 0 ${4 + tier.lvl * 3}px ${tier.c}` }} />
                   <span style={{ color: tier.c }}>{tier.name}</span>
+                  <span className="text-zinc-300">{tier.tierKey}</span>
                   <span className="text-zinc-400 tabular-nums">{min}–{max}</span>
                 </li>
               ))}

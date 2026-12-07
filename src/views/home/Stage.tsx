@@ -74,6 +74,14 @@ export function Stage({ cards, onOpenCard, onOpenTeam }: { cards: Player[]; onOp
   const hero = heroIcon(p.hero);
   const best = [...STAT_KEYS].sort((a, b) => p.stats[b] - p.stats[a]).slice(0, 2);
 
+  const actions = (
+    <>
+      <button type="button" onClick={() => onOpenCard(p.id)} className={primaryBtn}>{t.open}</button>
+      {/* agente livre não tem time para conhecer */}
+      {team.region !== "Sem Time" && <button type="button" onClick={() => onOpenTeam(team.id)} className={pill(false)}>{t.team}</button>}
+    </>
+  );
+
   return (
     <section
       aria-labelledby="home-stage"
@@ -120,6 +128,9 @@ export function Stage({ cards, onOpenCard, onOpenTeam }: { cards: Player[]; onOp
                 </div>
               </div>
 
+              {/* no celular os botões vêm logo depois do nome, para aparecerem na primeira tela; no desktop ficam depois dos pontos fortes */}
+              <div className="flex flex-wrap items-center gap-2 lg:hidden">{actions}</div>
+
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-lg bg-dl-text px-3 py-1.5 text-xs font-extrabold tracking-widest text-dl-black uppercase">{label(p.position || "Flex")}</span>
                 <span className="flex items-center gap-2 text-xs font-bold text-zinc-200">
@@ -148,11 +159,7 @@ export function Stage({ cards, onOpenCard, onOpenTeam }: { cards: Player[]; onOp
             </motion.div>
           </AnimatePresence>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => onOpenCard(p.id)} className={primaryBtn}>{t.open}</button>
-            {/* agente livre não tem time para conhecer */}
-            {team.region !== "Sem Time" && <button type="button" onClick={() => onOpenTeam(team.id)} className={pill(false)}>{t.team}</button>}
-          </div>
+          <div className="flex flex-wrap items-center gap-2 max-lg:hidden">{actions}</div>
 
           {n > 1 && (
             <div className="flex items-center gap-1">
@@ -177,14 +184,15 @@ export function Stage({ cards, onOpenCard, onOpenTeam }: { cards: Player[]; onOp
         <motion.div
           aria-label={t.carousel}
           role="group"
-          className="relative order-1 h-[470px] w-full lg:order-2 lg:h-[520px] lg:flex-1"
+          className="relative order-1 h-[390px] w-full sm:h-[470px] lg:order-2 lg:h-[520px] lg:flex-1"
           drag={n > 1 ? "x" : false}
           dragSnapToOrigin
           dragElastic={0.15}
           onDragEnd={(_, info) => { if (info.offset.x < -50) pick(at + 1); else if (info.offset.x > 50) pick(at - 1); }}
         >
           {/* a máscara das laterais fica numa camada mais alta que o palco: o brilho das cartas cabe nela e não é cortado em linha reta */}
-          <div className="pointer-events-none absolute inset-x-0 -inset-y-16 perspective-[1400px] lg:mask-[linear-gradient(to_right,transparent,#000_24%,#000_86%,transparent)]">
+          {/* no celular o palco encolhe um pouco para o nome e o "Ver carta" aparecerem sem rolar */}
+          <div className="pointer-events-none absolute inset-x-0 -inset-y-16 perspective-[1400px] max-sm:scale-[0.82] lg:mask-[linear-gradient(to_right,transparent,#000_24%,#000_86%,transparent)]">
           {cards.map((c, i) => {
             const d = offset(i, at, n);
             const far = Math.abs(d);

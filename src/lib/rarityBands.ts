@@ -13,6 +13,9 @@ export const RARITY_BANDS = [
   { key: "initiate", tierKey: "D", name: "Initiate", min: 1 },
 ] as const;
 
+/** Nome da raridade de cada letra da Tier List (SS = Eternus...): o mesmo da moldura das cartas. */
+export const RARITY_NAME: Record<string, string> = Object.fromEntries(RARITY_BANDS.map((b) => [b.tierKey, b.name]));
+
 export type RarityKey = (typeof RARITY_BANDS)[number]["key"];
 export const RARITY_KEYS: RarityKey[] = RARITY_BANDS.map((b) => b.key);
 

@@ -1,4 +1,5 @@
 import { strings, useLocale, useT } from "../lib/i18n";
+import { pageTitle } from "../lib/ui";
 
 type Items = [string, string][];
 type Page = { title: string; items: Items };
@@ -89,13 +90,16 @@ export function Legal({ page }: { page: "privacy" | "terms" }) {
   const locale = useLocale();
   const { title, items } = t[page];
   return (
-    <article className="mx-auto max-w-2xl">
-      <h1 className="font-display text-2xl font-extrabold tracking-wider text-area uppercase title-depth">{title}</h1>
-      <p className="mt-1 text-xs text-zinc-500">{t.updated(new Date(2026, 10, 16).toLocaleDateString(locale))}</p>
+    <article className="flex max-w-2xl flex-col gap-5">
+      {/* mesmo título e alinhamento à esquerda das outras telas */}
+      <div>
+        <h1 className={pageTitle}>{title}</h1>
+        <p className="mt-1.5 text-xs text-zinc-400">{t.updated(new Date(2026, 10, 16).toLocaleDateString(locale))}</p>
+      </div>
       {items.map(([h, p]) => (
-        <section key={h} className="mt-5">
+        <section key={h} className="flex flex-col gap-1">
           <h2 className="text-sm font-bold tracking-wider text-zinc-200 uppercase">{h}</h2>
-          <p className="mt-1 text-sm/relaxed text-zinc-400">{p}</p>
+          <p className="text-sm/relaxed text-zinc-300">{p}</p>
         </section>
       ))}
     </article>

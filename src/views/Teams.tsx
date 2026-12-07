@@ -160,7 +160,7 @@ function TeamPick({ team, active, label, delay, onPick }: { team: Team; active: 
         <span className={`transition-[scale,filter] duration-200 group-hover:scale-105 ${active ? "scale-105 drop-shadow-[0_0_10px_var(--team-accent)]" : "opacity-80 grayscale-35 group-hover:opacity-100 group-hover:grayscale-0"}`}>
           <TeamLogo3D team={team} className="size-18" radius={14} />
         </span>
-        <span className={`w-full text-center text-sm/tight font-bold tracking-wide text-balance uppercase ${active ? "text-white" : "text-zinc-400 group-hover:text-zinc-200"}`}>{team.name}</span>
+        <span className={`w-full text-center text-sm/tight font-bold tracking-wide text-balance uppercase ${active ? "text-white" : "text-zinc-300 group-hover:text-white"}`}>{team.name}</span>
       </button>
     </motion.li>
   );

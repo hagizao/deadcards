@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { strings, useT } from "../lib/i18n";
 import { cardPath } from "../lib/route";
-import { pill } from "../lib/ui";
+import { actionBtn } from "../lib/ui";
 
 const S = strings({
   pt: { share: "Compartilhar carta", copied: "Link copiado", text: (name: string) => `A carta de ${name} no Cardslock`, failed: "Copie o link:" },
@@ -43,7 +43,7 @@ export function ShareLinkButton({ path, label, title, disabled }: { path: string
   return (
     <div className="flex flex-col items-start gap-2">
       <button type="button" onClick={() => void share()} disabled={disabled}
-        className={`${pill(false)} disabled:cursor-not-allowed disabled:opacity-50`}>
+        className={actionBtn}>
         <span aria-live="polite">{state === "copied" ? t.copied : label}</span>
       </button>
       {state === "failed" && (
