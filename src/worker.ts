@@ -15,6 +15,8 @@ import { DAILY_PATH } from "./lib/daily";
 import { artSubmissions } from "./artSubmissions";
 import { isSharePath, sharePage } from "./share";
 import { ART_SUBMISSIONS_PATH } from "./lib/artSubmissions";
+import { streamer } from "./streamer";
+import { steamAccountId } from "./lib/steam";
 import { NEEDED_HEROES_PATH } from "./lib/neededHeroes";
 import { neededHeroes } from "./neededHeroes";
 
@@ -35,7 +37,7 @@ export interface Env {
 const IMAGE_TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif" };
 const UPLOAD_FOLDERS = ["players", "teams", "heroes", "home", "packs", "events"];
 const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
-const PLAYER_EXTRA = ["footer", "footerSize", "footerColor", "special", "specialText", "frame", "variantOf", "altHero", "inactive", "exclusive", "art"];
+const PLAYER_EXTRA = ["footer", "footerSize", "footerColor", "special", "specialText", "frame", "variantOf", "altHero", "inactive", "exclusive", "art", "accountId"];
 const ID_RE = /^[\w-]{1,64}$/;
 
 const IMG_KEY = /^[a-z0-9/_.-]+$/i;
@@ -214,6 +216,11 @@ async function write(env: Env, request: Request, kind: string, id: string): Prom
       await db.prepare("DELETE FROM players WHERE id = ?").bind(id).run();
     } else {
       if (!b.name || !b.teamId || !b.stats) return bad("jogador incompleto");
+      if (b.accountId != null && b.accountId !== "") {
+        const accountId = steamAccountId(b.accountId);
+        if (!accountId) return bad("Steam ID inválido", 400, "steam_id");
+        b.accountId = accountId;
+      } else delete b.accountId;
       if (b.variantOf === "" || b.variantOf === null || b.variantOf === id) delete b.variantOf;
       if (b.variantOf !== undefined) {
         if (typeof b.variantOf !== "string") return bad("versão inválida");
@@ -440,6 +447,7 @@ export default {
     if (url.pathname.startsWith("/api/auth/")) return createAuth(env, request).handler(request);
     // não depende do SameSite padrão do Better Auth; sem Origin nem Sec-Fetch-Site não é navegador, logo não é CSRF
     if (url.pathname.startsWith("/api/") && crossSite(request, url)) return bad("origem inválida", 403, "origin");
+    if (url.pathname === "/api/streamer" || url.pathname.startsWith("/api/streamer/")) return streamer(env, request, url.pathname.slice("/api/streamer".length));
     if (url.pathname === "/api/me") {
       const user = await currentUser(env, request);
       if (!user) return Response.json(null);
