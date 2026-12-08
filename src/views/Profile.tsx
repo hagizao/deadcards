@@ -6,6 +6,7 @@ import { ArtistAdminPanel, ArtistShowcase } from "../components/ArtistArea";
 import { Card } from "../components/Card";
 import { CardExportButton } from "../components/CardExportButton";
 import { Icon } from "../components/Icon";
+import { StreakFlame } from "../components/StreakFlame";
 import { Range } from "../components/Range";
 import { POSITIONS, STAT_KEYS, calculateOVR, getPlayerOvr, teamOf, useLabel } from "../lib/cards";
 import { useData } from "../lib/data";
@@ -14,6 +15,7 @@ import { MAX_FAVORITES, PROFILE_ART_PATH, PROFILE_CARD_PATH, PROFILE_NAME_MAX, p
 import { FRAME_PRESETS, getCardTier } from "../lib/rarity";
 import { useMyCards } from "../lib/myCards";
 import type { Player } from "../lib/types";
+import { STREAK_BADGE_MIN } from "../lib/daily";
 import { easeOut, field, pill, primaryBtn } from "../lib/ui";
 import { cascade, useSettled } from "../lib/motion";
 import { CountUp, FillBar } from "../components/Motion";
@@ -29,7 +31,7 @@ const S = strings({
     save: "Salvar carta", saving: "Salvando…", cancel: "Cancelar", unsaved: "Alterações não salvas.",
     loading: "Carregando perfil…", history: "Histórico de versões",
     edit: "Editar minha carta", create: "Montar minha carta", share: "Copiar link", copied: "Link copiado.", copyFailed: "Não foi possível copiar o link.",
-    file: "Ficha nº", stamp: "Jogador", artistStamp: "Artista",
+    file: "Ficha nº", stamp: "Jogador", artistStamp: "Artista", streak: (n: number) => `${n} dias de sequência`, streakHint: "Dias seguidos no resgate diário",
     noCard: "Ainda não montou uma carta.", cards: "Coleção", noCards: "Nenhuma carta na coleção ainda.", redeem: "Resgatar carta",
     not_found: "Perfil não encontrado.",
     invalid_card: "Confira o nome, o herói e os atributos.", unavailable: "Não foi possível carregar agora.", login: "Entre para editar sua carta.",
@@ -49,7 +51,7 @@ const S = strings({
     save: "Save card", saving: "Saving…", cancel: "Cancel", unsaved: "Unsaved changes.",
     loading: "Loading profile…", history: "Version history",
     edit: "Edit my card", create: "Build my card", share: "Copy link", copied: "Link copied.", copyFailed: "Could not copy the link.",
-    file: "File no.", stamp: "Player", artistStamp: "Artist",
+    file: "File no.", stamp: "Player", artistStamp: "Artist", streak: (n: number) => `${n}-day streak`, streakHint: "Days in a row on the daily reward",
     noCard: "No card built yet.", cards: "Collection", noCards: "No cards in the collection yet.", redeem: "Redeem a card",
     not_found: "Profile not found.",
     invalid_card: "Check the name, hero and attributes.", unavailable: "Could not load right now.", login: "Sign in to edit your card.",
@@ -69,7 +71,7 @@ const S = strings({
     save: "Guardar carta", saving: "Guardando…", cancel: "Cancelar", unsaved: "Cambios sin guardar.",
     loading: "Cargando perfil…", history: "Historial de versiones",
     edit: "Editar mi carta", create: "Armar mi carta", share: "Copiar enlace", copied: "Enlace copiado.", copyFailed: "No se pudo copiar el enlace.",
-    file: "Ficha n.º", stamp: "Jugador", artistStamp: "Artista",
+    file: "Ficha n.º", stamp: "Jugador", artistStamp: "Artista", streak: (n: number) => `${n} días de racha`, streakHint: "Días seguidos en la recompensa diaria",
     noCard: "Todavía no armó una carta.", cards: "Colección", noCards: "Todavía no hay cartas en la colección.", redeem: "Canjear carta",
     not_found: "Perfil no encontrado.",
     invalid_card: "Revisa el nombre, el héroe y los atributos.", unavailable: "No se pudo cargar ahora.", login: "Inicia sesión para editar tu carta.",
@@ -159,6 +161,13 @@ export function Profile({ userId, onOpenCard, onRedeem, onArtist }: { userId: st
         {/* nome do perfil um terço menor que o título das abas (pageTitle) */}
         <h1 id="profile-title" className={`font-display text-2xl font-extrabold tracking-[0.11em] text-balance wrap-break-word ${profile.artist ? "text-dl-text" : "text-area"} uppercase title-depth sm:text-[2rem] lg:text-2xl`}>{profile.name}</h1>
         {profile.handle && <p className="truncate text-sm font-semibold text-zinc-300">@{profile.handle}</p>}
+        {/* medalha discreta da sequência do resgate diário; some quando a sequência quebra */}
+        {(profile.streak?.current ?? 0) >= STREAK_BADGE_MIN && (
+          <p className="flex items-center gap-1.5 text-lg font-bold text-zinc-200 tabular-nums" title={t.streakHint}>
+            <StreakFlame days={profile.streak!.current} />
+            {t.streak(profile.streak!.current)}
+          </p>
+        )}
         {card && <p className="truncate text-sm text-zinc-400">{card.name === profile.name ? card.hero : `${card.name} · ${card.hero}`}</p>}
       </div>
     </div>
@@ -225,14 +234,14 @@ export function Profile({ userId, onOpenCard, onRedeem, onArtist }: { userId: st
                 <div className="w-full lg:max-w-96">{identity}</div>
                 {cardBlock}
               </div>
-              <Achievements ids={profile.cards} profileCard={!!profile.card} favorites={profile.favorites.length} collapsible seenKey={owner ? `achievements-seen:${profile.id}` : undefined} />
+              <Achievements ids={profile.cards} profileCard={!!profile.card} favorites={profile.favorites.length} streak={profile.streak} collapsible seenKey={owner ? `achievements-seen:${profile.id}` : undefined} />
             </>
           )}
         </div>
       )}
 
       {me?.admin && <ArtistAdminPanel userId={profile.id} onChanged={() => setVersion((v) => v + 1)} />}
-      {profile.artist && <Achievements ids={profile.cards} profileCard={!!profile.card} favorites={profile.favorites.length} collapsible seenKey={owner ? `achievements-seen:${profile.id}` : undefined} />}
+      {profile.artist && <Achievements ids={profile.cards} profileCard={!!profile.card} favorites={profile.favorites.length} streak={profile.streak} collapsible seenKey={owner ? `achievements-seen:${profile.id}` : undefined} />}
       <ProfileFavorites ids={profile.cards} profileFavorites={profile.favorites} owner={owner} onOpenCard={onOpenCard} />
       <ProfileCards ids={profile.cards} profileFavorites={profile.favorites} owner={owner} onOpenCard={onOpenCard} onRedeem={onRedeem} />
     </section>

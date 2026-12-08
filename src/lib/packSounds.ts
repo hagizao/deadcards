@@ -14,6 +14,8 @@ export type RevealLevel = "base" | "ascendant" | "eternus" | "special";
 type PlayOpts = {
   /** Atraso em segundos. */
   delay?: number;
+  /** Começa o arquivo já neste segundo (toca na hora, mas pula o começo). */
+  offset?: number;
   /** Multiplica o volume do catálogo (0–1). */
   gain?: number;
   /** Duração em segundos, para sons que acompanham uma animação (só o sintetizado usa; o arquivo toca inteiro). */
@@ -114,7 +116,7 @@ export const PACK_SOUNDS = {
   reveal: { when: "Fora de uso: a carta comum (Initiate, Arcanist) aparece sem som", volume: 0.9 },
   "reveal-walkout": { when: "Carta com walkout (Ascendant, especial, Eternus) aparece", volume: 0.9 },
   crowd: { when: "Plateia reagindo, junto com reveal-walkout", volume: 0.6 },
-  "music-ascendant": { when: "Ascendant: música de fundo em loop, da troca de cor da luz até a plateia (some em fade quando o crowd entra)", volume: 0.45 },
+  "music-ascendant": { when: "Ascendant: música de fundo em loop, desde a fresta, junto com o riser das outras raridades, até a plateia (some em fade quando o crowd entra)", volume: 0.45 },
   bell: { when: "Eternus: sino na troca de cor e na revelação", volume: 0.5 },
   shockwave: { when: "Eternus: onda de choque na mesa; o golpe (0,35 s) cai quando a carta aparece", volume: 1, synth: ({ gain }) => { tone(80, 24, 1.4, 0.9 * gain); noise(1, 300, 0.6 * gain, 0.5, 90); } },
 } satisfies Record<string, SoundSpec>;
@@ -158,7 +160,7 @@ export function preloadPackSounds() {
 export type SoundHandle = { stop: (fade?: number) => void; position: () => number | null };
 
 /** Toca um som do catálogo (arquivo se houver, senão o sintetizado). */
-export function playPackSound(id: PackSoundId, { delay = 0, gain = 1, len = 1, force = false, loop = false }: PlayOpts = {}): SoundHandle {
+export function playPackSound(id: PackSoundId, { delay = 0, offset = 0, gain = 1, len = 1, force = false, loop = false }: PlayOpts = {}): SoundHandle {
   if (isMuted() && !force) return { stop: () => {}, position: () => null };
   const spec: SoundSpec = PACK_SOUNDS[id];
   let stop: ((fade?: number) => void) | void;
@@ -171,6 +173,7 @@ export function playPackSound(id: PackSoundId, { delay = 0, gain = 1, len = 1, f
       const a = file.cloneNode() as HTMLAudioElement;
       a.volume = Math.min(1, spec.volume * gain);
       a.loop = loop;
+      if (offset > 0) a.currentTime = offset;
       a.play().then(() => { el = a; }, () => { /* autoplay bloqueado: fica sem som */ });
       stop = (fade = 0) => {
         if (fade <= 0 || a.paused) return a.pause();

@@ -167,6 +167,22 @@ describe("Packs", () => {
     expect(again.find((t) => t.id === "eternus")?.rarity).toBeUndefined();
   });
 
+  it("acabamento da maleta: valida, guarda e chega no inventário", async () => {
+    const { cookie } = await login("admvicli", ["twitch"], "190835130");
+    const body = { name: "Madeira", odds: { alt: 80, signature: 15, special: 5 }, teams: [] };
+    for (const finish of [{ preset: "plastico" }, { preset: "wood", body: "red" }, { preset: "wood", stamp: "x".repeat(17) }, "wood"])
+      expect((await req(cookie, "/api/pack-types/madeira", "PUT", { ...body, finish })).status).toBe(400);
+    // cor igual à do preset não é gravada; o carimbo perde espaços sobrando
+    expect((await req(cookie, "/api/pack-types/madeira", "PUT", { ...body, finish: { preset: "wood", body: "#6B4426", metal: "#112233", stamp: "  Edição   1 " } })).status).toBe(200);
+    const list = (await (await req(cookie, "/api/pack-types")).json()) as { id: string; finish?: unknown }[];
+    expect(list.find((t) => t.id === "madeira")?.finish).toEqual({ preset: "wood", metal: "#112233", stamp: "Edição 1" });
+    const inv = (await (await req(cookie, "/api/packs")).json()) as { packs: { id: string; type: { finish?: unknown } }[] };
+    expect(inv.packs.find((x) => x.id === "test:madeira")?.type.finish).toEqual({ preset: "wood", metal: "#112233", stamp: "Edição 1" });
+    // couro sem ajuste é o padrão: nada gravado
+    expect((await req(cookie, "/api/pack-types/madeira", "PUT", { ...body, finish: { preset: "leather" } })).status).toBe(200);
+    expect(await env.DB.prepare("SELECT finish_json FROM pack_types WHERE id = 'madeira'").first("finish_json")).toBeNull();
+  });
+
   it("código: carta ou pack, nunca os dois", async () => {
     const { cookie } = await login("admvicli", ["twitch"], "190835130");
     const base = { code: "BOTH-CODE-1", maxUses: 1, startsAt: null, expiresAt: null };

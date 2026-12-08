@@ -11,13 +11,15 @@ import { Card } from "../components/Card";
 import { TeamLogo } from "../components/TeamLogo";
 import { TournamentLogo } from "../components/TournamentLogo";
 import { dateOf, dayKey, dayOf, groupByDay, monthCells, sameDay, weekdayNames, type Day } from "../lib/calendar";
-import { arrowBtn } from "../lib/ui";
+import { arrowBtn, primaryBtn } from "../lib/ui";
 import { HoldButton } from "../components/HoldButton";
 import { ArtBank } from "./ArtBank";
 import { Icon } from "../components/Icon";
 import { SteamIdentityField } from "../components/streamer/SteamIdentityField";
 import { Range } from "../components/Range";
 import { PackArt } from "../components/Pack";
+import { DAILY_MAX_DAY, DAILY_MAX_REWARDS } from "../lib/daily";
+import { FINISH_LOOKS, FINISH_PRESETS, STAMP_MAX, resolveFinish, type PackFinish } from "../lib/packFinish";
 import { downloadBlob } from "../lib/cardImage";
 import { PACK_SOUNDS, hasPackFile, previewPackSound, renderPackSoundWav, type PackSoundId, type SoundHandle } from "../lib/packSounds";
 import { DEFAULT_PACK_ODDS, DEFAULT_RARITY_ODDS, PACK_KINDS, PACK_NAME_MAX, cardChances, chanceSummary, drawCard, packKind, packPool, type PackKind, type PackType, type RarityOf } from "../lib/packs";
@@ -30,11 +32,42 @@ const SECTIONS = [
   { id: "calendar", label: "Calendário" },
   { id: "packs", label: "Packs" },
   { id: "codes", label: "Códigos" },
+  { id: "daily", label: "Resgate diário" },
   { id: "universal", label: "Coleção universal" },
   { id: "art", label: "Artes enviadas" },
   { id: "sounds", label: "Sons" },
 ] as const;
 type Section = (typeof SECTIONS)[number]["id"];
+/** Seções agrupadas por assunto na barra lateral. */
+const GROUPS: { name: string; items: Section[] }[] = [
+  { name: "Cartas", items: ["card", "heroes", "teams", "universal"] },
+  { name: "Packs e prêmios", items: ["packs", "codes", "daily"] },
+  { name: "Comunidade", items: ["art"] },
+  { name: "Site", items: ["look", "calendar", "sounds"] },
+];
+const SIDE_KEY = "deadcards:editor-side";
+const sectionLabel = (id: Section) => SECTIONS.find((s) => s.id === id)!.label;
+const iconBtn = "flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-zinc-100/5 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-100 active:bg-zinc-100/10 sm:size-9";
+
+/** Lista das seções em grupos. `pill`: layoutId do destaque, um por lista montada. */
+function SectionNav({ section, onPick, pill }: { section: Section; onPick: (s: Section) => void; pill: string }) {
+  return (
+    <nav aria-label="Seções do Editor" className="flex flex-col gap-5">
+      {GROUPS.map((g) => (
+        <div key={g.name} className="flex flex-col gap-0.5">
+          <h3 className="px-3 pb-1 text-[10px] font-bold tracking-[0.2em] text-zinc-500 uppercase">{g.name}</h3>
+          {g.items.map((id) => (
+            <button key={id} type="button" aria-current={section === id ? "page" : undefined} onClick={() => onPick(id)}
+              className={`relative flex min-h-11 cursor-pointer items-center rounded-lg px-3 text-left text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-100 sm:min-h-9 ${section === id ? "text-zinc-950" : "text-zinc-300 hover:bg-zinc-100/5 hover:text-white active:bg-zinc-100/10"}`}>
+              {section === id && <motion.span layoutId={pill} className="absolute inset-0 rounded-lg bg-zinc-100" transition={{ type: "spring", stiffness: 380, damping: 30 }} />}
+              <span className="relative">{sectionLabel(id)}</span>
+            </button>
+          ))}
+        </div>
+      ))}
+    </nav>
+  );
+}
 
 const input = "w-full rounded-xl bg-zinc-950/80 border border-zinc-200/20 focus:border-zinc-200/70 px-3.5 py-2.5 text-sm text-zinc-100 focus:outline-none";
 const btn = "px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed";
@@ -105,6 +138,15 @@ export function Editor({ editId, onEditId }: { editId: string | null; onEditId: 
   const [section, setSection] = useState<Section>("card");
   const [prevEditId, setPrevEditId] = useState(editId);
   const [versionOf, setVersionOf] = useState<string | null>(null);
+  // barra lateral aberta ou recolhida (lembrada entre visitas); no celular, o menu de seções abre e fecha
+  const [side, setSide] = useState(() => { try { return localStorage.getItem(SIDE_KEY) !== "0"; } catch { return true; } });
+  const [menu, setMenu] = useState(false);
+  const toggleSide = () => setSide((v) => {
+    try { localStorage.setItem(SIDE_KEY, v ? "0" : "1"); } catch { /* sem localStorage: só não lembra */ }
+    return !v;
+  });
+  // trocar de seção volta ao topo: a seção nova começa do título, não do meio da página
+  const go = (id: Section) => { setSection(id); setMenu(false); window.scrollTo({ top: 0 }); };
   if (editId !== prevEditId) {
     setPrevEditId(editId);
     if (editId) {
@@ -121,15 +163,32 @@ export function Editor({ editId, onEditId }: { editId: string | null; onEditId: 
     onEditId(null);
   };
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap gap-2">
-        {SECTIONS.map((s) => (
-          <button key={s.id} type="button" onClick={() => setSection(s.id)} className={`relative cursor-pointer rounded-xl border px-4 py-2 text-xs font-bold tracking-wider uppercase ${section === s.id ? "border-white text-zinc-950" : "border-zinc-200/15 bg-zinc-900/60 text-zinc-300 hover:text-white"}`}>
-            {section === s.id && <motion.span layoutId="editor-pill" className="absolute inset-0 rounded-xl bg-zinc-100" transition={{ type: "spring", stiffness: 380, damping: 30 }} />}
-            <span className="relative">{s.label}</span>
+    <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
+      {/* do lg em diante: barra lateral com as seções em grupos; recolhe como no app do Claude */}
+      {side && (
+        <aside className="hidden w-52 shrink-0 flex-col gap-3 lg:sticky lg:top-24 lg:flex">
+          <button type="button" onClick={toggleSide} aria-expanded="true" aria-label="Recolher menu" title="Recolher menu" className={iconBtn}>
+            <Icon name="sidebar" className="size-5" />
           </button>
-        ))}
-      </div>
+          <SectionNav section={section} onPick={go} pill="editor-pill-side" />
+        </aside>
+      )}
+      <div className="flex min-w-0 flex-1 flex-col gap-6">
+        <div className={`flex items-center gap-3 ${side ? "lg:hidden" : ""}`}>
+          {!side && (
+            <button type="button" onClick={toggleSide} aria-expanded="false" aria-label="Abrir menu" title="Abrir menu" className={`${iconBtn} hidden lg:flex`}>
+              <Icon name="sidebar" className="size-5" />
+            </button>
+          )}
+          {!side && <h2 className="hidden font-display text-lg font-extrabold tracking-widest text-zinc-100 uppercase lg:block">{sectionLabel(section)}</h2>}
+          {/* celular e tablet: a seção atual num botão que abre a lista */}
+          <button type="button" onClick={() => setMenu((m) => !m)} aria-expanded={menu}
+            className="flex min-h-12 flex-1 cursor-pointer items-center justify-between gap-3 rounded-xl bg-zinc-900/70 px-4 text-left font-bold text-zinc-100 transition-colors hover:bg-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-100 active:bg-zinc-800 lg:hidden">
+            <span className="flex items-baseline gap-2"><span className="text-[10px] tracking-[0.2em] text-zinc-500 uppercase">Seção</span>{sectionLabel(section)}</span>
+            <Icon name="chevron-down" className={`size-5 text-zinc-400 transition-transform duration-200 ${menu ? "rotate-180" : ""}`} />
+          </button>
+        </div>
+        {menu && <div className="noir-glass-strong rounded-2xl p-3 lg:hidden"><SectionNav section={section} onPick={go} pill="editor-pill-menu" /></div>}
       <AnimatePresence mode="wait">
         <motion.div key={section} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.22 }}>
           {section === "card" && <PlayerForm key={editId ?? (versionOf ? `new:${versionOf}` : "new")} editId={editId} onEditId={pick} versionOf={versionOf} onNewVersion={newVersion} />}
@@ -139,11 +198,13 @@ export function Editor({ editId, onEditId }: { editId: string | null; onEditId: 
           {section === "calendar" && <div className="flex flex-col gap-10"><CalendarEditor /><TournamentsForm /></div>}
           {section === "packs" && <PacksForm />}
           {section === "codes" && <CodesForm />}
+          {section === "daily" && <DailyForm />}
           {section === "universal" && <UniversalCollection onEdit={pick} />}
           {section === "sounds" && <SoundsForm />}
           {section === "art" && <ArtBank />}
         </motion.div>
       </AnimatePresence>
+      </div>
     </div>
   );
 }
@@ -804,6 +865,11 @@ function PacksForm() {
   const { players, teams, settings } = useData();
   const [types, setTypes] = useState<PackType[]>([]);
   const [d, setD] = useState<PackType | null>(null);
+  // dia de cada pack na jornada do resgate diário: a lista vai na ordem da escada
+  const [journey, setJourney] = useState<Map<string, number>>(new Map());
+  useEffect(() => {
+    api.daily().then((s) => setJourney(new Map([...s.rewards].reverse().map((r) => [r.packTypeId, r.day])))).catch(() => {});
+  }, []);
   const picker = useRef<HTMLDialogElement>(null);
   const [sim, setSim] = useState<{ kind: Record<PackKind, number>; rarity: Record<RarityKey, number>; top: [string, number][] } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -850,15 +916,10 @@ function PacksForm() {
   };
 
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_auto]">
+    <div className="flex flex-col gap-6 xl:flex-row xl:items-start xl:gap-8">
+    <PackList types={types} journey={journey} current={d} onPick={(t) => { setD(editable(t)); setSim(null); }} onNew={() => { setD(blank()); setSim(null); }} />
+    <div className="grid min-w-0 flex-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_auto]">
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center gap-2">
-          {types.map((t) => (
-            <button key={t.id} type="button" aria-pressed={d?.id === t.id} onClick={() => { setD(editable(t)); setSim(null); }}
-              className={`${chip} ${d?.id === t.id ? "bg-zinc-100 text-zinc-950" : "border border-zinc-200/20 bg-zinc-900/60 text-zinc-300 hover:text-white"}`}>{t.name}</button>
-          ))}
-          <button type="button" onClick={() => { setD(blank()); setSim(null); }} className={`${chip} border border-zinc-200/20 bg-zinc-900/60 text-zinc-300 hover:text-white`}>+ Novo pack</button>
-        </div>
 
         {d && (
           <>
@@ -872,6 +933,8 @@ function PacksForm() {
                 </div>
               </div>
             </div>
+
+            <FinishFields finish={d.finish} onChange={(finish) => set({ finish })} />
 
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -995,7 +1058,7 @@ function PacksForm() {
 
             <div className="flex flex-wrap items-center gap-3">
               <button type="button" className={primary} disabled={busy || !valid || !d.name.trim() || !pool.length}
-                onClick={() => run(() => api.savePackType(d.id, { name: d.name.trim(), art: d.art, odds: d.odds, rarity: d.rarity, teams: d.teams, players: d.players }), `Pack "${d.name.trim()}" salvo!`, d.id)}>Salvar pack</button>
+                onClick={() => run(() => api.savePackType(d.id, { name: d.name.trim(), art: d.art, finish: d.finish, odds: d.odds, rarity: d.rarity, teams: d.teams, players: d.players }), `Pack "${d.name.trim()}" salvo!`, d.id)}>Salvar pack</button>
               {!pool.length && <span className="text-xs text-amber-300">Nenhuma carta pode sair: escolha cartas ou times.</span>}
               {types.some((t) => t.id === d.id) && (
                 <button type="button" className={danger} disabled={busy}
@@ -1009,10 +1072,169 @@ function PacksForm() {
       </div>
       {d && (
         <div className="flex flex-col items-center gap-3 lg:sticky lg:top-24">
-          <PackArt name={d.name || "Pack"} art={d.art} size="lg" />
+          <PackArt name={d.name || "Pack"} art={d.art} finish={d.finish} size="lg" />
           <span className="text-xs text-zinc-400">1 carta por pack</span>
         </div>
       )}
+    </div>
+    </div>
+  );
+}
+
+/**
+ * Packs do Editor: os da jornada do resgate diário na ordem da escada (com o dia), depois os de fora.
+ * Do xl em diante é uma coluna fixa; abaixo, o pack escolhido num botão que abre a lista.
+ */
+function PackList({ types, journey, current, onPick, onNew }: { types: PackType[]; journey: Map<string, number>; current: PackType | null; onPick: (t: PackType) => void; onNew: () => void }) {
+  const [open, setOpen] = useState(false);
+  const inJourney = types.filter((t) => journey.has(t.id)).sort((a, b) => journey.get(a.id)! - journey.get(b.id)!);
+  const others = types.filter((t) => !journey.has(t.id)).sort((a, b) => a.name.localeCompare(b.name, "pt"));
+  const isNew = !!current && !types.some((t) => t.id === current.id);
+  const row = (t: PackType) => (
+    <button key={t.id} type="button" aria-current={current?.id === t.id ? "true" : undefined} onClick={() => { onPick(t); setOpen(false); }}
+      className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl py-1 pr-3 pl-1.5 text-left text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-100 ${current?.id === t.id ? "bg-zinc-100/10 text-white shadow-[inset_0_0_0_1.5px_rgb(244_244_245)]" : "text-zinc-300 hover:bg-zinc-100/5 hover:text-white active:bg-zinc-100/10"}`}>
+      <span aria-hidden="true" className="w-12 shrink-0"><PackArt name={t.name} art={t.art} finish={t.finish} size="road" /></span>
+      <span className="min-w-0 flex-1 truncate">{t.name}</span>
+      {journey.has(t.id) && <span className="shrink-0 text-[11px] text-zinc-500 tabular-nums">dia {journey.get(t.id)}</span>}
+    </button>
+  );
+  const heading = (text: string) => <h3 className="px-2 pt-2 text-[10px] font-bold tracking-[0.2em] text-zinc-500 uppercase">{text}</h3>;
+  const list = (
+    <div className="flex flex-col gap-1">
+      <button type="button" onClick={() => { onNew(); setOpen(false); }} className={`${primaryBtn} mb-2 gap-2`}><Icon name="x" className="size-4 rotate-45" />Novo pack</button>
+      {inJourney.length > 0 && <>{heading("Jornada · em ordem de força")}{inJourney.map(row)}</>}
+      {others.length > 0 && <>{heading(inJourney.length ? "Fora da jornada" : "Packs")}{others.map(row)}</>}
+    </div>
+  );
+  return (
+    <>
+      <div className="hidden w-64 shrink-0 xl:sticky xl:top-24 xl:block">{list}</div>
+      <div className="flex flex-col gap-2 xl:hidden">
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
+          className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl bg-zinc-900/70 py-1.5 pr-4 pl-2 text-left font-bold text-zinc-100 transition-colors hover:bg-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-100 active:bg-zinc-800">
+          {current && <span aria-hidden="true" className="w-14 shrink-0"><PackArt name={current.name} art={current.art} finish={current.finish} size="road" /></span>}
+          <span className="min-w-0 flex-1 truncate">{current ? (isNew ? `${current.name} (novo)` : current.name) : "Escolha um pack"}</span>
+          {current && journey.has(current.id) && <span className="text-xs text-zinc-500 tabular-nums">dia {journey.get(current.id)}</span>}
+          <Icon name="chevron-down" className={`size-5 shrink-0 text-zinc-400 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+        </button>
+        {open && <div className="noir-glass-strong rounded-2xl p-2">{list}</div>}
+      </div>
+    </>
+  );
+}
+
+/** Acabamento da maleta: preset, cores do corpo, do metal e do papel, e o carimbo da etiqueta. */
+function FinishFields({ finish, onChange }: { finish?: PackFinish; onChange: (f: PackFinish) => void }) {
+  const f = resolveFinish(finish);
+  const cur: PackFinish = finish ?? { preset: "leather" };
+  const tuned = !!(cur.body || cur.metal || cur.paper);
+  const color = (k: "body" | "metal" | "paper", label: string) => (
+    <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-zinc-200/20 bg-zinc-900/60 py-1.5 pr-3 pl-1.5 text-xs font-bold tracking-wider text-zinc-300 uppercase focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-white hover:text-white">
+      <input type="color" value={f[k]} onChange={(e) => onChange({ ...cur, [k]: e.target.value === f.look[k] ? undefined : e.target.value })}
+        className="size-8 cursor-pointer rounded-lg border-0 bg-transparent p-0" />
+      {label}
+    </label>
+  );
+  return (
+    <div className="space-y-3">
+      <span className="text-[11px] font-bold tracking-[0.18em] text-zinc-400 uppercase">Acabamento da maleta</span>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Material da maleta">
+        {FINISH_PRESETS.map((p) => {
+          const look = FINISH_LOOKS[p];
+          return (
+            <button key={p} type="button" aria-pressed={f.preset === p} onClick={() => onChange({ preset: p, stamp: cur.stamp })}
+              className={`${filterChip(f.preset === p)} inline-flex items-center gap-2`}>
+              <span aria-hidden="true" className="size-3.5 rounded-full shadow-[inset_0_0_0_1px_rgb(255_255_255/0.25)]" style={{ background: `linear-gradient(135deg, ${look.body} 55%, ${look.metal} 55%)` }} />
+              {look.label}
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {color("body", "Corpo")}
+        {color("metal", "Metal")}
+        {color("paper", "Papel")}
+        <button type="button" className={`${ghost} min-h-11 sm:min-h-0`} disabled={!tuned} onClick={() => onChange({ preset: cur.preset, stamp: cur.stamp })}>Voltar às cores do preset</button>
+      </div>
+      <Field label={`Carimbo da etiqueta (opcional, até ${STAMP_MAX})`}>
+        <input className={input} value={cur.stamp ?? ""} maxLength={STAMP_MAX} placeholder="Ex.: Edição limitada"
+          onChange={(e) => onChange({ ...cur, stamp: e.target.value || undefined })} />
+      </Field>
+    </div>
+  );
+}
+
+/** Resgate diário: marcos (dia do ciclo → pack). O último marco define o tamanho do ciclo; sem marcos, o resgate some do site. */
+function DailyForm() {
+  const [types, setTypes] = useState<PackType[]>([]);
+  const [rows, setRows] = useState<{ key: string; day: number; packTypeId: string }[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  useEffect(() => {
+    Promise.all([api.packTypes(), api.daily()]).then(([t, s]) => {
+      setTypes(t);
+      setRows(s.rewards.map((r) => ({ key: newId("m"), day: r.day, packTypeId: r.packTypeId })));
+    }).catch((e: Error) => setMsg(`Erro: ${e.message}`));
+  }, []);
+  if (!rows) return <Toast msg={msg} />;
+
+  const set = (key: string, patch: Partial<{ day: number; packTypeId: string }>) => setRows(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  const dayError = (r: { day: number }) => !Number.isInteger(r.day) || r.day < 1 || r.day > DAILY_MAX_DAY || rows.filter((x) => x.day === r.day).length > 1;
+  const packOf = (id: string) => types.find((t) => t.id === id);
+  const invalid = rows.some((r) => dayError(r) || !packOf(r.packTypeId));
+  const length = rows.reduce((m, r) => Math.max(m, Number.isInteger(r.day) ? r.day : 0), 0);
+  const add = () => setRows([...rows, { key: newId("m"), day: Math.min(DAILY_MAX_DAY, length + 1), packTypeId: types[0]?.id ?? "" }]);
+  const save = async () => {
+    setBusy(true);
+    setMsg("");
+    try {
+      const saved = (await api.saveDailyRewards(rows.map(({ day, packTypeId }) => ({ day, packTypeId })))).rewards;
+      setRows(saved.map((r) => ({ key: newId("m"), day: r.day, packTypeId: r.packTypeId })));
+      setMsg(saved.length ? "Marcos salvos!" : "Resgate diário desligado.");
+    } catch (e) { setMsg(`Erro: ${(e as Error).message}`); } finally { setBusy(false); }
+  };
+
+  return (
+    <div className="flex max-w-3xl flex-col gap-6">
+      <p className="text-sm text-pretty text-zinc-300">
+        Cada marco dá um pack no dia do ciclo escolhido. O último marco fecha o ciclo e, no dia seguinte, ele recomeça no dia 1. Faltou um dia, a pessoa volta ao dia 1.
+        {length > 0 && <span className="text-zinc-100"> Ciclo atual: {length} {length === 1 ? "dia" : "dias"}.</span>}
+      </p>
+      {rows.length === 0 && <p className="rounded-2xl bg-zinc-950/40 p-4 text-sm text-zinc-300">Nenhum marco. Sem marcos, o resgate diário fica escondido no site.</p>}
+      <ul className="flex flex-col gap-3">
+        {/* a ordem por dia vem ao carregar e ao salvar; enquanto digita, a linha não pula de lugar */}
+        {rows.map((r) => {
+          const pack = packOf(r.packTypeId);
+          const bad = dayError(r);
+          return (
+            <li key={r.key} className="flex flex-wrap items-end gap-3 rounded-2xl bg-zinc-950/40 p-3">
+              {pack ? <PackArt name={pack.name} art={pack.art} finish={pack.finish} size="xs" /> : <span className="flex aspect-3/2 w-24 items-center justify-center rounded-xl bg-red-950/50 text-[10px] font-bold text-red-300 uppercase">sem pack</span>}
+              <div className="w-24">
+                <Field label="Dia">
+                  <input type="number" min={1} max={DAILY_MAX_DAY} className={`${input} ${bad ? "border-red-400" : ""}`} value={Number.isNaN(r.day) ? "" : r.day} aria-invalid={bad}
+                    onChange={(e) => set(r.key, { day: e.target.value === "" ? Number.NaN : Math.round(Number(e.target.value)) })} />
+                </Field>
+              </div>
+              <div className="min-w-48 flex-1">
+                <Field label="Pack">
+                  <select className={`${input} ${pack ? "" : "border-red-400"}`} value={pack ? r.packTypeId : ""} aria-invalid={!pack} onChange={(e) => set(r.key, { packTypeId: e.target.value })}>
+                    {!pack && <option value="">Pack apagado: escolha outro</option>}
+                    {types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                  </select>
+                </Field>
+              </div>
+              <button type="button" className={`${ghost} min-h-11`} onClick={() => setRows(rows.filter((x) => x.key !== r.key))}>Tirar</button>
+              {bad && <p className="w-full text-xs text-red-300">Dia de 1 a {DAILY_MAX_DAY}, sem repetir.</p>}
+            </li>
+          );
+        })}
+      </ul>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" className={`${ghost} min-h-11 sm:min-h-0`} onClick={add} disabled={rows.length >= DAILY_MAX_REWARDS || !types.length}>+ Marco</button>
+        <button type="button" className={primary} onClick={save} disabled={busy || invalid}>{busy ? "Salvando…" : "Salvar marcos"}</button>
+        {rows.length >= DAILY_MAX_REWARDS && <span className="text-xs text-zinc-400">Até {DAILY_MAX_REWARDS} marcos.</span>}
+        <Toast msg={msg} />
+      </div>
     </div>
   );
 }

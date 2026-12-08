@@ -24,7 +24,9 @@ export type ProfileCardVersion = { id: number; card: ProfileCard; updatedAt: num
 export type ProfileCardState = { history: ProfileCardVersion[] };
 
 /** artist: a área de artista (selo, cartas com a arte da pessoa e curtidas); `null` para quem não é artista. */
-export type PublicProfile = { id: string; handle: string | null; name: string; image: string | null; card: ProfileCard | null; cards: string[]; favorites: string[]; artist: ArtistInfo | null };
+export type PublicProfile = { id: string; handle: string | null; name: string; image: string | null; card: ProfileCard | null; cards: string[]; favorites: string[]; artist: ArtistInfo | null;
+  /** Resgate diário: sequência atual (0 se quebrou), recorde e ciclos completos. */
+  streak?: { current: number; best: number; cycles: number } };
 
 export const profileUrl = (key: string) => `/u/${key}`;
 

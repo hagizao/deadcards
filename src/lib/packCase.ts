@@ -6,6 +6,7 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { SOUND_PEAK, type PackSoundId } from "./packSounds";
+import { STAMP_INK, resolveFinish, type PackFinish } from "./packFinish";
 
 /** 0 = comum, 1 = rara (S ou especial), 2 = Eternus. */
 export type CaseLevel = 0 | 1 | 2;
@@ -14,6 +15,9 @@ export type CaseLook = { c: string; hi: string; alt?: { c: string; hi: string } 
 
 export type CaseOptions = {
   name: string;
+  /** Arte da etiqueta (a mesma do pack 2D) e acabamento da maleta. */
+  art?: string;
+  finish?: PackFinish;
   reduce: boolean;
   /** Botões invisíveis sobre as travas (teclado e leitor de tela); a cena reposiciona a cada quadro. */
   latchButtons: (HTMLButtonElement | null)[];
@@ -80,13 +84,32 @@ const glowTex = (w: number, h: number, f: (u: number, v: number) => number) => {
   return t;
 };
 
-function labelTexture(name: string) {
+/** Carrega a arte da etiqueta; sem arte ou com erro, null (a etiqueta fica só no papel). */
+function loadImage(src?: string): Promise<HTMLImageElement | null> {
+  if (!src) return Promise.resolve(null);
+  return new Promise((res) => {
+    const img = new Image();
+    img.onload = () => res(img);
+    img.onerror = () => res(null);
+    img.src = src;
+  });
+}
+
+function labelTexture(name: string, paper: string, art: HTMLImageElement | null, stamp: string) {
   const c = document.createElement("canvas");
   c.width = 1400;
   c.height = 420;
   const g = c.getContext("2d")!;
-  g.fillStyle = "#ffefd7";
+  g.fillStyle = paper;
   g.fillRect(0, 0, c.width, c.height);
+  // arte de fundo como no pack 2D: cobre a etiqueta, a 60%
+  if (art) {
+    const k = Math.max(c.width / art.naturalWidth, c.height / art.naturalHeight);
+    const w = art.naturalWidth * k, h = art.naturalHeight * k;
+    g.globalAlpha = 0.6;
+    g.drawImage(art, (c.width - w) / 2, (c.height - h) / 2, w, h);
+    g.globalAlpha = 1;
+  }
   g.fillStyle = "rgba(0,0,0,.16)";
   for (let x = 0; x < c.width; x += 26) { g.fillRect(x, 0, 10, 22); g.fillRect(x, c.height - 22, 10, 22); }
   g.fillStyle = "#10130d";
@@ -109,6 +132,22 @@ function labelTexture(name: string) {
   }
   g.font = `800 ${size}px "VALVE Pulp", sans-serif`;
   lines.forEach((l, i) => g.fillText(l, c.width / 2, 235 + (i - (lines.length - 1) / 2) * size * 0.95));
+  // carimbo: tinta torta no canto de cima, com falhas
+  if (stamp) {
+    g.save();
+    g.translate(c.width - 250, 90);
+    g.rotate(-0.14);
+    g.font = '800 46px "VALVE Pulp", sans-serif';
+    g.letterSpacing = "6px";
+    const w = g.measureText(stamp.toUpperCase()).width + 44;
+    g.globalAlpha = 0.82;
+    g.strokeStyle = g.fillStyle = STAMP_INK;
+    g.lineWidth = 7;
+    g.strokeRect(-w / 2, -36, w, 72);
+    g.fillText(stamp.toUpperCase(), 0, 3);
+    g.restore();
+    g.globalAlpha = 1;
+  }
   g.globalCompositeOperation = "destination-out";
   for (let i = 0; i < 260; i++) { g.globalAlpha = Math.random() * 0.35; g.fillRect(Math.random() * c.width, Math.random() * c.height, Math.random() * 6, Math.random() * 2); }
   const t = new THREE.CanvasTexture(c);
@@ -184,6 +223,38 @@ function ribbonTexture(text: string) {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
+  return t;
+}
+
+/** Textura clara do corpo (multiplica a cor): veio de madeira, aço escovado ou trama de lona. */
+function grainTexture(kind: "wood" | "brushed" | "canvas") {
+  const c = document.createElement("canvas");
+  c.width = c.height = 512;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#fff";
+  g.fillRect(0, 0, 512, 512);
+  if (kind === "wood") {
+    for (let y = 0; y < 512; y += 2) {
+      const v = 0.78 + 0.22 * Math.sin(y * 0.09 + Math.sin(y * 0.013) * 4) ** 2;
+      g.fillStyle = `rgb(${255 * v},${255 * v},${255 * v})`;
+      g.fillRect(0, y, 512, 2);
+    }
+  } else if (kind === "brushed") {
+    for (let i = 0; i < 2600; i++) {
+      const v = 200 + Math.random() * 55;
+      g.fillStyle = `rgba(${v},${v},${v},.5)`;
+      g.fillRect(Math.random() * 512, Math.random() * 512, 40 + Math.random() * 160, 1);
+    }
+  } else {
+    for (let y = 0; y < 512; y += 4) for (let x = 0; x < 512; x += 4) {
+      const v = (x + y) % 8 ? 235 : 205;
+      g.fillStyle = `rgb(${v},${v},${v})`;
+      g.fillRect(x, y, 4, 4);
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
 }
 
@@ -309,9 +380,13 @@ export async function createPackCase(canvas: HTMLCanvasElement, opts: CaseOption
   lamp.add(cord, shade, bulb, spot, spot.target, beamCone);
 
   // ---------- maleta ----------
-  const shellMat = new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: 0.72, metalness: 0.15 });
-  const trimMat = new THREE.MeshStandardMaterial({ color: 0x0c0d0e, roughness: 0.5, metalness: 0.3 });
-  const steelMat = new THREE.MeshStandardMaterial({ color: 0xb9bec4, roughness: 0.32, metalness: 0.95 });
+  // acabamento: corpo, metal (travas, ganchos e cantos) e papel da etiqueta
+  const fin = resolveFinish(opts.finish);
+  const grain = fin.look.grain ? grainTexture(fin.look.grain) : null;
+  const shellMat = new THREE.MeshStandardMaterial({ color: fin.shell3d, roughness: fin.look.roughness, metalness: fin.look.metalness, ...(grain ? { map: grain } : {}) });
+  const trimMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(fin.shell3d).multiplyScalar(0.45), roughness: 0.5, metalness: 0.3 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: fin.metal, roughness: 0.32, metalness: 0.95 });
+  const artImg = await loadImage(opts.art);
   const grooveMat = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 1 });
   const caseG = new THREE.Group();
   scene.add(caseG);
@@ -324,6 +399,12 @@ export async function createPackCase(canvas: HTMLCanvasElement, opts: CaseOption
     const r = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.22, HB * 0.8, D + 0.06, 3, 0.05), shellMat));
     r.position.set(x, HB * 0.45, 0);
     caseG.add(r);
+  }
+  // cantos de metal da base
+  for (const x of [-1, 1]) for (const z of [-1, 1]) {
+    const k = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.42, HB * 0.86, 0.42, 3, 0.08), steelMat));
+    k.position.set(x * (W / 2 - 0.17), HB * 0.45, z * (D / 2 - 0.17));
+    caseG.add(k);
   }
   const seam = new THREE.Mesh(new THREE.BoxGeometry(W + 0.02, 0.035, D + 0.02), trimMat);
   seam.position.y = HB;
@@ -361,7 +442,7 @@ export async function createPackCase(canvas: HTMLCanvasElement, opts: CaseOption
   lidFoam.position.set(0, 0.01, D / 2);
   hinge.add(lidFoam);
 
-  const label = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 0.99), new THREE.MeshStandardMaterial({ map: labelTexture(opts.name), roughness: 0.85, transparent: true, color: 0xcfc6b8 }));
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 0.99), new THREE.MeshStandardMaterial({ map: labelTexture(opts.name, fin.paper, artImg, fin.stamp), roughness: 0.85, transparent: true, color: 0xe3dbcf }));
   label.rotation.x = -Math.PI / 2;
   label.position.set(0, HL + 0.022, D / 2 + 0.02);
   label.receiveShadow = true;
@@ -387,7 +468,7 @@ export async function createPackCase(canvas: HTMLCanvasElement, opts: CaseOption
     const pivot = new THREE.Group();
     pivot.position.set(x, HB - 0.32, D / 2 + 0.035);
     caseG.add(pivot);
-    const plate = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.56, 0.62, 0.1, 3, 0.04), trimMat));
+    const plate = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.56, 0.62, 0.1, 3, 0.04), steelMat));
     plate.position.set(0, 0.31, 0.02);
     const hook = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.4, 0.08, 0.14, 2, 0.02), steelMat));
     hook.position.set(0, 0.58, 0.04);

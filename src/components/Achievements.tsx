@@ -46,6 +46,9 @@ const S = strings<Texts>({
       "specials-3": { title: "Caçador de especiais", desc: (g) => `Tenha ${g} cartas especiais.` },
       "ovr-95": { title: "Lenda", desc: () => "Tenha uma carta com OVR 95 ou mais." },
       "roster-3": { title: "Dinastia", desc: () => "Complete o elenco de 3 times." },
+      "streak-7": { title: "Semana firme", desc: (g) => `Resgate o prêmio diário ${g} dias seguidos.` },
+      "streak-30": { title: "Mês inteiro", desc: (g) => `Resgate o prêmio diário ${g} dias seguidos.` },
+      "cycles-3": { title: "Ciclo de ferro", desc: (g) => `Complete ${g} ciclos do resgate diário.` },
     },
   },
   en: {
@@ -78,6 +81,9 @@ const S = strings<Texts>({
       "specials-3": { title: "Special hunter", desc: (g) => `Own ${g} special cards.` },
       "ovr-95": { title: "Legend", desc: () => "Own a card with 95 OVR or more." },
       "roster-3": { title: "Dynasty", desc: () => "Complete 3 teams' rosters." },
+      "streak-7": { title: "Steady week", desc: (g) => `Claim the daily reward ${g} days in a row.` },
+      "streak-30": { title: "Whole month", desc: (g) => `Claim the daily reward ${g} days in a row.` },
+      "cycles-3": { title: "Iron cycle", desc: (g) => `Complete ${g} daily reward cycles.` },
     },
   },
   es: {
@@ -110,6 +116,9 @@ const S = strings<Texts>({
       "specials-3": { title: "Cazador de especiales", desc: (g) => `Ten ${g} cartas especiales.` },
       "ovr-95": { title: "Leyenda", desc: () => "Ten una carta con OVR 95 o más." },
       "roster-3": { title: "Dinastía", desc: () => "Completa la plantilla de 3 equipos." },
+      "streak-7": { title: "Semana firme", desc: (g) => `Reclama la recompensa diaria ${g} días seguidos.` },
+      "streak-30": { title: "Mes entero", desc: (g) => `Reclama la recompensa diaria ${g} días seguidos.` },
+      "cycles-3": { title: "Ciclo de hierro", desc: (g) => `Completa ${g} ciclos de la recompensa diaria.` },
     },
   },
 });
@@ -125,12 +134,12 @@ const COLLAPSED_SMALL = 4;
 const RANK: Record<AchievementRarity, number> = { bronze: 0, silver: 1, gold: 2, diamond: 3 };
 
 /** `seenKey`: só no seu perfil. Guarda no navegador as conquistas já vistas para destacar as que acabaram de sair. */
-export function Achievements({ ids, profileCard, favorites, collapsible = false, seenKey }: { ids: string[]; profileCard: boolean; favorites: number; collapsible?: boolean; seenKey?: string }) {
+export function Achievements({ ids, profileCard, favorites, streak, collapsible = false, seenKey }: { ids: string[]; profileCard: boolean; favorites: number; streak?: { best: number; cycles: number }; collapsible?: boolean; seenKey?: string }) {
   const t = useT(S);
   const { players, teams } = useData();
   const [rarity, setRarity] = useState<AchievementRarity>();
   const [open, setOpen] = useState(!collapsible);
-  const all = achievementsFor(players, teams, ids, { profileCard, favorites: Math.min(favorites, MAX_FAVORITES) });
+  const all = achievementsFor(players, teams, ids, { profileCard, favorites: Math.min(favorites, MAX_FAVORITES), streakBest: streak?.best, cycles: streak?.cycles });
   const done = all.filter((a) => a.done).length;
   // conta nova (nada desbloqueado): só as próximas 3, em vez de uma parede de zeros
   const cap = done === 0 ? 3 : COLLAPSED;

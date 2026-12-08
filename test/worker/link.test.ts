@@ -77,6 +77,25 @@ describe("juntar contas", () => {
     expect(await ids("SELECT id AS v FROM user_packs WHERE user_id = ?", a.userId)).toEqual(["pa", "pb2"]);
   });
 
+  it("junta as sequências do resgate diário sem perder recorde nem ciclos", async () => {
+    const a = await login("a");
+    const b = await login("b", ["google"]);
+    const c = await login("c");
+    const d = await login("d", ["google"]);
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO daily_streaks (user_id, last_day, streak, best, cycles) VALUES (?, '2026-01-10', 1, 4, 1)").bind(a.userId),
+      env.DB.prepare("INSERT INTO daily_streaks (user_id, last_day, streak, best, cycles) VALUES (?, '2026-12-01', 30, 30, 2)").bind(b.userId),
+      env.DB.prepare("INSERT INTO daily_streaks (user_id, last_day, streak, best, cycles) VALUES (?, '2026-12-01', 5, 9, 0)").bind(d.userId),
+    ]);
+    const streak = (id: string) => env.DB.prepare("SELECT last_day, streak, best, cycles FROM daily_streaks WHERE user_id = ?").bind(id).first();
+
+    expect(await (await post("finish", `${b.cookie}; ${await start(a.cookie)}`, { confirm: true })).json()).toMatchObject({ merged: true });
+    expect(await streak(a.userId)).toEqual({ last_day: "2026-12-01", streak: 30, best: 30, cycles: 3 });
+
+    expect(await (await post("finish", `${d.cookie}; ${await start(c.cookie)}`, { confirm: true })).json()).toMatchObject({ merged: true });
+    expect(await streak(c.userId)).toEqual({ last_day: "2026-12-01", streak: 5, best: 9, cycles: 0 });
+  });
+
   it("leva o selo de artista, as cartas com a arte e as curtidas, sem deixar a conta curtir a si mesma", async () => {
     const a = await login("a");
     const b = await login("b", ["google"]);

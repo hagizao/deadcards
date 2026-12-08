@@ -19,7 +19,7 @@ const players = [
   card("free1", "fa"), card("free2", "fa"), card("free3", "fa"),
   card("a-gold", "c9", { variantOf: "a", special: true }),
 ];
-const get = (owned: string[], extra = { profileCard: false, favorites: 0 }) => {
+const get = (owned: string[], extra: Parameters<typeof achievementsFor>[3] = { profileCard: false, favorites: 0 }) => {
   const list = achievementsFor(players, teams, owned, extra);
   return (id: string) => list.find((a) => a.id === id)!;
 };
@@ -64,5 +64,12 @@ describe("Conquistas do perfil", () => {
     expect(a("special-1").done).toBe(true);
     expect(a("ovr-95").done).toBe(true);
     expect(get(["b", "c", "x", "y", "w"])("same-hero").done).toBe(true);
+  });
+
+  it("resgate diário conta pelo recorde e pelos ciclos", () => {
+    const a = get([], { profileCard: false, favorites: 0, streakBest: 12, cycles: 3 });
+    expect(a("streak-7").done).toBe(true);
+    expect(a("streak-30")).toMatchObject({ value: 12, goal: 30, done: false });
+    expect(a("cycles-3").done).toBe(true);
   });
 });

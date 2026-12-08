@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import { Card } from "../components/Card";
 import { HoldButton } from "../components/HoldButton";
+import { NeededHeroes } from "../components/NeededHeroes";
 import { Icon } from "../components/Icon";
 import { Range } from "../components/Range";
 import { ART_PENDING_MAX, ART_STATUS_TONE, ART_SUBMISSIONS_PATH, ART_SUBMISSION_MAX_BYTES, previewCard, type ArtLayout, type ArtSubmission } from "../lib/artSubmissions";
@@ -206,6 +207,8 @@ export function ArtSubmit() {
         <h1 id="art-title" className={pageTitle}>{t.title}</h1>
         <p className="max-w-2xl text-sm text-zinc-200">{t.lead}</p>
       </div>
+
+      <NeededHeroes />
 
       <form onSubmit={submit} className="flex flex-col gap-8 lg:flex-row lg:items-start">
         <div className="flex justify-center lg:sticky lg:top-28 lg:w-80 lg:shrink-0">

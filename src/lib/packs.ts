@@ -1,6 +1,7 @@
 import { isAltHero, isMainCard, isRetired } from "./cardKinds";
 import { RARITY_KEYS, type RarityKey } from "./rarityBands";
 import type { Player } from "./types";
+import type { PackFinish } from "./packFinish";
 
 /** Tipo de carta para as chances do pack: herói jogado, herói de assinatura ou especial (inclui versões de outro time). */
 export const PACK_KINDS = ["alt", "signature", "special"] as const;
@@ -29,10 +30,12 @@ export type PackType = {
   teams: string[];
   /** Cartas escolhidas a dedo: só elas saem, até exclusiva e inativa, e os times deixam de valer. */
   players?: string[];
+  /** Acabamento da maleta; sem ele, couro padrão. */
+  finish?: PackFinish;
 };
 
 /** Pack no inventário do usuário. `test` é o pack de teste do admin: abre sem gastar e sem gravar. */
-export type InventoryPack = { id: string; type: Pick<PackType, "id" | "name" | "art">; createdAt: number; test?: boolean };
+export type InventoryPack = { id: string; type: Pick<PackType, "id" | "name" | "art" | "finish">; createdAt: number; test?: boolean };
 
 export function packKind(p: Player): PackKind {
   if (isAltHero(p)) return "alt";

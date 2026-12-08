@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { DAILY_CLAIM_PATH, DAILY_PATH, DAILY_REWARDS_PATH, type DailyClaim, type DailyReward, type DailyStatus } from "./daily";
 import { BootScreen } from "../components/BootScreen";
 import type { AppData, HeroArt } from "./types";
 import type { InventoryPack, PackKind, PackType } from "./packs";
@@ -60,6 +61,11 @@ export const api = {
     call(`/api/pack-types/${encodeURIComponent(id)}`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
   removePackType: (id: string) => call(`/api/pack-types/${encodeURIComponent(id)}`, { method: "DELETE" }),
   inventory: () => get<{ packs: InventoryPack[] }>("/api/packs"),
+  daily: () => get<DailyStatus>(DAILY_PATH),
+  claimDaily: () => post<DailyClaim>(DAILY_CLAIM_PATH),
+  saveDailyRewards: (rewards: DailyReward[]) =>
+    // a resposta é o estado do resgate com os marcos salvos
+    call(DAILY_REWARDS_PATH, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ rewards }) }).then((b) => b as unknown as DailyStatus),
   openPack: (id: string) => post<{ cards: { id: string; kind: PackKind }[]; test?: boolean }>(`/api/packs/${encodeURIComponent(id)}/open`),
   upload: async (folder: "players" | "teams" | "heroes" | "home" | "packs" | "events", file: File) =>
     (await call(`/api/upload/${folder}`, { method: "POST", headers: { "content-type": file.type }, body: file })).url!,

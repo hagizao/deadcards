@@ -296,11 +296,13 @@ html.stream-overlay, .stream-overlay body, .stream-overlay #root {
   to { transform: scale(1.6); opacity: 0; }
 }
 
-/* pack fechado: a maleta da abertura, de frente (couro escuro com brilho passando) */
+/* pack fechado: a maleta da abertura, de frente (couro escuro com brilho passando).
+   O acabamento (lib/packFinish.ts) entra por --pack-body, --pack-metal e --pack-paper; data-grain dá a textura. */
 @utility pack-case {
   background:
     radial-gradient(120% 90% at 50% 0%, rgb(255 239 215 / 0.1), transparent 60%),
-    linear-gradient(180deg, #2b241d 0%, #1b1713 55%, #120f0c 100%);
+    var(--pack-grain, linear-gradient(transparent, transparent)),
+    linear-gradient(180deg, var(--pack-body, #2b241d) 0%, color-mix(in oklab, var(--pack-body, #2b241d), black 38%) 55%, color-mix(in oklab, var(--pack-body, #2b241d), black 58%) 100%);
   box-shadow: inset 0 0.8cqw 0 rgb(255 239 215 / 0.08), inset 0 -1.2cqw 2cqw rgb(0 0 0 / 0.6);
   &::after {
     content: "";
@@ -321,14 +323,40 @@ html.stream-overlay, .stream-overlay body, .stream-overlay #root {
   background:
     repeating-linear-gradient(90deg, rgb(0 0 0 / 0.16) 0 0.7cqw, transparent 0.7cqw 1.9cqw) top / 100% 1.6cqw no-repeat,
     repeating-linear-gradient(90deg, rgb(0 0 0 / 0.16) 0 0.7cqw, transparent 0.7cqw 1.9cqw) bottom / 100% 1.6cqw no-repeat,
-    linear-gradient(180deg, #e9d9bd, #d8c4a2);
+    linear-gradient(180deg, var(--pack-paper, #e9d9bd), color-mix(in oklab, var(--pack-paper, #e9d9bd), #6b4a1f 14%));
   box-shadow: 0 0.6cqw 1.6cqw rgb(0 0 0 / 0.5);
 }
 
-/* trava metálica */
+/* trava e cantos de metal */
 @utility pack-latch {
-  background: linear-gradient(180deg, #c9c2b6 0%, #8a8378 45%, #5d574e 100%);
+  background: linear-gradient(180deg, var(--pack-metal, #c9c2b6) 0%, color-mix(in oklab, var(--pack-metal, #c9c2b6), black 32%) 45%, color-mix(in oklab, var(--pack-metal, #c9c2b6), black 55%) 100%);
   box-shadow: inset 0 0.3cqw 0 rgb(255 255 255 / 0.5), 0 0.6cqw 1cqw rgb(0 0 0 / 0.6);
+}
+
+/* carimbo de borracha na etiqueta: tinta gasta, levemente torto */
+@utility pack-stamp {
+  color: var(--pack-ink);
+  border: 0.5cqw solid currentColor;
+  rotate: -8deg;
+  opacity: 0.85;
+  mix-blend-mode: multiply;
+  -webkit-mask-image: repeating-linear-gradient(35deg, #000 0 0.9cqw, rgb(0 0 0 / 0.7) 0.9cqw 1.2cqw);
+  mask-image: repeating-linear-gradient(35deg, #000 0 0.9cqw, rgb(0 0 0 / 0.7) 0.9cqw 1.2cqw);
+}
+
+/* texturas do corpo da maleta, por acabamento */
+[data-grain="wood"] {
+  --pack-grain:
+    repeating-linear-gradient(178deg, rgb(0 0 0 / 0.18) 0 0.35cqw, transparent 0.35cqw 1.6cqw, rgb(255 220 170 / 0.06) 1.6cqw 1.9cqw, transparent 1.9cqw 3.4cqw);
+}
+[data-grain="brushed"] {
+  --pack-grain:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.07) 0 0.15cqw, transparent 0.15cqw 0.5cqw, rgb(0 0 0 / 0.06) 0.5cqw 0.6cqw, transparent 0.6cqw 1.1cqw);
+}
+[data-grain="canvas"] {
+  --pack-grain:
+    repeating-linear-gradient(0deg, rgb(0 0 0 / 0.12) 0 0.25cqw, transparent 0.25cqw 0.7cqw),
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.05) 0 0.25cqw, transparent 0.25cqw 0.7cqw);
 }
 
 /* maleta no inventário: parada, e de vez em quando dá trancos como se algo empurrasse por dentro */
@@ -348,6 +376,31 @@ html.stream-overlay, .stream-overlay body, .stream-overlay #root {
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }
+}
+
+/* trilha do resgate: maleta à espera flutua de leve; nos dois últimos marcos, um halo quente pulsa atrás */
+@utility road-bob {
+  animation: road-bob 3.2s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@utility road-halo {
+  background: radial-gradient(closest-side, rgb(255 205 120 / 0.75) 45%, rgb(255 160 60 / 0.3) 72%, transparent);
+  filter: blur(4px);
+  animation: road-halo 2.4s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+@keyframes road-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@keyframes road-halo {
+  0%, 100% { opacity: 0.35; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.05); }
 }
 
 @keyframes pack-rattle {
@@ -621,4 +674,29 @@ select { color-scheme: dark; }
 html:has(dialog[open]) {
   overflow: hidden;
   scrollbar-gutter: stable;
+}
+
+/* foguinho de 7+ dias de sequência: a chama tremula e o miolo pulsa (só transform/opacity) */
+@utility streak-flame {
+  transform-origin: 50% 90%;
+  animation: streak-flicker 1.6s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@utility streak-core {
+  animation: streak-glow 0.9s ease-in-out infinite alternate;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@keyframes streak-flicker {
+  0%, 100% { transform: scale(1, 1) rotate(0deg); }
+  25% { transform: scale(0.96, 1.06) rotate(-2deg); }
+  50% { transform: scale(1.03, 0.97) rotate(1.5deg); }
+  75% { transform: scale(0.98, 1.04) rotate(-1deg); }
+}
+@keyframes streak-glow {
+  from { opacity: 0.65; }
+  to { opacity: 1; }
 }

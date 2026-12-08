@@ -24,7 +24,7 @@ const chip = "flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 
 const normalize = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 /** Rosto do herói num círculo; sem ícone, as três primeiras letras. */
-function HeroFace({ hero, className }: { hero: string; className: string }) {
+export function HeroFace({ hero, className }: { hero: string; className: string }) {
   const { heroIcon } = useData();
   const icon = heroIcon(hero);
   return (

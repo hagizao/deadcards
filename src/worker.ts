@@ -10,11 +10,15 @@ import { PROFILE_ART_PATH, PROFILE_CARD_PATH } from "./lib/profile";
 import { HOME_FEATURED_MAX, SCHEDULE_LABEL_MAX, TOURNAMENT_DESC_MAX, TOURNAMENT_NAME_MAX } from "./lib/types";
 import { artCredit, imgUrl, parse, playerFromRow } from "./rows";
 import { packTypes, packs } from "./packs";
+import { daily } from "./daily";
+import { DAILY_PATH } from "./lib/daily";
 import { artSubmissions } from "./artSubmissions";
 import { isSharePath, sharePage } from "./share";
 import { ART_SUBMISSIONS_PATH } from "./lib/artSubmissions";
 import { streamer } from "./streamer";
 import { steamAccountId } from "./lib/steam";
+import { NEEDED_HEROES_PATH } from "./lib/neededHeroes";
+import { neededHeroes } from "./neededHeroes";
 
 export interface Env {
   DB: D1Database;
@@ -461,6 +465,7 @@ export default {
       if (!(await currentUser(env, request))?.admin) return bad("sem permissão", 403);
       return codes(env, request, url.pathname.slice("/api/codes/".length));
     }
+    if (url.pathname === DAILY_PATH || url.pathname.startsWith(`${DAILY_PATH}/`)) return daily(env, request, url.pathname.slice(DAILY_PATH.length + 1));
     if (url.pathname === "/api/packs" || url.pathname.startsWith("/api/packs/")) return packs(env, request, url.pathname.slice("/api/packs/".length));
     if (url.pathname === "/api/pack-types" || url.pathname.startsWith("/api/pack-types/")) {
       if (!(await currentUser(env, request))?.admin) return bad("sem permissão", 403);
@@ -468,6 +473,11 @@ export default {
     }
     if (url.pathname.startsWith(`${ARTISTS_PATH}/`)) return artists(env, request, url.pathname.slice(ARTISTS_PATH.length + 1));
     if (url.pathname === ART_SUBMISSIONS_PATH || url.pathname.startsWith(`${ART_SUBMISSIONS_PATH}/`)) return artSubmissions(env, request, url.pathname.slice(ART_SUBMISSIONS_PATH.length + 1));
+    if (url.pathname === NEEDED_HEROES_PATH) return neededHeroes(env, request, "");
+    if (url.pathname.startsWith(`${NEEDED_HEROES_PATH}/`)) {
+      const hero = decode(url.pathname.slice(NEEDED_HEROES_PATH.length + 1));
+      return hero ? neededHeroes(env, request, hero) : bad("herói inválido", 400);
+    }
     if (url.pathname === "/api/feedback") return request.method === "POST" ? feedback(env, request) : bad("método não suportado", 405);
     if (url.pathname === "/api/redeem") return request.method === "POST" ? redeem(env, request) : bad("método não suportado", 405);
     if (url.pathname === "/api/collection") {

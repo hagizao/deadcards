@@ -201,17 +201,18 @@ export function PackOpening({ pack, onClose, onOpened }: { pack: InventoryPack; 
     // especial: a luz alterna entre as duas cores da moldura
     const look: CaseLook | null = tr && lvl !== "base" ? { c: tr.c, hi: tr.hi, alt: lvl === "special" ? { c: tr.hi, hi: tr.c } : undefined } : null;
     setStage("show");
-    // Eternus e especial: o riser começa com a fresta e o estouro dele cai na hora em que a carta aparece
-    // (com a faixa de assinatura a abertura fica mais longa: o riser começa um pouco depois)
-    const sig = drawn.kind === "signature";
-    let t0 = performance.now() + (sig ? 1000 : 0);
+    // a música de toda carta rara começa junto, com a fresta. Eternus e especial: o riser, com o estouro na hora
+    // em que a carta aparece (com a faixa de assinatura a abertura fica 1 s mais longa: o riser pula o primeiro segundo
+    // em vez de começar atrasado). Ascendant: a música de fundo, até a plateia entrar
+    const skip = drawn.kind === "signature" ? 1 : 0;
+    let t0 = performance.now() - skip * 1000;
     let peak = 0;
     if (lvl === "eternus" || lvl === "special") {
-      riser.current = playPackSound("riser-eternus", { delay: sig ? 1 : 0 });
+      riser.current = playPackSound("riser-eternus", { offset: skip });
       peak = SOUND_PEAK["riser-eternus"];
     }
-    // Ascendant: música de fundo da troca de cor da luz até a plateia entrar
-    await c.crack(lv, look, lvl === "ascendant" ? () => { music.current = playPackSound("music-ascendant", { loop: true }); } : undefined);
+    if (lvl === "ascendant") music.current = playPackSound("music-ascendant", { loop: true });
+    await c.crack(lv, look);
     // assinatura logo depois da cor da luz: a faixa dourada se estende dentro da tampa
     if (drawn.kind === "signature") await c.ribbon(t.signature);
     // Ascendant: a tensão sobe durante o walkout e o pico cai na revelação
@@ -271,6 +272,8 @@ export function PackOpening({ pack, onClose, onOpened }: { pack: InventoryPack; 
     import("../lib/packCase")
       .then(({ createPackCase }) => createPackCase(el, {
         name: pack.type.name,
+        art: pack.type.art,
+        finish: pack.type.finish,
         reduce,
         latchButtons: latchBtns.current,
         onLatch: (i, r) => onLatch(i, r),

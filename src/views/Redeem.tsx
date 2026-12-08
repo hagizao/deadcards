@@ -8,6 +8,7 @@ import { Card } from "../components/Card";
 import { SignInOptions } from "./Login";
 import { PackArt } from "../components/Pack";
 import { PackOpening } from "../components/PackOpening";
+import { DailyStrip } from "../components/DailyStrip";
 import type { InventoryPack } from "../lib/packs";
 
 const S = strings({
@@ -19,6 +20,7 @@ const S = strings({
     noPacks: "Nenhum pack fechado. Packs chegam por código.",
     open: "Abrir",
     testPack: "Teste · não gasta",
+    fresh: "Novo",
     packDone: "Pack no seu inventário. Abra quando quiser!",
     got: "Nova carta na sua coleção",
     placeholder: "Código",
@@ -42,6 +44,7 @@ const S = strings({
     noPacks: "No closed packs. Packs come from codes.",
     open: "Open",
     testPack: "Test · not spent",
+    fresh: "New",
     packDone: "Pack added to your inventory. Open it whenever you want!",
     got: "New card in your collection",
     placeholder: "Code",
@@ -65,6 +68,7 @@ const S = strings({
     noPacks: "Ningún pack cerrado. Los packs llegan por código.",
     open: "Abrir",
     testPack: "Prueba · no se gasta",
+    fresh: "Nuevo",
     packDone: "Pack en tu inventario. ¡Ábrelo cuando quieras!",
     got: "Nueva carta en tu colección",
     placeholder: "Código",
@@ -90,6 +94,8 @@ export function Redeem({ onOpenCard }: { onOpenCard: (id: string) => void }) {
   const card = last ? players.find((p) => p.id === last) : undefined;
   const [packs, setPacks] = useState<InventoryPack[] | null>(null);
   const [opening, setOpening] = useState<InventoryPack | null>(null);
+  // pack que acabou de chegar pelo resgate diário: entra com destaque e o selo "Novo"
+  const [fresh, setFresh] = useState<string | null>(null);
   const loadPacks = useCallback(() => api.inventory().then((r) => setPacks(r.packs)).catch(() => setPacks([])), []);
   useEffect(() => { if (me) loadPacks(); }, [me, loadPacks]);
   const closeOpening = useCallback(() => { setOpening(null); loadPacks(); }, [loadPacks]);
@@ -105,20 +111,23 @@ export function Redeem({ onOpenCard }: { onOpenCard: (id: string) => void }) {
           : <div className="max-w-sm"><SignInOptions /></div>}
       </div>
 
+      {me && <div className="border-t border-zinc-200/15 pt-6"><DailyStrip onPack={(id) => { setFresh(id); void loadPacks(); }} /></div>}
+
       {me && packs && (
         <div className="flex flex-col gap-4 border-t border-zinc-200/15 pt-6">
           <h2 className="text-sm font-extrabold tracking-[0.2em] text-area uppercase title-depth">{t.packs} {packs.length > 0 && <span className="text-zinc-400">({packs.length})</span>}</h2>
           {packs.length === 0 ? <p className="text-xs text-zinc-400">{t.noPacks}</p> : (
             <ul className="flex flex-wrap justify-center gap-6 sm:justify-start">
               {packs.map((p, i) => (
-                <li key={p.id}>
+                <motion.li key={p.id} initial={p.id === fresh ? { opacity: 0, y: -16, scale: 0.9 } : false} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.28, ease: easeOut }}>
                   <button type="button" onClick={() => setOpening(p)} aria-label={`${t.open}: ${p.type.name}${p.test ? ` (${t.testPack})` : ""}`}
                     className="group flex cursor-pointer flex-col items-center gap-2 rounded-2xl p-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-dl-text">
-                    <span className="transition group-hover:-translate-y-1 group-active:scale-95 motion-reduce:transition-none"><PackArt name={p.type.name} art={p.type.art} alive delay={i * 1.3} /></span>
+                    <span className="transition group-hover:-translate-y-1 group-active:scale-95 motion-reduce:transition-none"><PackArt name={p.type.name} art={p.type.art} finish={p.type.finish} alive delay={i * 1.3} /></span>
                     <span className="text-xs font-extrabold tracking-widest text-dl-text uppercase">{t.open}</span>
                     {p.test && <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-[10px] font-bold tracking-wider text-zinc-300 uppercase">{t.testPack}</span>}
+                    {p.id === fresh && <span className="rounded-full bg-emerald-400/15 px-2 py-0.5 text-[10px] font-bold tracking-wider text-emerald-300 uppercase">{t.fresh}</span>}
                   </button>
-                </li>
+                </motion.li>
               ))}
             </ul>
           )}
