@@ -6,7 +6,7 @@ import { asPlayedHero, playedStats } from "../lib/cardKinds";
 import { UniversalCollection } from "../components/UniversalCollection";
 import { FRAME_PRESETS, RARITY_TIERS, getCardTier, type Tier } from "../lib/rarity";
 import { RARITY_KEYS, rarityKeyOf, type RarityKey } from "../lib/rarityBands";
-import { HOME_FEATURED_MAX, SCHEDULE_LABEL_MAX, TOURNAMENT_DESC_MAX, TOURNAMENT_NAME_MAX, type ScheduleEntry, type Tournament, type BgSettings, type Player, type Stats, type Team, type TierBand } from "../lib/types";
+import { HOME_FEATURED_MAX, SCHEDULE_LABEL_MAX, TOURNAMENT_DESC_MAX, TOURNAMENT_NAME_MAX, type ArtLayer, type ScheduleEntry, type Tournament, type BgSettings, type Player, type Stats, type Team, type TierBand } from "../lib/types";
 import { Card } from "../components/Card";
 import { TeamLogo } from "../components/TeamLogo";
 import { TournamentLogo } from "../components/TournamentLogo";
@@ -225,6 +225,70 @@ function withHistory(p: Player, date: string): Player {
   return { ...p, ovr, history };
 }
 
+/** Camada da arte ainda em GIF, sem versão otimizada. */
+const oldGif = (l?: { url: string; anim?: string }) => !!l && !l.anim && /\.gif$/i.test(l.url);
+type GifLayer = Pick<ArtLayer, "url" | "anim" | "fallback">;
+/** Troca a imagem e a versão animada de uma camada da arte, mantendo zoom, posição e crédito. */
+function withGifLayer(art: Player["art"], layer: "bg" | "fg", l: GifLayer): Player["art"] {
+  const media = { url: l.url, anim: l.anim, fallback: l.fallback };
+  if (layer === "bg") return art ? { ...art, ...media } : { ...media, zoom: 100, x: 50, y: 50 };
+  return art ? { ...art, fg: { zoom: 100, x: 50, y: 50, ...art.fg, ...media } } : art;
+}
+
+/**
+ * "Otimizar todas": passa por cada camada em GIF das cartas, uma por vez, com a mesma comparação do Otimizar.
+ * Cada escolha já salva a carta. Com "usar o vídeo nas próximas", segue sozinho quando o vídeo sai menor.
+ */
+function GifQueue({ cards, onEnd }: { cards: Player[]; onEnd: () => void }) {
+  const { reload } = useData();
+  const [jobs] = useState(() => cards.flatMap((c) => [
+    ...(oldGif(c.art) ? [{ id: c.id, layer: "bg" as const, url: c.art!.url }] : []),
+    ...(oldGif(c.art?.fg) ? [{ id: c.id, layer: "fg" as const, url: c.art!.fg!.url }] : []),
+  ]));
+  // a carta salva por último: a segunda camada da mesma carta parte dela, não da versão antiga
+  const saved = useRef(new Map(cards.map((c) => [c.id, c])));
+  const [i, setI] = useState(0);
+  const [file, setFile] = useState<{ i: number; blob: Blob }>();
+  const [auto, setAuto] = useState(false);
+  const job = jobs[i];
+  // só a troca de item refaz o download; o resto do Editor renderizando não pode reiniciar a conversão
+  const end = useRef(() => { void reload(); onEnd(); });
+
+  useEffect(() => {
+    if (!job) { end.current(); return; }
+    let off = false;
+    fetch(job.url).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
+      .then((blob) => !off && setFile({ i, blob }))
+      .catch(() => !off && setI((n) => n + 1));
+    return () => { off = true; };
+  }, [job, i]);
+
+  const done = async (l: GifLayer) => {
+    const c = saved.current.get(job.id)!;
+    const next = { ...c, art: withGifLayer(c.art, job.layer, l) };
+    try {
+      await api.save("players", c.id, next);
+      saved.current.set(c.id, next);
+    } catch (e) {
+      alert(`Não foi possível salvar ${c.name}: ${(e as Error).message}`);
+    }
+    setI((n) => n + 1);
+  };
+
+  if (!job || file?.i !== i) return null;
+  const c = cards.find((x) => x.id === job.id)!;
+  return (
+    <GifOptimizer
+      key={i}
+      gif={file.blob}
+      gifUrl={job.url}
+      onDone={(l) => void done(l)}
+      onCancel={() => setI((n) => n + 1)}
+      batch={{ step: `${i + 1} de ${jobs.length} · ${c.name} · ${c.hero}${job.layer === "fg" ? " · camada da frente" : ""}`, auto, onAuto: setAuto, onStop: () => setI(jobs.length) }}
+    />
+  );
+}
+
 function PlayerForm({ editId, onEditId, versionOf, onNewVersion }: { editId: string | null; onEditId: (id: string | null) => void; versionOf: string | null; onNewVersion: (mainId: string) => void }) {
   const { players, teams, heroNames, heroIcon, settings, reload } = useData();
   const existing = editId ? players.find((p) => p.id === editId) : undefined;
@@ -252,7 +316,7 @@ function PlayerForm({ editId, onEditId, versionOf, onNewVersion }: { editId: str
   // GIF da arte esperando a comparação com o vídeo: camada de fundo ou da frente
   const [gif, setGif] = useState<{ file: Blob; layer: "bg" | "fg"; url?: string }>();
   const [fetching, setFetching] = useState(false);
-  const oldGif = (l?: { url: string; anim?: string }) => !!l && !l.anim && /\.gif$/i.test(l.url);
+  const [gifQueue, setGifQueue] = useState(false);
   const gifCards = players.filter((c) => oldGif(c.art) || oldGif(c.art?.fg)).sort((a, b) => a.name.localeCompare(b.name));
   const optimize = (layer: "bg" | "fg") => {
     const url = layer === "bg" ? d.art?.url : d.art?.fg?.url;
@@ -260,14 +324,10 @@ function PlayerForm({ editId, onEditId, versionOf, onNewVersion }: { editId: str
     setFetching(true);
     fetch(url).then((r) => r.blob()).then((file) => setGif({ file, layer, url })).catch(() => alert("Não foi possível baixar o GIF.")).finally(() => setFetching(false));
   };
-  const gifDone = (l: { url: string; anim?: string }) => {
+  const gifDone = (l: GifLayer) => {
     const layer = gif!.layer;
     setGif(undefined);
-    setD((p) => {
-      const art = p.art;
-      if (layer === "bg") return { ...p, art: art ? { ...art, url: l.url, anim: l.anim } : { url: l.url, anim: l.anim, zoom: 100, x: 50, y: 50 } };
-      return art ? { ...p, art: { ...art, fg: art.fg ? { ...art.fg, url: l.url, anim: l.anim } : { url: l.url, anim: l.anim, zoom: 100, x: 50, y: 50 } } } : p;
-    });
+    setD((p) => ({ ...p, art: withGifLayer(p.art, layer, l) }));
   };
 
   const save = () => {
@@ -345,12 +405,14 @@ function PlayerForm({ editId, onEditId, versionOf, onNewVersion }: { editId: str
 
         {gifCards.length > 0 && (
           <div className="flex flex-col gap-2 rounded-xl bg-amber-400/10 px-4 py-3">
-            <p className="text-xs text-amber-100">{gifCards.length === 1 ? "1 carta ainda usa GIF" : `${gifCards.length} cartas ainda usam GIF`}, que pesa no site. Abra cada uma e use Otimizar:</p>
+            <p className="text-xs text-amber-100">{gifCards.length === 1 ? "1 carta ainda usa GIF" : `${gifCards.length} cartas ainda usam GIF`}, que pesa no site. Otimize todas de uma vez, comparando uma por uma, ou abra cada carta:</p>
             <div className="flex flex-wrap gap-2">
+              <button type="button" className={ghost} onClick={() => setGifQueue(true)}>Otimizar todas</button>
               {gifCards.map((c) => <button key={c.id} type="button" className={`${chip} border border-amber-200/25 bg-zinc-900/60 text-amber-100 hover:text-white`} onClick={() => onEditId(c.id)}>{c.name} · {c.hero}</button>)}
             </div>
           </div>
         )}
+        {gifQueue && <GifQueue cards={gifCards} onEnd={() => setGifQueue(false)} />}
 
         {main && (
           <div className="flex flex-wrap gap-2">

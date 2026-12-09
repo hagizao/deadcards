@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { api } from "../lib/data";
-import { gifToVideo, type GifResult } from "../lib/gifVideo";
+import { frameOf, gifToVideo, type GifResult } from "../lib/gifVideo";
 import type { ArtLayer } from "../lib/types";
 import { primaryBtn } from "../lib/ui";
 
@@ -10,36 +10,44 @@ const ghost = "inline-flex min-h-11 cursor-pointer items-center justify-center r
 const mb = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 const WHY: Record<NonNullable<GifResult["why"]>, string> = {
-  unsupported: "Este navegador não converte GIF em vídeo (use Chrome ou Edge para isso). O GIF fica, mas as cartas paradas passam a mostrar só o primeiro quadro.",
-  transparent: "O GIF tem partes transparentes, que o vídeo não guarda. O GIF fica, e as cartas paradas mostram só o primeiro quadro.",
-  bigger: "O vídeo não ficou menor que o GIF. O GIF fica, e as cartas paradas mostram só o primeiro quadro.",
+  unsupported: "Este navegador não converte GIF em vídeo (use Chrome ou Edge para isso). O GIF fica, mas as cartas paradas passam a mostrar só o quadro de capa.",
+  bigger: "O vídeo não ficou menor que o GIF. O GIF fica, e as cartas paradas mostram só o quadro de capa.",
   still: "O GIF tem um quadro só: vira uma imagem comum.",
 };
 
+export type GifBatch = { step: string; auto: boolean; onAuto: (auto: boolean) => void; onStop: () => void };
+
 /**
  * Converte um GIF da arte da carta em vídeo e mostra o original e o resultado lado a lado antes de enviar.
- * Quem decide é o admin: "Usar vídeo" ou "Manter GIF". Em qualquer caso sobe também o quadro parado, que as grades mostram.
- * `gifUrl`: o GIF já está no R2 (arte antiga); mantido, ele não sobe de novo.
+ * Quem decide é o admin: "Usar vídeo" ou "Manter GIF". Em qualquer caso sobe também o quadro de capa, que as grades mostram,
+ * e o admin escolhe qual quadro do GIF vira a capa.
+ * GIF com transparência vira WebM com transparência; o GIF fica guardado como `fallback` para o Safari.
+ * `gifUrl`: o GIF já está no R2 (arte antiga); ele não sobe de novo.
+ * `batch`: otimizando várias cartas em fila ("Otimizar todas" no Editor). Com `auto`, usa o vídeo sozinho quando ele sai menor.
  */
-export function GifOptimizer({ gif, gifUrl, onDone, onCancel }: { gif: Blob; gifUrl?: string; onDone: (layer: Pick<ArtLayer, "url" | "anim">) => void; onCancel: () => void }) {
+export function GifOptimizer({ gif, gifUrl, onDone, onCancel, batch }: { gif: Blob; gifUrl?: string; onDone: (layer: Pick<ArtLayer, "url" | "anim" | "fallback">) => void; onCancel: () => void; batch?: GifBatch }) {
   const [progress, setProgress] = useState(0);
   const [result, setResult] = useState<GifResult>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [urls, setUrls] = useState<{ gif: string; video?: string }>();
+  const [urls, setUrls] = useState<{ gif: string; poster: string; video?: string }>();
+  const [cover, setCover] = useState<{ index: number; blob: Blob; url: string }>();
   const first = useRef<HTMLButtonElement>(null);
   const back = useRef<Element | null>(null);
+  const wanted = useRef(0);
 
   useEffect(() => {
     back.current = document.activeElement;
     let off = false;
     const gifUrl = URL.createObjectURL(gif);
     let videoUrl: string | undefined;
+    let posterUrl: string | undefined;
     gifToVideo(gif, (p) => !off && setProgress(p))
       .then((r) => {
         if (off) return;
         if (r.video) videoUrl = URL.createObjectURL(r.video);
-        setUrls({ gif: gifUrl, video: videoUrl });
+        posterUrl = URL.createObjectURL(r.poster);
+        setUrls({ gif: gifUrl, poster: posterUrl, video: videoUrl });
         setResult(r);
       })
       .catch((e: Error) => !off && setError(`Não foi possível converter: ${e.message}`));
@@ -47,9 +55,11 @@ export function GifOptimizer({ gif, gifUrl, onDone, onCancel }: { gif: Blob; gif
       off = true;
       URL.revokeObjectURL(gifUrl);
       if (videoUrl) URL.revokeObjectURL(videoUrl);
+      if (posterUrl) URL.revokeObjectURL(posterUrl);
       (back.current as HTMLElement | null)?.focus?.();
     };
   }, [gif]);
+  useEffect(() => () => { if (cover) URL.revokeObjectURL(cover.url); }, [cover]);
 
   useEffect(() => { if (result || error) first.current?.focus(); }, [result, error]);
   useEffect(() => {
@@ -58,29 +68,53 @@ export function GifOptimizer({ gif, gifUrl, onDone, onCancel }: { gif: Blob; gif
     return () => window.removeEventListener("keydown", esc);
   }, [busy, onCancel]);
 
+  const pickCover = async (index: number) => {
+    wanted.current = index;
+    const blob = await frameOf(gif, index);
+    if (wanted.current !== index) return;
+    setCover({ index, blob, url: URL.createObjectURL(blob) });
+  };
+
   const send = async (useVideo: boolean) => {
     if (!result) return;
     setBusy(true);
     try {
       const file = (b: Blob, name: string) => new File([b], name, { type: b.type });
-      const [url, anim] = await Promise.all([
-        api.upload("players", file(result.poster, "quadro.webp")),
-        result.why === "still" ? undefined
-          : useVideo && result.video ? api.upload("players", file(result.video, "arte.mp4"))
-          : gifUrl ?? api.upload("players", file(gif, "arte.gif")),
+      const original = () => gifUrl ?? api.upload("players", file(gif, "arte.gif"));
+      const video = useVideo && result.video;
+      const [url, anim, fallback] = await Promise.all([
+        api.upload("players", file(cover?.blob ?? result.poster, "quadro.webp")),
+        result.why === "still" ? undefined : video ? api.upload("players", file(video, result.transparent ? "arte.webm" : "arte.mp4")) : original(),
+        video && result.transparent ? original() : undefined,
       ]);
-      onDone(anim ? { url, anim } : { url });
+      onDone({ url, ...(anim ? { anim } : {}), ...(fallback ? { fallback } : {}) });
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
     }
   };
 
+  // fila no automático: assim que a conversão termina, segue sozinho. Vale a escolha de quando este item abriu,
+  // então marcar a caixa no meio de uma comparação não envia a carta que está na tela
+  const [auto] = useState(() => !!batch?.auto);
+  const autoSent = useRef(false);
+  useEffect(() => {
+    if (!auto || !result || autoSent.current) return;
+    autoSent.current = true;
+    void send(!!result.video);
+    // send muda a cada render; só a chegada do resultado importa aqui
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto, result]);
+
   const ratio = result?.video ? gif.size / result.video.size : 0;
+  const frames = result?.frames ?? 1;
   return createPortal(
     <div role="dialog" aria-modal="true" aria-labelledby="gif-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
       <div className="noir-glass-strong flex max-h-full w-full max-w-3xl flex-col gap-4 overflow-y-auto rounded-2xl p-5">
-        <h2 id="gif-title" className="font-display text-lg font-extrabold tracking-widest text-zinc-100 uppercase">Otimizar GIF</h2>
+        <div className="flex flex-col gap-1">
+          <h2 id="gif-title" className="font-display text-lg font-extrabold tracking-widest text-zinc-100 uppercase">Otimizar GIF</h2>
+          {batch && <p className="text-xs text-zinc-400">{batch.step}</p>}
+        </div>
         {!result && !error && (
           <div className="flex flex-col gap-2" role="status">
             <p className="text-sm text-zinc-300">Convertendo em vídeo, quadro a quadro… {Math.round(progress * 100)}%</p>
@@ -98,17 +132,42 @@ export function GifOptimizer({ gif, gifUrl, onDone, onCancel }: { gif: Blob; gif
               {urls.video && result.video ? (
                 <figure className="flex flex-col gap-2">
                   <video src={urls.video} autoPlay loop muted playsInline aria-label="Vídeo convertido" className="aspect-square w-full rounded-xl bg-zinc-950 object-contain" />
-                  <figcaption className="text-xs text-zinc-400">Vídeo · {mb(result.video.size)} <b className="text-zinc-100">({ratio.toFixed(1).replace(".", ",")}× menor)</b></figcaption>
+                  <figcaption className="text-xs text-zinc-400">
+                    Vídeo{result.transparent ? " com transparência" : ""} · {mb(result.video.size)} <b className="text-zinc-100">({ratio.toFixed(1).replace(".", ",")}× menor)</b>
+                  </figcaption>
                 </figure>
               ) : (
                 <p className="self-center text-sm text-zinc-300">{WHY[result.why!]}</p>
               )}
             </div>
-            {result.video && <p className="text-xs text-zinc-400">Compare os dois. O vídeo toca nas cartas em foco; nas grades aparece o primeiro quadro parado.</p>}
+            {frames > 1 && (
+              <div className="flex flex-wrap items-center gap-4">
+                <img src={cover?.url ?? urls.poster} alt="Quadro de capa" className="size-20 shrink-0 rounded-lg bg-zinc-950 object-cover" />
+                <label className="flex min-w-48 flex-1 flex-col gap-2 text-xs text-zinc-400">
+                  <span>Quadro de capa, o que as grades mostram parado: <b className="text-zinc-100">{(cover?.index ?? 0) + 1} de {frames}</b></span>
+                  <span className="flex min-h-11 items-center sm:min-h-6">
+                    <input type="range" min={0} max={frames - 1} value={cover?.index ?? 0} disabled={busy} onChange={(e) => void pickCover(Number(e.target.value))} className="w-full cursor-pointer accent-zinc-100 disabled:cursor-not-allowed" />
+                  </span>
+                </label>
+              </div>
+            )}
+            {result.video && (
+              <p className="text-xs text-zinc-400">
+                Compare os dois. O vídeo toca nas cartas em foco; nas grades aparece o quadro de capa parado.
+                {result.transparent && " No Safari e no iPhone, que não mostram a transparência do vídeo, toca o GIF."}
+              </p>
+            )}
           </>
         )}
-        <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" className={ghost} disabled={busy} onClick={onCancel} ref={error ? first : undefined}>Cancelar</button>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {batch && (
+            <label className="mr-auto flex min-h-11 cursor-pointer items-center gap-2 text-xs text-zinc-300 sm:min-h-9">
+              <input type="checkbox" checked={batch.auto} onChange={(e) => batch.onAuto(e.target.checked)} className="size-4 accent-zinc-100" />
+              Usar o vídeo nas próximas sem perguntar
+            </label>
+          )}
+          {batch && <button type="button" className={ghost} disabled={busy} onClick={batch.onStop}>Parar</button>}
+          <button type="button" className={ghost} disabled={busy} onClick={onCancel} ref={error ? first : undefined}>{batch ? "Pular" : "Cancelar"}</button>
           {result?.video && <button type="button" className={ghost} disabled={busy} onClick={() => void send(false)}>Manter GIF</button>}
           {result && (
             <button type="button" ref={first} className={primaryBtn} disabled={busy} onClick={() => void send(!!result.video)}>
