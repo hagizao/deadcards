@@ -108,6 +108,19 @@ export async function gifToVideo(gif: Blob, onProgress?: (done: number) => void)
   }
 }
 
+/** Quantos quadros tem uma animação (GIF ou WebP); 1 quando o navegador não sabe ler quadro a quadro. */
+export async function frameCount(gif: Blob): Promise<number> {
+  if (typeof ImageDecoder === "undefined") return 1;
+  const decoder = new ImageDecoder({ data: gif.stream(), type: animType(gif) });
+  try {
+    await decoder.tracks.ready;
+    await decoder.completed;
+    return decoder.tracks.selectedTrack?.frameCount ?? 1;
+  } finally {
+    decoder.close();
+  }
+}
+
 /** Um quadro do GIF como imagem parada (WebP), para quem envia escolher a capa da carta. */
 export async function frameOf(gif: Blob, index: number): Promise<Blob> {
   if (index <= 0 || typeof ImageDecoder === "undefined") return stillOf(await createImageBitmap(gif));

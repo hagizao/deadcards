@@ -1,12 +1,12 @@
 import { AnimatePresence, motion, useAnimate } from "motion/react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { api, useData } from "../lib/data";
 import { DEFAULT_TIER_CONFIG, POSITIONS, REGIONS, STAT_KEYS, calculateOVR, cardVersions, getPlayerHistory, getPlayerOvr, isAltHero, isMainCard, isRetired, ALT_HERO_DROP } from "../lib/cards";
 import { asPlayedHero, playedStats } from "../lib/cardKinds";
 import { UniversalCollection } from "../components/UniversalCollection";
 import { FRAME_PRESETS, RARITY_TIERS, getCardTier, type Tier } from "../lib/rarity";
 import { RARITY_KEYS, rarityKeyOf, type RarityKey } from "../lib/rarityBands";
-import { HOME_FEATURED_MAX, SCHEDULE_LABEL_MAX, TOURNAMENT_DESC_MAX, TOURNAMENT_NAME_MAX, type ArtLayer, type ScheduleEntry, type Tournament, type BgSettings, type Player, type Stats, type Team, type TierBand } from "../lib/types";
+import { HOME_FEATURED_MAX, SCHEDULE_LABEL_MAX, TOURNAMENT_DESC_MAX, TOURNAMENT_NAME_MAX, type ScheduleEntry, type Tournament, type BgSettings, type Player, type Stats, type Team, type TierBand } from "../lib/types";
 import { Card } from "../components/Card";
 import { TeamLogo } from "../components/TeamLogo";
 import { TournamentLogo } from "../components/TournamentLogo";
@@ -18,8 +18,8 @@ import { Icon } from "../components/Icon";
 import { Range } from "../components/Range";
 import { PackArt } from "../components/Pack";
 import { DAILY_MAX_DAY, DAILY_MAX_REWARDS } from "../lib/daily";
-import { GifOptimizer } from "../components/GifOptimizer";
-import { animatedHead, isAnimated } from "../lib/gifVideo";
+import { animatedHead, frameCount, frameOf, isAnimated } from "../lib/gifVideo";
+import { optimizeArt, uploadCover, videoFrame, type AnimLayer } from "../lib/artOptimize";
 import { FINISH_LOOKS, FINISH_PRESETS, STAMP_MAX, resolveFinish, type PackFinish } from "../lib/packFinish";
 import { downloadBlob } from "../lib/cardImage";
 import { PACK_SOUNDS, hasPackFile, previewPackSound, renderPackSoundWav, type PackSoundId, type SoundHandle } from "../lib/packSounds";
@@ -90,7 +90,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** `onGif`: GIF ou WebP animado escolhido vai para quem chamou (a arte da carta o converte em vídeo) em vez de subir direto. */
+/** `onGif`: GIF ou WebP animado escolhido vai para quem chamou (a arte da carta o converte em vídeo sozinha) em vez de subir direto. */
 function ImagePick({ folder, onUrl, onGif, label = "Enviar imagem" }: { folder: Parameters<typeof api.upload>[0]; onUrl: (url: string) => void; onGif?: (file: File) => void; label?: string }) {
   const [busy, setBusy] = useState(false);
   return (
@@ -192,6 +192,7 @@ export function Editor({ editId, onEditId }: { editId: string | null; onEditId: 
           </button>
         </div>
         {menu && <div className="noir-glass-strong rounded-2xl p-3 lg:hidden"><SectionNav section={section} onPick={go} pill="editor-pill-menu" /></div>}
+        <ArtAutoOptimize />
       <AnimatePresence mode="wait">
         <motion.div key={section} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.22 }}>
           {section === "card" && <PlayerForm key={editId ?? (versionOf ? `new:${versionOf}` : "new")} editId={editId} onEditId={pick} versionOf={versionOf} onNewVersion={newVersion} />}
@@ -252,65 +253,148 @@ function useWebpCheck(cards: Player[]) {
 
 /** Camada da arte ainda em GIF ou WebP animado, sem versão otimizada. */
 const oldGif = (l?: { url: string; anim?: string }) => !!l && !l.anim && (/\.gif$/i.test(l.url) || animatedWebp.has(l.url));
-type GifLayer = Pick<ArtLayer, "url" | "anim" | "fallback">;
 /** Troca a imagem e a versão animada de uma camada da arte, mantendo zoom, posição e crédito. */
-function withGifLayer(art: Player["art"], layer: "bg" | "fg", l: GifLayer): Player["art"] {
+function withGifLayer(art: Player["art"], layer: "bg" | "fg", l: AnimLayer): Player["art"] {
   const media = { url: l.url, anim: l.anim, fallback: l.fallback };
   if (layer === "bg") return art ? { ...art, ...media } : { ...media, zoom: 100, x: 50, y: 50 };
   return art ? { ...art, fg: { zoom: 100, x: 50, y: 50, ...art.fg, ...media } } : art;
 }
 
-/**
- * "Otimizar todas": passa por cada camada em GIF das cartas, uma por vez, com a mesma comparação do Otimizar.
- * Cada escolha já salva a carta. Com "usar o vídeo nas próximas", segue sozinho quando o vídeo sai menor.
- */
-function GifQueue({ cards, onEnd }: { cards: Player[]; onEnd: () => void }) {
-  const { reload } = useData();
-  const [jobs] = useState(() => cards.flatMap((c) => [
-    ...(oldGif(c.art) ? [{ id: c.id, layer: "bg" as const, url: c.art!.url }] : []),
-    ...(oldGif(c.art?.fg) ? [{ id: c.id, layer: "fg" as const, url: c.art!.fg!.url }] : []),
-  ]));
+type ArtJob = { id: string; layer: "bg" | "fg"; url: string };
+const jobsOf = (cards: Player[]): ArtJob[] => cards.flatMap((c) => [
+  ...(oldGif(c.art) ? [{ id: c.id, layer: "bg" as const, url: c.art!.url }] : []),
+  ...(oldGif(c.art?.fg) ? [{ id: c.id, layer: "fg" as const, url: c.art!.fg!.url }] : []),
+]);
+
+// Otimização automática das animações das cartas: roda uma vez por vez, fora dos componentes, para continuar mesmo trocando de seção
+type ArtQueue = { step: number; total: number; name: string; progress: number };
+let queue: ArtQueue | undefined;
+const queueSubs = new Set<() => void>();
+const setQueue = (q: ArtQueue | undefined) => { queue = q; queueSubs.forEach((f) => f()); };
+const useArtQueue = () => useSyncExternalStore((f) => { queueSubs.add(f); return () => { queueSubs.delete(f); }; }, () => queue);
+// a carta aberta no formulário recebe a camada otimizada sem perder o que ainda não foi salvo
+const artPatched = new Set<(id: string, layer: "bg" | "fg", l: AnimLayer) => void>();
+// camada que falhou não tenta de novo até recarregar a página
+const failedArt = new Set<string>();
+
+async function runArtQueue(cards: Player[], reload: () => Promise<void>) {
+  const jobs = jobsOf(cards).filter((j) => !failedArt.has(j.url));
+  if (!jobs.length || queue) return;
   // a carta salva por último: a segunda camada da mesma carta parte dela, não da versão antiga
-  const saved = useRef(new Map(cards.map((c) => [c.id, c])));
-  const [i, setI] = useState(0);
-  const [file, setFile] = useState<{ i: number; blob: Blob }>();
-  const [auto, setAuto] = useState(false);
-  const job = jobs[i];
-  // só a troca de item refaz o download; o resto do Editor renderizando não pode reiniciar a conversão
-  const end = useRef(() => { void reload(); onEnd(); });
+  const saved = new Map(cards.map((c) => [c.id, c]));
+  for (const [i, job] of jobs.entries()) {
+    const c = saved.get(job.id)!;
+    const status = { step: i + 1, total: jobs.length, name: `${c.name} · ${c.hero}`, progress: 0 };
+    setQueue(status);
+    try {
+      const r = await fetch(job.url);
+      if (!r.ok) throw new Error(String(r.status));
+      const l = await optimizeArt(await r.blob(), (progress) => setQueue({ ...status, progress }), job.url);
+      const next = { ...c, art: withGifLayer(c.art, job.layer, l) };
+      await api.save("players", c.id, next);
+      saved.set(c.id, next);
+      artPatched.forEach((f) => f(c.id, job.layer, l));
+    } catch {
+      failedArt.add(job.url);
+    }
+  }
+  setQueue(undefined);
+  await reload();
+}
+
+/** Assim que um admin abre o Editor, otimiza sozinho toda arte de carta ainda em GIF ou WebP animado e mostra o andamento. */
+function ArtAutoOptimize() {
+  const { players, reload } = useData();
+  useWebpCheck(players);
+  const q = useArtQueue();
+  const pending = jobsOf(players).filter((j) => !failedArt.has(j.url)).length;
+  useEffect(() => {
+    if (pending) void runArtQueue(players, reload);
+  }, [pending, players, reload]);
+  if (!q) return null;
+  return (
+    <div role="status" className="flex flex-col gap-2 rounded-xl bg-zinc-900/70 px-4 py-3">
+      <p className="text-xs text-zinc-300">
+        Otimizando as animações das cartas em vídeo: <b className="text-zinc-100">{q.step} de {q.total}</b> · {q.name} · {Math.round(q.progress * 100)}%
+      </p>
+      <div className="h-1.5 overflow-hidden rounded-full bg-zinc-800"><div className="h-full origin-left bg-zinc-100 transition-transform" style={{ transform: `scaleX(${q.progress})` }} /></div>
+    </div>
+  );
+}
+
+/**
+ * Capa da animação: o quadro parado que as grades mostram. Percorre os quadros do vídeo (ou do GIF/WebP mantido) e sobe o escolhido.
+ * Só carrega a animação quando o admin abre o seletor.
+ */
+function CoverPicker({ layer, label, onCover }: { layer: AnimLayer; label: string; onCover: (url: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const isVideo = /\.(mp4|webm)$/i.test(layer.anim ?? "");
+  // vídeo: posição em segundos; GIF/WebP: índice do quadro
+  const [at, setAt] = useState(0);
+  const [length, setLength] = useState(0);
+  const video = useRef<HTMLVideoElement>(null);
+  const [img, setImg] = useState<{ blob: Blob; frame?: { index: number; blob: Blob; url: string } }>();
 
   useEffect(() => {
-    if (!job) { end.current(); return; }
+    if (!open || isVideo || !layer.anim) return;
     let off = false;
-    fetch(job.url).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
-      .then((blob) => !off && setFile({ i, blob }))
-      .catch(() => !off && setI((n) => n + 1));
+    fetch(layer.anim).then((r) => r.blob()).then(async (blob) => {
+      const n = await frameCount(blob);
+      if (!off) { setImg({ blob }); setLength(n); }
+    }).catch(() => !off && setError("Não foi possível abrir a animação."));
     return () => { off = true; };
-  }, [job, i]);
+  }, [open, isVideo, layer.anim]);
+  useEffect(() => () => { if (img?.frame) URL.revokeObjectURL(img.frame.url); }, [img]);
 
-  const done = async (l: GifLayer) => {
-    const c = saved.current.get(job.id)!;
-    const next = { ...c, art: withGifLayer(c.art, job.layer, l) };
+  const seek = async (v: number) => {
+    setAt(v);
+    if (isVideo) { if (video.current) video.current.currentTime = v; return; }
+    if (!img) return;
+    const blob = await frameOf(img.blob, v);
+    setImg((cur) => (cur ? { ...cur, frame: { index: v, blob, url: URL.createObjectURL(blob) } } : cur));
+  };
+  const use = async () => {
+    setBusy(true);
+    setError("");
     try {
-      await api.save("players", c.id, next);
-      saved.current.set(c.id, next);
+      const frame = isVideo ? await videoFrame(video.current!) : img?.frame?.blob ?? (img && (await frameOf(img.blob, 0)));
+      if (!frame) return;
+      onCover(await uploadCover(frame));
+      setOpen(false);
     } catch (e) {
-      alert(`Não foi possível salvar ${c.name}: ${(e as Error).message}`);
+      setError(`Não foi possível trocar a capa: ${(e as Error).message}`);
+    } finally {
+      setBusy(false);
     }
-    setI((n) => n + 1);
   };
 
-  if (!job || file?.i !== i) return null;
-  const c = cards.find((x) => x.id === job.id)!;
+  if (!open) return <button type="button" className={ghost} onClick={() => setOpen(true)}>{label}</button>;
+  const ready = isVideo ? length > 0 : !!img;
   return (
-    <GifOptimizer
-      key={i}
-      gif={file.blob}
-      gifUrl={job.url}
-      onDone={(l) => void done(l)}
-      onCancel={() => setI((n) => n + 1)}
-      batch={{ step: `${i + 1} de ${jobs.length} · ${c.name} · ${c.hero}${job.layer === "fg" ? " · camada da frente" : ""}`, auto, onAuto: setAuto, onStop: () => setI(jobs.length) }}
-    />
+    <div className="flex w-full flex-wrap items-center gap-4 rounded-xl bg-zinc-900/60 p-3">
+      <div className="relative aspect-5/7 w-24 shrink-0 overflow-hidden rounded-lg bg-zinc-950">
+        {isVideo
+          ? <video ref={video} src={layer.anim} muted playsInline preload="auto" aria-label="Quadro escolhido" className="size-full object-cover" onLoadedMetadata={(e) => setLength(e.currentTarget.duration || 0)} />
+          : <img src={img?.frame?.url ?? layer.url} alt="Quadro escolhido" className="size-full object-cover" />}
+      </div>
+      <label className="flex min-w-48 flex-1 flex-col gap-2 text-xs text-zinc-400">
+        <span>
+          Capa da animação, o que as grades mostram parado:{" "}
+          <b className="text-zinc-100 tabular-nums">{!ready ? "carregando…" : isVideo ? `${at.toFixed(1).replace(".", ",")} s de ${length.toFixed(1).replace(".", ",")} s` : `quadro ${at + 1} de ${length}`}</b>
+        </span>
+        <span className="flex min-h-11 items-center sm:min-h-6">
+          <input type="range" min={0} max={isVideo ? Math.max(0, length - 0.05) : Math.max(0, length - 1)} step={isVideo ? 0.05 : 1} value={at} disabled={!ready || busy}
+            onChange={(e) => void seek(Number(e.target.value))} className="w-full cursor-pointer accent-zinc-100 disabled:cursor-not-allowed disabled:opacity-40" />
+        </span>
+        {error && <span className="text-red-300" role="alert">{error}</span>}
+      </label>
+      <div className="flex gap-2">
+        <button type="button" className={ghost} disabled={busy} onClick={() => setOpen(false)}>Cancelar</button>
+        <button type="button" className={ghost} disabled={!ready || busy} onClick={() => void use()}>{busy ? "Enviando…" : "Usar este quadro"}</button>
+      </div>
+    </div>
   );
 }
 
@@ -338,23 +422,21 @@ function PlayerForm({ editId, onEditId, versionOf, onNewVersion }: { editId: str
   const setStat = (k: keyof Stats, v: number) => setD((p) => { const stats = { ...p.stats, [k]: v }; return { ...p, stats, ovr: calculateOVR(stats) }; });
   const preview = withHistory({ ...d, name: d.name || "NOVO JOGADOR" }, date);
   const frame = d.frame ?? { style: "deco" };
-  // GIF da arte esperando a comparação com o vídeo: camada de fundo ou da frente
-  const [gif, setGif] = useState<{ file: Blob; layer: "bg" | "fg"; url?: string }>();
-  const [fetching, setFetching] = useState(false);
-  const [gifQueue, setGifQueue] = useState(false);
-  useWebpCheck(players);
-  const gifCards = players.filter((c) => oldGif(c.art) || oldGif(c.art?.fg)).sort((a, b) => a.name.localeCompare(b.name));
-  const optimize = (layer: "bg" | "fg") => {
-    const url = layer === "bg" ? d.art?.url : d.art?.fg?.url;
-    if (!url) return;
-    setFetching(true);
-    fetch(url).then((r) => r.blob()).then((file) => setGif({ file, layer, url })).catch(() => alert("Não foi possível baixar a animação.")).finally(() => setFetching(false));
+  // GIF ou WebP animado enviado aqui vira vídeo na hora, sem perguntar; a carta só grava ao salvar
+  const [converting, setConverting] = useState<number>();
+  const convert = (file: File, layer: "bg" | "fg") => {
+    setConverting(0);
+    optimizeArt(file, setConverting)
+      .then((l) => setD((p) => ({ ...p, art: withGifLayer(p.art, layer, l) })))
+      .catch((e: Error) => alert(`Não foi possível converter a animação: ${e.message}`))
+      .finally(() => setConverting(undefined));
   };
-  const gifDone = (l: GifLayer) => {
-    const layer = gif!.layer;
-    setGif(undefined);
-    setD((p) => ({ ...p, art: withGifLayer(p.art, layer, l) }));
-  };
+  // a otimização automática do Editor pode terminar a carta que está aberta aqui
+  useEffect(() => {
+    const patch = (id: string, layer: "bg" | "fg", l: AnimLayer) => setD((p) => (p.id === id ? { ...p, art: withGifLayer(p.art, layer, l) } : p));
+    artPatched.add(patch);
+    return () => { artPatched.delete(patch); };
+  }, []);
 
   const save = () => {
     const id = d.id || newId("p");
@@ -429,16 +511,6 @@ function PlayerForm({ editId, onEditId, versionOf, onNewVersion }: { editId: str
           </select>
         </div>
 
-        {gifCards.length > 0 && (
-          <div className="flex flex-col gap-2 rounded-xl bg-amber-400/10 px-4 py-3">
-            <p className="text-xs text-amber-100">{gifCards.length === 1 ? "1 carta ainda usa GIF ou WebP animado" : `${gifCards.length} cartas ainda usam GIF ou WebP animado`}, que pesa no site. Otimize todas de uma vez, comparando uma por uma, ou abra cada carta:</p>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" className={ghost} onClick={() => setGifQueue(true)}>Otimizar todas</button>
-              {gifCards.map((c) => <button key={c.id} type="button" className={`${chip} border border-amber-200/25 bg-zinc-900/60 text-amber-100 hover:text-white`} onClick={() => onEditId(c.id)}>{c.name} · {c.hero}</button>)}
-            </div>
-          </div>
-        )}
-        {gifQueue && <GifQueue cards={gifCards} onEnd={() => setGifQueue(false)} />}
 
         {main && (
           <div className="flex flex-wrap gap-2">
@@ -550,20 +622,11 @@ function PlayerForm({ editId, onEditId, versionOf, onNewVersion }: { editId: str
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-[11px] font-bold tracking-[0.18em] text-zinc-400 uppercase">Arte própria da carta</span>
             <div className="flex gap-2">
-              <ImagePick folder="players" onUrl={(url) => set({ art: { url, zoom: 100, x: 50, y: 50 } })} onGif={(file) => setGif({ file, layer: "bg" })} />
+              <ImagePick folder="players" onUrl={(url) => set({ art: { url, zoom: 100, x: 50, y: 50 } })} onGif={(file) => convert(file, "bg")} />
               {d.art && <button type="button" className={ghost} onClick={() => set({ art: undefined })}>Usar arte do herói</button>}
             </div>
           </div>
-          {(oldGif(d.art) || oldGif(d.art?.fg)) && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-amber-400/10 px-4 py-3">
-              <p className="text-xs text-amber-100">Esta carta usa animação em GIF ou WebP, que pesa no site. Otimize para vídeo: você compara antes de trocar e depois salva a carta.</p>
-              <div className="flex gap-2">
-                {oldGif(d.art) && <button type="button" className={ghost} disabled={fetching} onClick={() => optimize("bg")}>{fetching ? "Baixando…" : "Otimizar arte"}</button>}
-                {oldGif(d.art?.fg) && <button type="button" className={ghost} disabled={fetching} onClick={() => optimize("fg")}>{fetching ? "Baixando…" : "Otimizar camada"}</button>}
-              </div>
-            </div>
-          )}
-          {gif && <GifOptimizer gif={gif.file} gifUrl={gif.url} onDone={gifDone} onCancel={() => setGif(undefined)} />}
+          {converting !== undefined && <p role="status" className="text-xs text-zinc-300">Convertendo a animação em vídeo… {Math.round(converting * 100)}%</p>}
           {d.art && (
             <div className="grid gap-4 sm:grid-cols-3">
               <Range label="Zoom" value={d.art.zoom ?? 100} min={50} max={300} onChange={(v) => set({ art: { ...d.art!, zoom: v } })} />
@@ -571,11 +634,12 @@ function PlayerForm({ editId, onEditId, versionOf, onNewVersion }: { editId: str
               <Range label="Y" value={d.art.y ?? 50} min={0} max={100} onChange={(v) => set({ art: { ...d.art!, y: v } })} />
             </div>
           )}
+          {d.art?.anim && <CoverPicker key={d.art.anim} layer={d.art} label="Escolher capa da arte" onCover={(url) => setD((p) => ({ ...p, art: { ...p.art!, url } }))} />}
           {d.art && (
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="text-[11px] font-bold tracking-[0.18em] text-zinc-400 uppercase">Camada da frente (PNG transparente, opcional)</span>
               <div className="flex gap-2">
-                <ImagePick folder="players" label={d.art.fg ? "Trocar camada" : "Enviar camada"} onUrl={(url) => set({ art: { ...d.art!, fg: { url, zoom: 100, x: 50, y: 50 } } })} onGif={(file) => setGif({ file, layer: "fg" })} />
+                <ImagePick folder="players" label={d.art.fg ? "Trocar camada" : "Enviar camada"} onUrl={(url) => set({ art: { ...d.art!, fg: { url, zoom: 100, x: 50, y: 50 } } })} onGif={(file) => convert(file, "fg")} />
                 {d.art.fg && <button type="button" className={ghost} onClick={() => set({ art: { ...d.art!, fg: undefined } })}>Remover camada</button>}
               </div>
             </div>
@@ -587,6 +651,7 @@ function PlayerForm({ editId, onEditId, versionOf, onNewVersion }: { editId: str
               <Range label="Y da frente" value={d.art.fg.y ?? 50} min={0} max={100} onChange={(v) => set({ art: { ...d.art!, fg: { ...d.art!.fg!, y: v } } })} />
             </div>
           )}
+          {d.art?.fg?.anim && <CoverPicker key={d.art.fg.anim} layer={d.art.fg} label="Escolher capa da camada" onCover={(url) => setD((p) => ({ ...p, art: { ...p.art!, fg: { ...p.art!.fg!, url } } }))} />}
           {d.art && (
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Artista (crédito)">
