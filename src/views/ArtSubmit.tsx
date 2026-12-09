@@ -11,6 +11,7 @@ import { useData } from "../lib/data";
 import { strings, useLocale, useT } from "../lib/i18n";
 import { FRAME_PRESETS } from "../lib/rarity";
 import { field, pageTitle, pill, primaryBtn, sectionTitle } from "../lib/ui";
+import { useStillCard } from "../lib/stillArt";
 
 const S = strings({
   pt: {
@@ -332,7 +333,7 @@ function MySubmissions({ list, cards, onRemove }: { list?: ArtSubmission[]; card
               {(() => {
                 const base = cards.find((p) => p.id === s.layout.playerId) ?? cards[0];
                 return base
-                  ? <div className="self-start"><Card player={previewCard(base, s.layout, s.image, s.fg, s.credit)} variant="medium" /></div>
+                  ? <div className="self-start"><StillCard player={previewCard(base, s.layout, s.image, s.fg, s.credit)} /></div>
                   : <img src={s.image} alt={s.credit.name} loading="lazy" className="aspect-3/4 w-full rounded-lg bg-zinc-900 object-cover" />;
               })()}
               <span className={`text-xs font-bold tracking-wider uppercase ${ART_STATUS_TONE[s.status]}`}>{t.status[s.status]}</span>
@@ -347,4 +348,9 @@ function MySubmissions({ list, cards, onRemove }: { list?: ArtSubmission[]; card
       )}
     </section>
   );
+}
+
+/** Carta da lista de envios com a arte animada parada: várias animações juntas travam o computador. */
+function StillCard({ player }: { player: Player }) {
+  return <Card player={useStillCard(player)} variant="medium" />;
 }
