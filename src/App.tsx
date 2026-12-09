@@ -1,6 +1,7 @@
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useEffect, useId, useRef, useState } from "react";
 import { DataProvider, useData } from "./lib/data";
+import { FpsMeter } from "./components/FpsMeter";
 import { Home } from "./views/Home";
 import { Teams } from "./views/Teams";
 import { TierList } from "./views/TierList";
@@ -402,6 +403,7 @@ function Shell() {
         ))}
       </nav>
 
+      {me?.admin && <FpsMeter />}
       <AnimatePresence>
         {spotlight && <Spotlight key="spotlight" playerId={spotlight} onClose={() => setSpotlight(null)} onSwitch={setSpotlight} onEdit={me?.admin ? editCard : undefined} onOpenProfile={(key) => { setSpotlight(null); openProfile(key); }} />}
       </AnimatePresence>
