@@ -33,7 +33,7 @@ export interface Env {
 }
 
 // video/mp4: versão animada da arte de carta, convertida de GIF no Editor (src/lib/gifVideo.ts)
-const IMAGE_TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "video/mp4": "mp4" };
+const IMAGE_TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "video/mp4": "mp4", "video/webm": "webm" };
 const UPLOAD_FOLDERS = ["players", "teams", "heroes", "home", "packs", "events"];
 const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 const PLAYER_EXTRA = ["footer", "footerSize", "footerColor", "special", "specialText", "frame", "variantOf", "altHero", "inactive", "exclusive", "art"];
@@ -242,11 +242,14 @@ async function write(env: Env, request: Request, kind: string, id: string): Prom
       if (b.art && typeof b.art === "object") {
         const credit = artCredit((b.art as { credit?: unknown }).credit);
         if (credit === null) return bad("crédito da arte inválido: nome até 60 caracteres e link http(s)");
-        const fg = (b.art as { fg?: { url?: unknown; anim?: unknown } }).fg;
+        const fg = (b.art as { fg?: { url?: unknown; anim?: unknown; fallback?: unknown } }).fg;
         if (fg != null && (typeof fg !== "object" || typeof fg.url !== "string" || !fg.url.startsWith("/img/"))) return bad("camada da frente inválida");
-        // versão animada: vídeo ou GIF enviado ao R2 pelo Editor
-        const anims = [(b.art as { anim?: unknown }).anim, fg?.anim].filter((a) => a !== undefined);
-        if (anims.some((a) => typeof a !== "string" || !/^\/img\/players\/[\w-]+\.(mp4|gif)$/.test(a))) return bad("arte animada inválida");
+        // versão animada: vídeo ou GIF enviado ao R2 pelo Editor; `fallback` é o GIF de um vídeo WebM com transparência, para o Safari
+        const top = b.art as { anim?: unknown; fallback?: unknown };
+        const anims = [top.anim, fg?.anim].filter((a) => a !== undefined);
+        if (anims.some((a) => typeof a !== "string" || !/^\/img\/players\/[\w-]+\.(mp4|webm|gif)$/.test(a))) return bad("arte animada inválida");
+        const fallbacks = [top.fallback, fg?.fallback].filter((a) => a !== undefined);
+        if (fallbacks.some((a) => typeof a !== "string" || !/^\/img\/players\/[\w-]+\.gif$/.test(a))) return bad("arte animada inválida");
         b.art = { ...b.art, credit };
       }
       const extra = Object.fromEntries(PLAYER_EXTRA.filter((k) => b[k] !== undefined && b[k] !== null).map((k) => [k, b[k]]));
