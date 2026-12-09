@@ -33,6 +33,7 @@ function card(t, state = "") {
   }).join("");
   const top = t.lvl >= 3 ? ' style="padding-top:26px"' : "";
   return `<div class="rk-wrap ${state}" data-rarity="${t.key}" style="${attr(vars)}">
+  <div class="rk-shadow" aria-hidden="true"></div>
   <div class="deadlock-card-shell card-size-team group select-none ${state}">
     <div class="deadlock-card-inner flex flex-col justify-between p-4 sm:p-5"${top}>
       <div class="absolute inset-0" style="background:radial-gradient(circle at 50% 30%, #3f3f46 0%, #09090b 100%)"></div>
