@@ -19,6 +19,7 @@ import { Range } from "../components/Range";
 import { PackArt } from "../components/Pack";
 import { DAILY_MAX_DAY, DAILY_MAX_REWARDS } from "../lib/daily";
 import { GifOptimizer } from "../components/GifOptimizer";
+import { animatedHead, isAnimated } from "../lib/gifVideo";
 import { FINISH_LOOKS, FINISH_PRESETS, STAMP_MAX, resolveFinish, type PackFinish } from "../lib/packFinish";
 import { downloadBlob } from "../lib/cardImage";
 import { PACK_SOUNDS, hasPackFile, previewPackSound, renderPackSoundWav, type PackSoundId, type SoundHandle } from "../lib/packSounds";
@@ -89,7 +90,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** `onGif`: GIF escolhido vai para quem chamou (a arte da carta o converte em vídeo) em vez de subir direto. */
+/** `onGif`: GIF ou WebP animado escolhido vai para quem chamou (a arte da carta o converte em vídeo) em vez de subir direto. */
 function ImagePick({ folder, onUrl, onGif, label = "Enviar imagem" }: { folder: Parameters<typeof api.upload>[0]; onUrl: (url: string) => void; onGif?: (file: File) => void; label?: string }) {
   const [busy, setBusy] = useState(false);
   return (
@@ -104,7 +105,7 @@ function ImagePick({ folder, onUrl, onGif, label = "Enviar imagem" }: { folder: 
           const f = e.target.files?.[0];
           e.target.value = "";
           if (!f) return;
-          if (onGif && f.type === "image/gif") return onGif(f);
+          if (onGif && (f.type === "image/gif" || (f.type === "image/webp" && await isAnimated(f)))) return onGif(f);
           setBusy(true);
           try { onUrl(await api.upload(folder, f)); } catch (err) { alert((err as Error).message); } finally { setBusy(false); }
         }}
@@ -225,8 +226,32 @@ function withHistory(p: Player, date: string): Player {
   return { ...p, ovr, history };
 }
 
-/** Camada da arte ainda em GIF, sem versão otimizada. */
-const oldGif = (l?: { url: string; anim?: string }) => !!l && !l.anim && /\.gif$/i.test(l.url);
+// WebP das artes que são animados: descobre lendo só os primeiros bytes de cada um, uma vez por sessão
+const animatedWebp = new Set<string>();
+const checkedWebp = new Map<string, Promise<void>>();
+function checkWebp(url: string) {
+  if (!checkedWebp.has(url)) {
+    checkedWebp.set(url, fetch(url, { headers: { Range: "bytes=0-63" } })
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .then((b) => { if (animatedHead(new Uint8Array(b))) animatedWebp.add(url); })
+      .catch(() => {}));
+  }
+  return checkedWebp.get(url)!;
+}
+/** Redesenha quando termina a checagem dos WebP das artes destas cartas. */
+function useWebpCheck(cards: Player[]) {
+  const urls = cards.flatMap((c) => [c.art, c.art?.fg]).filter((l) => !!l && !l.anim && /\.webp$/i.test(l.url)).map((l) => l!.url);
+  const key = [...new Set(urls)].sort().join(" ");
+  const [, setDone] = useState("");
+  useEffect(() => {
+    let off = false;
+    void Promise.all(key.split(" ").filter(Boolean).map(checkWebp)).then(() => !off && setDone(key));
+    return () => { off = true; };
+  }, [key]);
+}
+
+/** Camada da arte ainda em GIF ou WebP animado, sem versão otimizada. */
+const oldGif = (l?: { url: string; anim?: string }) => !!l && !l.anim && (/\.gif$/i.test(l.url) || animatedWebp.has(l.url));
 type GifLayer = Pick<ArtLayer, "url" | "anim" | "fallback">;
 /** Troca a imagem e a versão animada de uma camada da arte, mantendo zoom, posição e crédito. */
 function withGifLayer(art: Player["art"], layer: "bg" | "fg", l: GifLayer): Player["art"] {
@@ -317,12 +342,13 @@ function PlayerForm({ editId, onEditId, versionOf, onNewVersion }: { editId: str
   const [gif, setGif] = useState<{ file: Blob; layer: "bg" | "fg"; url?: string }>();
   const [fetching, setFetching] = useState(false);
   const [gifQueue, setGifQueue] = useState(false);
+  useWebpCheck(players);
   const gifCards = players.filter((c) => oldGif(c.art) || oldGif(c.art?.fg)).sort((a, b) => a.name.localeCompare(b.name));
   const optimize = (layer: "bg" | "fg") => {
     const url = layer === "bg" ? d.art?.url : d.art?.fg?.url;
     if (!url) return;
     setFetching(true);
-    fetch(url).then((r) => r.blob()).then((file) => setGif({ file, layer, url })).catch(() => alert("Não foi possível baixar o GIF.")).finally(() => setFetching(false));
+    fetch(url).then((r) => r.blob()).then((file) => setGif({ file, layer, url })).catch(() => alert("Não foi possível baixar a animação.")).finally(() => setFetching(false));
   };
   const gifDone = (l: GifLayer) => {
     const layer = gif!.layer;
@@ -405,7 +431,7 @@ function PlayerForm({ editId, onEditId, versionOf, onNewVersion }: { editId: str
 
         {gifCards.length > 0 && (
           <div className="flex flex-col gap-2 rounded-xl bg-amber-400/10 px-4 py-3">
-            <p className="text-xs text-amber-100">{gifCards.length === 1 ? "1 carta ainda usa GIF" : `${gifCards.length} cartas ainda usam GIF`}, que pesa no site. Otimize todas de uma vez, comparando uma por uma, ou abra cada carta:</p>
+            <p className="text-xs text-amber-100">{gifCards.length === 1 ? "1 carta ainda usa GIF ou WebP animado" : `${gifCards.length} cartas ainda usam GIF ou WebP animado`}, que pesa no site. Otimize todas de uma vez, comparando uma por uma, ou abra cada carta:</p>
             <div className="flex flex-wrap gap-2">
               <button type="button" className={ghost} onClick={() => setGifQueue(true)}>Otimizar todas</button>
               {gifCards.map((c) => <button key={c.id} type="button" className={`${chip} border border-amber-200/25 bg-zinc-900/60 text-amber-100 hover:text-white`} onClick={() => onEditId(c.id)}>{c.name} · {c.hero}</button>)}
@@ -530,7 +556,7 @@ function PlayerForm({ editId, onEditId, versionOf, onNewVersion }: { editId: str
           </div>
           {(oldGif(d.art) || oldGif(d.art?.fg)) && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-amber-400/10 px-4 py-3">
-              <p className="text-xs text-amber-100">Esta carta usa GIF, que pesa no site. Otimize para vídeo: você compara antes de trocar e depois salva a carta.</p>
+              <p className="text-xs text-amber-100">Esta carta usa animação em GIF ou WebP, que pesa no site. Otimize para vídeo: você compara antes de trocar e depois salva a carta.</p>
               <div className="flex gap-2">
                 {oldGif(d.art) && <button type="button" className={ghost} disabled={fetching} onClick={() => optimize("bg")}>{fetching ? "Baixando…" : "Otimizar arte"}</button>}
                 {oldGif(d.art?.fg) && <button type="button" className={ghost} disabled={fetching} onClick={() => optimize("fg")}>{fetching ? "Baixando…" : "Otimizar camada"}</button>}

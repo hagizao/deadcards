@@ -33,6 +33,14 @@ describe("Arte animada das cartas", () => {
     }
   });
 
+  it("aceita WebP animado como versão animada e como reserva do WebM", async () => {
+    const { cookie } = await admin();
+    const art = { url: "/img/players/a.webp", anim: "/img/players/a.webm", fallback: "/img/players/a-orig.webp", fg: { url: "/img/players/b.webp", anim: "/img/players/b-orig.webp" } };
+    expect((await savePlayer(cookie, art)).status).toBe(200);
+    const row = await env.DB.prepare("SELECT extra_json FROM players WHERE id = 'p1'").first<{ extra_json: string }>();
+    expect(JSON.parse(row!.extra_json).art).toMatchObject(art);
+  });
+
   it("recusa versão animada fora do R2 ou de outro tipo", async () => {
     const { cookie } = await admin();
     for (const anim of ["https://evil.example/a.mp4", "/img/players/a.png", "/img/teams/a.mp4", 3]) {

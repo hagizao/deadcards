@@ -10,9 +10,9 @@ const ghost = "inline-flex min-h-11 cursor-pointer items-center justify-center r
 const mb = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 const WHY: Record<NonNullable<GifResult["why"]>, string> = {
-  unsupported: "Este navegador não converte GIF em vídeo (use Chrome ou Edge para isso). O GIF fica, mas as cartas paradas passam a mostrar só o quadro de capa.",
-  bigger: "O vídeo não ficou menor que o GIF. O GIF fica, e as cartas paradas mostram só o quadro de capa.",
-  still: "O GIF tem um quadro só: vira uma imagem comum.",
+  unsupported: "Este navegador não converte animação em vídeo (use Chrome ou Edge para isso). O original fica, mas as cartas paradas passam a mostrar só o quadro de capa.",
+  bigger: "O vídeo não ficou menor que o original. O original fica, e as cartas paradas mostram só o quadro de capa.",
+  still: "A animação tem um quadro só: vira uma imagem comum.",
 };
 
 export type GifBatch = { step: string; auto: boolean; onAuto: (auto: boolean) => void; onStop: () => void };
@@ -80,7 +80,7 @@ export function GifOptimizer({ gif, gifUrl, onDone, onCancel, batch }: { gif: Bl
     setBusy(true);
     try {
       const file = (b: Blob, name: string) => new File([b], name, { type: b.type });
-      const original = () => gifUrl ?? api.upload("players", file(gif, "arte.gif"));
+      const original = () => gifUrl ?? api.upload("players", file(gif, gif.type === "image/webp" ? "arte.webp" : "arte.gif"));
       const video = useVideo && result.video;
       const [url, anim, fallback] = await Promise.all([
         api.upload("players", file(cover?.blob ?? result.poster, "quadro.webp")),
@@ -112,7 +112,7 @@ export function GifOptimizer({ gif, gifUrl, onDone, onCancel, batch }: { gif: Bl
     <div role="dialog" aria-modal="true" aria-labelledby="gif-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
       <div className="noir-glass-strong flex max-h-full w-full max-w-3xl flex-col gap-4 overflow-y-auto rounded-2xl p-5">
         <div className="flex flex-col gap-1">
-          <h2 id="gif-title" className="font-display text-lg font-extrabold tracking-widest text-zinc-100 uppercase">Otimizar GIF</h2>
+          <h2 id="gif-title" className="font-display text-lg font-extrabold tracking-widest text-zinc-100 uppercase">Otimizar animação</h2>
           {batch && <p className="text-xs text-zinc-400">{batch.step}</p>}
         </div>
         {!result && !error && (
@@ -126,8 +126,8 @@ export function GifOptimizer({ gif, gifUrl, onDone, onCancel, batch }: { gif: Bl
           <>
             <div className="grid gap-4 sm:grid-cols-2">
               <figure className="flex flex-col gap-2">
-                <img src={urls.gif} alt="GIF original" className="aspect-square w-full rounded-xl bg-zinc-950 object-contain" />
-                <figcaption className="text-xs text-zinc-400">GIF original · {mb(gif.size)}</figcaption>
+                <img src={urls.gif} alt="Animação original" className="aspect-square w-full rounded-xl bg-zinc-950 object-contain" />
+                <figcaption className="text-xs text-zinc-400">Original · {mb(gif.size)}</figcaption>
               </figure>
               {urls.video && result.video ? (
                 <figure className="flex flex-col gap-2">
@@ -154,7 +154,7 @@ export function GifOptimizer({ gif, gifUrl, onDone, onCancel, batch }: { gif: Bl
             {result.video && (
               <p className="text-xs text-zinc-400">
                 Compare os dois. O vídeo toca nas cartas em foco; nas grades aparece o quadro de capa parado.
-                {result.transparent && " No Safari e no iPhone, que não mostram a transparência do vídeo, toca o GIF."}
+                {result.transparent && " No Safari e no iPhone, que não mostram a transparência do vídeo, toca o original."}
               </p>
             )}
           </>
@@ -168,10 +168,10 @@ export function GifOptimizer({ gif, gifUrl, onDone, onCancel, batch }: { gif: Bl
           )}
           {batch && <button type="button" className={ghost} disabled={busy} onClick={batch.onStop}>Parar</button>}
           <button type="button" className={ghost} disabled={busy} onClick={onCancel} ref={error ? first : undefined}>{batch ? "Pular" : "Cancelar"}</button>
-          {result?.video && <button type="button" className={ghost} disabled={busy} onClick={() => void send(false)}>Manter GIF</button>}
+          {result?.video && <button type="button" className={ghost} disabled={busy} onClick={() => void send(false)}>Manter original</button>}
           {result && (
             <button type="button" ref={first} className={primaryBtn} disabled={busy} onClick={() => void send(!!result.video)}>
-              {busy ? "Enviando…" : result.video ? "Usar vídeo" : result.why === "still" ? "Usar imagem" : "Manter GIF"}
+              {busy ? "Enviando…" : result.video ? "Usar vídeo" : result.why === "still" ? "Usar imagem" : "Manter original"}
             </button>
           )}
         </div>

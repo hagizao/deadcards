@@ -16,6 +16,23 @@ export type GifResult = { poster: Blob; frames: number; video?: Blob; transparen
 /** Navegadores mostram quadros de GIF com menos de 20 ms como 100 ms; o vídeo segue o mesmo ritmo que o GIF tem na tela. */
 const frameSeconds = (micro: number | null | undefined) => (!micro || micro < 20_000 ? 0.1 : micro / 1e6);
 
+/** Largura máxima do vídeo da arte. */
+const MAX_VIDEO_W = 720;
+
+/** GIF ou WebP animado: o decodificador do navegador lê os dois. */
+const animType = (b: Blob) => (b.type === "image/webp" ? "image/webp" : "image/gif");
+
+/** Os primeiros bytes de um GIF ou de um WebP animado (o WebP animado tem o bloco ANIM logo no cabeçalho). */
+export const animatedHead = (head: Uint8Array) => {
+  const text = String.fromCharCode(...head.subarray(0, 64));
+  return text.startsWith("GIF8") || (text.startsWith("RIFF") && text.slice(8, 12) === "WEBP" && text.includes("ANIM"));
+};
+
+/** O arquivo escolhido é uma animação (GIF ou WebP animado) que vale converter em vídeo. */
+export async function isAnimated(file: Blob) {
+  return animatedHead(new Uint8Array(await file.slice(0, 64).arrayBuffer()));
+}
+
 export async function gifToVideo(gif: Blob, onProgress?: (done: number) => void): Promise<GifResult> {
   const first = await createImageBitmap(gif);
   const poster = await stillOf(first);
@@ -23,16 +40,19 @@ export async function gifToVideo(gif: Blob, onProgress?: (done: number) => void)
   first.close();
   if (typeof ImageDecoder === "undefined") return { poster, frames: 1, why: "unsupported" };
 
-  const decoder = new ImageDecoder({ data: gif.stream(), type: "image/gif" });
+  const decoder = new ImageDecoder({ data: gif.stream(), type: animType(gif) });
   try {
     await decoder.tracks.ready;
     await decoder.completed;
     const frames = decoder.tracks.selectedTrack?.frameCount ?? 1;
     if (frames <= 1) return { poster, frames, why: "still" };
 
+    // a carta aberta tem no máximo 350 px de largura: 720 px cobre tela de celular e retina (2x) sem pesar à toa.
     // H.264 e VP9 só aceitam lados pares: a imagem estica no máximo 1 px
-    const width = w + (w % 2);
-    const height = h + (h % 2);
+    const scale = Math.min(1, MAX_VIDEO_W / w);
+    const even = (n: number) => { const r = Math.round(n * scale); return r + (r % 2); };
+    const width = even(w);
+    const height = even(h);
     const canvas = new OffscreenCanvas(width, height);
     const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
     const draw = async (i: number) => {
@@ -54,23 +74,34 @@ export async function gifToVideo(gif: Blob, onProgress?: (done: number) => void)
 
     const mb = await import("mediabunny");
     const codec = transparent ? "vp9" : "avc";
-    if (!(await mb.canEncodeVideo(codec, { width, height, quality: mb.QUALITY_VERY_HIGH }))) return { poster, frames, why: "unsupported" };
-    const output = new mb.Output({
-      format: transparent ? new mb.WebMOutputFormat() : new mb.Mp4OutputFormat({ fastStart: "in-memory" }),
-      target: new mb.BufferTarget(),
-    });
-    const source = new mb.CanvasSource(canvas, { codec, quality: mb.QUALITY_VERY_HIGH, alpha: transparent ? "keep" : "discard" });
-    output.addVideoTrack(source);
-    await output.start();
-    let t = 0;
-    for (let i = 0; i < frames; i++) {
-      const d = await draw(i);
-      await source.add(t, d);
-      t += d;
-      onProgress?.(0.25 + ((i + 1) / frames) * 0.75);
+    if (!(await mb.canEncodeVideo(codec, { width, height, quality: mb.QUALITY_HIGH }))) return { poster, frames, why: "unsupported" };
+    // `share`: fatia da barra de progresso desta passada
+    const encode = async (quality: InstanceType<typeof mb.Quality>, from: number, share: number) => {
+      const output = new mb.Output({
+        format: transparent ? new mb.WebMOutputFormat() : new mb.Mp4OutputFormat({ fastStart: "in-memory" }),
+        target: new mb.BufferTarget(),
+      });
+      const source = new mb.CanvasSource(canvas, { codec, quality, alpha: transparent ? "keep" : "discard" });
+      output.addVideoTrack(source);
+      await output.start();
+      let t = 0;
+      for (let i = 0; i < frames; i++) {
+        const d = await draw(i);
+        await source.add(t, d);
+        t += d;
+        onProgress?.(from + ((i + 1) / frames) * share);
+      }
+      await output.finalize();
+      return new Blob([output.target.buffer!], { type: transparent ? "video/webm" : "video/mp4" });
+    };
+    // arte com muito detalhe (partículas, brilho) em qualidade alta pode sair maior que um WebP animado:
+    // se não ficar ao menos 40% menor, refaz em qualidade média, que na carta não se distingue
+    let video = await encode(mb.QUALITY_HIGH, 0.25, 0.75);
+    if (video.size > gif.size * 0.6) {
+      onProgress?.(0.25);
+      const lighter = await encode(mb.QUALITY_MEDIUM, 0.25, 0.75);
+      if (lighter.size < video.size) video = lighter;
     }
-    await output.finalize();
-    const video = new Blob([output.target.buffer!], { type: transparent ? "video/webm" : "video/mp4" });
     return video.size < gif.size ? { poster, frames, video, transparent } : { poster, frames, transparent, why: "bigger" };
   } finally {
     decoder.close();
@@ -80,7 +111,7 @@ export async function gifToVideo(gif: Blob, onProgress?: (done: number) => void)
 /** Um quadro do GIF como imagem parada (WebP), para quem envia escolher a capa da carta. */
 export async function frameOf(gif: Blob, index: number): Promise<Blob> {
   if (index <= 0 || typeof ImageDecoder === "undefined") return stillOf(await createImageBitmap(gif));
-  const decoder = new ImageDecoder({ data: gif.stream(), type: "image/gif" });
+  const decoder = new ImageDecoder({ data: gif.stream(), type: animType(gif) });
   try {
     const { image } = await decoder.decode({ frameIndex: index });
     const c = new OffscreenCanvas(image.displayWidth, image.displayHeight);

@@ -244,12 +244,12 @@ async function write(env: Env, request: Request, kind: string, id: string): Prom
         if (credit === null) return bad("crédito da arte inválido: nome até 60 caracteres e link http(s)");
         const fg = (b.art as { fg?: { url?: unknown; anim?: unknown; fallback?: unknown } }).fg;
         if (fg != null && (typeof fg !== "object" || typeof fg.url !== "string" || !fg.url.startsWith("/img/"))) return bad("camada da frente inválida");
-        // versão animada: vídeo ou GIF enviado ao R2 pelo Editor; `fallback` é o GIF de um vídeo WebM com transparência, para o Safari
+        // versão animada: vídeo, GIF ou WebP animado enviado ao R2 pelo Editor; `fallback` é o original (GIF ou WebP) de um vídeo WebM com transparência, para o Safari
         const top = b.art as { anim?: unknown; fallback?: unknown };
         const anims = [top.anim, fg?.anim].filter((a) => a !== undefined);
-        if (anims.some((a) => typeof a !== "string" || !/^\/img\/players\/[\w-]+\.(mp4|webm|gif)$/.test(a))) return bad("arte animada inválida");
+        if (anims.some((a) => typeof a !== "string" || !/^\/img\/players\/[\w-]+\.(mp4|webm|gif|webp)$/.test(a))) return bad("arte animada inválida");
         const fallbacks = [top.fallback, fg?.fallback].filter((a) => a !== undefined);
-        if (fallbacks.some((a) => typeof a !== "string" || !/^\/img\/players\/[\w-]+\.gif$/.test(a))) return bad("arte animada inválida");
+        if (fallbacks.some((a) => typeof a !== "string" || !/^\/img\/players\/[\w-]+\.(gif|webp)$/.test(a))) return bad("arte animada inválida");
         b.art = { ...b.art, credit };
       }
       const extra = Object.fromEntries(PLAYER_EXTRA.filter((k) => b[k] !== undefined && b[k] !== null).map((k) => [k, b[k]]));
