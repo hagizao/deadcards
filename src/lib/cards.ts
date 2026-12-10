@@ -100,6 +100,11 @@ export function hexToRgba(hex: string, alpha = 1): string {
   return `rgba(${parseInt(c.slice(0, 2), 16)}, ${parseInt(c.slice(2, 4), 16)}, ${parseInt(c.slice(4, 6), 16)}, ${alpha})`;
 }
 
+/** SteamID3 efetivo da carta: variantes herdam o da carta base. */
+export function effectiveAccountId(players: Player[], p: Player): number | undefined {
+  return (isMainCard(p) ? p : players.find((x) => x.id === p.variantOf))?.accountId;
+}
+
 export function teamOf(teams: Team[], p: Player): Team {
   return teams.find((t) => t.id === p.teamId) ?? { id: "", name: "Sem Time", tag: "FA", region: "Sem Time" };
 }
