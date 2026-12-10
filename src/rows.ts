@@ -12,6 +12,7 @@ export function playerFromRow(p: Record<string, string | number | null>): Player
   return {
     ...parse<Partial<Player>>(p.extra_json as string, {}),
     id: p.id as string, teamId: p.team_id as string, name: p.name as string, position: p.position as string, hero: p.hero as string,
+    ...(p.account_id != null ? { accountId: p.account_id as number } : {}),
     stats: parse(p.stats_json as string, {} as Player["stats"]), ...(p.ovr !== null ? { ovr: p.ovr as number } : {}),
     c1: p.c1 as string, c2: p.c2 as string, history: parse(p.history_json as string, []),
   };
