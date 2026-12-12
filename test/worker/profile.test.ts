@@ -1,4 +1,5 @@
-import { SELF, env } from "cloudflare:test";
+import { env } from "cloudflare:workers";
+import { SELF } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { login, seedPlayer } from "../helpers/fixtures";
 import { PROFILE_CARD_PATH, type ProfileCard, type ProfileCardState, type PublicProfile } from "../../src/lib/profile";

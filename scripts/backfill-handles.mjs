@@ -3,9 +3,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const flags = process.argv.slice(2);
-const target = flags.includes("--remote") ? "--remote" : "--local";
-const dry = flags.includes("--dry");
+const flags = new Set(process.argv.slice(2));
+const target = flags.has("--remote") ? "--remote" : "--local";
+const dry = flags.has("--dry");
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const WRANGLER = join(root, "node_modules", "wrangler", "bin", "wrangler.js");
 
@@ -28,14 +28,15 @@ async function twitchLogins(ids) {
     body: new URLSearchParams({ client_id: env("TWITCH_CLIENT_ID"), client_secret: env("TWITCH_CLIENT_SECRET"), grant_type: "client_credentials" }),
   }).then((r) => r.json());
   if (!token.access_token) throw new Error(`token da Twitch falhou: ${JSON.stringify(token)}`);
-  const logins = new Map();
-  for (let i = 0; i < ids.length; i += 100) {
-    const qs = ids.slice(i, i + 100).map((id) => `id=${encodeURIComponent(id)}`).join("&");
+  const pages = [];
+  for (let i = 0; i < ids.length; i += 100) pages.push(ids.slice(i, i + 100));
+  const users = await Promise.all(pages.map(async (page) => {
+    const qs = page.map((id) => `id=${encodeURIComponent(id)}`).join("&");
     const res = await fetch(`https://api.twitch.tv/helix/users?${qs}`, { headers: { authorization: `Bearer ${token.access_token}`, "client-id": env("TWITCH_CLIENT_ID") } });
     if (!res.ok) throw new Error(`helix/users ${res.status}: ${await res.text()}`);
-    for (const u of (await res.json()).data ?? []) if (TWITCH_LOGIN.test(u.login)) logins.set(u.id, u.login);
-  }
-  return logins;
+    return (await res.json()).data ?? [];
+  }));
+  return new Map(users.flat().filter((u) => TWITCH_LOGIN.test(u.login)).map((u) => [u.id, u.login]));
 }
 
 async function youtubeHandle(refreshToken) {
@@ -77,14 +78,15 @@ for (const a of twitch) {
   else skipped.push(`${a.userId} (twitch): login não encontrado`);
 }
 
-for (const a of accounts.filter((x) => x.providerId === "google" && !byUser.has(x.userId))) {
-  if (!a.refreshToken) { skipped.push(`${a.userId} (google): sem refresh token`); continue; }
-  const r = await youtubeHandle(a.refreshToken);
+const google = accounts.filter((x) => x.providerId === "google" && !byUser.has(x.userId));
+const handles = await Promise.all(google.map((a) => a.refreshToken ? youtubeHandle(a.refreshToken) : { error: "sem refresh token" }));
+for (const [i, a] of google.entries()) {
+  const r = handles[i];
   if (r.handle) assign(a.userId, r.handle, "google");
   else skipped.push(`${a.userId} (google): ${r.error}`);
 }
 
-const sql = (v) => `'${String(v).replace(/'/g, "''")}'`;
+const sql = (v) => `'${String(v).replaceAll("'", "''")}'`;
 console.log(`${plan.length} @ para gravar, ${skipped.length} pulados (${target.slice(2)})`);
 for (const p of plan) console.log(`  ${p.user_id} -> @${p.handle} (${p.provider})`);
 for (const s of skipped) console.log(`  pulado: ${s}`);

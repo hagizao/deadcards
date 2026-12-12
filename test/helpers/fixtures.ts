@@ -1,4 +1,4 @@
-import { env } from "cloudflare:test";
+import { env } from "cloudflare:workers";
 
 const now = () => new Date().toISOString();
 
@@ -17,7 +17,7 @@ export async function seedCode(code: string, playerId: string, opts: { maxUses?:
 // Cria usuário + sessão no D1 e devolve o cookie assinado como o Better Auth espera (token.hmac-base64).
 export async function login(name: string, providers: string[] = ["twitch"], twitchId?: string) {
   const userId = crypto.randomUUID();
-  const token = crypto.randomUUID().replace(/-/g, "");
+  const token = crypto.randomUUID().replaceAll("-", "");
   const t = now();
   await env.DB.batch([
     env.DB.prepare(`INSERT INTO "user" (id, name, email, emailVerified, createdAt, updatedAt) VALUES (?,?,?,1,?,?)`).bind(userId, name, `${userId}@test.local`, t, t),
@@ -28,6 +28,6 @@ export async function login(name: string, providers: string[] = ["twitch"], twit
         .bind(crypto.randomUUID(), p === "twitch" && twitchId ? twitchId : crypto.randomUUID(), p, userId, new Date(Date.now() + i * 1000).toISOString(), t)),
   ]);
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.BETTER_AUTH_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const sig = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(token)))));
-  return { userId, cookie: `better-auth.session_token=${encodeURIComponent(`${token}.${sig}`)}` };
+  const sig = btoa(String.fromCodePoint(...new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(token)))));
+  return { userId, cookie: `better-auth.session_token=${encodeURIComponent(token + "." + sig)}` };
 }

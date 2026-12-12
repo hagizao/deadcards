@@ -1,4 +1,5 @@
-import { SELF, env } from "cloudflare:test";
+import { env } from "cloudflare:workers";
+import { SELF } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import { login, seedPlayer } from "../helpers/fixtures";
 import { artistCardPath, artistPath, type ArtistAdmin } from "../../src/lib/artists";
