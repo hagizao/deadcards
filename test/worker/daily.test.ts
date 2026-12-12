@@ -1,4 +1,5 @@
-import { SELF, env } from "cloudflare:test";
+import { env } from "cloudflare:workers";
+import { SELF } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import { login } from "../helpers/fixtures";
 import { DAILY_CLAIM_PATH, DAILY_PATH, DAILY_REWARDS_PATH, dayKey, fuzzyChance, previousDay, type DailyClaim, type DailyStatus } from "../../src/lib/daily";
