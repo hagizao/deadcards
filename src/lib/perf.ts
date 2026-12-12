@@ -73,15 +73,23 @@ export function onFps(l: (fx: number, fps: number) => void) {
   return () => void listeners.delete(l);
 }
 
+/** O navegador está sem aceleração gráfica (decidido ao abrir o site, em startPerf). */
+export let gpuOff = false;
+
 let started = false;
 /** Liga a pausa na rolagem e a medição de quadros. Chamado uma vez, ao abrir o site. */
 export function startPerf() {
   if (started || typeof window === "undefined") return;
   started = true;
-  let saved: string | null = null;
-  try { saved = sessionStorage.getItem(KEY); } catch { /* idem */ }
-  // sem aceleração gráfica o navegador desenha tudo no processador: já começa no mínimo, sem esperar a medição
-  setFxLevel(saved !== null ? Number(saved) || 0 : softwareRendering() ? 2 : 0);
+  gpuOff = softwareRendering();
+  if (gpuOff) {
+    // sem aceleração gráfica o navegador desenha tudo no processador: já começa no mínimo, sem esperar a medição.
+    // não fica salvo: a aba restaurada depois de ligar a aceleração e reabrir o navegador volta ao completo
+    setFxLevel(2);
+    try { sessionStorage.removeItem(KEY); } catch { /* idem */ }
+  } else {
+    try { setFxLevel(Number(sessionStorage.getItem(KEY)) || 0); } catch { /* idem */ }
+  }
 
   let quiet: number | undefined;
   window.addEventListener("scroll", () => {

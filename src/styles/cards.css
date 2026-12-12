@@ -363,6 +363,8 @@
     /* 2: nada se mexe sozinho no site (só a carta com o mouse em cima) e sombra leve em todas */
     [data-fx="2"] *, [data-fx="2"] *::before, [data-fx="2"] *::after { animation-play-state: paused !important; }
     [data-fx="2"] .rk-wrap:hover *, [data-fx="2"] .rk-wrap:hover *::before, [data-fx="2"] .rk-wrap:hover *::after { animation-play-state: running !important; }
+    /* entradas pausadas no 0% ficariam invisíveis ou encolhidas: no mínimo elas pulam direto para o fim */
+    [data-fx="2"] .special-panel, [data-fx="2"] .ach-fresh, [data-fx="2"] .ach-fresh::after { animation: none !important; }
     [data-fx="2"] .rk-shadow { filter: var(--card-vol-lite) !important; transition: none; }
     .rk-ring {
       position: absolute;

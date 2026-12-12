@@ -2,6 +2,7 @@ import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/
 import { useEffect, useId, useRef, useState } from "react";
 import { DataProvider, useData } from "./lib/data";
 import { FpsMeter } from "./components/FpsMeter";
+import { gpuOff } from "./lib/perf";
 import { Home } from "./views/Home";
 import { Teams } from "./views/Teams";
 import { TierList } from "./views/TierList";
@@ -63,6 +64,9 @@ const S = strings({
     rmBold: "movimento reduzido",
     rmAfter: " ativado, então as animações das cartas estão desligadas. Para vê-las, desative essa opção nas configurações de acessibilidade do seu sistema.",
     rmClose: "Fechar aviso",
+    gpuBefore: "Seu navegador está com a ",
+    gpuBold: "aceleração de hardware desligada",
+    gpuAfter: ", então o site abriu no modo leve, sem animações. Para ver tudo, ative \"Usar aceleração gráfica quando disponível\" nas configurações do navegador e reabra-o.",
   },
   en: {
     tabs: { teams: "Teams", tierlist: "Tier List", collection: "Collection", redeem: "Redeem", compare: "Lab" },
@@ -82,6 +86,9 @@ const S = strings({
     rmBold: "reduced motion",
     rmAfter: " turned on, so the card animations are off. To see them, turn off that option in your system's accessibility settings.",
     rmClose: "Dismiss notice",
+    gpuBefore: "Your browser has ",
+    gpuBold: "hardware acceleration turned off",
+    gpuAfter: ", so the site opened in light mode, without animations. To see everything, turn on \"Use graphics acceleration when available\" in your browser settings and restart it.",
   },
   es: {
     tabs: { teams: "Equipos", tierlist: "Tier List", collection: "Colección", redeem: "Canjear", compare: "Lab" },
@@ -101,6 +108,9 @@ const S = strings({
     rmBold: "movimiento reducido",
     rmAfter: ", así que las animaciones de las cartas están desactivadas. Para verlas, desactiva esa opción en los ajustes de accesibilidad de tu sistema.",
     rmClose: "Cerrar aviso",
+    gpuBefore: "Tu navegador tiene la ",
+    gpuBold: "aceleración por hardware desactivada",
+    gpuAfter: ", así que el sitio se abrió en modo ligero, sin animaciones. Para verlo todo, activa \"Usar aceleración de gráficos cuando esté disponible\" en los ajustes del navegador y reinícialo.",
   },
 });
 
@@ -332,6 +342,7 @@ function Shell() {
       </header>
 
       <ReducedMotionNotice />
+      <GpuNotice />
       {/* clip no eixo x na largura da janela (não na do conteúdo): a tela que entra deslizando de lado não cria rolagem
           horizontal no celular, e brilhos e névoas que passam da coluna somem no fade deles em vez de num corte reto */}
       <div className="overflow-x-clip">
@@ -414,14 +425,25 @@ function Shell() {
 function ReducedMotionNotice() {
   const t = useT(S);
   const reduced = useReducedMotion();
-  const [hidden, setHidden] = useState(() => { try { return localStorage.getItem("rm-notice") === "1"; } catch { return false; } });
-  if (!reduced || hidden) return null;
-  const close = () => { setHidden(true); try { localStorage.setItem("rm-notice", "1"); } catch { /* sem storage */ } };
+  return reduced ? <Notice id="rm-notice" store={localStorage} before={t.rmBefore} bold={t.rmBold} after={t.rmAfter} /> : null;
+}
+
+/** Sem aceleração gráfica o site abre no efeito mínimo (lib/perf.ts); o aviso volta a cada visita até a pessoa ligá-la. */
+function GpuNotice() {
+  const t = useT(S);
+  return gpuOff ? <Notice id="gpu-notice" store={sessionStorage} before={t.gpuBefore} bold={t.gpuBold} after={t.gpuAfter} /> : null;
+}
+
+function Notice({ id, store, before, bold, after }: { id: string; store: Storage; before: string; bold: string; after: string }) {
+  const t = useT(S);
+  const [hidden, setHidden] = useState(() => { try { return store.getItem(id) === "1"; } catch { return false; } });
+  if (hidden) return null;
+  const close = () => { setHidden(true); try { store.setItem(id, "1"); } catch { /* sem storage */ } };
   return (
     <div role="status" className="mx-auto mt-4 max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div className="flex items-start gap-3 rounded-xl border border-zinc-200/15 bg-zinc-900/80 px-4 py-3 text-xs text-zinc-300">
-        <p className="flex-1">{t.rmBefore}<strong>{t.rmBold}</strong>{t.rmAfter}</p>
-        <button type="button" onClick={close} aria-label={t.rmClose} className="shrink-0 cursor-pointer text-zinc-400 hover:text-white"><Icon name="x" /></button>
+      <div className="flex items-center gap-3 rounded-xl border border-zinc-200/15 bg-zinc-900/80 py-1 pr-1 pl-4 text-xs text-zinc-300">
+        <p className="flex-1 py-2">{before}<strong>{bold}</strong>{after}</p>
+        <button type="button" onClick={close} aria-label={t.rmClose} className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-zinc-400 hover:text-white focus-visible:outline-2 focus-visible:outline-zinc-100 active:opacity-80"><Icon name="x" /></button>
       </div>
     </div>
   );
