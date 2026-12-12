@@ -1,6 +1,7 @@
 import { useReducedMotion } from "motion/react";
 import { useState } from "react";
 import { grainTile } from "../lib/ritualBackdrop";
+import { useFxLevel } from "../lib/perf";
 
 /** Cor do ritual fora de uma área (o bege do site, `--color-dl-text`). */
 const BASE = "#ffefd7";
@@ -13,7 +14,9 @@ const BASE = "#ffefd7";
 /** `artist`: no perfil de artista, o ritual fica em grafite, sem a cor da aba. */
 export function RitualBackground({ color = BASE, artist = false }: { color?: string; artist?: boolean }) {
   // no celular o vídeo decodificando sem parar pesa: fica o pôster parado
-  const reduce = useReducedMotion() || matchMedia("(pointer: coarse)").matches;
+  // no efeito mínimo (computador lento ou sem aceleração gráfica) também: o vídeo em tela cheia é o que mais pesa sem placa de vídeo
+  const fx = useFxLevel();
+  const reduce = useReducedMotion() || matchMedia("(pointer: coarse)").matches || fx >= 2;
   const [grain] = useState(grainTile);
 
   return (

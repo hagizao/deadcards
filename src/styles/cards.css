@@ -166,6 +166,8 @@
     }
     /* modo leve 2 (lib/perf.ts): o desfoque do vidro é refeito a cada quadro do vídeo do fundo; vira fundo quase opaco */
     [data-fx="2"] .noir-glass, [data-fx="2"] .noir-glass-strong { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgb(17 17 20 / 0.94); }
+    /* e nenhum outro desfoque de fundo (véu do destaque, setas): sem placa de vídeo cada um é refeito no processador */
+    [data-fx="2"] * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
     /* aura do Spotlight: o brilho da carta (cor da raridade ou da moldura, em --sp-c e --sp-hi) sai também do painel,
        com a borda tingida e a luz vazando do lado da carta (em cima, no celular) */
     .spotlight-aura {
@@ -358,8 +360,11 @@
     /* modo leve automático, quando os quadros caem (lib/perf.ts). 1: grades sem partículas e com sombra leve */
     [data-fx] .rk-wrap[data-calm] .rk-particles { display: none; }
     [data-fx] .rk-wrap[data-calm] > .rk-shadow { filter: var(--card-vol-lite); transition: none; }
-    /* 2: grades paradas e sombra leve em todas */
-    [data-fx="2"] .rk-wrap[data-calm] *, [data-fx="2"] .rk-wrap[data-calm] *::before, [data-fx="2"] .rk-wrap[data-calm] *::after { animation-play-state: paused !important; }
+    /* 2: nada se mexe sozinho no site (só a carta com o mouse em cima) e sombra leve em todas */
+    [data-fx="2"] *, [data-fx="2"] *::before, [data-fx="2"] *::after { animation-play-state: paused !important; }
+    [data-fx="2"] .rk-wrap:hover *, [data-fx="2"] .rk-wrap:hover *::before, [data-fx="2"] .rk-wrap:hover *::after { animation-play-state: running !important; }
+    /* entradas pausadas no 0% ficariam invisíveis ou encolhidas: no mínimo elas pulam direto para o fim */
+    [data-fx="2"] .special-panel, [data-fx="2"] .ach-fresh, [data-fx="2"] .ach-fresh::after { animation: none !important; }
     [data-fx="2"] .rk-shadow { filter: var(--card-vol-lite) !important; transition: none; }
     .rk-ring {
       position: absolute;
