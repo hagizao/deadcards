@@ -188,7 +188,7 @@ const webkit = typeof navigator !== "undefined" && /AppleWebKit/.test(navigator.
 /**
  * Arte da carta. `url` é sempre uma imagem parada; `anim` (vídeo MP4/WebM ou GIF) é a versão animada, que só toca com a carta viva.
  * O quadro parado fica embaixo do vídeo: cobre o carregamento e é o que sai na imagem exportada da carta.
- * O vídeo começa a carregar quando a carta chega perto da tela (`near`), para tocar na hora quando o mouse chegar; no toque, só quando ganha vida.
+ * Perto da tela (`near`) o vídeo só lê o cabeçalho; baixa inteiro quando a carta ganha vida. No toque, nem o cabeçalho antes disso.
  */
 function ArtMedia({ layer: l, live, near, alt, style }: { layer: Pick<ArtLayer, "url" | "anim" | "fallback">; live: boolean; near: boolean; alt: string; style: CSSProperties }) {
   const video = useRef<HTMLVideoElement>(null);
@@ -203,7 +203,7 @@ function ArtMedia({ layer: l, live, near, alt, style }: { layer: Pick<ArtLayer, 
   return (
     <>
       <img src={live && anim && !isVideo ? anim : l.url} alt={alt} draggable={false} decoding="async" style={style} />
-      {isVideo && <video ref={video} src={anim} muted loop playsInline preload={live || (near && !touch) ? "auto" : "none"} aria-hidden="true" style={{ ...style, opacity: live ? 1 : 0, transition: "opacity 0.2s ease" }} />}
+      {isVideo && <video ref={video} src={anim} muted loop playsInline preload={live ? "auto" : near && !touch ? "metadata" : "none"} aria-hidden="true" style={{ ...style, opacity: live ? 1 : 0, transition: "opacity 0.2s ease" }} />}
     </>
   );
 }
