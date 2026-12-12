@@ -5,7 +5,7 @@
  *   e, no toque, se ela está na faixa do meio da tela (a carta do centro ganha vida enquanto a pessoa rola).
  * - Rolagem: enquanto a página rola, `<html data-scrolling>` pausa as animações das cartas (CSS em styles/cards.css).
  * - Nível de efeitos (`<html data-fx>`): o site mede os quadros por segundo de verdade enquanto há cartas na tela.
- *   Se ficar abaixo de MIN_FPS por duas medições seguidas, corta um degrau de efeito, até o 2:
+ *   Se ficar abaixo de MIN_FPS (e bem abaixo do pico da tela) por duas medições seguidas, corta um degrau de efeito, até o 2:
  *   1 = grades sem partículas e sombra leve nelas; 2 = grades paradas, sombra leve em todas e vidro sem desfoque.
  *   Quem tem computador bom fica no 0 e não perde nada. O nível vale até fechar a aba.
  */
@@ -82,6 +82,7 @@ export function startPerf() {
   let frames = 0;
   let since = performance.now() + 4000;
   let slow = 0;
+  let peak = 0;
   const tick = (now: number) => {
     requestAnimationFrame(tick);
     if (now < since) { frames = 0; return; }
@@ -92,8 +93,10 @@ export function startPerf() {
       if (document.visibilityState === "visible") {
         lastFps = Math.round(fps);
         // abaixo de 8 FPS é janela escondida ou estrangulada pelo navegador, não carta pesando; sem foco, idem (outra janela por cima)
+        if (document.hasFocus() && fps >= 8) peak = Math.max(peak, fps);
+        // tela ou economia de energia presa em 30 FPS não é carta pesando: só corta se cair bem abaixo do que esta tela já fez
         if (document.hasFocus() && visibleCards && fps >= 8) {
-          slow = fps < MIN_FPS ? slow + 1 : 0;
+          slow = fps < MIN_FPS && fps < peak * 0.75 ? slow + 1 : 0;
           if (slow >= 2 && level < 2) { slow = 0; setFxLevel(level + 1); }
         }
         for (const l of listeners) l(level, lastFps);
