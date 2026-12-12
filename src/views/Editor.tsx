@@ -277,23 +277,33 @@ const artPatched = new Set<(id: string, layer: "bg" | "fg", l: AnimLayer) => voi
 // camada que falhou não tenta de novo até recarregar a página
 const failedArt = new Set<string>();
 
+// a carta como está no servidor agora: a conversão leva segundos, e nesse tempo o admin (ou outro admin) pode ter salvo a carta
+async function freshCard(id: string) {
+  const r = await fetch("/api/data", { cache: "no-store" });
+  if (!r.ok) throw new Error(String(r.status));
+  return (await r.json() as { players: Player[] }).players.find((p) => p.id === id);
+}
+const stillPending = (c: Player | undefined, job: ArtJob) => {
+  const l = job.layer === "bg" ? c?.art : c?.art?.fg;
+  return !!l && l.url === job.url && !l.anim;
+};
+
 async function runArtQueue(cards: Player[], reload: () => Promise<void>) {
   const jobs = jobsOf(cards).filter((j) => !failedArt.has(j.url));
   if (!jobs.length || queue) return;
-  // a carta salva por último: a segunda camada da mesma carta parte dela, não da versão antiga
-  const saved = new Map(cards.map((c) => [c.id, c]));
   for (const [i, job] of jobs.entries()) {
-    const c = saved.get(job.id)!;
+    const c = cards.find((p) => p.id === job.id)!;
     const status = { step: i + 1, total: jobs.length, name: `${c.name} · ${c.hero}`, progress: 0 };
     setQueue(status);
     try {
+      if (!stillPending(await freshCard(job.id), job)) continue;
       const r = await fetch(job.url);
       if (!r.ok) throw new Error(String(r.status));
       const l = await optimizeArt(await r.blob(), (progress) => setQueue({ ...status, progress }), job.url);
-      const next = { ...c, art: withGifLayer(c.art, job.layer, l) };
-      await api.save("players", c.id, next);
-      saved.set(c.id, next);
-      artPatched.forEach((f) => f(c.id, job.layer, l));
+      const now = await freshCard(job.id);
+      if (!now || !stillPending(now, job)) continue;
+      await api.save("players", now.id, { ...now, art: withGifLayer(now.art, job.layer, l) });
+      artPatched.forEach((f) => f(now.id, job.layer, l));
     } catch {
       failedArt.add(job.url);
     }
@@ -510,7 +520,6 @@ function PlayerForm({ editId, onEditId, versionOf, onNewVersion }: { editId: str
             {players.filter(isMainCard).sort((a, b) => a.name.localeCompare(b.name)).map((p) => <option key={p.id} value={p.id}>{p.name} · {tagOf(p)}</option>)}
           </select>
         </div>
-
 
         {main && (
           <div className="flex flex-wrap gap-2">
