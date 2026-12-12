@@ -49,7 +49,11 @@ export type Player = {
   art?: ArtLayer & { credit?: ArtCredit; fg?: ArtLayer };
 };
 
-export type ArtLayer = { url: string; zoom?: number; x?: number; y?: number };
+/**
+ * `url`: imagem parada (o quadro que aparece nas grades). `anim`: versão animada opcional, vídeo `.mp4`/`.webm` ou `.gif`, que toca só com a carta viva.
+ * `fallback`: o GIF original de um `.webm` com transparência, para Safari e iPhone, que não mostram a transparência do WebM.
+ */
+export type ArtLayer = { url: string; anim?: string; fallback?: string; zoom?: number; x?: number; y?: number };
 
 export type ArtCredit = { name: string; url?: string };
 

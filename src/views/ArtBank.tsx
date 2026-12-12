@@ -5,6 +5,7 @@ import { HoldButton } from "../components/HoldButton";
 import { Spotlight } from "../components/Spotlight";
 import { ART_REJECT_REASON_MAX, ART_STATUS_TONE, ART_SUBMISSIONS_PATH, previewCard, type ArtSubmission } from "../lib/artSubmissions";
 import { artistCardPath } from "../lib/artists";
+import { useStillCard } from "../lib/stillArt";
 import { isMainCard } from "../lib/cards";
 import { useData } from "../lib/data";
 import { FRAME_PRESETS } from "../lib/rarity";
@@ -162,6 +163,8 @@ function Submission({ s, base, run, onOpen }: { s: ArtSubmission; base: Player; 
     id: `art-${s.id}`,
     specialText: undefined,
   };
+  // na grade a arte animada fica parada; anima só aberta em destaque
+  const still = useStillCard(card);
   const name = `${slug(s.credit.name)}-${day(s.createdAt)}`;
   const layoutText = [
     `Zoom ${s.layout.zoom} · X ${s.layout.x} · Y ${s.layout.y}`,
@@ -173,7 +176,7 @@ function Submission({ s, base, run, onOpen }: { s: ArtSubmission; base: Player; 
 
   return (
     <li className="flex flex-col gap-4">
-      <div className="self-center"><Card player={card} variant="medium" onOpen={() => onOpen(card)} /></div>
+      <div className="self-center"><Card player={still} variant="medium" onOpen={() => onOpen(card)} /></div>
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-xs font-bold tracking-wider text-zinc-300 uppercase">
           Moldura

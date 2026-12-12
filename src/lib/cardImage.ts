@@ -6,7 +6,7 @@ export async function captureCard(node: HTMLElement, backgroundColor?: string): 
     pixelRatio: 2,
     backgroundColor,
     style: { transform: "none", filter: "none" },
-    filter: (n) => !(n instanceof Element && n.matches(".rk-particles, .rk-glint, .sp-card-fx, .card-hover-overlay")),
+    filter: (n) => !(n instanceof Element && n.matches(".rk-shadow, .rk-particles, .rk-glint, .sp-card-fx, .card-hover-overlay, video")),
   });
   if (!blob?.size) throw new Error("Empty PNG");
   return blob;

@@ -124,7 +124,7 @@
       .fr-run, .fr-twinkle, .fr-breathe, .fr-flame, .fr-bolt, .fr-flash, .fr-scan { animation: none !important; }
     }
     /* ---- Efeito exclusivo de CARTA ESPECIAL ---- */
-    .rk-wrap.sp-card { filter: var(--card-vol) drop-shadow(0 0 10px var(--rk-glow)); }
+    .sp-card > .rk-shadow { filter: var(--card-vol) drop-shadow(0 0 10px var(--rk-glow)); }
     .sp-card-fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 6; }
     .sp-card-fx::before { content: ""; position: absolute; top: -20%; bottom: -20%; left: 0; width: 42%;
       background: linear-gradient(105deg, transparent 0%, rgba(255,255,255,0) 18%, rgba(255,236,190,.40) 46%, rgba(170,225,255,.30) 56%, transparent 82%);
@@ -164,6 +164,8 @@
       border: 1px solid rgba(228, 228, 231, 0.22);
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.12);
     }
+    /* modo leve 2 (lib/perf.ts): o desfoque do vidro é refeito a cada quadro do vídeo do fundo; vira fundo quase opaco */
+    [data-fx="2"] .noir-glass, [data-fx="2"] .noir-glass-strong { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgb(17 17 20 / 0.94); }
     /* aura do Spotlight: o brilho da carta (cor da raridade ou da moldura, em --sp-c e --sp-hi) sai também do painel,
        com a borda tingida e a luz vazando do lado da carta (em cima, no celular) */
     .spotlight-aura {
@@ -299,24 +301,66 @@
        RARIDADE DAS CARTAS (elos do Deadlock: Initiate → Eternus)
        ========================================================================== */
     .rk-wrap {
+      position: relative;
       display: block;
       width: fit-content;
       max-width: 100%;
-      /* mesma espessura da logo-3d (index.css); o drop-shadow da .deadlock-card-shell é cortado pelo próprio clip-path, por isso a sombra fica aqui */
+      /* mesma espessura da logo-3d (index.css) */
       --card-vol: drop-shadow(0 1px 0 #b8a98f) drop-shadow(0 2px 0 #8f8370) drop-shadow(0 3px 0 #6b6254) drop-shadow(0 16px 20px rgb(0 0 0 / 0.6));
+      --card-vol-lite: drop-shadow(0 3px 0 #6b6254);
+    }
+    /*
+     * Sombra 3D e brilho da raridade: 5 drop-shadows, dos efeitos mais caros do navegador.
+     * Ficam numa camada irmã, atrás da carta, com o mesmo recorte e nada animando dentro: o navegador desenha uma vez só.
+     * Antes ficavam na própria carta, e cada quadro do reflexo e das partículas obrigava a refazer as 5 sombras.
+     */
+    .rk-shadow {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
       filter: var(--card-vol) drop-shadow(0 0 var(--rk-gr, 0px) var(--rk-glow, transparent));
       transition: filter 0.2s ease;
     }
-    .rk-wrap:hover {
+    .rk-shadow::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      clip-path: var(--rk-clip, polygon(0 0, 100% 0, 100% 88%, 50% 100%, 0 88%));
+      background: #101013;
+    }
+    .rk-wrap:hover > .rk-shadow {
       filter: var(--card-vol) drop-shadow(0 0 calc(var(--rk-gr, 0px) * 1.9) var(--rk-glow, transparent));
     }
+    /* a sombra acompanha a carta quando ela sobe no hover */
+    @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+      .rk-shadow { transition: filter 0.2s ease, transform 0.2s var(--ease-out); }
+      .rk-wrap:hover > .rk-shadow { transform: translateY(-6px) scale(1.018); }
+    }
     /* Spotlight: com a carta em movimento o Chrome corta o brilho num retângulo; some durante o movimento e volta pela transition */
-    [data-moving] .rk-wrap { filter: var(--card-vol) drop-shadow(0 0 0 transparent); transition: none; }
-    /* no toque, 5 drop-shadows refeitos a cada quadro das animações de dentro travavam a rolagem: fica só a borda sólida, sem blur */
+    [data-moving] .rk-shadow { filter: var(--card-vol) drop-shadow(0 0 0 transparent); transition: none; }
+    /* no toque a carta usa a borda sólida, sem blur: rolagem leve em celular fraco */
     @media (pointer: coarse) {
-      .rk-wrap, .rk-wrap:hover, .rk-wrap.sp-card { filter: drop-shadow(0 3px 0 #6b6254); transition: none; }
+      .rk-shadow, .rk-wrap:hover > .rk-shadow, .sp-card > .rk-shadow { filter: var(--card-vol-lite); transition: none; }
     }
     .rk-wrap[data-off] *, .rk-wrap[data-off] *::before, .rk-wrap[data-off] *::after { animation-play-state: paused !important; }
+
+    /*
+     * Carta calma (grades, listas e álbum; components/Card.tsx): fica só com o que a placa de vídeo anima sozinha
+     * (reflexo, metal da borda, pulso do anel e as 4 primeiras partículas). A moldura desenhada (SVG), que obriga a redesenhar
+     * a carta, fica parada no quadro de repouso, sem brilho pela metade; volta a animar com o mouse, o foco ou no meio da tela.
+     */
+    .rk-wrap[data-calm] .fr-orn *, .rk-wrap[data-calm] .rk-ring * { animation: none !important; }
+    .rk-wrap[data-calm] .rk-particles > :nth-child(n+5) { display: none; }
+
+    /* rolando a página: tudo pausa até parar (lib/perf.ts) */
+    [data-scrolling] .rk-wrap *, [data-scrolling] .rk-wrap *::before, [data-scrolling] .rk-wrap *::after { animation-play-state: paused !important; }
+
+    /* modo leve automático, quando os quadros caem (lib/perf.ts). 1: grades sem partículas e com sombra leve */
+    [data-fx] .rk-wrap[data-calm] .rk-particles { display: none; }
+    [data-fx] .rk-wrap[data-calm] > .rk-shadow { filter: var(--card-vol-lite); transition: none; }
+    /* 2: grades paradas e sombra leve em todas */
+    [data-fx="2"] .rk-wrap[data-calm] *, [data-fx="2"] .rk-wrap[data-calm] *::before, [data-fx="2"] .rk-wrap[data-calm] *::after { animation-play-state: paused !important; }
+    [data-fx="2"] .rk-shadow { filter: var(--card-vol-lite) !important; transition: none; }
     .rk-ring {
       position: absolute;
       inset: 0;

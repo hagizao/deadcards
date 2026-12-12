@@ -1,7 +1,8 @@
 import { motion, type MotionStyle, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
-import { useEffect, useRef, type CSSProperties, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { setFlightOrigin } from "../lib/motion";
-import type { Player } from "../lib/types";
+import { touch, watchCard } from "../lib/perf";
+import type { ArtLayer, Player } from "../lib/types";
 import { getPlayerOvr, hexToRgba, teamOf, useLabel } from "../lib/cards";
 import { strings, useT } from "../lib/i18n";
 import { getCardTier, ornamentSVG, particleSpecs, rarityStyleVars, ringSVG } from "../lib/rarity";
@@ -16,20 +17,15 @@ const S = strings({
   es: { view: "Ver Carta", viewOf: (name: string) => `Ver la carta de ${name}`, signature: "Firma" },
 });
 
-// um observador só para todas as cartas: fora da tela, as animações delas param (data-off no CSS)
-let offscreen: IntersectionObserver | undefined;
-const watchOffscreen = (el: Element) => {
-  offscreen ??= new IntersectionObserver((entries) => {
-    for (const e of entries) e.target.toggleAttribute("data-off", !e.isIntersecting);
-  }, { rootMargin: "200px" });
-  offscreen.observe(el);
-  return () => offscreen?.unobserve(el);
-};
-
 const STAT_ORDER = ["MIR", "MOV", "MAC", "POL", "SUP", "CON"] as const;
 
-/** `signature`: mostra a tag de herói de assinatura (onde as cartas de heróis jogados aparecem junto). */
-export function Card({ player, variant = "team", onOpen, signature }: { player: Player; variant?: Variant; onOpen?: () => void; signature?: boolean }) {
+/**
+ * `signature`: mostra a tag de herói de assinatura (onde as cartas de heróis jogados aparecem junto).
+ * `calm`: carta de grade ou lista (Coleção, elencos, álbum). Fica só com as animações baratas, que a placa de vídeo faz sozinha
+ * (reflexo, metal da borda, pulso e 4 partículas); moldura desenhada, partículas completas e arte animada ganham vida com o mouse em cima,
+ * o foco do teclado ou, no toque, com a carta no meio da tela. Por padrão é calma a carta que abre outra (tem `onOpen`).
+ */
+export function Card({ player, variant = "team", onOpen, signature, calm = !!onOpen }: { player: Player; variant?: Variant; onOpen?: () => void; signature?: boolean; calm?: boolean }) {
   const { teams, settings, heroArt } = useData();
   const t = useT(S);
   const label = useLabel();
@@ -52,7 +48,18 @@ export function Card({ player, variant = "team", onOpen, signature }: { player: 
   const gx = useTransform(rx, (v) => `${((v + 0.5) * 100).toFixed(1)}%`);
   const gy = useTransform(ry, (v) => `${((v + 0.5) * 100).toFixed(1)}%`);
   const root = useRef<HTMLDivElement>(null);
-  useEffect(() => (root.current ? watchOffscreen(root.current) : undefined), []);
+  const [hot, setHot] = useState(false);
+  const [seen, setSeen] = useState({ near: false, center: false });
+  const live = (!calm || hot || seen.center) && !still;
+  // fora da tela as animações param (data-off no CSS); no toque, a carta no meio da tela fica viva
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    return watchCard(el, (s) => {
+      el.toggleAttribute("data-off", !s.near);
+      setSeen((o) => (o.near === s.near && o.center === s.center ? o : s));
+    });
+  }, []);
   // só com mouse de verdade: no toque a carta não inclina nem brilha
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
     if (still || e.pointerType !== "mouse") return;
@@ -61,7 +68,7 @@ export function Card({ player, variant = "team", onOpen, signature }: { player: 
     ry.set((e.clientY - r.top) / r.height - 0.5);
     lit.set(1);
   };
-  const onLeave = () => { rx.set(0); ry.set(0); lit.set(0); };
+  const onLeave = () => { rx.set(0); ry.set(0); lit.set(0); setHot(false); };
   const foil = rk.lvl >= 3 || !!player.special;
   // variáveis CSS animadas pelo motion; o tipo do motion não conhece --gx/--gy
   const glare = { "--gx": gx, "--gy": gy, opacity: glow } as MotionStyle;
@@ -78,16 +85,26 @@ export function Card({ player, variant = "team", onOpen, signature }: { player: 
       ref={root}
       className={`rk-wrap${player.special ? " sp-card" : ""}`}
       data-rarity={rk.key}
+      data-calm={live ? undefined : ""}
       style={{ ...(rarityStyleVars(rk) as CSSProperties), rotateX, rotateY, transformPerspective: 900 }}
       onPointerMove={onMove}
+      onPointerEnter={(e) => { if (e.pointerType === "mouse") setHot(true); }}
       onPointerLeave={onLeave}
+      onFocus={() => setHot(true)}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setHot(false); }}
     >
+      {/* sombra e brilho da raridade numa camada parada atrás da carta: desenhados uma vez, não a cada quadro das animações */}
+      <div className="rk-shadow" aria-hidden="true" />
       <div className={`deadlock-card-shell ${sizeClass} group select-none`}>
         <div className="deadlock-card-inner flex flex-col justify-between p-4 sm:p-5" style={topPad ? { paddingTop: topPad } : undefined}>
           {art ? (
             <div className="hero-bg-wrap pointer-events-none absolute inset-0 overflow-hidden">
-              <img src={art.url} alt={player.hero} draggable={false} style={{ ...layerStyle(art), transform: `scale(${art.zoom / 100})` }} />
-              {fg && <motion.img src={fg.url} alt="" draggable={false} style={{ ...layerStyle(fg), x: fgX, y: fgY, scale: fg.zoom / 100 }} />}
+              <ArtMedia layer={art} live={live} near={seen.near} alt={player.hero} style={{ ...layerStyle(art), transform: `scale(${art.zoom / 100})` }} />
+              {fg && (
+                <motion.div className="absolute inset-0" style={{ x: fgX, y: fgY, scale: fg.zoom / 100, transformOrigin: `${fg.x}% ${fg.y}%` }}>
+                  <ArtMedia layer={fg} live={live} near={seen.near} alt="" style={layerStyle(fg)} />
+                </motion.div>
+              )}
             </div>
           ) : (
             <div className="absolute inset-0" style={{ background: "radial-gradient(circle at 50% 30%, #3f3f46 0%, #09090b 100%)" }} />
@@ -163,9 +180,35 @@ export function Card({ player, variant = "team", onOpen, signature }: { player: 
   );
 }
 
-const layer = (l: { url: string; zoom?: number; x?: number; y?: number }) => ({ url: l.url, zoom: l.zoom ?? 100, x: l.x ?? 50, y: l.y ?? 50 });
+const layer = (l: ArtLayer) => ({ url: l.url, anim: l.anim, fallback: l.fallback, zoom: l.zoom ?? 100, x: l.x ?? 50, y: l.y ?? 50 });
 
-const layerStyle = (l: ReturnType<typeof layer>): CSSProperties => ({
+// Safari e todo navegador do iPhone (WebKit) tocam WebM sem a transparência: neles a camada usa o GIF guardado (`fallback`)
+const webkit = typeof navigator !== "undefined" && /AppleWebKit/.test(navigator.userAgent) && !/Chrome\/|Chromium\/|Edg\//.test(navigator.userAgent);
+
+/**
+ * Arte da carta. `url` é sempre uma imagem parada; `anim` (vídeo MP4/WebM ou GIF) é a versão animada, que só toca com a carta viva.
+ * O quadro parado fica embaixo do vídeo: cobre o carregamento e é o que sai na imagem exportada da carta.
+ * O vídeo começa a carregar quando a carta chega perto da tela (`near`), para tocar na hora quando o mouse chegar; no toque, só quando ganha vida.
+ */
+function ArtMedia({ layer: l, live, near, alt, style }: { layer: Pick<ArtLayer, "url" | "anim" | "fallback">; live: boolean; near: boolean; alt: string; style: CSSProperties }) {
+  const video = useRef<HTMLVideoElement>(null);
+  const anim = webkit && l.fallback && /\.webm$/i.test(l.anim ?? "") ? l.fallback : l.anim;
+  const isVideo = !!anim && /\.(mp4|webm)$/i.test(anim);
+  useEffect(() => {
+    const v = video.current;
+    if (!v) return;
+    if (live) v.play().catch(() => {});
+    else v.pause();
+  }, [live, anim]);
+  return (
+    <>
+      <img src={live && anim && !isVideo ? anim : l.url} alt={alt} draggable={false} decoding="async" style={style} />
+      {isVideo && <video ref={video} src={anim} muted loop playsInline preload={live || (near && !touch) ? "auto" : "none"} aria-hidden="true" style={{ ...style, opacity: live ? 1 : 0, transition: "opacity 0.2s ease" }} />}
+    </>
+  );
+}
+
+const layerStyle = (l: { zoom: number; x: number; y: number }): CSSProperties => ({
   position: "absolute", inset: 0, width: "100%", height: "100%", maxWidth: "none", objectFit: "cover",
   objectPosition: `${l.x}% ${l.y}%`, transformOrigin: `${l.x}% ${l.y}%`, filter: "contrast(1.08) saturate(1.12)", userSelect: "none",
 });
