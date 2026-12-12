@@ -158,7 +158,15 @@ async function appData(env: Env): Promise<Response> {
 async function serveImage(env: Env, key: string, request: Request): Promise<Response> {
   // pedaços (Range): o Safari só toca vídeo de servidor que responde 206
   const ranged = request.headers.has("range");
-  const obj = await env.ASSETS_BUCKET.get(key, ranged ? { range: request.headers } : undefined);
+  let obj: R2ObjectBody | R2Object | null;
+  try {
+    obj = await env.ASSETS_BUCKET.get(key, ranged ? { range: request.headers } : undefined);
+  } catch (e) {
+    // o R2 lança erro com Range fora do arquivo ou malformado
+    const head = ranged ? await env.ASSETS_BUCKET.head(key) : null;
+    if (!head) throw e;
+    return new Response(null, { status: 416, headers: { "content-range": `bytes */${head.size}` } });
+  }
   if (!obj) return new Response("not found", { status: 404 });
   const headers = new Headers();
   headers.set("accept-ranges", "bytes");
