@@ -6,9 +6,13 @@
  * - Rolagem: enquanto a página rola, `<html data-scrolling>` pausa as animações das cartas (CSS em styles/cards.css).
  * - Nível de efeitos (`<html data-fx>`): o site mede os quadros por segundo de verdade enquanto há cartas na tela.
  *   Se ficar abaixo de MIN_FPS (e bem abaixo do pico da tela) por duas medições seguidas, corta um degrau de efeito, até o 2:
- *   1 = grades sem partículas e sombra leve nelas; 2 = grades paradas, sombra leve em todas e vidro sem desfoque.
+ *   1 = grades sem partículas e sombra leve nelas; 2 = nada se mexe sozinho (cartas, arte animada e o fundo viram imagem parada),
+ *   sombra leve e vidro sem desfoque; as cartas só ganham vida com o mouse em cima.
+ *   Sem aceleração gráfica no navegador o site já abre no 2: lá tudo é desenhado no processador e até o fundo em vídeo trava a tela.
  *   Quem tem computador bom fica no 0 e não perde nada. O nível vale até fechar a aba.
  */
+
+import { useSyncExternalStore } from "react";
 
 type Seen = { near: boolean; center: boolean };
 type Watcher = (s: Seen) => void;
@@ -42,6 +46,8 @@ export function watchCard(el: Element, cb: Watcher) {
 }
 
 const MIN_FPS = 45;
+/** Abaixo disso é lento em qualquer tela (as presas em 30 FPS dão ~30): corta mesmo sem um pico melhor para comparar. */
+const FLOOR_FPS = 27;
 const KEY = "cardslock-fx";
 let level = 0;
 const listeners = new Set<(fx: number, fps: number) => void>();
@@ -58,6 +64,9 @@ export function setFxLevel(n: number) {
   for (const l of listeners) l(level, lastFps);
 }
 
+/** O nível de efeitos atual, que atualiza o componente quando muda. */
+export const useFxLevel = () => useSyncExternalStore((cb) => onFps(cb), fxLevel, () => 0);
+
 /** Recebe o FPS medido (a cada 2 s, só com cartas na tela) e o nível atual. */
 export function onFps(l: (fx: number, fps: number) => void) {
   listeners.add(l);
@@ -69,7 +78,10 @@ let started = false;
 export function startPerf() {
   if (started || typeof window === "undefined") return;
   started = true;
-  try { setFxLevel(Number(sessionStorage.getItem(KEY)) || 0); } catch { /* idem */ }
+  let saved: string | null = null;
+  try { saved = sessionStorage.getItem(KEY); } catch { /* idem */ }
+  // sem aceleração gráfica o navegador desenha tudo no processador: já começa no mínimo, sem esperar a medição
+  setFxLevel(saved !== null ? Number(saved) || 0 : softwareRendering() ? 2 : 0);
 
   let quiet: number | undefined;
   window.addEventListener("scroll", () => {
@@ -92,11 +104,13 @@ export function startPerf() {
       const fps = (frames * 1000) / (now - since);
       if (document.visibilityState === "visible") {
         lastFps = Math.round(fps);
-        // abaixo de 8 FPS é janela escondida ou estrangulada pelo navegador, não carta pesando; sem foco, idem (outra janela por cima)
-        if (document.hasFocus() && fps >= 8) peak = Math.max(peak, fps);
+        // abaixo de 5 FPS é janela estrangulada pelo navegador, não carta pesando; sem foco, idem (outra janela por cima).
+        // (sem aceleração gráfica o site real roda a 7–10 FPS: esse precisa contar)
+        if (document.hasFocus() && fps >= 5) peak = Math.max(peak, fps);
         // tela ou economia de energia presa em 30 FPS não é carta pesando: só corta se cair bem abaixo do que esta tela já fez
-        if (document.hasFocus() && visibleCards && fps >= 8) {
-          slow = fps < MIN_FPS && fps < peak * 0.75 ? slow + 1 : 0;
+        if (document.hasFocus() && visibleCards && fps >= 5) {
+          // quem roda lento desde o começo (sem aceleração gráfica) nunca tem pico alto: abaixo do piso já conta
+          slow = fps < FLOOR_FPS || (fps < MIN_FPS && fps < peak * 0.75) ? slow + 1 : 0;
           if (slow >= 2 && level < 2) { slow = 0; setFxLevel(level + 1); }
         }
         for (const l of listeners) l(level, lastFps);
@@ -109,3 +123,18 @@ export function startPerf() {
   // de volta à aba: recomeça a janela, para a pausa não contar como quadros lentos
   document.addEventListener("visibilitychange", () => { frames = 0; since = performance.now() + 1000; slow = 0; });
 }
+
+/** A placa de vídeo não está sendo usada: aceleração gráfica desligada no navegador, driver básico ou WebGL bloqueado. */
+export function softwareRendering(): boolean {
+  try {
+    const gl = document.createElement("canvas").getContext("webgl");
+    if (!gl) return true;
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return SOFTWARE_GPU.test(name);
+  } catch {
+    return false;
+  }
+}
+export const SOFTWARE_GPU = /swiftshader|llvmpipe|softpipe|basic render|software|warp/i;

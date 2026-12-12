@@ -1,7 +1,7 @@
 import { motion, type MotionStyle, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { setFlightOrigin } from "../lib/motion";
-import { touch, watchCard } from "../lib/perf";
+import { touch, useFxLevel, watchCard } from "../lib/perf";
 import type { ArtLayer, Player } from "../lib/types";
 import { getPlayerOvr, hexToRgba, teamOf, useLabel } from "../lib/cards";
 import { strings, useT } from "../lib/i18n";
@@ -50,7 +50,9 @@ export function Card({ player, variant = "team", onOpen, signature, calm = !!onO
   const root = useRef<HTMLDivElement>(null);
   const [hot, setHot] = useState(false);
   const [seen, setSeen] = useState({ near: false, center: false });
-  const live = (!calm || hot || seen.center) && !still;
+  // no efeito mínimo (lib/perf.ts) nada anima sozinho: só a carta com o mouse em cima
+  const fx = useFxLevel();
+  const live = (hot || ((!calm || seen.center) && fx < 2)) && !still;
   // fora da tela as animações param (data-off no CSS); no toque, a carta no meio da tela fica viva
   useEffect(() => {
     const el = root.current;
