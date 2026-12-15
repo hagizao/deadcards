@@ -8,6 +8,7 @@ import { RegionBackdrop } from "../components/RegionBackdrop";
 import { TeamLogo3D } from "../components/TeamLogo3D";
 import { easeOut, field, pageTitle, pill } from "../lib/ui";
 import { useSettled } from "../lib/motion";
+import { RARITY_NAME } from "../lib/rarityBands";
 
 const S = strings({
   pt: {
@@ -84,6 +85,7 @@ export function TierList({ onOpenCard, onOpenTeam }: { onOpenCard: (id: string) 
               <div className="tierlist-label-cell px-2 py-3" style={{ backgroundColor: `color-mix(in oklch, ${tier.bg} 12%, #09090b)`, color: tier.bg, boxShadow: `inset 3px 0 0 ${tier.bg}` }}>
                 <span className="text-2xl leading-none font-semibold tracking-wide sm:text-[26px]">{tier.key}</span>
                 <span className="mt-1 text-xs font-bold tracking-wider tabular-nums opacity-75">{tier.min}–{tier.max}</span>
+                {RARITY_NAME[tier.key] && <span className="mt-0.5 text-[11px] font-bold tracking-wider uppercase opacity-75">{RARITY_NAME[tier.key]}</span>}
               </div>
               <div className="tierlist-content-cell">
                 {empty && <span className="px-2 text-xs text-zinc-500">{tr.nobody(tier.min, tier.max)}</span>}

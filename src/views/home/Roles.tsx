@@ -18,8 +18,8 @@ const S = strings({
 });
 
 const EXAMPLES = 3;
-// no máximo 4 funções à vista: a quinta (Suporte) entra pela seta da direita
-const SHOWN = 4;
+// as cinco funções cabem lado a lado no desktop largo; em telas menores as que sobram entram pela seta
+const SHOWN = 5;
 
 /** As cinco funções explicadas, cada uma com os três jogadores de maior OVR nela. */
 export function Roles({ onOpenCard }: { onOpenCard: (id: string) => void }) {

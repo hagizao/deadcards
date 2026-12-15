@@ -9,6 +9,7 @@ import { Icon, type IconName } from "../components/Icon";
 import { easeOut, pill, homeTitle } from "../lib/ui";
 import { cascade, enter } from "../lib/motion";
 import type { Tier } from "../lib/rarity";
+import { RARITY_NAME } from "../lib/rarityBands";
 import { areaStyle, areaTier } from "../lib/areas";
 import { Reveal } from "../components/Motion";
 import { Stage } from "./home/Stage";
@@ -115,7 +116,7 @@ export function Home({ onOpenTeam, onOpenCard, onNavigate }: { onOpenTeam: (team
               r={r}
               idx={idx}
               tier={r.count ? settings.tierConfig!.find((x) => x.key === tierKeyForOvr(r.rounded, settings.tierConfig!)) : undefined}
-              meta={`${r.team.tag} · ${label(r.team.region)} · ${t.players(r.count)}`}
+              meta={`${label(r.team.region)} · ${t.players(r.count)}`}
               onOpen={() => onOpenTeam(r.team.id)}
             />
           ))}
@@ -125,7 +126,7 @@ export function Home({ onOpenTeam, onOpenCard, onNavigate }: { onOpenTeam: (team
       <section className="flex flex-col gap-4" aria-labelledby="home-explore">
         <Reveal><h2 id="home-explore" className={`${homeTitle} deco-gem`}>{t.explore}</h2></Reveal>
         {/* sem caixas: as áreas são colunas separadas por um traço, como em "Quem faz o quê" */}
-        <ul className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-5">
+        <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:gap-x-6 sm:gap-y-8 lg:grid-cols-5">
           {AREAS.map((a, i) => (
             <motion.li key={a} className="flex border-l border-zinc-200/15 pl-2" initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ ...enter, delay: cascade(i, 0.06) }}>
               <AreaTile icon={AREA_ICON[a]} tier={areaTier(a)} title={t.areas[a][0]} text={t.areas[a][1]} meta={meta[a]} onClick={() => onNavigate(a)} />
@@ -150,8 +151,8 @@ function AreaTile({ icon, tier, title, text, meta, onClick }: { icon: IconName; 
         <span aria-hidden="true" style={{ color: tier.c, filter: `drop-shadow(0 0 ${3 + tier.lvl * 2}px ${tier.c})` }}><Icon name={icon} className="size-6" /></span>
         <Icon name="chevron-right" className="size-5 text-zinc-500 transition-[translate,color] duration-200 group-hover:translate-x-1 group-hover:text-zinc-200" />
       </span>
-      <span className="font-display text-lg tracking-[0.11em] whitespace-nowrap uppercase title-depth" style={{ color: tier.c }}>{title}</span>
-      <span className="text-sm text-pretty text-zinc-300">{text}</span>
+      <span className="font-display text-base tracking-[0.08em] whitespace-nowrap uppercase title-depth sm:text-lg sm:tracking-[0.11em]" style={{ color: tier.c }}>{title}</span>
+      <span className="text-xs text-pretty text-zinc-300 sm:text-sm">{text}</span>
       {meta && <span className="text-xs font-bold tracking-widest text-zinc-400 uppercase">{meta}</span>}
     </button>
   );
@@ -177,20 +178,20 @@ function TeamRow({ r, idx, tier, meta, onOpen }: {
       transition={{ delay: Math.min(idx, 8) * 0.05, duration: 0.25, ease: easeOut }}
       whileHover="hover"
       variants={{ hover: { y: -2 } }}
-      className={`${regionAccentClass(r.team.region)} flex min-h-28 cursor-pointer items-center gap-4 rounded-xl p-4 text-left transition-colors hover:bg-zinc-100/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-100 active:bg-zinc-100/10 sm:gap-5 sm:px-5`}
+      className={`${regionAccentClass(r.team.region)} flex min-h-24 cursor-pointer items-center gap-3 rounded-xl px-2 py-4 text-left transition-colors hover:bg-zinc-100/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-100 active:bg-zinc-100/10 sm:gap-5 sm:px-5`}
     >
-      <span className="w-9 shrink-0 border-b-2 border-(--team-accent) pb-0.5 text-center text-xl font-black text-zinc-300 tabular-nums sm:text-2xl">#{idx + 1}</span>
-      <TeamLogo3D team={r.team} className="size-14 sm:size-16" radius={12} tilt={{ rotateX, rotateY }} />
+      <span className="w-8 shrink-0 border-b-2 border-(--team-accent) pb-0.5 text-center text-lg font-black text-zinc-300 tabular-nums sm:text-2xl">#{idx + 1}</span>
+      <TeamLogo3D team={r.team} className="size-12 sm:size-16" radius={12} tilt={{ rotateX, rotateY }} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="line-clamp-2 font-display text-base/tight font-extrabold tracking-wider text-balance text-dl-text uppercase sm:text-xl/tight">{r.team.name}</div>
-        <div className="text-[14px] font-bold tracking-wider text-zinc-300 uppercase">{meta}</div>
+        <div className="line-clamp-3 font-display text-sm/tight font-extrabold tracking-wide text-pretty wrap-break-word text-dl-text uppercase sm:line-clamp-2 sm:text-xl/tight sm:tracking-wider">{r.team.name}</div>
+        <div className="text-xs font-bold text-zinc-300 sm:text-sm">{meta}</div>
       </div>
       <div className="flex shrink-0 flex-col items-center gap-1">
         <div className="team-ovr-chip team-ovr-chip--stack">
           <span className="team-ovr-num">{r.count ? r.rounded : "--"}</span>
           <span className="team-ovr-lbl">OVR</span>
         </div>
-        {tier && <span className="rounded-md border border-black/25 px-2 py-0.5 text-xs font-black" style={{ background: tier.bg, color: tier.text }}>{tier.key}</span>}
+        {tier && <span className="rounded-md border border-black/25 px-2 py-0.5 text-xs font-black" title={RARITY_NAME[tier.key]} style={{ background: tier.bg, color: tier.text }}>{tier.key}</span>}
       </div>
     </motion.button>
   );

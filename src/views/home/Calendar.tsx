@@ -101,7 +101,7 @@ export function Calendar() {
           <div ref={panel} className="flex scroll-mt-24 flex-col gap-5" aria-live="polite">
             <div className="flex flex-col gap-1">
               {sameDay(selected, today) && <span className="text-xs font-bold tracking-widest text-area uppercase">{t.today}</span>}
-              <h3 className="font-display text-2xl font-extrabold tracking-wide text-white title-depth first-letter:uppercase">{longDay.format(dateOf(selected))}</h3>
+              <h3 className="font-display text-lg/tight font-extrabold tracking-wide text-white uppercase title-depth sm:text-2xl">{longDay.format(dateOf(selected))}</h3>
               {dayEvents.length > 0 && <span className="text-xs text-zinc-300">{t.events(dayEvents.length)}</span>}
             </div>
             {dayEvents.length ? (
@@ -159,7 +159,7 @@ export function Calendar() {
         {/* o mês: cada dia com as logos dos campeonatos; passar o mouse numa logo acende o campeonato e abre o balão */}
         <div className="order-1 flex flex-col gap-4 lg:order-2">
           <div className="flex items-center justify-between gap-3">
-            <p className="font-display text-xl font-extrabold tracking-wider text-white uppercase" aria-live="polite">{monthName}</p>
+            <p className="font-display text-lg/tight font-extrabold tracking-wide whitespace-nowrap text-white uppercase sm:text-xl sm:tracking-wider" aria-live="polite">{monthName}</p>
             <div className="flex gap-2">
               <button type="button" className={arrowBtn} aria-label={t.prev} onClick={() => shift(-1)}><Icon name="chevron-left" className="size-5" /></button>
               <button type="button" className={arrowBtn} aria-label={t.next} onClick={() => shift(1)}><Icon name="chevron-right" className="size-5" /></button>
@@ -200,10 +200,13 @@ export function Calendar() {
                       aria-current={isToday ? "date" : undefined}
                       aria-label={[longDay.format(dateOf(day)), ...evs.map((ev) => `${fullName(ev)}, ${time.format(new Date(ev.startsAt * 1000))}${ev.brazil ? `, ${t.brazil}` : ""}`)].join(". ")}
                       aria-describedby={tip.length ? `cal-tip-${k}` : undefined}
-                      className={`flex min-h-14 w-full cursor-pointer flex-col items-center gap-1 rounded-lg px-0.5 py-1 ${logos.length ? "justify-center" : "pt-1.5"} ${br ? "br-frame" : ""} transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-zinc-100 active:bg-zinc-100/10 sm:min-h-20 ${
+                      className={`flex min-h-14 w-full cursor-pointer flex-col items-center gap-1 rounded-lg px-0.5 py-1 ${logos.length ? "justify-start pt-1" : "pt-1.5"} ${br ? "br-frame" : ""} transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-zinc-100 active:bg-zinc-100/10 sm:min-h-20 ${
                         isSel ? "bg-zinc-100/10 shadow-[inset_0_-2px_0_var(--color-area)]" : "hover:bg-zinc-100/5"}`}
                     >
-                      {/* dia com campeonato mostra só a logo; o número fica no rótulo para leitor de tela */}
+                      {/* dia com campeonato mostra o número pequeno em cima da logo, para a pessoa não se perder na semana */}
+                      {logos.length > 0 && (
+                        <span aria-hidden="true" className={`text-[11px] leading-none font-bold tabular-nums sm:text-xs ${isToday ? "text-area" : out ? "text-zinc-500" : "text-zinc-300"}`}>{day.d}</span>
+                      )}
                       {logos.length ? (
                         <span className={`flex flex-wrap items-center justify-center gap-px rounded-lg sm:gap-0.5 ${isToday ? "ring-2 ring-area ring-offset-2 ring-offset-zinc-950" : ""}`}>
                           {logos.slice(0, LOGOS).map((tr) => (
@@ -214,7 +217,7 @@ export function Calendar() {
                               className={`transition-[scale,opacity,filter] duration-200 motion-reduce:transition-none ${
                                 !hot ? "" : hot.id === tr.id ? "scale-115 drop-shadow-[0_0_8px_var(--color-area)]" : "opacity-35"}`}
                             >
-                              <TournamentLogo t={tr} className={logos.length > 1 ? "size-5 text-[8px] sm:size-8 sm:text-[11px]" : "size-9 text-[11px] sm:size-14 sm:text-base"} />
+                              <TournamentLogo t={tr} className={logos.length > 1 ? "size-5 text-[8px] sm:size-8 sm:text-[11px]" : "size-8 text-[11px] sm:size-12 sm:text-base"} />
                             </span>
                           ))}
                           {logos.length > LOGOS && <span className="text-[10px] font-bold text-zinc-300">+{logos.length - LOGOS}</span>}

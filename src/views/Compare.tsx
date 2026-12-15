@@ -5,7 +5,7 @@ import { useData } from "../lib/data";
 import { strings, useT } from "../lib/i18n";
 import { getCardTier } from "../lib/rarity";
 import type { Stats } from "../lib/types";
-import { pill } from "../lib/ui";
+import { actionBtn, pill } from "../lib/ui";
 
 const S = strings({
   pt: {
@@ -121,7 +121,7 @@ export function Compare({ onOpenCard }: { onOpenCard: (id: string) => void }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-4">
-        <button type="button" className={`${pill(false)} disabled:cursor-not-allowed disabled:opacity-50`} onClick={() => setIds([ids[1], ids[0]])} disabled={!ids[0] && !ids[1]}>⇄ {t.swap}</button>
+        <button type="button" className={actionBtn} onClick={() => setIds([ids[1], ids[0]])} disabled={!ids[0] && !ids[1]}>⇄ {t.swap}</button>
       </div>
 
       {left && right && (

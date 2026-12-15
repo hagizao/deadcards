@@ -10,9 +10,10 @@ export const REGIONS = ["Europa", "América do Norte", "América do Sul", "Ásia
 
 // Os valores de REGIONS e position são chaves salvas no banco; só o rótulo exibido muda por idioma.
 const LABELS = strings<Record<string, string>>({
-  pt: {},
-  en: { Europa: "Europe", "América do Norte": "North America", Brasil: "Brazil", "América do Sul": "South America", Ásia: "Asia", "Sem Time": "No Team", Suporte: "Support" },
-  es: { "América do Norte": "América del Norte", Brasil: "Brasil", "América do Sul": "América del Sur", Ásia: "Asia", "Sem Time": "Sin equipo", Suporte: "Soporte" },
+  // "OffCarry" é a chave salva; o rótulo ganha hífen como as outras funções em inglês (Off-carry)
+  pt: { OffCarry: "Off-carry" },
+  en: { OffCarry: "Off-carry", Europa: "Europe", "América do Norte": "North America", Brasil: "Brazil", "América do Sul": "South America", Ásia: "Asia", "Sem Time": "No Team", Suporte: "Support" },
+  es: { OffCarry: "Off-carry", "América do Norte": "América del Norte", Brasil: "Brasil", "América do Sul": "América del Sur", Ásia: "Asia", "Sem Time": "Sin equipo", Suporte: "Soporte" },
 });
 
 /** Rótulo traduzido de uma região (ou posição) salva; valor desconhecido volta como veio. */

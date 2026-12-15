@@ -6,7 +6,7 @@ import { useData } from "../lib/data";
 import { strings, useT } from "../lib/i18n";
 import { SQUAD_MAX, SQUAD_NAME_MAX, squadName, squadPath } from "../lib/route";
 import type { Player } from "../lib/types";
-import { field, pill } from "../lib/ui";
+import { actionBtn, field, pill } from "../lib/ui";
 
 const S = strings({
   pt: {
@@ -107,7 +107,7 @@ export function DreamTeam({ squad, onEdit, onOpenCard }: { squad?: string; onEdi
         </label>
         <div className="flex flex-wrap items-start gap-2">
           <ShareLinkButton path={squadPath(chosen.map((p) => p.id), name)} label={t.share} title={squadName(name) || t.fallback} disabled={!chosen.length} />
-          <button type="button" className={`${pill(false)} disabled:cursor-not-allowed disabled:opacity-50`} disabled={!chosen.length && !name}
+          <button type="button" className={actionBtn} disabled={!chosen.length && !name}
             onClick={() => { setName(""); setPicking(null); edit(emptySlots()); }}>{t.clear}</button>
         </div>
         {/* o compartilhar desabilitado diz o que falta */}
