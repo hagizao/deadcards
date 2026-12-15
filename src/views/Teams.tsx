@@ -186,7 +186,8 @@ function TeamPanel({ team, ovr, size, onSize, onOpenCard }: { team: Team; ovr: {
     >
       <div className="flex flex-wrap items-center gap-4 sm:gap-5" {...tilt}>
         <TeamLogo3D team={team} className="size-20 sm:size-24" radius={18} tilt={{ rotateX, rotateY }} />
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
+        {/* basis-48: no celular o nome e o "N jogadores" não ficam espremidos numa coluna; os botões descem para a linha de baixo */}
+        <div className="flex min-w-0 flex-1 basis-48 flex-col gap-2">
           <div className="flex flex-wrap items-center gap-3">
             <h2 id={`team-${team.id}`} className={sectionTitle}>{team.name}</h2>
             <span className="team-ovr-chip">

@@ -147,12 +147,15 @@ export function Collection({ onOpenCard }: { onOpenCard: (id: string) => void })
                 : (me || !mine) && t.count(list.length)}
             </p>
           </div>
-          {/* ver todas as cartas: à direita, marcado quando ligado; desligado volta para a sua coleção */}
-          <button type="button" aria-pressed={!mine} onClick={() => { setMode(mine ? "all" : "mine"); setLimit(PAGE); }}
-            className={pill(!mine)}>
-            <Icon name="cards" className="size-4" />
-            {t.all}
-          </button>
+          {/* ver todas as cartas: à direita, marcado quando ligado; desligado volta para a sua coleção.
+              Sem login, na sua coleção ele fica só junto das opções de entrar (abaixo), para não aparecer duas vezes */}
+          {(me || !mine) && (
+            <button type="button" aria-pressed={!mine} onClick={() => { setMode(mine ? "all" : "mine"); setLimit(PAGE); }}
+              className={pill(!mine)}>
+              <Icon name="cards" className="size-4" />
+              {t.all}
+            </button>
+          )}
         </div>
         {alts.length > 0 && (me || !mine) && (
           <div role="group" aria-label={t.heroMode} className="flex flex-wrap gap-2">
