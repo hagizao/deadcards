@@ -245,6 +245,8 @@ export function previewSeries(data: RankData, series: RankSeries): { deltaA: num
 export const seriesAffectedFrom = (data: RankData, at: number) => data.series.filter((s) => s.playedAt >= at).length;
 
 export const RANK_PATH = "/api/rank";
+/** 03:00 UTC = 00:00 em Brasília. Tem que bater com `triggers.crons` no wrangler.jsonc. */
+export const RANK_CRON = "0 3 * * *";
 export const RANK_VIEWS: RankView[] = ["global", ...DIVISIONS];
 /** Quantas entradas de histórico por time vão no retrato (as mais recentes). */
 export const SNAPSHOT_HISTORY = 30;

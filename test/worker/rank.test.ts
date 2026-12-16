@@ -1,8 +1,10 @@
 import { env } from "cloudflare:workers";
-import { SELF } from "cloudflare:test";
+import { SELF, createExecutionContext, createScheduledController, waitOnExecutionContext } from "cloudflare:test";
+import worker from "../../src/worker";
 import { beforeEach, describe, expect, it } from "vitest";
 import { login } from "../helpers/fixtures";
-import { RANK_PATH, type RankSnapshot } from "../../src/lib/rank";
+import { RANK_CRON, RANK_PATH, type RankSnapshot } from "../../src/lib/rank";
+import wranglerConfig from "../../wrangler.jsonc?raw";
 import type { RankAdminPayload } from "../../src/rank";
 
 const ADMIN_TWITCH = "190835130";
@@ -160,5 +162,39 @@ describe("Ranking: não mexe no que já existe", () => {
     await seed(cookie);
     const after = Object.keys((await (await SELF.fetch("http://test/api/data")).json()) as object).sort();
     expect(after).toEqual(before);
+  });
+});
+
+describe("Ranking: cron das 00:00 de Brasília", () => {
+  beforeEach(async () => {
+    await env.DB.batch(["rank_series", "rank_adjustments", "rank_teams", "rank_tournaments", "rank_snapshots"].map((t) => env.DB.prepare(`DELETE FROM ${t}`)));
+  });
+
+  it("o cron está no wrangler.jsonc", () => {
+    expect(wranglerConfig).toContain(`"${RANK_CRON}"`);
+    expect(wranglerConfig).toContain(`"0 */6 * * *"`);
+  });
+
+  it("grava o retrato do dia que começa e guarda as posições do anterior", async () => {
+    const cookie = await admin();
+    await seed(cookie);
+    const midnight = Date.UTC(2026, 11, 16, 3, 0, 0);
+    const runCron = async (scheduledTime: number) => {
+      const ctx = createExecutionContext();
+      await worker.scheduled(createScheduledController({ cron: RANK_CRON, scheduledTime }), env, ctx);
+      await waitOnExecutionContext(ctx);
+    };
+    await runCron(midnight - 86_400_000);
+    // Alpha (1500) vence Bravo (1600) duas vezes por 3–0 e passa à frente
+    for (const id of ["s1", "s2"]) await call("PUT", `/series/${id}`, cookie, { tournamentId: "weekly", playedAt: NOW() - 60, bestOf: 5, teamA: "a", teamB: "b", scoreA: 3, scoreB: 0 });
+    await runCron(midnight);
+
+    const days = await env.DB.prepare("SELECT day FROM rank_snapshots ORDER BY day").all<{ day: string }>();
+    expect(days.results.map((r) => r.day)).toEqual(["2026-12-15", "2026-12-16"]);
+    const snap = (await (await call("GET", "")).json()) as RankSnapshot;
+    expect(snap.day).toBe("2026-12-16");
+    expect(snap.previousDay).toBe("2026-12-15");
+    expect(snap.standings[0].teamId).toBe("a");
+    expect(snap.previous.a.ranks.global).toBe(2);
   });
 });

@@ -17,8 +17,8 @@ import { isSharePath, sharePage } from "./share";
 import { ART_SUBMISSIONS_PATH } from "./lib/artSubmissions";
 import { NEEDED_HEROES_PATH } from "./lib/neededHeroes";
 import { neededHeroes } from "./neededHeroes";
-import { RANK_PATH } from "./lib/rank";
-import { rank } from "./rank";
+import { RANK_CRON, RANK_PATH } from "./lib/rank";
+import { rank, refreshRankSnapshot } from "./rank";
 
 export interface Env {
   DB: D1Database;
@@ -572,7 +572,12 @@ export default {
     return env.ASSETS.fetch(request);
   },
 
-  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+  async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    // ranking: recálculo e retrato do dia às 00:00 de Brasília; não toca no sync de 6 em 6 h
+    if (controller.cron === RANK_CRON) {
+      ctx.waitUntil(refreshRankSnapshot(env, Math.floor(controller.scheduledTime / 1000)));
+      return;
+    }
     ctx.waitUntil(syncFromDeadlockApi(env));
     ctx.waitUntil(env.DB.prepare("DELETE FROM api_cache WHERE cache_key LIKE 'feedback:%' AND fetched_at < unixepoch() - ?").bind(FEEDBACK_GAP_SECONDS).run());
   },
