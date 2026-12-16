@@ -2,7 +2,7 @@ import { currentUser } from "./auth";
 import { imgUrl } from "./rows";
 import {
   DEFAULT_RATING, brtDay, buildSnapshot, validateAdjustment, validateSeries, validateTeam, validateTournament,
-  type BestOf, type RankAdjustment, type RankData, type RankSeries, type RankSnapshot, type RankTeam, type RankTournament,
+  type BestOf, type RankAdjustment, type RankAdminPayload, type RankData, type RankSeries, type RankSnapshot, type RankTeam, type RankTournament,
 } from "./lib/rank";
 import type { Env } from "./worker";
 
@@ -65,7 +65,7 @@ export async function refreshRankSnapshot(env: Env, now = Math.floor(Date.now() 
 }
 
 /** Dados do Editor: o que foi digitado, as opções de ligação e o dia do último retrato. */
-async function adminPayload(env: Env) {
+async function adminPayload(env: Env): Promise<RankAdminPayload> {
   const [data, teams, tournaments, snapshot] = await Promise.all([
     loadRankData(env),
     env.DB.prepare("SELECT id, name, tag, region FROM teams ORDER BY name").all<{ id: string; name: string; tag: string; region: string }>(),
@@ -78,7 +78,6 @@ async function adminPayload(env: Env) {
     snapshot: snapshot ? { day: snapshot.day, at: snapshot.created_at } : null,
   };
 }
-export type RankAdminPayload = Awaited<ReturnType<typeof adminPayload>>;
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : undefined);
 const optional = (v: unknown) => (v === null || v === undefined || v === "" ? undefined : v);

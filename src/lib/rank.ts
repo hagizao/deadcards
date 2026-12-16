@@ -301,6 +301,13 @@ export function movement(snapshot: RankSnapshot, teamId: string, view: RankView,
   return before === undefined ? null : before - position;
 }
 
+/** O que o Editor recebe de GET /api/rank/admin (e de toda escrita): o que foi digitado, as opções de ligação e o último retrato. */
+export type RankAdminPayload = {
+  data: RankData;
+  links: { teams: { id: string; name: string; tag: string; region: string }[]; tournaments: { id: string; name: string }[] };
+  snapshot: { day: string; at: number } | null;
+};
+
 export type RankError =
   | "name" | "tag" | "region" | "rating" | "weight" | "reason"
   | "same-team" | "team" | "tournament" | "best-of" | "score" | "wo" | "date" | "note";
