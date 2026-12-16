@@ -19,7 +19,7 @@ import { Roles } from "./home/Roles";
 import { ArtistsHall } from "./home/ArtistsHall";
 import { DailyStrip } from "../components/DailyStrip";
 
-export type Area = "teams" | "tierlist" | "collection" | "compare" | "redeem";
+export type Area = "teams" | "tierlist" | "ranking" | "collection" | "compare" | "redeem";
 
 const S = strings({
   pt: {
@@ -28,6 +28,7 @@ const S = strings({
     areas: {
       teams: ["Times", "Elencos, regiões e o OVR de cada time"],
       tierlist: ["Tier List", "Quem está no topo, do SS ao D"],
+      ranking: ["Ranking", "Os times pelos resultados nos campeonatos"],
       collection: ["Coleção", "Todas as cartas, com busca e ordenação"],
       compare: ["Lab", "Monte o seu elenco dos sonhos e compare cartas"],
       redeem: ["Resgatar", "Tem um código? Resgate sua carta"],
@@ -40,6 +41,7 @@ const S = strings({
     areas: {
       teams: ["Teams", "Rosters, regions and each team's OVR"],
       tierlist: ["Tier List", "Who's on top, from SS to D"],
+      ranking: ["Ranking", "Teams ranked by their tournament results"],
       collection: ["Collection", "Every card, with search and sorting"],
       compare: ["Lab", "Build your dream team and compare cards"],
       redeem: ["Redeem", "Got a code? Redeem your card"],
@@ -52,6 +54,7 @@ const S = strings({
     areas: {
       teams: ["Equipos", "Plantillas, regiones y el OVR de cada equipo"],
       tierlist: ["Tier List", "Quién está arriba, de SS a D"],
+      ranking: ["Ranking", "Los equipos según sus resultados en torneos"],
       collection: ["Colección", "Todas las cartas, con búsqueda y orden"],
       compare: ["Lab", "Arma tu equipo soñado y compara cartas"],
       redeem: ["Canjear", "¿Tienes un código? Canjea tu carta"],
@@ -60,8 +63,8 @@ const S = strings({
   },
 });
 
-const AREAS: Area[] = ["teams", "tierlist", "collection", "compare", "redeem"];
-const AREA_ICON: Record<Area, IconName> = { teams: "shield", tierlist: "bars", collection: "cards", compare: "versus", redeem: "ticket" };
+const AREAS: Area[] = ["teams", "tierlist", "ranking", "collection", "compare", "redeem"];
+const AREA_ICON: Record<Area, IconName> = { teams: "shield", tierlist: "bars", ranking: "podium", collection: "cards", compare: "versus", redeem: "ticket" };
 const FEATURED = 5;
 const RANKING = 4;
 
@@ -84,6 +87,7 @@ export function Home({ onOpenTeam, onOpenCard, onNavigate }: { onOpenTeam: (team
   const meta: Record<Area, string | null> = {
     teams: t.meta.teams(teams.length),
     tierlist: t.meta.tierlist(settings.tierConfig?.length ?? 0),
+    ranking: null,
     collection: t.meta.collection(players.length),
     compare: t.meta.compare(),
     redeem: me ? null : t.meta.redeem(),
@@ -125,7 +129,7 @@ export function Home({ onOpenTeam, onOpenCard, onNavigate }: { onOpenTeam: (team
       <section className="flex flex-col gap-4" aria-labelledby="home-explore">
         <Reveal><h2 id="home-explore" className={`${homeTitle} deco-gem`}>{t.explore}</h2></Reveal>
         {/* sem caixas: as áreas são colunas separadas por um traço, como em "Quem faz o quê" */}
-        <ul className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-5">
+        <ul className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
           {AREAS.map((a, i) => (
             <motion.li key={a} className="flex border-l border-zinc-200/15 pl-2" initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ ...enter, delay: cascade(i, 0.06) }}>
               <AreaTile icon={AREA_ICON[a]} tier={areaTier(a)} title={t.areas[a][0]} text={t.areas[a][1]} meta={meta[a]} onClick={() => onNavigate(a)} />

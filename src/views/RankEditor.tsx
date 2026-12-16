@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { HoldButton } from "../components/HoldButton";
+import { RankLogo } from "../components/RankLogo";
 import { api } from "../lib/data";
 import {
   BEST_OF, DEFAULT_RATING, RANK_NAME_MAX, RANK_NOTE_MAX, RANK_PATH, RANK_REGIONS, RANK_TAG_MAX, RATING_MAX, RATING_MIN, TOURNAMENT_WEIGHT_MAX,
@@ -429,14 +430,6 @@ function TeamsTab({ payload, busy, run }: Ctx) {
         </div>
       )}
     </div>
-  );
-}
-
-function RankLogo({ team }: { team: Pick<RankTeam, "name" | "tag" | "logo"> }) {
-  return (
-    <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-900 text-[10px] font-black tracking-wider text-zinc-300">
-      {team.logo ? <img src={team.logo} alt="" className="size-full object-cover" /> : (team.tag || team.name.slice(0, 3) || "?").toUpperCase()}
-    </span>
   );
 }
 

@@ -7,6 +7,8 @@ describe("rotas do site", () => {
     expect(parseRoute("/t/t-9")).toEqual({ tab: "teams", team: "t-9" });
     expect(parseRoute("/u/%40hagizao")).toEqual({ tab: "profile", profile: "@hagizao" });
     expect(parseRoute("/tierlist/")).toEqual({ tab: "tierlist" });
+    expect(parseRoute("/ranking")).toEqual({ tab: "ranking" });
+    expect(routePath({ tab: "ranking" })).toBe("/ranking");
     expect(parseRoute("/")).toEqual({ tab: "home" });
   });
 

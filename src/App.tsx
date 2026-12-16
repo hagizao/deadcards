@@ -6,6 +6,7 @@ import { gpuOff } from "./lib/perf";
 import { Home } from "./views/Home";
 import { Teams } from "./views/Teams";
 import { TierList } from "./views/TierList";
+import { Ranking } from "./views/Ranking";
 import { Collection } from "./views/Collection";
 import { Redeem } from "./views/Redeem";
 import { Spotlight } from "./components/Spotlight";
@@ -36,18 +37,18 @@ function GitHubIcon() {
   );
 }
 
-type Tab = "home" | "teams" | "tierlist" | "collection" | "redeem" | "compare" | "editor" | "privacy" | "terms" | "feedback" | "profile" | "art" | "settings";
+type Tab = "home" | "teams" | "tierlist" | "ranking" | "collection" | "redeem" | "compare" | "editor" | "privacy" | "terms" | "feedback" | "profile" | "art" | "settings";
 // ordem da navegação: a tela nova entra pelo lado de quem está à frente ou atrás no menu
-const TAB_ORDER: Tab[] = ["home", "teams", "tierlist", "collection", "redeem", "compare", "profile", "art", "settings", "editor", "feedback", "privacy", "terms"];
-const TABS = ["teams", "tierlist", "collection", "redeem", "compare"] as const;
+const TAB_ORDER: Tab[] = ["home", "teams", "tierlist", "ranking", "collection", "redeem", "compare", "profile", "art", "settings", "editor", "feedback", "privacy", "terms"];
+const TABS = ["teams", "tierlist", "ranking", "collection", "redeem", "compare"] as const;
 // aba -> área de cor (o perfil mostra a coleção da pessoa)
-const TAB_AREA: Partial<Record<Tab, AreaKey>> = { teams: "teams", tierlist: "tierlist", collection: "collection", redeem: "redeem", compare: "compare", profile: "collection" };
+const TAB_AREA: Partial<Record<Tab, AreaKey>> = { teams: "teams", tierlist: "tierlist", ranking: "ranking", collection: "collection", redeem: "redeem", compare: "compare", profile: "collection" };
 
-const NAV_ICON = { teams: "shield", tierlist: "bars", collection: "cards", redeem: "ticket", compare: "versus" } as const;
+const NAV_ICON = { teams: "shield", tierlist: "bars", ranking: "podium", collection: "cards", redeem: "ticket", compare: "versus" } as const;
 
 const S = strings({
   pt: {
-    tabs: { teams: "Times", tierlist: "Tier List", collection: "Coleção", redeem: "Resgatar", compare: "Lab" },
+    tabs: { teams: "Times", tierlist: "Tier List", ranking: "Ranking", collection: "Coleção", redeem: "Resgatar", compare: "Lab" },
     mainNav: "Navegação principal",
     projectLinks: "Links do projeto",
     language: "Idioma",
@@ -69,7 +70,7 @@ const S = strings({
     gpuAfter: ", então o site abriu no modo leve, sem animações. Para ver tudo, ative \"Usar aceleração gráfica quando disponível\" nas configurações do navegador e reabra-o.",
   },
   en: {
-    tabs: { teams: "Teams", tierlist: "Tier List", collection: "Collection", redeem: "Redeem", compare: "Lab" },
+    tabs: { teams: "Teams", tierlist: "Tier List", ranking: "Ranking", collection: "Collection", redeem: "Redeem", compare: "Lab" },
     mainNav: "Main navigation",
     projectLinks: "Project links",
     language: "Language",
@@ -91,7 +92,7 @@ const S = strings({
     gpuAfter: ", so the site opened in light mode, without animations. To see everything, turn on \"Use graphics acceleration when available\" in your browser settings and restart it.",
   },
   es: {
-    tabs: { teams: "Equipos", tierlist: "Tier List", collection: "Colección", redeem: "Canjear", compare: "Lab" },
+    tabs: { teams: "Equipos", tierlist: "Tier List", ranking: "Ranking", collection: "Colección", redeem: "Canjear", compare: "Lab" },
     mainNav: "Navegación principal",
     projectLinks: "Enlaces del proyecto",
     language: "Idioma",
@@ -356,6 +357,7 @@ function Shell() {
             {tab === "home" && <Home onOpenTeam={openTeam} onOpenCard={setSpotlight} onNavigate={go} />}
             {tab === "teams" && <Teams focusTeamId={focusTeam && teamByKey(teams, focusTeam)?.id} teamId={team && teamByKey(teams, team)?.id} onOpenCard={setSpotlight} onPick={(id) => setTeam(teamKey(teams, id))} />}
             {tab === "tierlist" && <TierList onOpenCard={setSpotlight} onOpenTeam={openTeam} />}
+            {tab === "ranking" && <Ranking onOpenTeam={openTeam} />}
             {tab === "collection" && <Collection onOpenCard={setSpotlight} />}
             {tab === "redeem" && <Redeem onOpenCard={setSpotlight} />}
             {tab === "compare" && <Lab sub={lab ?? "dream"} squad={squad} onSub={(s) => { setSquad(undefined); setLab(s === "compare" ? "compare" : undefined); }} onSquadEdit={() => setSquad(undefined)} onOpenCard={setSpotlight} />}

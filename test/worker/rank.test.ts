@@ -3,9 +3,8 @@ import { SELF, createExecutionContext, createScheduledController, waitOnExecutio
 import worker from "../../src/worker";
 import { beforeEach, describe, expect, it } from "vitest";
 import { login } from "../helpers/fixtures";
-import { RANK_CRON, RANK_PATH, type RankSnapshot } from "../../src/lib/rank";
+import { RANK_CRON, RANK_PATH, type RankAdminPayload, type RankSnapshot } from "../../src/lib/rank";
 import wranglerConfig from "../../wrangler.jsonc?raw";
-import type { RankAdminPayload } from "../../src/rank";
 
 const ADMIN_TWITCH = "190835130";
 const NOW = () => Math.floor(Date.now() / 1000);

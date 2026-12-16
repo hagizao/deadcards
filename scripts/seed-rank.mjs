@@ -97,7 +97,7 @@ const data = (until) => ({
   adjustments: adjustments.filter((a) => a.effectiveAt < until),
 });
 const yesterday = now - DAY;
-const snapYesterday = buildSnapshot(data(yesterday - 2 * DAY), yesterday, null);
+const snapYesterday = buildSnapshot(data(now - 9 * DAY), yesterday, null);
 const snapToday = buildSnapshot(data(Infinity), now, snapYesterday);
 
 const q = (v) => (v === null || v === undefined ? "NULL" : typeof v === "number" ? String(v) : `'${String(v).replace(/'/g, "''")}'`);

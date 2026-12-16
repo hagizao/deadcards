@@ -5,7 +5,7 @@ import { profileUrl } from "./profile";
  * O Worker usa os mesmos padrões para montar a prévia (título e imagem) desses links.
  */
 export const TAB_PATHS = {
-  home: "/", teams: "/teams", tierlist: "/tierlist", collection: "/collection", redeem: "/redeem", compare: "/lab",
+  home: "/", teams: "/teams", tierlist: "/tierlist", ranking: "/ranking", collection: "/collection", redeem: "/redeem", compare: "/lab",
   profile: "/profile", art: "/art", settings: "/settings", editor: "/editor", feedback: "/feedback", privacy: "/privacy", terms: "/terms",
 } as const;
 export type RouteTab = keyof typeof TAB_PATHS;
