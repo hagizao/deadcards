@@ -244,6 +244,61 @@ export function previewSeries(data: RankData, series: RankSeries): { deltaA: num
 /** Quantas séries têm os pontos mudados por uma alteração que vale a partir de `at` (a própria série incluída). */
 export const seriesAffectedFrom = (data: RankData, at: number) => data.series.filter((s) => s.playedAt >= at).length;
 
+export const RANK_PATH = "/api/rank";
+export const RANK_VIEWS: RankView[] = ["global", ...DIVISIONS];
+/** Quantas entradas de histórico por time vão no retrato (as mais recentes). */
+export const SNAPSHOT_HISTORY = 30;
+const BRT_OFFSET = 3 * 3600;
+
+/** O dia (AAAA-MM-DD) no fuso de Brasília. O retrato das 00:00 de Brasília é o do dia que começa. */
+export const brtDay = (at: number) => new Date((at - BRT_OFFSET) * 1000).toISOString().slice(0, 10);
+
+/** Posição (1, 2, 3...) de cada time ativo em cada visão. */
+export function positions(standings: RankStanding[]): Record<string, Partial<Record<RankView, number>>> {
+  const out: Record<string, Partial<Record<RankView, number>>> = {};
+  for (const view of RANK_VIEWS) {
+    standingsFor(standings, view).forEach((s, i) => {
+      (out[s.teamId] ??= {})[view] = i + 1;
+    });
+  }
+  return out;
+}
+
+export type RankSnapshot = {
+  day: string;
+  /** Quando o retrato foi gerado (segundos UTC). */
+  at: number;
+  /** Todos os times, inclusive inativos (para os nomes no histórico), com as últimas SNAPSHOT_HISTORY entradas. */
+  standings: RankStanding[];
+  tournaments: { id: string; name: string; weight: number }[];
+  /** Pontos e posições no retrato anterior, para as setas. Time novo não aparece. */
+  previous: Record<string, { rating: number; ranks: Partial<Record<RankView, number>> }>;
+  previousDay: string | null;
+};
+
+export function buildSnapshot(data: RankData, now: number, previous: RankSnapshot | null): RankSnapshot {
+  const standings = computeRanking(data, now).map((s) => ({ ...s, history: s.history.slice(-SNAPSHOT_HISTORY) }));
+  const prev: RankSnapshot["previous"] = {};
+  if (previous) {
+    const ranks = positions(previous.standings);
+    for (const s of previous.standings) prev[s.teamId] = { rating: s.rating, ranks: ranks[s.teamId] ?? {} };
+  }
+  return {
+    day: brtDay(now),
+    at: now,
+    standings,
+    tournaments: data.tournaments.map(({ id, name, weight }) => ({ id, name, weight })),
+    previous: prev,
+    previousDay: previous?.day ?? null,
+  };
+}
+
+/** Quanto o time subiu (positivo) ou caiu na visão desde o retrato anterior. null: time novo na visão ou sem retrato anterior. */
+export function movement(snapshot: RankSnapshot, teamId: string, view: RankView, position: number): number | null {
+  const before = snapshot.previous[teamId]?.ranks[view];
+  return before === undefined ? null : before - position;
+}
+
 export type RankError =
   | "name" | "tag" | "region" | "rating" | "weight" | "reason"
   | "same-team" | "team" | "tournament" | "best-of" | "score" | "wo" | "date" | "note";

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { REGIONS } from "../src/lib/cards";
 import {
-  DEFAULT_RATING, INACTIVE_DAYS, RANK_REGIONS, computeRanking, divisionOf, expectedScore, marginMultiplier, previewSeries,
+  DEFAULT_RATING, INACTIVE_DAYS, RANK_REGIONS, SNAPSHOT_HISTORY, brtDay, buildSnapshot, computeRanking, movement, divisionOf, expectedScore, marginMultiplier, previewSeries,
   seriesAffectedFrom, seriesDelta, standingsFor, validateAdjustment, validateSeries, validateTeam, validateTournament,
   type RankData, type RankSeries, type RankTeam,
 } from "../src/lib/rank";
@@ -247,5 +247,38 @@ describe("Ranking: validação", () => {
     expect(validateAdjustment({ ...adj, teamId: "b" }, teams, T0)).toBe("team");
     expect(validateAdjustment({ ...adj, reason: "" }, teams, T0)).toBe("reason");
     expect(validateAdjustment({ ...adj, effectiveAt: T0 + 2 * DAY }, teams, T0)).toBe("date");
+  });
+});
+
+describe("Ranking: retrato diário", () => {
+  it("o dia segue o fuso de Brasília: 00:00 BRT (03:00 UTC) já é o dia novo", () => {
+    const midnightBrt = Date.UTC(2026, 11, 16, 3, 0, 0) / 1000;
+    expect(brtDay(midnightBrt)).toBe("2026-12-16");
+    expect(brtDay(midnightBrt - 60)).toBe("2026-12-15");
+  });
+
+  it("guarda as posições do retrato anterior para as setas", () => {
+    const teams = [team("a"), team("b"), team("c", DEFAULT_RATING, { region: "Ásia" })];
+    const first = buildSnapshot(data(teams), T0, null);
+    expect(first.previousDay).toBeNull();
+    expect(movement(first, "a", "global", 1)).toBeNull();
+
+    const second = buildSnapshot(data(teams, [series("b", "a", 2, 0)]), T0 + DAY, first);
+    const order = standingsFor(second.standings, "global").map((s) => s.teamId);
+    expect(order[0]).toBe("b");
+    // antes: a 1º, b 2º, c 3º (empate em pontos, ordem por nome)
+    expect(movement(second, "b", "global", 1)).toBe(1);
+    expect(movement(second, "a", "global", order.indexOf("a") + 1)).toBe(-2);
+    expect(second.previous.c.ranks).toEqual({ global: 3, asia: 1 });
+    expect(second.previousDay).toBe(first.day);
+  });
+
+  it("corta o histórico do retrato nas entradas mais recentes", () => {
+    const list = Array.from({ length: SNAPSHOT_HISTORY + 5 }, () => series("a", "b", 2, 1));
+    const snap = buildSnapshot(data([team("a"), team("b")], list), T0 + 365 * DAY, null);
+    const a = snap.standings.find((s) => s.teamId === "a")!;
+    expect(a.history).toHaveLength(SNAPSHOT_HISTORY);
+    expect(a.played).toBe(SNAPSHOT_HISTORY + 5);
+    expect(a.history.at(-1)).toMatchObject({ kind: "series", seriesId: list.at(-1)!.id });
   });
 });
