@@ -28,7 +28,7 @@ const S = strings({
     down: (n: number) => `Caiu ${n} ${n === 1 ? "posição" : "posições"}`,
     same: "Mesma posição", fresh: "Novo no ranking",
     idle: (n: number) => `${n} dias sem jogar`,
-    history: "Últimas partidas", noHistory: "Ainda sem partidas.",
+    history: "Últimas 5 partidas", noHistory: "Ainda sem partidas.",
     win: "Vitória", loss: "Derrota", draw: "Empate", wo: "W.O.",
     vs: "contra", adjustment: "Ajuste de pontos",
     cards: "Ver as cartas do time",
@@ -58,7 +58,7 @@ const S = strings({
     down: (n: number) => `Down ${n} ${n === 1 ? "place" : "places"}`,
     same: "Same place", fresh: "New in the ranking",
     idle: (n: number) => `${n} days without playing`,
-    history: "Latest matches", noHistory: "No matches yet.",
+    history: "Last 5 matches", noHistory: "No matches yet.",
     win: "Win", loss: "Loss", draw: "Draw", wo: "Forfeit",
     vs: "vs", adjustment: "Points adjustment",
     cards: "See the team's cards",
@@ -88,7 +88,7 @@ const S = strings({
     down: (n: number) => `Bajó ${n} ${n === 1 ? "puesto" : "puestos"}`,
     same: "Mismo puesto", fresh: "Nuevo en el ranking",
     idle: (n: number) => `${n} días sin jugar`,
-    history: "Últimas partidas", noHistory: "Todavía sin partidas.",
+    history: "Últimas 5 partidas", noHistory: "Todavía sin partidas.",
     win: "Victoria", loss: "Derrota", draw: "Empate", wo: "W.O.",
     vs: "contra", adjustment: "Ajuste de puntos",
     cards: "Ver las cartas del equipo",
@@ -239,6 +239,22 @@ function Row({ s, position, snapshot, view, open, onToggle, onOpenTeam }: {
   );
 }
 
+const LATEST_SERIES = 5;
+
+/** Mais recentes primeiro, até a 5ª série; ajustes entre elas continuam aparecendo. */
+function latest(history: RankHistoryEntry[]): RankHistoryEntry[] {
+  const out: RankHistoryEntry[] = [];
+  let seriesCount = 0;
+  for (const h of [...history].reverse()) {
+    if (h.kind === "series") {
+      if (seriesCount === LATEST_SERIES) break;
+      seriesCount++;
+    }
+    out.push(h);
+  }
+  return out;
+}
+
 function TeamHistory({ teamId, snapshot, linkedTeamId, onOpenTeam }: { teamId: string; snapshot: RankSnapshot; linkedTeamId?: string; onOpenTeam: (id: string) => void }) {
   const t = useT(S);
   const [history, setHistory] = useState<RankHistoryEntry[] | null>(null);
@@ -259,7 +275,7 @@ function TeamHistory({ teamId, snapshot, linkedTeamId, onOpenTeam }: { teamId: s
       {history && !history.length && <p className="text-sm text-zinc-500">{t.noHistory}</p>}
       {history && history.length > 0 && (
         <ul className="flex flex-col gap-1">
-          {[...history].reverse().map((h) => <HistoryLine key={h.kind === "series" ? h.seriesId : h.adjustmentId} h={h} snapshot={snapshot} />)}
+          {latest(history).map((h) => <HistoryLine key={h.kind === "series" ? h.seriesId : h.adjustmentId} h={h} snapshot={snapshot} />)}
         </ul>
       )}
       {linkedTeamId && (
