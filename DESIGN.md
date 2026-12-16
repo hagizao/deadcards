@@ -3,7 +3,7 @@
 > Se este arquivo e o código discordarem, o código vale até a pessoa decidir. Anote o conflito em Perguntas abertas.
 
 ## Produto
-Cartas estilo FIFA para jogadores de Deadlock. Projeto 4fun do Hagizao, sem afiliação com a Valve. Telas: Home, Times, Tier List, Coleção, Comparar, Perfil, Resgatar, Editor (admin). O visual é o produto.
+Cartas estilo FIFA para jogadores de Deadlock. Projeto 4fun do Hagizao, sem afiliação com a Valve. Telas: Home, Times, Tier List, Ranking, Coleção, Comparar, Perfil, Resgatar, Editor (admin). O visual é o produto.
 Tarefa principal: achar e mostrar uma carta (a sua ou a do streamer) (assumido).
 
 ## Público e voz
@@ -75,6 +75,9 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-09 — Arte animada vira vídeo no Editor: MP4 para GIF opaco, WebM com transparência para a camada da frente (o GIF fica de reserva para Safari e iPhone), e o admin escolhe o quadro de capa que as grades mostram.
 - 2026-12-09 — A otimização da arte animada (GIF ou WebP) é automática, sem janela de comparação: o envio no Editor já converte, e ao abrir o Editor as cartas antigas são convertidas em fila com o andamento no topo. A capa (o quadro parado das grades) se escolhe depois, em "Escolher capa da arte", percorrendo o vídeo. O dono pediu para não ser consultado a cada carta; vídeo que não sai menor mantém o original.
 - 2026-12-12 — Efeito "Mínimo" quer dizer nada se mexendo sozinho: cartas, arte animada, moldura e o fundo do ritual (vídeo vira o pôster parado), sem desfoque em lugar nenhum; a carta só ganha vida com o mouse em cima. O site já abre nele quando o navegador está sem aceleração gráfica, e o corte automático passa a valer também para quem roda lento desde o começo (abaixo de 27 FPS). Sem placa de vídeo o site ficava em 7–10 FPS mesmo no Mínimo de antes, porque o fundo em vídeo com mistura de cor era redesenhado no processador a cada quadro.
+- 2026-12-15 — Ranking dos times profissionais vira a sexta área (`/ranking`, ícone `podium`, cor da raridade Initiate), separada da Tier List — pedido do dono: área própria. Elo com resultados lançados à mão no Editor › Ranking; a tela mostra divisões (Europa, Américas com Norte e Sul juntos, Ásia) e o global com aviso, setas desde o retrato do dia anterior, aviso de inatividade em âmbar e o histórico de cada time ao tocar na linha. A seção "Ranking dos times" da Home (por OVR das cartas) ficou como estava: trocar é decisão de outras pessoas.
+- 2026-12-15 — O Explore da Home passa a ter 6 áreas em 3 colunas a partir de `lg` (eram 5 numa linha).
+- 2026-12-15 — Ícone novo no `Icon`: `podium` (Ranking). Peso de torneio e multiplicadores escritos com "x" (x1,5), porque a fonte do site não tem o sinal "×".
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.

@@ -28,6 +28,7 @@ O dev roda tudo local (Vite + `@cloudflare/vite-plugin`) em `http://localhost:51
 | `npm run db:migrate` | Aplica migrations no D1 local |
 | `npm run db:pull` | Substitui o D1 local por uma cópia de produção (guarda o antigo em `.wrangler/backup/`) |
 | `npm run db:seed-art` | Cria artes simuladas no banco de artes (só D1 e R2 locais) para testar o Editor › Artes enviadas |
+| `npm run db:seed-rank` | Cria um ranking simulado (times, torneios, séries e retratos, ids `seed-`) só no D1 local, para testar o Editor › Ranking e `/ranking` |
 | `npm run db:import -- <save.json> [--remote]` | Importa um save JSON para D1 e R2 |
 | `npm run design:guide` | Depois do `build`, regenera `public/design/app.css` e `card.html` a partir do código |
 | `npm run ritual:render -- <url do dev>` | Com o `dev` rodando, regrava o vídeo do fundo (`public/ritual/`) a partir de `src/lib/ritualBackdrop.ts`; precisa de ffmpeg e de Playwright (`PW_DIR`) |
@@ -38,6 +39,7 @@ O dev roda tudo local (Vite + `@cloudflare/vite-plugin`) em `http://localhost:51
 ```
 src/worker.ts        Worker: /api/*, /img/* (R2), cron de sync da deadlock-api
 src/auth.ts          Better Auth stateless (Twitch) + checagem de admin
+src/rank.ts          API do ranking dos times (/api/rank) e retrato diário; regras em src/lib/rank.ts
 src/lib/             Tipos, regras das cartas (OVR, tiers, raridade), DataProvider
 src/components/      Card, Spotlight, Account e peças reutilizáveis
 src/views/           Telas (Home, Teams, TierList, Collection, Editor, Login...)
