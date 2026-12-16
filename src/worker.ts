@@ -17,6 +17,8 @@ import { isSharePath, sharePage } from "./share";
 import { ART_SUBMISSIONS_PATH } from "./lib/artSubmissions";
 import { NEEDED_HEROES_PATH } from "./lib/neededHeroes";
 import { neededHeroes } from "./neededHeroes";
+import { RANK_CRON, RANK_PATH } from "./lib/rank";
+import { rank, refreshRankSnapshot } from "./rank";
 
 export interface Env {
   DB: D1Database;
@@ -497,6 +499,7 @@ export default {
       const hero = decode(url.pathname.slice(NEEDED_HEROES_PATH.length + 1));
       return hero ? neededHeroes(env, request, hero) : bad("herói inválido", 400);
     }
+    if (url.pathname === RANK_PATH || url.pathname.startsWith(`${RANK_PATH}/`)) return rank(env, request, url.pathname.slice(RANK_PATH.length + 1));
     if (url.pathname === "/api/feedback") return request.method === "POST" ? feedback(env, request) : bad("método não suportado", 405);
     if (url.pathname === "/api/redeem") return request.method === "POST" ? redeem(env, request) : bad("método não suportado", 405);
     if (url.pathname === "/api/collection") {
@@ -569,7 +572,12 @@ export default {
     return env.ASSETS.fetch(request);
   },
 
-  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+  async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    // ranking: recálculo e retrato do dia às 00:00 de Brasília; não toca no sync de 6 em 6 h
+    if (controller.cron === RANK_CRON) {
+      ctx.waitUntil(refreshRankSnapshot(env, Math.floor(controller.scheduledTime / 1000)));
+      return;
+    }
     ctx.waitUntil(syncFromDeadlockApi(env));
     ctx.waitUntil(env.DB.prepare("DELETE FROM api_cache WHERE cache_key LIKE 'feedback:%' AND fetched_at < unixepoch() - ?").bind(FEEDBACK_GAP_SECONDS).run());
   },

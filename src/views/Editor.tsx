@@ -14,6 +14,7 @@ import { dateOf, dayKey, dayOf, groupByDay, monthCells, sameDay, weekdayNames, t
 import { arrowBtn, primaryBtn } from "../lib/ui";
 import { HoldButton } from "../components/HoldButton";
 import { ArtBank } from "./ArtBank";
+import { RankEditor } from "./RankEditor";
 import { Icon } from "../components/Icon";
 import { Range } from "../components/Range";
 import { PackArt } from "../components/Pack";
@@ -37,12 +38,14 @@ const SECTIONS = [
   { id: "universal", label: "Coleção universal" },
   { id: "art", label: "Artes enviadas" },
   { id: "sounds", label: "Sons" },
+  { id: "rank", label: "Ranking" },
 ] as const;
 type Section = (typeof SECTIONS)[number]["id"];
 /** Seções agrupadas por assunto na barra lateral. */
 const GROUPS: { name: string; items: Section[] }[] = [
   { name: "Cartas", items: ["card", "heroes", "teams", "universal"] },
   { name: "Packs e prêmios", items: ["packs", "codes", "daily"] },
+  { name: "Competitivo", items: ["rank"] },
   { name: "Comunidade", items: ["art"] },
   { name: "Site", items: ["look", "calendar", "sounds"] },
 ];
@@ -206,6 +209,7 @@ export function Editor({ editId, onEditId }: { editId: string | null; onEditId: 
           {section === "universal" && <UniversalCollection onEdit={pick} />}
           {section === "sounds" && <SoundsForm />}
           {section === "art" && <ArtBank />}
+          {section === "rank" && <RankEditor />}
         </motion.div>
       </AnimatePresence>
       </div>
