@@ -1,4 +1,4 @@
-import { profileUrl } from "./profile";
+import { profileUrl, wishlistUrl } from "./profile";
 
 /**
  * Endereços do site: cada aba tem o seu, e carta, time e perfil têm link próprio para compartilhar.
@@ -6,12 +6,12 @@ import { profileUrl } from "./profile";
  */
 export const TAB_PATHS = {
   home: "/", teams: "/teams", tierlist: "/tierlist", collection: "/collection", redeem: "/redeem", compare: "/lab",
-  profile: "/profile", art: "/art", settings: "/settings", editor: "/editor", feedback: "/feedback", privacy: "/privacy", terms: "/terms",
+  profile: "/profile", trades: "/trades", art: "/art", settings: "/settings", editor: "/editor", feedback: "/feedback", privacy: "/privacy", terms: "/terms",
 } as const;
 export type RouteTab = keyof typeof TAB_PATHS;
 
 /** lab: a aba aberta dentro do Lab (sem ela, o Elenco dos sonhos); squad: as cartas do elenco de um link compartilhado. */
-export type Route = { tab: RouteTab; profile?: string; card?: string; team?: string; lab?: "compare"; squad?: string };
+export type Route = { tab: RouteTab; profile?: string; wishlist?: boolean; card?: string; team?: string; lab?: "compare"; squad?: string };
 
 const ID = "[\\w-]{1,64}";
 export const CARD_RE = new RegExp(`^/c/(${ID})/?$`);
@@ -51,13 +51,13 @@ export function teamByKey<T extends TeamRef>(teams: T[], key: string): T | undef
 }
 
 /** O endereço vira estado: carta abre por cima da Home, time abre na aba Times, endereço desconhecido cai na Home. */
-export function parseRoute(path: string): Route {
+export function parseRoute(path: string, search = ""): Route {
   const card = CARD_RE.exec(path)?.[1];
   if (card) return { tab: "home", card };
   const team = TEAM_RE.exec(path)?.[1];
   if (team) return { tab: "teams", team };
   const profile = PROFILE_RE.exec(path)?.[1];
-  if (profile) return { tab: "profile", profile: profile.replace("%40", "@") };
+  if (profile) return { tab: "profile", profile: profile.replace("%40", "@"), ...(new URLSearchParams(search).get("list") === "wanted" ? { wishlist: true } : {}) };
   const squad = SQUAD_RE.exec(path);
   if (squad) return squad[1] ? { tab: "compare", squad: squad[1] } : { tab: "compare" };
   const clean = path.replace(/\/+$/, "") || "/";
@@ -70,7 +70,7 @@ export function parseRoute(path: string): Route {
 /** O estado vira endereço: a carta aberta ganha, depois o perfil e o time; senão, o da aba. */
 export function routePath(r: Route): string {
   if (r.card) return cardPath(r.card);
-  if (r.tab === "profile" && r.profile) return profileUrl(r.profile);
+  if (r.tab === "profile" && r.profile) return r.wishlist ? wishlistUrl(r.profile) : profileUrl(r.profile);
   if (r.tab === "teams" && r.team) return teamPath(r.team);
   if (r.tab === "compare" && r.lab === "compare") return "/lab/comparar";
   if (r.tab === "compare" && r.squad) return `/lab/elenco/${r.squad}`;

@@ -8,7 +8,17 @@ type State = { userId: string | null; owned: Set<string> | null; favorites: stri
 let state: State = { userId: null, owned: null, favorites: [] };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<State>) => { state = { ...state, ...patch }; listeners.forEach((l) => l()); };
-const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
+const subscribe = (listener: () => void) => {
+  if (!listeners.size) {
+    window.addEventListener("focus", refreshMyCards);
+    void refreshMyCards();
+  }
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+    if (!listeners.size) window.removeEventListener("focus", refreshMyCards);
+  };
+};
 
 async function load(userId: string) {
   const [owned, profile] = await Promise.all([
@@ -38,6 +48,10 @@ export async function toggleFavorite(id: string): Promise<FavoriteResult> {
 }
 
 export const addOwned = (id: string) => set({ owned: new Set(state.owned).add(id) });
+
+export async function refreshMyCards() {
+  if (state.userId) await load(state.userId);
+}
 
 export function useMyCards() {
   const { me } = useData();

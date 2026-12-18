@@ -1,7 +1,9 @@
 import { AnimatePresence, motion } from "motion/react";
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useEffect, useState } from "react";
 import { useData } from "../lib/data";
-import { getPlayerOvr, isAltHero, isMainCard, isRetired, teamOf, useLabel } from "../lib/cards";
+import { isAltHero, isMainCard, isRetired, useLabel } from "../lib/cards";
+import { collectionList, DEFAULT_COLLECTION, readCollectionPrefs, saveCollectionPrefs, type CollectionPrefs } from "../lib/collection";
+import { CollectionAlbums } from "../components/CollectionAlbums";
 import { Card } from "../components/Card";
 import { strings, useT } from "../lib/i18n";
 import { easeOut, field, pageTitle, pill, primaryBtn } from "../lib/ui";
@@ -10,9 +12,6 @@ import { SignInOptions } from "./Login";
 import { Icon } from "../components/Icon";
 import { cascade, useSettled } from "../lib/motion";
 
-type Mode = "mine" | "all";
-type HeroMode = "signature" | "every";
-type SortKey = "ovr" | "name" | "MIR" | "MAC" | "SUP" | "MOV" | "POL" | "CON";
 const PAGE = 30;
 
 const S = strings({
@@ -24,6 +23,7 @@ const S = strings({
     signature: "Só herói de assinatura",
     every: "Todos os heróis",
     mine: "Minha coleção",
+    missing: "Cartas que faltam", albums: "Álbuns", cards: "Cartas", clear: "Limpar filtros", saved: "Filtros e ordenação são lembrados neste navegador.",
     all: "Ver todas as cartas", allTitle: "Todas as cartas",
     signIn: "Entre para guardar as cartas que você resgata nas lives e montar a sua coleção.",
     empty: "Você ainda não tem cartas. Resgate um código na aba Resgatar ou veja todas as cartas.",
@@ -51,6 +51,7 @@ const S = strings({
     signature: "Signature hero only",
     every: "All heroes",
     mine: "My collection",
+    missing: "Missing cards", albums: "Albums", cards: "Cards", clear: "Clear filters", saved: "Filters and sorting are remembered in this browser.",
     all: "See all cards", allTitle: "All cards",
     signIn: "Sign in to keep the cards you redeem on stream and build your collection.",
     empty: "You don't have any cards yet. Redeem a code in the Redeem tab or browse all cards.",
@@ -78,6 +79,7 @@ const S = strings({
     signature: "Solo héroe de firma",
     every: "Todos los héroes",
     mine: "Mi colección",
+    missing: "Cartas que faltan", albums: "Álbumes", cards: "Cartas", clear: "Limpiar filtros", saved: "Los filtros y el orden se recuerdan en este navegador.",
     all: "Ver todas las cartas", allTitle: "Todas las cartas",
     signIn: "Inicia sesión para guardar las cartas que canjeas en los directos y armar tu colección.",
     empty: "Todavía no tienes cartas. Canjea un código en la pestaña Canjear o mira todas las cartas.",
@@ -103,134 +105,52 @@ export function Collection({ onOpenCard }: { onOpenCard: (id: string) => void })
   const t = useT(S);
   const label = useLabel();
   const { teams, players, me } = useData();
-  const [mode, setMode] = useState<Mode>("mine");
-  const settled = useSettled();
-  const [heroMode, setHeroMode] = useState<HeroMode>("every");
-  // ids das cartas que a pessoa tem; null enquanto carrega
   const { owned } = useMyCards();
-  const [q, setQ] = useState("");
-  const [team, setTeam] = useState("ALL");
-  const [hero, setHero] = useState("ALL");
-  const [role, setRole] = useState("ALL");
-  const [sort, setSort] = useState<SortKey>("ovr");
-  const [onlySpecial, setOnlySpecial] = useState(false);
+  const [filters, setFilters] = useState(() => readCollectionPrefs(me?.id));
   const [limit, setLimit] = useState(PAGE);
-  const query = useDeferredValue(q.trim().toLowerCase());
-
-  const mine = mode === "mine";
+  const settled = useSettled();
+  const query = useDeferredValue(filters.q);
+  useEffect(() => { saveCollectionPrefs(me?.id, filters); }, [me?.id, filters]);
+  const change = (patch: Partial<CollectionPrefs>) => { setFilters((current) => ({ ...current, ...patch })); setLimit(PAGE); };
+  const personal = filters.mode !== "all";
   const has = (id: string) => !!owned?.has(id);
-
-  // herói jogado aposentado só aparece para quem tem a carta
-  const cards = players.filter((p) => !isRetired(p) || has(p.id));
-  const heroes = [...new Set(cards.map((p) => p.hero))].sort();
-  const roles = [...new Set(cards.map((p) => p.position))].sort();
-  const every = heroMode === "every";
-  // jogadores com cartas de heróis jogados: a principal ganha a tag de assinatura quando elas aparecem junto
-  const withAlts = new Set(cards.filter(isAltHero).map((p) => p.variantOf!));
+  const cards = players.filter((player) => !isRetired(player) || has(player.id));
+  const heroes = [...new Set(cards.map((player) => player.hero))].sort();
+  const roles = [...new Set(cards.map((player) => player.position))].sort();
+  const withAlts = new Set(cards.filter(isAltHero).map((player) => player.variantOf!));
   const signatures = cards.filter(isMainCard);
-  const alts = cards.filter((p) => !isMainCard(p));
-  const list = cards
-    // "só assinatura": a carta principal de cada jogador; "todos os heróis": também heróis jogados, especiais e outras versões
-    .filter((p) => (!mine || has(p.id)) && (onlySpecial ? p.special : every || isMainCard(p)) && (team === "ALL" || p.teamId === team) && (hero === "ALL" || p.hero === hero) && (role === "ALL" || p.position === role))
-    .filter((p) => !query || `${p.name} ${p.hero} ${p.position} ${teamOf(teams, p).name}`.toLowerCase().includes(query))
-    .sort((a, b) => (sort === "name" ? a.name.localeCompare(b.name) : sort === "ovr" ? getPlayerOvr(b) - getPlayerOvr(a) : b.stats[sort] - a.stats[sort]));
-
+  const alts = cards.filter((player) => !isMainCard(player));
+  const list = collectionList(players, teams, owned, { ...filters, q: query });
   return (
-    <section className="space-y-5">
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className={pageTitle}>{mine ? t.mine : t.allTitle}</h1>
-            <p className="mt-1.5 text-xs text-zinc-400">
-              {me && owned
-                ? <>{t.progress(signatures.filter((p) => owned.has(p.id)).length, signatures.length)}{alts.length > 0 && <> · {t.progressAlt(alts.filter((p) => owned.has(p.id)).length, alts.length)}</>}</>
-                : (me || !mine) && t.count(list.length)}
-            </p>
-          </div>
-          {/* ver todas as cartas: à direita, marcado quando ligado; desligado volta para a sua coleção */}
-          <button type="button" aria-pressed={!mine} onClick={() => { setMode(mine ? "all" : "mine"); setLimit(PAGE); }}
-            className={pill(!mine)}>
-            <Icon name="cards" className="size-4" />
-            {t.all}
-          </button>
+    <section className="flex flex-col gap-5">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-col gap-2">
+          <h1 className={pageTitle}>{filters.view === "albums" ? t.albums : filters.mode === "missing" ? t.missing : filters.mode === "mine" ? t.mine : t.allTitle}</h1>
+          <p className="text-xs text-zinc-400">{me && owned ? <>{t.progress(signatures.filter((player) => owned.has(player.id)).length, signatures.length)}{alts.length > 0 && <> · {t.progressAlt(alts.filter((player) => owned.has(player.id)).length, alts.length)}</>}</> : !personal && t.count(list.length)}</p>
         </div>
-        {alts.length > 0 && (me || !mine) && (
-          <div role="group" aria-label={t.heroMode} className="flex flex-wrap gap-2">
-            {/* "todos os heróis" primeiro, à esquerda */}
-            {(["every", "signature"] as const).map((m) => (
-              <button key={m} type="button" aria-pressed={heroMode === m} onClick={() => { setHeroMode(m); setLimit(PAGE); }} className={pill(heroMode === m)}>
-                {t[m]}
-              </button>
-            ))}
+        <div role="group" aria-label={t.allTitle} className="flex flex-wrap gap-2">{(["cards", "albums"] as const).map((view) => <button key={view} type="button" aria-pressed={filters.view === view} className={pill(filters.view === view)} onClick={() => change({ view })}>{t[view]}</button>)}</div>
+      </header>
+      {filters.view === "albums" ? <CollectionAlbums onOpenCard={onOpenCard} /> : <>
+        <div role="group" aria-label={t.cards} className="flex flex-wrap gap-2">{(["mine", "all", "missing"] as const).map((mode) => <button key={mode} type="button" aria-pressed={filters.mode === mode} className={pill(filters.mode === mode)} onClick={() => change({ mode })}>{mode === "all" && <Icon name="cards" className="size-4" />}{t[mode]}</button>)}</div>
+        {!me && personal ? <div className="flex max-w-sm flex-col gap-3"><p className="text-sm text-zinc-300">{t.signIn}</p><SignInOptions /><button type="button" className={pill(false)} onClick={() => change({ mode: "all" })}>{t.all}</button></div> : <>
+          {alts.length > 0 && <div role="group" aria-label={t.heroMode} className="flex flex-wrap gap-2">{(["every", "signature"] as const).map((heroMode) => <button key={heroMode} type="button" aria-pressed={filters.heroMode === heroMode} className={pill(filters.heroMode === heroMode)} onClick={() => change({ heroMode })}>{t[heroMode]}</button>)}</div>}
+          <div className="flex flex-wrap items-center gap-3">
+            <input value={filters.q} onChange={(event) => change({ q: event.target.value })} placeholder={t.searchPlaceholder} aria-label={t.search} className={`${field} w-full sm:w-60`} />
+            <select value={filters.team} onChange={(event) => change({ team: event.target.value })} aria-label={t.team} className={`${field} max-w-full`}><option value="ALL">{t.allTeams}</option>{teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}</select>
+            <select value={filters.hero} onChange={(event) => change({ hero: event.target.value })} aria-label={t.hero} className={`${field} max-w-full`}><option value="ALL">{t.allHeroes}</option>{heroes.map((hero) => <option key={hero} value={hero}>{hero}</option>)}</select>
+            <select value={filters.role} onChange={(event) => change({ role: event.target.value })} aria-label={t.role} className={`${field} max-w-full`}><option value="ALL">{t.allRoles}</option>{roles.map((role) => <option key={role} value={role}>{label(role)}</option>)}</select>
+            <select value={filters.sort} onChange={(event) => change({ sort: event.target.value as CollectionPrefs["sort"] })} aria-label={t.sort} className={`${field} max-w-full`}><option value="ovr">{t.sortBy("OVR")}</option><option value="name">{t.sortBy(t.name)}</option>{(["MIR", "MAC", "SUP", "MOV", "POL", "CON"] as const).map((key) => <option key={key} value={key}>{t.sortBy(key)}</option>)}</select>
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-zinc-300"><input type="checkbox" checked={filters.onlySpecial} onChange={(event) => change({ onlySpecial: event.target.checked })} className="size-4 accent-amber-300" />{t.onlySpecial}</label>
+            <button type="button" className={pill(false)} onClick={() => change({ ...DEFAULT_COLLECTION, mode: filters.mode, view: filters.view })}>{t.clear}</button>
           </div>
-        )}
-        {!me && mine && (
-          <div className="flex max-w-sm flex-col gap-3">
-            <p className="text-sm text-zinc-300">{t.signIn}</p>
-            <SignInOptions />
-            {/* sem login, ver todas as cartas fica junto das opções de entrar */}
-            <button type="button" onClick={() => { setMode("all"); setLimit(PAGE); }} className={`${pill(false)} self-start`}>
-              <Icon name="cards" className="size-4" />
-              {t.all}
-            </button>
-          </div>
-        )}
-        {(me || !mine) && (
-        <div className="flex flex-wrap items-center gap-2">
-          <input value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE); }} placeholder={t.searchPlaceholder} aria-label={t.search} className={`${field} w-60`} />
-          <select value={team} onChange={(e) => setTeam(e.target.value)} aria-label={t.team} className={field}>
-            <option value="ALL">{t.allTeams}</option>
-            {teams.map((tm) => <option key={tm.id} value={tm.id}>{tm.name}</option>)}
-          </select>
-          <select value={hero} onChange={(e) => setHero(e.target.value)} aria-label={t.hero} className={field}>
-            <option value="ALL">{t.allHeroes}</option>
-            {heroes.map((h) => <option key={h} value={h}>{h}</option>)}
-          </select>
-          <select value={role} onChange={(e) => setRole(e.target.value)} aria-label={t.role} className={field}>
-            <option value="ALL">{t.allRoles}</option>
-            {roles.map((r) => <option key={r} value={r}>{label(r)}</option>)}
-          </select>
-          <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label={t.sort} className={field}>
-            <option value="ovr">{t.sortBy("OVR")}</option>
-            <option value="name">{t.sortBy(t.name)}</option>
-            {(["MIR", "MAC", "SUP", "MOV", "POL", "CON"] as const).map((k) => <option key={k} value={k}>{t.sortBy(k)}</option>)}
-          </select>
-          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-zinc-300 sm:min-h-9">
-            <input type="checkbox" className="size-4 accent-amber-300" checked={onlySpecial} onChange={(e) => { setOnlySpecial(e.target.checked); setLimit(PAGE); }} />
-            {t.onlySpecial}
-          </label>
-        </div>
-        )}
-      </div>
-
-      {mine && me && !owned && <p role="status" className="text-center text-sm text-zinc-400">{t.loading}</p>}
-      {mine && me && owned && !list.length && (
-        <p className="text-center text-sm text-zinc-400">{owned.size ? t.noMatch : t.empty}</p>
-      )}
-      {!mine && !list.length && <p className="text-center text-sm text-zinc-400">{t.noMatch}</p>}
-
-      {(me || !mine) && (
-      <motion.div layout className="flex flex-wrap justify-center gap-6 sm:justify-start">
-        <AnimatePresence mode="popLayout">
-          {list.slice(0, limit).map((p, i) => (
-            <motion.div key={p.id} layout initial={{ opacity: 0, scale: 0.92, y: settled ? 0 : 16 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.92 }}
-              transition={{ duration: settled ? 0.2 : 0.35, ease: easeOut, delay: settled ? 0 : cascade(i) }}>
-              {/* em "todas", a carta que você não tem fica em preto e branco; no destaque ela aparece normal */}
-              <div className={me && !mine && !has(p.id) ? "opacity-80 grayscale transition hover:opacity-100" : undefined}>
-                <Card player={p} variant="medium" signature={every && isMainCard(p) && withAlts.has(p.id)} onOpen={() => onOpenCard(p.id)} />
-              </div>
-            </motion.div>
-          ))}
-        </AnimatePresence>
-      </motion.div>
-      )}
-      {list.length > limit && (
-        <div className="text-center">
-          <button type="button" onClick={() => setLimit((l) => l + PAGE)} className={primaryBtn}>
-            {t.more(list.length - limit)}
-          </button>
-        </div>
-      )}
+          <p className="text-xs text-zinc-500">{t.saved}</p>
+          {personal && !owned ? <p role="status" className="text-sm text-zinc-400">{t.loading}</p> : !list.length && <p role="status" className="text-sm text-zinc-400">{filters.mode === "mine" && owned?.size === 0 ? t.empty : t.noMatch}</p>}
+          <motion.div layout className="flex flex-wrap justify-center gap-6 sm:justify-start"><AnimatePresence mode="popLayout">{list.slice(0, limit).map((player, index) => <motion.div key={player.id} layout initial={{ opacity: 0, scale: 0.92, y: settled ? 0 : 16 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.92 }} transition={{ duration: settled ? 0.2 : 0.35, ease: easeOut, delay: settled ? 0 : cascade(index) }}>
+            <div className={me && !has(player.id) ? "opacity-80 grayscale transition hover:opacity-100" : undefined}><Card player={player} variant="medium" signature={filters.heroMode === "every" && isMainCard(player) && withAlts.has(player.id)} onOpen={() => onOpenCard(player.id)} /></div>
+          </motion.div>)}</AnimatePresence></motion.div>
+          {list.length > limit && <button type="button" className={`${primaryBtn} self-center`} onClick={() => setLimit((value) => value + PAGE)}>{t.more(list.length - limit)}</button>}
+        </>}
+      </>}
     </section>
   );
 }

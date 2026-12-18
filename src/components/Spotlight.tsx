@@ -10,6 +10,7 @@ import { getCardTier } from "../lib/rarity";
 import type { Player } from "../lib/types";
 import { Card } from "./Card";
 import { ShareCardButton } from "./ShareCardButton";
+import { ProposeTradeButton, TradeListControls } from "./TradeLists";
 import { LikeButton } from "./LikeButton";
 import { likesPath } from "../lib/likes";
 import { Icon } from "./Icon";
@@ -40,7 +41,7 @@ const S = strings({
 
 /** `preview`: uma carta que não está nos dados (a prévia de uma arte enviada), sem donos, versões nem favoritar. */
 /** `onOpenProfile`: com ele, o "Arte por" de uma carta vinculada a um artista leva ao perfil dele no site. */
-export function Spotlight({ playerId, onClose, onSwitch, onEdit, onOpenProfile, preview }: { playerId: string; onClose: () => void; onSwitch: (id: string) => void; onEdit?: (id: string) => void; onOpenProfile?: (key: string) => void; preview?: Player }) {
+export function Spotlight({ playerId, onClose, onSwitch, onEdit, onOpenProfile, onTrade, preview }: { playerId: string; onClose: () => void; onSwitch: (id: string) => void; onEdit?: (id: string) => void; onOpenProfile?: (key: string) => void; onTrade?: (id: string) => void; preview?: Player }) {
   const t = useT(S);
   const statNames = useT(STAT_NAMES);
   const label = useLabel();
@@ -243,6 +244,8 @@ export function Spotlight({ playerId, onClose, onSwitch, onEdit, onOpenProfile, 
             )}
             {/* a prévia de uma arte enviada não é uma carta do site: não tem link para compartilhar */}
             {!preview && <ShareCardButton key={player.id} id={player.id} name={player.name} />}
+            {!preview && onTrade && me && !player.inactive && owned && !owned.has(player.id) && <ProposeTradeButton onClick={() => onTrade(player.id)} />}
+            {!preview && <TradeListControls player={player} />}
             {onEdit && <button type="button" onClick={() => onEdit(player.id)} className={`${pill(false)} ml-auto`}>{t.edit}</button>}
           </div>
           {player.special && player.specialText && <p className="text-sm font-bold text-zinc-200">✦ {player.specialText}</p>}

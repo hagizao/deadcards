@@ -3,6 +3,7 @@ import { profileStreak } from "./daily";
 import { currentUser } from "./auth";
 import type { Env } from "./worker";
 import { sniffImage } from "./artSubmissions";
+import { readProfilePreferences } from "./profilePreferences";
 import { MAX_FAVORITES, PROFILE_ART_MAX_BYTES, parseProfileCard, profileArtPrefix, type ProfileCard, type ProfileCardState, type PublicProfile } from "./lib/profile";
 
 const HISTORY_LIMIT = 20;
@@ -67,6 +68,8 @@ export async function publicProfile(env: Env, key: string): Promise<Response> {
     artist: await artistInfo(env, userId),
     streak: await profileStreak(env, userId),
   };
+  const preferences = await readProfilePreferences(env, userId);
+  if (preferences.cardAvatar && preferences.card) result.avatarCard = preferences.card;
   return Response.json(result, { headers: { "cache-control": "no-store" } });
 }
 
