@@ -27,3 +27,15 @@ export const pageTitle = "font-display text-4xl font-extrabold tracking-[0.11em]
 export const sectionTitle = "deco-title font-display text-xl font-extrabold tracking-[0.11em] text-area uppercase title-depth sm:text-2xl";
 /** Na Home, com várias áreas na mesma tela, o texto do título fica claro e a cor da área vai só no símbolo e na linha (--deco-c). */
 export const homeTitle = "deco-title font-display text-xl font-extrabold tracking-[0.11em] text-dl-text uppercase title-depth [--deco-c:var(--color-area)] sm:text-2xl";
+
+// Estilos de formulário do Editor (admin).
+export const input = "w-full rounded-xl bg-zinc-950/80 border border-zinc-200/20 focus:border-zinc-200/70 px-3.5 py-2.5 text-sm text-zinc-100 focus:outline-none";
+export const btn = "px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed";
+export const primary = `${btn} bg-zinc-100 hover:bg-white text-zinc-950`;
+export const ghost = `${btn} border border-zinc-200/20 text-zinc-300 hover:text-white bg-zinc-900/60`;
+export const danger = `${btn} bg-red-600/90 hover:bg-red-500 text-white`;
+
+/** "grand-finals-2026" -> "Grand Finals 2026" (slugs do EDL). */
+export const slugName = (s: string) => s.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+
+export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;

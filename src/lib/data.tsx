@@ -1,12 +1,12 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { DAILY_CLAIM_PATH, DAILY_PATH, DAILY_REWARDS_PATH, type DailyClaim, type DailyReward, type DailyStatus } from "./daily";
 import { BootScreen } from "../components/BootScreen";
-import type { AppData, HeroArt } from "./types";
+import type { AppData, BackfillCandidate, BackfillResult, EdlMatch, HeroArt, MatchLookup, PlayerMatch } from "./types";
 import type { InventoryPack, PackKind, PackType } from "./packs";
 import { DEFAULT_TIER_CONFIG } from "./cards";
 import { strings, useT } from "./i18n";
 
-type ApiHero = { name: string; player_selectable?: boolean; images?: { icon_hero_card_webp?: string; icon_image_small_webp?: string } };
+type ApiHero = { id?: number; name: string; player_selectable?: boolean; images?: { icon_hero_card_webp?: string; icon_image_small_webp?: string } };
 
 export type Me = { id: string; handle: string | null; providers: string[]; name: string; image: string | null; admin: boolean } | null;
 
@@ -14,6 +14,8 @@ type Ctx = AppData & {
   heroNames: string[];
   heroArt: (name: string) => HeroArt | null;
   heroIcon: (name: string) => string | null;
+  /** Herói da deadlock-api pelo hero_id das partidas. */
+  heroById: (id: number) => { name: string; icon: string | null } | null;
   me: Me;
   reload: () => Promise<void>;
 };
@@ -67,6 +69,15 @@ export const api = {
     // a resposta é o estado do resgate com os marcos salvos
     call(DAILY_REWARDS_PATH, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ rewards }) }).then((b) => b as unknown as DailyStatus),
   openPack: (id: string) => post<{ cards: { id: string; kind: PackKind }[]; test?: boolean }>(`/api/packs/${encodeURIComponent(id)}/open`),
+  matchLookup: async (matchId: number) => (await call(`/api/match-lookup/${matchId}`, {})) as unknown as MatchLookup,
+  edlMatches: async () => (await call("/api/edl/matches", {})) as unknown as EdlMatch[],
+  edlRefresh: async () => (await call("/api/edl/refresh", { method: "POST" })) as unknown as { total: number },
+  backfillCandidates: async (id: string) => (await call(`/api/players/${encodeURIComponent(id)}/backfill`, {})) as unknown as BackfillCandidate[],
+  backfillApply: async (id: string, playerIds: string[]) =>
+    (await call(`/api/players/${encodeURIComponent(id)}/backfill`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ playerIds }) })) as unknown as BackfillResult,
+  playerMatches: async (id: string, source: "edl" | "pub") =>
+    (await call(`/api/players/${encodeURIComponent(id)}/matches?source=${source}`, {})) as unknown as PlayerMatch[],
+  syncMatches: async (id: string) => (await call(`/api/players/${encodeURIComponent(id)}/sync`, { method: "POST" })) as unknown as { added: number },
   upload: async (folder: "players" | "teams" | "heroes" | "home" | "packs" | "events", file: File) =>
     (await call(`/api/upload/${folder}`, { method: "POST", headers: { "content-type": file.type }, body: file })).url!,
 };
@@ -96,6 +107,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Ctx | null>(() => {
     if (!data) return null;
     const byName = new Map(apiHeroes.map((h) => [h.name.toLowerCase(), h]));
+    const byId = new Map(apiHeroes.map((h) => [h.id, h]));
     const settings = { ...data.settings, tierConfig: data.settings.tierConfig?.length ? data.settings.tierConfig : DEFAULT_TIER_CONFIG };
     return {
       ...data,
@@ -108,6 +120,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
         return url ? { name, url, zoom: 100, x: 50, y: 20 } : null;
       },
       heroIcon: (name) => byName.get(name.toLowerCase())?.images?.icon_image_small_webp ?? null,
+      heroById: (id) => {
+        const h = byId.get(id);
+        return h ? { name: h.name, icon: h.images?.icon_image_small_webp ?? null } : null;
+      },
       me,
       reload,
     };
