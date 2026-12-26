@@ -92,7 +92,7 @@ export class Game {
     if (this.sim.phase === "dead") {
       if (this.back !== null && (this.back -= dt) <= 0) this.start();
     } else {
-      this.debt = Math.min(this.debt + dt * TICKS_PER_SECOND, 40);
+      this.debt = Math.min(this.debt + dt * TICKS_PER_SECOND, 5 * TICKS_PER_SECOND);
       while (this.debt >= 1 && !this.over()) { this.debt--; step(this.sim); }
     }
     const events = this.collect();

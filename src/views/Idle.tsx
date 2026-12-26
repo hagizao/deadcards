@@ -139,9 +139,11 @@ function Stage({ game, view, skins }: { game: Game; view: View; skins: HeroSkin[
     let raf = 0, last = performance.now(), sim = game.getSim();
     const loop = (now: number) => {
       // o horário do primeiro quadro pode ser um pouco antes do início: nunca anda para trás
-      const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
+      const gap = Math.max(0, (now - last) / 1000), dt = Math.min(0.1, gap);
       last = now;
-      const events = game.advance(dt);
+      // navegador lento ou janela coberta: a luta segue o relógio de verdade, só o desenho perde quadros
+      if (gap >= 5) game.catchUp(gap);
+      const events = game.advance(gap >= 5 ? 0 : gap);
       if (sim !== game.getSim()) { sim = game.getSim(); renderer.reset(); }
       renderer.frame(sim, events, dt, skinsRef.current);
       raf = requestAnimationFrame(loop);
