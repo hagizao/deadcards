@@ -1,0 +1,76 @@
+import { strings } from "../i18n";
+import type { SceneKey } from "./engine";
+import type { BossKey, RelicKey, SetKey, Slot } from "./items";
+
+/** Textos do jogo idle. As relíquias comuns ficam com o nome do Deadlock em inglês nas três línguas. */
+type Text = {
+  title: string; prototype: string; intro: string; wave: (n: number) => string; best: string; souls: string; run: string; speed: string; field: string; team: string;
+  scenes: Record<SceneKey, string>; bosses: Record<BossKey, string>; omen: string; shield: string;
+  fell: (n: number) => string; back: string; backIn: (s: number) => string; from: (n: number) => string; held: string; summary: (items: number, souls: string) => string; bossDown: string;
+  slots: Record<Slot, string>; sets: Record<SetKey, string>; setBonus: Record<SetKey, string>; pieces: Record<SetKey, Record<Exclude<Slot, "relic">, string>>;
+  relics: Record<RelicKey, string>; relicText: Record<RelicKey, string>;
+  power: string; swap: string; pickCard: (name: string) => string; close: string; special: string; fallen: string;
+  bag: (n: number, max: number) => string; equipBest: string; scrapWeak: (n: number) => string; locked: string; equipped: string; empty: string; options: (slot: string) => string; none: string;
+  equip: string; remove: string; upgrade: string; scrap: string; taken: string; foundAt: (n: number) => string; setCount: (n: number) => string; setOn: string;
+  stats: { atk: string; hp: string; crit: string; haste: string; dodge: string };
+  away: (min: number) => string; awayText: (runs: number, items: number, souls: string, best: number) => string; reset: string; resetLabel: string; tools: string; recruit: string;
+};
+
+const RELIC_NAMES = { cheatDeath: "Cheat Death", luckyShot: "Lucky Shot", echoShard: "Echo Shard", piano: "Mystical Piano", sacrifice: "Cultist Sacrifice", goose: "Golden Goose Egg", rejuvenator: "Rejuvenator" };
+
+export const IDLE = strings<Text>({
+  pt: {
+    title: "Maçã Amaldiçoada", prototype: "Protótipo", intro: "Seu time luta sozinho, onda atrás de onda. Quando ele cair, arrume o equipamento e mande de volta.",
+    wave: (n) => `Onda ${n}`, best: "Recorde", souls: "Almas", run: "Tentativa", speed: "Velocidade", field: "Campo de batalha", team: "Time",
+    scenes: { sewer: "Esgoto da Broadway", theater: "Teatro", lot: "Haunted Lot" }, bosses: { midboss: "Midboss", troubadour: "O Troubadour" }, omen: "Algo grande se aproxima", shield: "Escudo",
+    fell: (n) => `O time caiu na onda ${n}`, back: "Voltar à luta", backIn: (s) => `Voltando sozinho em ${s} s`, from: (n) => `Recomeça na onda ${n}`, held: "Sem pressa: a volta automática parou.", summary: (i, s) => `${i} ${i === 1 ? "item" : "itens"} e ${s} almas nesta tentativa`, bossDown: "Chefão derrotado",
+    slots: { weapon: "Arma", head: "Cabeça", chest: "Peito", boots: "Botas", relic: "Relíquia" },
+    sets: { baxter: "Sociedade Baxter", rats: "Ratos de Túnel", coven: "Coven Municipal" },
+    setBonus: { baxter: "Todo 6º ataque acerta o olho: crítico garantido.", rats: "Segura 25% do dano que os outros heróis levam.", coven: "Abates enchem uma urna; cheia, ela cura o time." },
+    pieces: { baxter: { weapon: "Arco de Caça", head: "Chapéu de Caçador", chest: "Casaco da Ordem", boots: "Botas de Trilha" }, rats: { weapon: "Picareta", head: "Capacete com Lanterna", chest: "Casaco de Contrabando", boots: "Botas de Esgoto" }, coven: { weapon: "Vassoura Encantada", head: "Chapéu do Coven", chest: "Uniforme Municipal", boots: "Galochas" } },
+    relics: { ...RELIC_NAMES, crowFeather: "Pena de Corvo" },
+    relicText: { cheatDeath: "Segura o golpe fatal e fica imortal por alguns segundos, uma vez por tentativa.", luckyShot: "Chance de causar o dobro do dano.", echoShard: "A cada duas habilidades, repete a segunda.", piano: "De tempos em tempos, um piano cai e atordoa os inimigos.", sacrifice: "Devora o inimigo mais fraco da onda e ganha dano.", goose: "O ovo dá mais dano a cada onda que o herói sobrevive.", rejuvenator: "Revive o primeiro herói que cair, uma vez por tentativa.", crowFeather: "Esquiva mais, e cada esquiva solta corvos nos inimigos." },
+    power: "Poder", swap: "Trocar carta", pickCard: (n) => `Quem entra no lugar de ${n}`, close: "Pronto", special: "Carta especial", fallen: "Caiu",
+    bag: (n, m) => `Mochila ${n}/${m}`, equipBest: "Equipar os melhores", scrapWeak: (n) => `Desmanchar ${n} mais fracos`, locked: "O time está lutando. Dá para trocar quando ele cair.", equipped: "Equipado", empty: "Vazio", options: (s) => `Na mochila: ${s}`, none: "Nada para este espaço ainda. Os itens caem no fim das ondas.",
+    equip: "Equipar", remove: "Tirar", upgrade: "Melhorar", scrap: "Desmanchar", taken: "Outro herói já usa esta relíquia", foundAt: (n) => `Onda ${n}`, setCount: (n) => `${n}/3 peças`, setOn: "Conjunto ativo",
+    stats: { atk: "dano", hp: "vida", crit: "crítico", haste: "velocidade", dodge: "esquiva" },
+    away: (m) => `Você ficou ${m} min em outra aba`, awayText: (r, i, s, b) => `${r === 1 ? "1 volta" : `${r} voltas`} à luta, ${i} ${i === 1 ? "item" : "itens"} e ${s} almas${b ? `. Recorde: +${b} ${b === 1 ? "onda" : "ondas"}` : ""}.`,
+    reset: "Recomeçar do zero", resetLabel: "Apagar o progresso do protótipo e recomeçar do zero", tools: "Ferramentas de teste", recruit: "Recruta",
+  },
+  en: {
+    title: "The Cursed Apple", prototype: "Prototype", intro: "Your team fights on its own, wave after wave. When it falls, sort out the gear and send it back in.",
+    wave: (n) => `Wave ${n}`, best: "Best", souls: "Souls", run: "Run", speed: "Speed", field: "Battlefield", team: "Team",
+    scenes: { sewer: "Broadway Sewer", theater: "Theater", lot: "Haunted Lot" }, bosses: { midboss: "Midboss", troubadour: "The Troubadour" }, omen: "Something big is coming", shield: "Shield",
+    fell: (n) => `The team fell on wave ${n}`, back: "Back to the fight", backIn: (s) => `Going back in ${s} s`, from: (n) => `Restarts at wave ${n}`, held: "Take your time: auto-return is off.", summary: (i, s) => `${i} ${i === 1 ? "item" : "items"} and ${s} souls this run`, bossDown: "Boss defeated",
+    slots: { weapon: "Weapon", head: "Head", chest: "Chest", boots: "Boots", relic: "Relic" },
+    sets: { baxter: "Baxter Society", rats: "Tunnel Rats", coven: "Municipal Coven" },
+    setBonus: { baxter: "Every 6th attack hits the eye: guaranteed crit.", rats: "Takes 25% of the damage dealt to the other heroes.", coven: "Kills fill an urn; once full, it heals the team." },
+    pieces: { baxter: { weapon: "Hunting Bow", head: "Hunter's Hat", chest: "Order Coat", boots: "Trail Boots" }, rats: { weapon: "Pickaxe", head: "Lamp Helmet", chest: "Smuggler's Coat", boots: "Sewer Boots" }, coven: { weapon: "Enchanted Broom", head: "Coven Hat", chest: "City Uniform", boots: "Galoshes" } },
+    relics: { ...RELIC_NAMES, crowFeather: "Crow Feather" },
+    relicText: { cheatDeath: "Stops a lethal blow and makes the hero immortal for a few seconds, once per run.", luckyShot: "Chance to deal double damage.", echoShard: "Every second ability is cast twice.", piano: "Every so often a piano drops and stuns the enemies.", sacrifice: "Devours the weakest enemy of the wave and gains damage.", goose: "The egg gives more damage for every wave survived.", rejuvenator: "Revives the first hero to fall, once per run.", crowFeather: "Dodges more, and each dodge sends crows at the enemies." },
+    power: "Power", swap: "Change card", pickCard: (n) => `Who replaces ${n}`, close: "Done", special: "Special card", fallen: "Down",
+    bag: (n, m) => `Bag ${n}/${m}`, equipBest: "Equip best", scrapWeak: (n) => `Scrap ${n} weakest`, locked: "The team is fighting. You can change gear when it falls.", equipped: "Equipped", empty: "Empty", options: (s) => `In the bag: ${s}`, none: "Nothing for this slot yet. Items drop at the end of waves.",
+    equip: "Equip", remove: "Remove", upgrade: "Upgrade", scrap: "Scrap", taken: "Another hero already has this relic", foundAt: (n) => `Wave ${n}`, setCount: (n) => `${n}/3 pieces`, setOn: "Set active",
+    stats: { atk: "damage", hp: "health", crit: "crit", haste: "speed", dodge: "dodge" },
+    away: (m) => `You spent ${m} min in another tab`, awayText: (r, i, s, b) => `${r === 1 ? "1 return" : `${r} returns`} to the fight, ${i} ${i === 1 ? "item" : "items"} and ${s} souls${b ? `. Best: +${b} ${b === 1 ? "wave" : "waves"}` : ""}.`,
+    reset: "Start over", resetLabel: "Erase the prototype progress and start over", tools: "Test tools", recruit: "Recruit",
+  },
+  es: {
+    title: "La Manzana Maldita", prototype: "Prototipo", intro: "Tu equipo pelea solo, oleada tras oleada. Cuando caiga, arregla el equipamiento y mándalo de vuelta.",
+    wave: (n) => `Oleada ${n}`, best: "Récord", souls: "Almas", run: "Intento", speed: "Velocidad", field: "Campo de batalla", team: "Equipo",
+    scenes: { sewer: "Alcantarilla de Broadway", theater: "Teatro", lot: "Haunted Lot" }, bosses: { midboss: "Midboss", troubadour: "El Troubadour" }, omen: "Algo grande se acerca", shield: "Escudo",
+    fell: (n) => `El equipo cayó en la oleada ${n}`, back: "Volver a la pelea", backIn: (s) => `Vuelve solo en ${s} s`, from: (n) => `Recomienza en la oleada ${n}`, held: "Sin prisa: el regreso automático se detuvo.", summary: (i, s) => `${i} ${i === 1 ? "objeto" : "objetos"} y ${s} almas en este intento`, bossDown: "Jefe derrotado",
+    slots: { weapon: "Arma", head: "Cabeza", chest: "Pecho", boots: "Botas", relic: "Reliquia" },
+    sets: { baxter: "Sociedad Baxter", rats: "Ratas de Túnel", coven: "Coven Municipal" },
+    setBonus: { baxter: "Cada 6.º ataque da en el ojo: crítico garantizado.", rats: "Aguanta el 25% del daño que reciben los otros héroes.", coven: "Las bajas llenan una urna; al llenarse, cura al equipo." },
+    pieces: { baxter: { weapon: "Arco de Caza", head: "Sombrero de Cazador", chest: "Abrigo de la Orden", boots: "Botas de Sendero" }, rats: { weapon: "Pico", head: "Casco con Linterna", chest: "Abrigo de Contrabando", boots: "Botas de Alcantarilla" }, coven: { weapon: "Escoba Encantada", head: "Sombrero del Coven", chest: "Uniforme Municipal", boots: "Chanclos" } },
+    relics: { ...RELIC_NAMES, crowFeather: "Pluma de Cuervo" },
+    relicText: { cheatDeath: "Detiene el golpe mortal y vuelve inmortal al héroe unos segundos, una vez por intento.", luckyShot: "Probabilidad de hacer el doble de daño.", echoShard: "Cada segunda habilidad se repite.", piano: "Cada cierto tiempo cae un piano y aturde a los enemigos.", sacrifice: "Devora al enemigo más débil de la oleada y gana daño.", goose: "El huevo da más daño por cada oleada sobrevivida.", rejuvenator: "Revive al primer héroe que caiga, una vez por intento.", crowFeather: "Esquiva más, y cada esquiva lanza cuervos a los enemigos." },
+    power: "Poder", swap: "Cambiar carta", pickCard: (n) => `Quién entra en lugar de ${n}`, close: "Listo", special: "Carta especial", fallen: "Cayó",
+    bag: (n, m) => `Mochila ${n}/${m}`, equipBest: "Equipar lo mejor", scrapWeak: (n) => `Desarmar ${n} más débiles`, locked: "El equipo está peleando. Puedes cambiar cuando caiga.", equipped: "Equipado", empty: "Vacío", options: (s) => `En la mochila: ${s}`, none: "Nada para este espacio todavía. Los objetos caen al final de las oleadas.",
+    equip: "Equipar", remove: "Quitar", upgrade: "Mejorar", scrap: "Desarmar", taken: "Otro héroe ya usa esta reliquia", foundAt: (n) => `Oleada ${n}`, setCount: (n) => `${n}/3 piezas`, setOn: "Conjunto activo",
+    stats: { atk: "daño", hp: "vida", crit: "crítico", haste: "velocidad", dodge: "esquiva" },
+    away: (m) => `Estuviste ${m} min en otra pestaña`, awayText: (r, i, s, b) => `${r === 1 ? "1 regreso" : `${r} regresos`} a la pelea, ${i} ${i === 1 ? "objeto" : "objetos"} y ${s} almas${b ? `. Récord: +${b} ${b === 1 ? "oleada" : "oleadas"}` : ""}.`,
+    reset: "Empezar de cero", resetLabel: "Borrar el progreso del prototipo y empezar de cero", tools: "Herramientas de prueba", recruit: "Recluta",
+  },
+});

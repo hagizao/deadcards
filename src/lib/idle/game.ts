@@ -1,0 +1,145 @@
+import { TICKS_PER_SECOND, bossOf, createSim, omenNow, sceneOf, step, type HeroBuild, type SceneKey, type Sim, type SimEvent } from "./engine";
+import type { BossKey, Item } from "./items";
+import { addLoot, newSave, storeSave, type Save } from "./save";
+
+/** Liga o motor ao progresso guardado: relógio, tentativas, itens que caem e o que a tela precisa saber. */
+
+/** Segundos no acampamento antes de voltar sozinho, se ninguém mexer. */
+export const CAMP_SECONDS = 20;
+/** Com a aba escondida o jogo continua, até uma hora. Mais que isso vai ser papel do Baú de Aventura. */
+export const AWAY_MAX = 3600;
+
+export type HeroInfo = Omit<HeroBuild, "gear">;
+export type HeroState = { hp: number; maxHp: number; dead: boolean };
+export type AwayReport = { seconds: number; runs: number; items: number; souls: number; best: number };
+export type View = {
+  save: Save; phase: Sim["phase"]; wave: number; scene: SceneKey; heroes: HeroState[]; omen: boolean;
+  boss: { key: BossKey; hp: number; maxHp: number; shield: number; maxShield: number } | null;
+  loot: Item[]; run: { from: number; to: number; items: number; souls: number; bossDown: number };
+  /** Segundos até voltar sozinho; null quando a pessoa mexeu no acampamento. */
+  back: number | null; away: AwayReport | null; speed: number;
+};
+
+const seed = () => (Math.random() * 2 ** 31) | 0;
+
+export class Game {
+  private listeners = new Set<() => void>();
+  private infos: HeroInfo[] = [];
+  private sim: Sim;
+  private debt = 0;
+  private pushed = 0;
+  private back: number | null = CAMP_SECONDS;
+  private away: AwayReport | null = null;
+  private loot: { item: Item; until: number }[] = [];
+  private run = { from: 1, to: 1, items: 0, souls: 0, bossDown: 0 };
+  private clock = 0;
+  private view: View;
+  save: Save;
+  speed = 1;
+
+  constructor(save: Save) {
+    this.save = save;
+    this.sim = createSim(seed(), []);
+    this.view = this.snapshot();
+  }
+
+  subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; };
+  getView = () => this.view;
+  getSim = () => this.sim;
+
+  /** Os heróis das três vagas; a primeira vez já começa a lutar. */
+  setHeroes(infos: HeroInfo[]) {
+    const first = !this.infos.length;
+    this.infos = infos;
+    if (first && infos.length) this.start();
+  }
+  builds = (): HeroBuild[] => this.infos.map((h, i) => ({ ...h, gear: this.save.gear[i] }));
+
+  start() {
+    this.sim = createSim(seed(), this.builds(), this.save.checkpoint);
+    this.save = { ...this.save, runs: this.save.runs + 1 };
+    this.run = { from: this.save.checkpoint.wave + 1, to: this.save.checkpoint.wave + 1, items: 0, souls: 0, bossDown: 0 };
+    this.back = CAMP_SECONDS;
+    this.debt = 0;
+    this.push();
+  }
+
+  /** Mexer no acampamento segura a volta automática. */
+  edit(change: (s: Save) => Save) {
+    if (this.sim.phase !== "dead") return;
+    this.save = change(this.save);
+    this.back = null;
+    storeSave(this.save);
+    this.push();
+  }
+  hold() { if (this.sim.phase === "dead" && this.back !== null) { this.back = null; this.push(); } }
+  setSpeed(n: number) { this.speed = n; this.push(); }
+  closeAway() { this.away = null; this.push(); }
+  restart() { this.save = { ...newSave(), team: this.save.team }; storeSave(this.save); this.start(); }
+
+  /** Um quadro da tela: avança o motor o tanto certo e devolve o que aconteceu, para desenhar. */
+  advance(dt: number): SimEvent[] {
+    this.clock += dt;
+    if (!this.infos.length) return [];
+    if (this.sim.phase === "dead") {
+      if (this.back !== null && (this.back -= dt) <= 0) this.start();
+    } else {
+      this.debt = Math.min(this.debt + dt * TICKS_PER_SECOND * this.speed, 40);
+      while (this.debt >= 1 && !this.over()) { this.debt--; step(this.sim); }
+    }
+    const events = this.collect();
+    this.loot = this.loot.filter((l) => l.until > this.clock);
+    if ((this.pushed += dt) > 0.15 || events.some((e) => e.t === "wipe" || e.t === "loot" || e.t === "boss")) this.push();
+    return events;
+  }
+
+  /** O tempo que passou com a aba escondida, jogado de uma vez, com o mesmo equipamento. */
+  catchUp(seconds: number) {
+    if (seconds < 5 || !this.infos.length || (this.sim.phase === "dead" && this.back === null)) return;
+    const before = this.save, total = Math.min(seconds, AWAY_MAX);
+    let left = total * TICKS_PER_SECOND, runs = 0, items = 0;
+    while (left > 0) {
+      if (this.over()) { left -= CAMP_SECONDS * TICKS_PER_SECOND; if (left <= 0) break; this.start(); runs++; }
+      step(this.sim);
+      left--;
+      items += this.collect().filter((e) => e.t === "loot").length;
+    }
+    this.loot = [];
+    if (total >= 60) this.away = { seconds: total, runs, items, souls: this.save.souls - before.souls, best: Math.max(0, this.save.best - before.best) };
+    storeSave(this.save);
+    this.push();
+  }
+
+  // o `step` muda a fase por dentro; perguntar por aqui evita que o TypeScript ache que ela não mudou
+  private over = () => this.sim.phase === "dead";
+
+  private collect(): SimEvent[] {
+    const events = this.sim.events.splice(0);
+    let s = this.save;
+    for (const e of events) {
+      if (e.t === "souls") { s = { ...s, souls: s.souls + e.n }; this.run.souls += e.n; }
+      else if (e.t === "loot") { this.loot = [...this.loot, { item: { ...e.item, uid: s.uid }, until: this.clock + 4 }].slice(-3); s = addLoot(s, e.item); this.run.items++; }
+    }
+    const { wave, checkpoint } = this.sim;
+    this.run.to = Math.max(this.run.to, wave);
+    if (wave > s.best) s = { ...s, best: wave };
+    if (checkpoint.wave > s.checkpoint.wave) { s = { ...s, checkpoint: { ...checkpoint } }; this.run.bossDown++; }
+    if (s !== this.save) {
+      this.save = s;
+      if (events.some((e) => e.t === "clear" || e.t === "wipe")) storeSave(s);
+    }
+    return events;
+  }
+
+  private snapshot(): View {
+    const { sim } = this, foe = sim.phase === "fight" ? sim.units.find((u) => u.boss && !u.dead) : undefined;
+    const team = sim.units.filter((u) => u.side === "hero").sort((a, b) => a.slot - b.slot);
+    return {
+      save: this.save, phase: sim.phase, wave: Math.max(1, sim.wave + (sim.phase === "walk" ? 1 : 0)), scene: sceneOf(sim.beaten), omen: omenNow(sim), speed: this.speed,
+      heroes: team.map((u) => ({ hp: Math.max(0, u.hp), maxHp: u.maxHp, dead: u.dead })),
+      boss: foe ? { key: bossOf(sim.beaten), hp: foe.hp, maxHp: foe.maxHp, shield: foe.shield, maxShield: foe.maxShield } : null,
+      loot: this.loot.map((l) => l.item), run: { ...this.run }, back: this.back === null ? null : Math.ceil(this.back), away: this.away,
+    };
+  }
+  private push() { this.pushed = 0; this.view = this.snapshot(); for (const fn of this.listeners) fn(); }
+}

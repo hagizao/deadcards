@@ -1,5 +1,5 @@
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { useEffect, useId, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useId, useRef, useState } from "react";
 import { DataProvider, useData } from "./lib/data";
 import { FpsMeter } from "./components/FpsMeter";
 import { gpuOff } from "./lib/perf";
@@ -26,6 +26,8 @@ import { Settings } from "./views/Settings";
 import { ArtSubmit } from "./views/ArtSubmit";
 import { parseRoute, routePath, teamByKey, teamKey } from "./lib/route";
 
+const Idle = lazy(() => import("./views/Idle").then((m) => ({ default: m.Idle })));
+
 const REPO = "https://github.com/hagizao/deadcards";
 
 function GitHubIcon() {
@@ -36,9 +38,9 @@ function GitHubIcon() {
   );
 }
 
-type Tab = "home" | "teams" | "tierlist" | "collection" | "redeem" | "compare" | "editor" | "privacy" | "terms" | "feedback" | "profile" | "art" | "settings";
+type Tab = "home" | "teams" | "tierlist" | "collection" | "redeem" | "compare" | "editor" | "privacy" | "terms" | "feedback" | "profile" | "art" | "settings" | "idle";
 // ordem da navegação: a tela nova entra pelo lado de quem está à frente ou atrás no menu
-const TAB_ORDER: Tab[] = ["home", "teams", "tierlist", "collection", "redeem", "compare", "profile", "art", "settings", "editor", "feedback", "privacy", "terms"];
+const TAB_ORDER: Tab[] = ["home", "teams", "tierlist", "collection", "redeem", "compare", "profile", "art", "settings", "editor", "feedback", "privacy", "terms", "idle"];
 const TABS = ["teams", "tierlist", "collection", "redeem", "compare"] as const;
 // aba -> área de cor (o perfil mostra a coleção da pessoa)
 const TAB_AREA: Partial<Record<Tab, AreaKey>> = { teams: "teams", tierlist: "tierlist", collection: "collection", redeem: "redeem", compare: "compare", profile: "collection" };
@@ -365,6 +367,7 @@ function Shell() {
             {tab === "editor" && me?.admin && <Editor editId={editId} onEditId={setEditId} />}
             {(tab === "privacy" || tab === "terms") && <Legal page={tab} />}
             {tab === "feedback" && <Feedback />}
+            {tab === "idle" && <Suspense><Idle /></Suspense>}
           </motion.div>
       </main>
       </div>

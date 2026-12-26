@@ -45,6 +45,11 @@
   --color-br-yellow: #ffd400;
 }
 
+/* desenho em pixel ampliado sem borrar (jogo idle) */
+@utility pixelated {
+  image-rendering: pixelated;
+}
+
 /* moldura em degradê verde e amarelo: dia em que o Brasil joga (calendário da Home e a legenda dele) */
 @utility br-frame {
   position: relative;
