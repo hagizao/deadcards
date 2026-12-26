@@ -11,7 +11,7 @@ import { Game, type HeroInfo, type View } from "../lib/idle/game";
 import { SLOTS, activeSet, itemBonus, itemPower, relicOf, scrapValue, setOf, slotOf, upgradeCost, type Bonus, type Item, type Slot } from "../lib/idle/items";
 import { createRenderer, short, type HeroSkin } from "../lib/idle/render";
 import { BAG_MAX, equip, equipBest, loadSave, relicTaken, scrap, unequip, upgrade } from "../lib/idle/save";
-import { itemIcon } from "../lib/idle/sprites";
+import { itemIcon, shade } from "../lib/idle/sprites";
 import { IDLE } from "../lib/idle/text";
 import { RARITY_TIERS } from "../lib/rarity";
 import type { RarityKey } from "../lib/rarityBands";
@@ -63,6 +63,7 @@ export function Idle() {
   const skins = useMemo(() => cards.map((p, i): HeroSkin => {
     const h = hash(p?.id ?? String(i)), gear = save.gear[i], c1 = p?.c1 ?? "#7a7f8a", c2 = p?.c2 ?? "#cfd3da";
     return {
+      hero: p?.hero, ring: shade(c1, 0.25),
       look: {
         skin: SKINS[h % SKINS.length], hair: HAIRS[(h >> 4) % HAIRS.length], cloth: c1, trim: c2, role: heroes[i].position,
         gear: Object.fromEntries(SLOTS.slice(0, 4).map((k) => [k, gear[k] ? setOf(gear[k]) : null])), glow: gear.weapon && rarityOf(gear.weapon.rarity).c,

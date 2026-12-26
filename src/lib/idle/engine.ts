@@ -50,7 +50,7 @@ export type Sim = {
 export const BOSS_GAP = [5, 10] as const;
 const WALK_TICKS = 24;
 const ROLE_ORDER = ["Frontline", "Flex", "OffCarry", "Carry", "Suporte"];
-const HOMES = [104, 72, 42];
+const HOMES = [104, 86, 34];
 const URN_SIZE = 8;
 const ENRAGE_TICKS = 70 * TICKS_PER_SECOND;
 
@@ -119,7 +119,8 @@ export function createSim(seed: number, team: HeroBuild[], start: { wave: number
   // quem segura a frente fica na frente; a vaga da pessoa (slot) não muda
   const order = team.map((b, slot) => ({ b, slot })).sort((a, z) => ROLE_ORDER.indexOf(a.b.position) - ROLE_ORDER.indexOf(z.b.position));
   order.forEach(({ b, slot }, i) => {
-    sim.units.push({ ...heroUnit(b), id: sim.nextId++, slot, x: HOMES[i] ?? 42, home: HOMES[i] ?? 42, row: [1, 2, 0][i] ?? 0 });
+    // os especiais saem em sequência, não todos no mesmo instante: cada um tem a sua vez de aparecer
+    sim.units.push({ ...heroUnit(b), ability: ABILITY_TICKS / 2 + i * 19, id: sim.nextId++, slot, x: HOMES[i] ?? 42, home: HOMES[i] ?? 42, row: [1, 2, 0][i] ?? 0 });
   });
   sim.macro = team.reduce((a, b) => a + (Number(b.stats.MAC) || 0), 0) / Math.max(1, team.length) / 80;
   return sim;

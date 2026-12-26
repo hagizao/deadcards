@@ -79,6 +79,7 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-26 — Jogo idle: palco em pixel art, com nome do chefão e avisos por cima na tipografia do site; heróis ao lado no desktop e abaixo no celular — a luta é o centro da tela e o resto continua sendo Cardslock.
 - 2026-12-26 — Jogo idle: equipamento só muda no acampamento, quando o time cai; se ninguém mexer, ele volta sozinho em 20 s — continua sendo idle, sem pedir escolha no meio da luta.
 - 2026-12-26 — Jogo idle: os bonecos em pixel são desenhados por código e provisórios; a arte final é dos artistas do site. Só carta especial tem luz e rastro no palco.
+- 2026-12-26 — Jogo idle: cada carta vira o herói do Deadlock dela, com roupa, arma e golpes próprios (guia em `docs/idle-herois.md`); o time aparece só no anel do chão e o equipamento só no brilho da arma — a silhueta do herói é o que se reconhece primeiro. Os especiais saem em sequência, para cada um ter a sua vez.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.

@@ -1,5 +1,6 @@
 import { FIELD, SCENES, omenNow, sceneOf, type SceneKey, type Sim, type SimEvent, type Unit } from "./engine";
-import { canvas, crowSprite, enemySprite, heroSprite, pianoSprite, shade, urnSprite, type HeroLook, type Sprite } from "./sprites";
+import { artOf, type ArtPose, type Fx, type HeroArt, type Spot } from "./heroes";
+import { artSprite, canvas, crowSprite, enemySprite, heroSprite, pianoSprite, shade, urnSprite, type HeroLook, type Sprite } from "./sprites";
 
 /** Desenho do jogo idle: lê o estado do motor e os acontecimentos dele, e pinta tudo num canvas pequeno que é ampliado sem borrar. */
 
@@ -7,11 +8,14 @@ export const VIEW_H = 180;
 const GROUND = 142;
 const ROW_Y = [148, 158, 168];
 
-export type HeroSkin = { look: HeroLook; /** Carta especial: as duas cores da arte dela, para luz, rastro e golpe. */ light?: [string, string] };
+export type HeroSkin = { look: HeroLook; /** Herói do Deadlock da carta: com desenho pronto, ele substitui o boneco genérico. */ hero?: string; /** Cor do time, no anel do chão. */ ring: string; /** Carta especial: as duas cores da arte dela, para luz, rastro e golpe. */ light?: [string, string] };
 type Particle = { x: number; y: number; vx: number; vy: number; g: number; life: number; max: number; size: number; color: string; add?: boolean };
 type Float = { x: number; y: number; text: string; color: string; life: number; big: boolean };
 type Shot = { x0: number; y0: number; x1: number; y1: number; life: number; max: number; color: string; kind: "bolt" | "bomb" | "crow" | "beam" };
-type Seen = { x: number; hurt: number; swing: number; fade: number; hop: number };
+/** Golpe em andamento de um herói desenhado. O movimento começa antes do acerto e o motor diz a hora certa. */
+type Act = { pose: "attack" | "attack2" | "special"; t: number; done: boolean; dx: number };
+type Seen = { x: number; hurt: number; swing: number; fade: number; hop: number; act?: Act; blows: number };
+type Painted = { life: number; max: number; draw: (g: CanvasRenderingContext2D, k: number) => void; under: boolean };
 
 // fonte 3x5: cada número são 5 linhas de 3 bits
 const FONT: Record<string, number[]> = {
@@ -148,14 +152,22 @@ export type Renderer = { frame: (sim: Sim, events: SimEvent[], dt: number, skins
 export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean }): Renderer {
   let small = canvas(FIELD, VIEW_H);
   const seen = new Map<number, Seen>();
-  let parts: Particle[] = [], floats: Float[] = [], shots: Shot[] = [];
+  let parts: Particle[] = [], floats: Float[] = [], shots: Shot[] = [], paints: Painted[] = [];
   let time = 0, scroll = 0, shake = 0, dark = 0, white = 0, entrance = 1.2, piano = 0, urn = 0, scene: SceneKey = SCENES[0], fade = 0;
 
-  const reset = () => { seen.clear(); parts = []; floats = []; shots = []; shake = dark = white = piano = urn = 0; entrance = 1.2; };
+  const reset = () => { seen.clear(); parts = []; floats = []; shots = []; paints = []; shake = dark = white = piano = urn = 0; entrance = 1.2; };
   const add = (p: Partial<Particle> & { x: number; y: number; color: string }) => { if (parts.length < 260) parts.push({ vx: 0, vy: 0, g: 0, life: 0.6, max: p.life ?? 0.6, size: 1, ...p }); };
   const burst = (x: number, y: number, color: string, n: number, force = 40, extra: Partial<Particle> = {}) => {
     for (let i = 0; i < (opts.calm ? n / 3 : n); i++) { const a = Math.random() * Math.PI * 2, f = force * (0.4 + Math.random()); add({ x, y, vx: Math.cos(a) * f, vy: Math.sin(a) * f - 14, g: 90, life: 0.3 + Math.random() * 0.45, max: 0.75, size: Math.random() > 0.6 ? 2 : 1, color, ...extra }); }
   };
+
+  const fx: Fx = {
+    calm: opts.calm, width: FIELD, glow,
+    burst: (x, y, color, n, force, o = {}) => burst(x, y, color, n, force, { ...(o.g !== undefined && { g: o.g }), ...(o.add && { add: true }) }),
+    paint: (life, draw, layer = "over") => { paints.push({ life, max: life, draw, under: layer === "under" }); },
+    shake: (n) => { shake = Math.max(shake, n); },
+  };
+  const paintAll = (g: CanvasRenderingContext2D, under: boolean) => { for (const p of paints) if (p.under === under) { g.save(); p.draw(g, 1 - p.life / p.max); g.restore(); } };
 
   const frame: Renderer["frame"] = (sim, events, dt, skins) => {
     // em tela estreita o campo é mais curto e os bonecos ficam do mesmo tamanho: nada encolhe demais no celular
@@ -169,14 +181,42 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean }):
     time += dt;
 
     const find = (id: number) => sim.units.find((u) => u.id === id);
-    const top = (u: Unit) => ROW_Y[u.row] - (u.kind === "midboss" ? 52 : u.boss ? 44 : 22);
-    const px = (u: Unit) => sx(seen.get(u.id)?.x ?? u.x);
+    const artFor = (u?: Unit): HeroArt | undefined => (u?.side === "hero" ? artOf(skins[u.slot]?.hero) : undefined);
+    const moveOf = (art: HeroArt, a: Act) => (a.pose === "special" ? art.special : art.attack);
+    const top = (u: Unit) => ROW_Y[u.row] - (artFor(u) ? artFor(u)!.tall - 14 : u.kind === "midboss" ? 52 : u.boss ? 44 : 22);
+    // quem luta de perto e é largo recua o corpo, para não entrar em cima do inimigo
+    const px = (u: Unit) => sx(seen.get(u.id)?.x ?? u.x) - (u.melee && artFor(u) ? artFor(u)!.wide - 3 : 0);
+    /** O lugar do peito de alguém agora, contando o salto do especial. */
+    const spot = (u: Unit): Spot => {
+      const a = seen.get(u.id)?.act, art = artFor(u), off = art && a?.pose === "special" ? art.travel?.(a.t, a.dx) : undefined, up = off?.y ?? 0;
+      return { x: px(u) + (off?.x ?? 0), y: ROW_Y[u.row] - up - (art ? art.tall * 0.5 : u.kind === "midboss" ? 46 : u.boss ? 36 : 18), ground: ROW_Y[u.row] };
+    };
+    const inSight = () => sim.units.filter((e) => e.side === "enemy" && !e.dead && !e.hidden && e.x < FIELD - 4);
+    /** Quem leva o golpe forte: na frente para quem luta de perto, o de mais vida para os outros. */
+    const mark = (u: Unit) => { const foes = inSight(); return u.melee ? foes.sort((a, b) => a.x - b.x)[0] : foes.sort((a, b) => b.hp - a.hp)[0]; };
+    const startAct = (u: Unit, s: Seen, art: HeroArt, pose: Act["pose"], t = 0) => {
+      const m = mark(u);
+      s.act = { pose, t, done: false, dx: m ? px(m) - px(u) - 14 : 40 };
+      if (pose === "special") art.begin?.(fx, () => spot(u), () => { const n = mark(u); return n && spot(n); });
+    };
     const light = (u?: Unit) => (u?.side === "hero" ? skins[u.slot]?.light : undefined);
     for (const u of sim.units) {
       const s = seen.get(u.id);
-      if (!s) { seen.set(u.id, { x: u.x, hurt: 0, swing: 0, fade: 1, hop: 0 }); continue; }
+      if (!s) { seen.set(u.id, { x: u.x, hurt: 0, swing: 0, fade: 1, hop: 0, blows: 0 }); continue; }
       s.x += (u.x - s.x) * Math.min(1, dt * 14);
       s.hurt = Math.max(0, s.hurt - dt); s.swing = Math.max(0, s.swing - dt); s.hop = Math.max(0, s.hop - dt);
+      const art = artFor(u);
+      if (art) {
+        if (u.dead) s.act = undefined;
+        if (s.act && (s.act.t += dt) >= moveOf(art, s.act).time) s.act = undefined;
+        if (sim.phase === "fight" && !u.dead) {
+          // o motor conta os décimos que faltam: o preparo começa a tempo de o acerto cair junto com o dano
+          const near = Math.min(...inSight().map((e) => e.x)) - u.x;
+          const free = !s.act || (s.act.pose !== "special" && s.act.done);
+          if (free && u.ability <= Math.round(art.special.hit * 10) && u.ability > 1 && near < (u.melee ? 96 : FIELD)) startAct(u, s, art, "special");
+          else if (!s.act && u.cd > 0 && u.cd <= art.attack.hit * 10 && near <= u.range) startAct(u, s, art, art.every2 && (s.blows + 1) % art.every2 === 0 ? "attack2" : "attack");
+        }
+      }
       s.fade = Math.max(0, Math.min(1, s.fade + (u.dead || u.hidden ? -dt * (u.boss && u.dead ? 0.8 : 3.5) : dt * 5)));
     }
 
@@ -187,6 +227,19 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean }):
         case "attack": {
           const a = find(e.from), b = find(e.to), sa = a && seen.get(a.id);
           if (!a || !b) break;
+          const art = artFor(a);
+          if (art && sa) {
+            const second = !!art.every2 && ++sa.blows % art.every2 === 0;
+            if (sa.act?.pose === "special") { if (!sa.act.done) break; }
+            else {
+              // adianta ou recomeça o movimento para o quadro do disparo cair agora
+              if (!sa.act || sa.act.done) startAct(a, sa, art, second ? "attack2" : "attack", art.attack.hit);
+              if (sa.act) { sa.act.t = Math.max(sa.act.t, art.attack.hit); sa.act.done = true; }
+            }
+            const me = spot(a);
+            art.shoot(fx, { x: me.x + art.muzzle[0], y: me.ground + art.muzzle[1] - (me.ground - art.tall * 0.5 - me.y), ground: me.ground }, spot(b), second);
+            break;
+          }
           if (sa) sa.swing = 0.18;
           const c = light(a)?.[0] ?? (a.side === "hero" ? (a.role === "Suporte" ? "#7fffd4" : "#ffe9b0") : a.kind === "shroom" ? "#c8f04f" : a.kind === "midboss" ? "#b98cff" : "#ff8a5c");
           if (e.melee) burst(px(b) + (a.side === "hero" ? -4 : 4), top(b) + 6, c, 4, 30);
@@ -206,6 +259,14 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean }):
         case "souls": if (u) for (let i = 0; i < (u.boss ? 16 : 4); i++) add({ x: px(u) + Math.random() * 10 - 5, y: top(u) + 8, vx: -20 - Math.random() * 40, vy: -40 - Math.random() * 25, life: 0.9, max: 0.9, size: 2, color: "#5ff0e0", add: true }); break;
         case "ability":
           if (!u || !s) break;
+          if (artFor(u)) {
+            const art = artFor(u)!, m = mark(u);
+            if (s.act?.pose !== "special") startAct(u, s, art, "special", art.special.hit);
+            if (s.act) { s.act.t = Math.max(s.act.t, art.special.hit); s.act.done = true; }
+            const foes = sim.units.filter((f) => f.side === "enemy" && f.x < FIELD && (!f.dead || (seen.get(f.id)?.fade ?? 0) > 0.8) && (!u.melee || Math.abs(f.x - u.x) < 60)).map(spot);
+            art.strike(fx, spot(u), foes, (m && spot(m)) ?? foes[0]);
+            break;
+          }
           s.hop = 0.3; s.swing = 0.25;
           if (u.role === "Frontline") { burst(px(u) + 16, ROW_Y[u.row], light(u)?.[0] ?? "#ffd98a", 22, 75, { g: 160 }); shake = Math.max(shake, 0.18); }
           else if (u.role === "OffCarry") { for (const f of sim.units) if (f.side === "enemy" && !f.dead) burst(px(f), top(f) + 8, light(u)?.[0] ?? "#ff9a3c", 10, 60); shake = Math.max(shake, 0.15); }
@@ -246,8 +307,18 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean }):
     }
     if (dark > 0.02) { g.fillStyle = `rgba(20,4,16,${dark * 0.42})`; g.fillRect(-8, -8, vw + 16, VIEW_H + 16); }
 
+    paints = paints.filter((p) => (p.life -= dt) > 0);
+    paintAll(g, true);
+
     // poeira no ar, na cor do cenário
     if (!opts.calm && Math.random() < dt * 7) add({ x: Math.random() * vw, y: GROUND * Math.random(), vx: -6, vy: -4, life: 2.4, max: 2.4, color: art.dust, add: true });
+
+    // as animações dos heróis desenhados: que quadro mostrar e onde
+    const artFrame = (u: Unit, s: Seen, art: HeroArt): { pose: ArtPose; f: number; x: number; y: number } => {
+      if (s.act) { const m = moveOf(art, s.act), off = s.act.pose === "special" ? art.travel?.(s.act.t, s.act.dx) : undefined; return { pose: s.act.pose, f: Math.min(m.frames - 1, Math.floor((s.act.t / m.time) * m.frames)), x: off?.x ?? 0, y: off?.y ?? 0 }; }
+      if (sim.phase === "walk" || u.moving) return { pose: "run", f: Math.floor(time * 11 + u.slot * 2) % 6, x: 0, y: 0 };
+      return { pose: "idle", f: Math.floor(time * 4 + u.slot * 1.3) % 4, x: 0, y: 0 };
+    };
 
     const blit = (s: Sprite, x: number, y: number, flash = false, alpha = 1, rot = 0) => {
       g.globalAlpha = alpha;
@@ -260,13 +331,23 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean }):
     for (const u of [...sim.units].sort((a, b) => a.row - b.row || a.id - b.id)) {
       const s = seen.get(u.id);
       if (!s) continue;
-      const x = sx(s.x), y = ROW_Y[u.row], hop = s.hop > 0 ? Math.sin((s.hop / 0.3) * Math.PI) * 9 : 0;
+      const x = px(u), y = ROW_Y[u.row], hop = s.hop > 0 ? Math.sin((s.hop / 0.3) * Math.PI) * 9 : 0;
       if (u.side === "enemy" && s.fade <= 0) continue;
-      const wide = u.boss ? 24 : 10;
+      const art = artFor(u), now = art && !u.dead ? artFrame(u, s, art) : undefined;
+      const wide = u.boss ? 24 : art ? art.wide : 10;
+      if (art && now) {
+        const ex = Math.round(x + now.x), k = Math.max(0.35, 1 - now.y / 160), w = Math.round(wide * k);
+        g.globalAlpha = 0.42 * k; g.fillStyle = "#000000"; g.fillRect(ex - w, y - 1, w * 2, 3); g.fillRect(ex - w + 3, y - 2, w * 2 - 6, 5);
+        // anel na cor do time: a roupa é sempre a do herói
+        g.globalAlpha = 0.85 * k; g.fillStyle = skins[u.slot]?.ring ?? "#cfd3da";
+        for (let i = 0; i < 40; i++) { const a = (i / 40) * Math.PI * 2; g.fillRect(Math.round(ex + Math.cos(a) * (w + 3)), Math.round(y + Math.sin(a) * 4), 1, 1); }
+        g.globalAlpha = 1;
+      } else {
       g.globalAlpha = 0.4 * (u.side === "hero" ? 1 : s.fade);
       g.fillStyle = "#000000";
       g.fillRect(Math.round(x - wide), y - 1, wide * 2, 3); g.fillRect(Math.round(x - wide + 3), y - 2, wide * 2 - 6, 5);
       g.globalAlpha = 1;
+      }
       const swing = s.swing > 0;
 
       if (u.side === "enemy") {
@@ -288,7 +369,18 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean }):
         glow(g, Math.round(x), y - 3, 20, special[1], Math.min(0.9, pulse));
         if (!opts.calm && Math.random() < dt * 16) add({ x: x - 14 + Math.random() * 26, y: y - 2, vx: running ? -26 : 0, vy: -16 - Math.random() * 18, life: 1, max: 1, size: Math.random() > 0.6 ? 2 : 1, color: special[Math.random() > 0.5 ? 1 : 0], add: true });
         for (let i = 0; i < 2; i++) { const a = time * 2.6 + i * Math.PI; g.fillStyle = shade(special[i], 0.4); g.fillRect(Math.round(x + Math.cos(a) * 17), Math.round(y - 20 + Math.sin(a) * 6), 2, 2); }
-        if (running) for (let i = 2; i > 0; i--) blit(heroSprite(skin.look, "run", tick + 4 - i), x - i * 6, y, true, 0.1);
+        if (running && art && skin.hero) for (let i = 2; i > 0; i--) blit(artSprite(skin.hero, "run", ((now?.f ?? 0) + 6 - i) % 6), x - i * 7, y, true, 0.1);
+        else if (running) for (let i = 2; i > 0; i--) blit(heroSprite(skin.look, "run", tick + 4 - i), x - i * 6, y, true, 0.1);
+      }
+      if (art && skin.hero) {
+        if (!now) { blit(artSprite(skin.hero, "idle", 0), x + art.tall * 0.4, y - 4, false, 0.75, -Math.PI / 2); continue; }
+        // o brilho do equipamento fica na ponta da arma, na cor da raridade
+        if (skin.look.glow && now.pose !== "special") glow(g, Math.round(x + art.muzzle[0] - 4), y + art.muzzle[1] + 4, 11, skin.look.glow, 0.45 + Math.sin(time * 4) * 0.12);
+        blit(artSprite(skin.hero, now.pose, now.f), x + now.x, y - now.y);
+        if (s.hurt > 0 && now.y < 4) blit(artSprite(skin.hero, now.pose, now.f), x + now.x, y - now.y, true, 0.4);
+        if (u.immortal > 0) { g.globalAlpha = 0.6; g.strokeStyle = "#ffffff"; g.lineWidth = 1; g.beginPath(); g.ellipse(Math.round(x), y - art.tall / 2, art.wide + 8, art.tall / 2 + 7, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
+        if (sim.phase !== "dead" && now.y < 4) bar(g, x + now.x, y - art.tall - 10, 24, u.hp / u.maxHp, u.hp / u.maxHp < 0.3 ? "#ffb02e" : "#5fe08a");
+        continue;
       }
       if (u.dead) { blit(heroSprite(skin.look, "down", 0), x - 4, y - 5, false, 0.75, -Math.PI / 2); continue; }
       const pose = swing ? "attack" : running ? "run" : "idle";
@@ -296,6 +388,8 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean }):
       if (u.immortal > 0) { g.globalAlpha = 0.6; g.strokeStyle = "#ffffff"; g.lineWidth = 1; g.beginPath(); g.ellipse(Math.round(x), y - 18, 17, 25, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
       if (sim.phase !== "dead") bar(g, x, y - (skin.look.gear.head === "coven" ? 51 : skin.look.gear.head ? 47 : 39), 24, u.hp / u.maxHp, u.hp / u.maxHp < 0.3 ? "#ffb02e" : "#5fe08a");
     }
+
+    paintAll(g, false);
 
     if (piano > 0) {
       const before = piano;
