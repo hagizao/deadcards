@@ -66,9 +66,12 @@ export function rollBossLoot(r: Rng, boss: BossKey, wave: number): Omit<Item, "u
   return loot;
 }
 
-const LEVEL_WAVES = 1.5;
+/** Quanto uma onda pesa na força de itens e inimigos: a tentativa é longa, então cada onda vale pouco. */
+export const depth = (wave: number) => (wave - 1) / PACE;
+const PACE = 11;
+const LEVEL_WAVES = 0.7;
 /** Força do item: cresce com a onda em que caiu, com a raridade e com as melhorias. */
-export const itemPower = (i: Item) => Math.pow(1.09, i.wave + i.lvl * LEVEL_WAVES) * RARITY_MULT[rarityRank(i.rarity)];
+export const itemPower = (i: Item) => Math.pow(1.09, depth(i.wave) + i.lvl * LEVEL_WAVES) * RARITY_MULT[rarityRank(i.rarity)];
 
 export type Bonus = { atk: number; hp: number; crit: number; haste: number; dodge: number };
 const PER_SLOT: Record<Slot, (p: number, rank: number) => Partial<Bonus>> = {
@@ -95,5 +98,5 @@ export function activeSet(gear: Gear): SetKey | null {
   return SET_KEYS.find((s) => Object.values(gear).filter((i) => i && setOf(i) === s).length >= SET_PIECES) ?? null;
 }
 
-export const upgradeCost = (i: Item) => Math.round(18 * Math.pow(1.07, i.wave + i.lvl * LEVEL_WAVES) * (1 + i.lvl * 0.35));
-export const scrapValue = (i: Item) => Math.round(6 * Math.pow(1.07, i.wave) * RARITY_MULT[rarityRank(i.rarity)] * (1 + i.lvl * 0.5));
+export const upgradeCost = (i: Item) => Math.round(18 * Math.pow(1.07, depth(i.wave) + i.lvl * LEVEL_WAVES) * (1 + i.lvl * 0.35));
+export const scrapValue = (i: Item) => Math.round(6 * Math.pow(1.07, depth(i.wave)) * RARITY_MULT[rarityRank(i.rarity)] * (1 + i.lvl * 0.5));

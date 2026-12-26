@@ -6,7 +6,7 @@ import type { BossKey, RelicKey, SetKey, Slot } from "./items";
 type Text = {
   title: string; prototype: string; intro: string; wave: (n: number) => string; best: string; souls: string; run: string; field: string; team: string;
   scenes: Record<SceneKey, string>; bosses: Record<BossKey, string>; omen: string; shield: string;
-  fell: (n: number) => string; back: string; backIn: (s: number) => string; from: (n: number) => string; held: string; summary: (items: number, souls: string) => string; bossDown: string;
+  fell: (n: number) => string; back: string; backIn: (s: number) => string; held: string; summary: (items: number, souls: string) => string; bossDown: string;
   slots: Record<Slot, string>; sets: Record<SetKey, string>; setBonus: Record<SetKey, string>; pieces: Record<SetKey, Record<Exclude<Slot, "relic">, string>>;
   relics: Record<RelicKey, string>; relicText: Record<RelicKey, string>;
   power: string; swap: string; pickCard: (name: string) => string; close: string; special: string; fallen: string;
@@ -23,7 +23,7 @@ export const IDLE = strings<Text>({
     title: "Maçã Amaldiçoada", prototype: "Protótipo", intro: "Seu time luta sozinho, onda atrás de onda. Quando ele cair, arrume o equipamento e mande de volta.",
     wave: (n) => `Onda ${n}`, best: "Recorde", souls: "Almas", run: "Tentativa", field: "Campo de batalha", team: "Time",
     scenes: { sewer: "Esgoto da Broadway", theater: "Teatro", lot: "Haunted Lot" }, bosses: { midboss: "Midboss", troubadour: "O Troubadour" }, omen: "Algo grande se aproxima", shield: "Escudo",
-    fell: (n) => `O time caiu na onda ${n}`, back: "Voltar à luta", backIn: (s) => `Voltando sozinho em ${s} s`, from: (n) => `Recomeça na onda ${n}`, held: "Sem pressa: a volta automática parou.", summary: (i, s) => `${i} ${i === 1 ? "item" : "itens"} e ${s} almas nesta tentativa`, bossDown: "Chefão derrotado",
+    fell: (n) => `O time caiu na onda ${n}`, back: "Voltar à luta", backIn: (s) => `Voltando sozinho em ${s} s`, held: "Sem pressa: a volta automática parou.", summary: (i, s) => `${i} ${i === 1 ? "item" : "itens"} e ${s} almas nesta tentativa`, bossDown: "Chefão derrotado",
     slots: { weapon: "Arma", head: "Cabeça", chest: "Peito", boots: "Botas", relic: "Relíquia" },
     sets: { baxter: "Sociedade Baxter", rats: "Ratos de Túnel", coven: "Coven Municipal" },
     setBonus: { baxter: "Todo 6º ataque acerta o olho: crítico garantido.", rats: "Segura 25% do dano que os outros heróis levam.", coven: "Abates enchem uma urna; cheia, ela cura o time." },
@@ -41,7 +41,7 @@ export const IDLE = strings<Text>({
     title: "The Cursed Apple", prototype: "Prototype", intro: "Your team fights on its own, wave after wave. When it falls, sort out the gear and send it back in.",
     wave: (n) => `Wave ${n}`, best: "Best", souls: "Souls", run: "Run", field: "Battlefield", team: "Team",
     scenes: { sewer: "Broadway Sewer", theater: "Theater", lot: "Haunted Lot" }, bosses: { midboss: "Midboss", troubadour: "The Troubadour" }, omen: "Something big is coming", shield: "Shield",
-    fell: (n) => `The team fell on wave ${n}`, back: "Back to the fight", backIn: (s) => `Going back in ${s} s`, from: (n) => `Restarts at wave ${n}`, held: "Take your time: auto-return is off.", summary: (i, s) => `${i} ${i === 1 ? "item" : "items"} and ${s} souls this run`, bossDown: "Boss defeated",
+    fell: (n) => `The team fell on wave ${n}`, back: "Back to the fight", backIn: (s) => `Going back in ${s} s`, held: "Take your time: auto-return is off.", summary: (i, s) => `${i} ${i === 1 ? "item" : "items"} and ${s} souls this run`, bossDown: "Boss defeated",
     slots: { weapon: "Weapon", head: "Head", chest: "Chest", boots: "Boots", relic: "Relic" },
     sets: { baxter: "Baxter Society", rats: "Tunnel Rats", coven: "Municipal Coven" },
     setBonus: { baxter: "Every 6th attack hits the eye: guaranteed crit.", rats: "Takes 25% of the damage dealt to the other heroes.", coven: "Kills fill an urn; once full, it heals the team." },
@@ -59,7 +59,7 @@ export const IDLE = strings<Text>({
     title: "La Manzana Maldita", prototype: "Prototipo", intro: "Tu equipo pelea solo, oleada tras oleada. Cuando caiga, arregla el equipamiento y mándalo de vuelta.",
     wave: (n) => `Oleada ${n}`, best: "Récord", souls: "Almas", run: "Intento", field: "Campo de batalla", team: "Equipo",
     scenes: { sewer: "Alcantarilla de Broadway", theater: "Teatro", lot: "Haunted Lot" }, bosses: { midboss: "Midboss", troubadour: "El Troubadour" }, omen: "Algo grande se acerca", shield: "Escudo",
-    fell: (n) => `El equipo cayó en la oleada ${n}`, back: "Volver a la pelea", backIn: (s) => `Vuelve solo en ${s} s`, from: (n) => `Recomienza en la oleada ${n}`, held: "Sin prisa: el regreso automático se detuvo.", summary: (i, s) => `${i} ${i === 1 ? "objeto" : "objetos"} y ${s} almas en este intento`, bossDown: "Jefe derrotado",
+    fell: (n) => `El equipo cayó en la oleada ${n}`, back: "Volver a la pelea", backIn: (s) => `Vuelve solo en ${s} s`, held: "Sin prisa: el regreso automático se detuvo.", summary: (i, s) => `${i} ${i === 1 ? "objeto" : "objetos"} y ${s} almas en este intento`, bossDown: "Jefe derrotado",
     slots: { weapon: "Arma", head: "Cabeza", chest: "Pecho", boots: "Botas", relic: "Reliquia" },
     sets: { baxter: "Sociedad Baxter", rats: "Ratas de Túnel", coven: "Coven Municipal" },
     setBonus: { baxter: "Cada 6.º ataque da en el ojo: crítico garantizado.", rats: "Aguanta el 25% del daño que reciben los otros héroes.", coven: "Las bajas llenan una urna; al llenarse, cura al equipo." },

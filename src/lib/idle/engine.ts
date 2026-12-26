@@ -1,5 +1,5 @@
 import type { Stats } from "../types";
-import { BOSSES, activeSet, gearBonus, pick, rand, randInt, relicOf, rarityRank, rollBossLoot, rollItem, type BossKey, type Gear, type Item, type RelicKey, type Rng, type SetKey } from "./items";
+import { BOSSES, activeSet, gearBonus, pick, rand, randInt, relicOf, rarityRank, rollBossLoot, rollItem, type BossKey, type Gear, type Item, type RelicKey, type Rng, type SetKey, depth } from "./items";
 
 /**
  * Motor da luta do jogo idle (protótipo). Não sabe de tela nem de relógio: `step` avança um décimo de segundo.
@@ -44,7 +44,6 @@ export type Sim = {
   rng: Rng; tick: number; wave: number; startWave: number; bossAt: number; beaten: number;
   phase: Phase; timer: number; fightTicks: number; units: Unit[]; events: SimEvent[]; nextId: number; urn: number; macro: number;
   /** Última onda vencida cujo chefão caiu: a próxima tentativa começa depois dela. */
-  checkpoint: { wave: number; beaten: number };
 };
 
 export const BOSS_GAP = [5, 10] as const;
@@ -52,17 +51,26 @@ const WALK_TICKS = 24;
 const ROLE_ORDER = ["Frontline", "Flex", "OffCarry", "Carry", "Suporte"];
 const HOMES = [104, 86, 34];
 const URN_SIZE = 8;
-const ENRAGE_TICKS = 70 * TICKS_PER_SECOND;
+/** Distância entre as levas de uma onda, em vagas de 20 px. */
+const PACK_GAP = 13;
+const ENRAGE_TICKS = 200 * TICKS_PER_SECOND;
 
 type RoleMod = { hp: number; atk: number; every: number; range: number; melee?: boolean; splash?: boolean; taken?: number };
 const ROLES: Record<string, RoleMod> = {
   Frontline: { hp: 1.9, atk: 0.75, every: 11, range: 26, melee: true, taken: 0.8 },
-  Flex: { hp: 1.25, atk: 1, every: 8, range: 26, melee: true, taken: 0.9 },
-  OffCarry: { hp: 1, atk: 0.85, every: 12, range: 230, splash: true },
+  Flex: { hp: 1.6, atk: 1.1, every: 8, range: 26, melee: true, taken: 0.8 },
+  OffCarry: { hp: 1.2, atk: 0.85, every: 12, range: 230, splash: true },
   Carry: { hp: 0.9, atk: 1.25, every: 9, range: 240 },
   Suporte: { hp: 1, atk: 0.6, every: 11, range: 210 },
 };
 const ABILITY_TICKS = 80;
+/** Preparo do especial: nesse tempo o herói não dá ataque comum e ninguém mais começa o seu. */
+const CAST_TICKS = 13;
+/** Depois do especial, o corpo termina o movimento antes de voltar a atacar. */
+const REST_TICKS = 8;
+/** Até onde quem luta de perto atira antes de chegar no inimigo. */
+const SHOT_RANGE = 150;
+const casting = (h: Unit) => h.ability < CAST_TICKS || h.ability > ABILITY_TICKS - REST_TICKS;
 
 const ENEMIES: Record<EnemyKind, { hp: number; atk: number; every: number; range: number; melee: boolean; speed: number; souls: number }> = {
   ghoul: { hp: 34, atk: 5, every: 11, range: 20, melee: true, speed: 3.4, souls: 1 },
@@ -77,9 +85,10 @@ const SCENE_ENEMIES: Record<SceneKey, EnemyKind[]> = {
   lot: ["shroom", "shroom", "ghoul", "stagehand"],
 };
 
-const hpAt = (wave: number) => Math.pow(1.115, wave - 1);
-const atkAt = (wave: number) => Math.pow(1.1, wave - 1);
-const soulsAt = (wave: number) => Math.pow(1.07, wave - 1);
+// a dificuldade sobe devagar: um time sem nenhum item aguenta mais de uma hora
+const hpAt = (wave: number) => 1.4 * Math.pow(1.05, depth(wave));
+const atkAt = (wave: number) => 0.009 * Math.pow(1.4, depth(wave));
+const soulsAt = (wave: number) => Math.pow(1.07, depth(wave));
 
 export const sceneOf = (beaten: number): SceneKey => SCENES[beaten % SCENES.length];
 export const bossOf = (beaten: number): BossKey => BOSSES[beaten % BOSSES.length];
@@ -113,14 +122,14 @@ export function heroPower(b: HeroBuild): number {
 export function createSim(seed: number, team: HeroBuild[], start: { wave: number; beaten: number } = { wave: 0, beaten: 0 }): Sim {
   const sim: Sim = {
     rng: { s: seed | 0 }, tick: 0, wave: start.wave, startWave: start.wave + 1, bossAt: 0, beaten: start.beaten, phase: "walk", timer: WALK_TICKS, fightTicks: 0,
-    units: [], events: [], nextId: 1, urn: 0, macro: 0, checkpoint: { ...start },
+    units: [], events: [], nextId: 1, urn: 0, macro: 0,
   };
   sim.bossAt = sim.wave + randInt(sim.rng, ...BOSS_GAP);
   // quem segura a frente fica na frente; a vaga da pessoa (slot) não muda
   const order = team.map((b, slot) => ({ b, slot })).sort((a, z) => ROLE_ORDER.indexOf(a.b.position) - ROLE_ORDER.indexOf(z.b.position));
   order.forEach(({ b, slot }, i) => {
     // os especiais saem em sequência, não todos no mesmo instante: cada um tem a sua vez de aparecer
-    sim.units.push({ ...heroUnit(b), ability: ABILITY_TICKS / 2 + i * 19, id: sim.nextId++, slot, x: HOMES[i] ?? 42, home: HOMES[i] ?? 42, row: [1, 2, 0][i] ?? 0 });
+    sim.units.push({ ...heroUnit(b), ability: ABILITY_TICKS / 2 + i * 20, id: sim.nextId++, slot, x: HOMES[i] ?? 42, home: HOMES[i] ?? 42, row: [1, 2, 0][i] ?? 0 });
   });
   sim.macro = team.reduce((a, b) => a + (Number(b.stats.MAC) || 0), 0) / Math.max(1, team.length) / 80;
   return sim;
@@ -142,17 +151,20 @@ function spawnWave(sim: Sim) {
   if (w === sim.bossAt) {
     const boss = bossOf(sim.beaten);
     if (boss === "midboss") {
-      add(boss, { hp: 560, atk: 15, every: 17, range: 135, melee: false, speed: 1.8 }, 0, true);
+      add(boss, { hp: 430, atk: 8, every: 17, range: 135, melee: false, speed: 1.8 }, 0, true);
       const u = sim.units[sim.units.length - 1];
       u.maxShield = u.shield = Math.round(u.maxHp * 0.12);
-    } else add(boss, { hp: 520, atk: 11, every: 11, range: 120, melee: false, speed: 2.2 }, 0, true);
+    } else add(boss, { hp: 430, atk: 7, every: 11, range: 120, melee: false, speed: 2.2 }, 0, true);
     sim.units[sim.units.length - 1].ability = 50;
     sim.events.push({ t: "boss", boss });
     return;
   }
-  const count = Math.min(6, 3 + Math.floor(rand(sim.rng) * 2.4) + (w > 12 ? 1 : 0));
+  // cada onda chega em três levas
   const pool = SCENE_ENEMIES[sceneOf(sim.beaten)];
-  for (let i = 0; i < count; i++) { const kind = pick(sim.rng, pool); add(kind, ENEMIES[kind], i); }
+  for (let pack = 0; pack < 3; pack++) {
+    const count = 3 + Math.floor(rand(sim.rng) * 2);
+    for (let i = 0; i < count; i++) { const kind = pick(sim.rng, pool); add(kind, ENEMIES[kind], i + pack * PACK_GAP); }
+  }
 }
 
 function heal(sim: Sim, u: Unit, n: number) {
@@ -223,14 +235,14 @@ function lose(sim: Sim, u: Unit, n: number, crit: boolean) {
 /** Força do golpe com os bônus que mudam durante a tentativa. */
 const power = (u: Unit) => u.atk * (1 + u.stack * (u.relic === "sacrifice" ? 0.04 + 0.01 * u.relicRank : u.relic === "goose" ? 0.02 + 0.006 * u.relicRank : 0));
 
-function strike(sim: Sim, u: Unit, target: Unit, mult = 1) {
+function strike(sim: Sim, u: Unit, target: Unit, mult = 1, close = u.melee) {
   let dmg = power(u) * mult * (0.9 + rand(sim.rng) * 0.2);
   let crit = rand(sim.rng) < u.crit;
   // Sociedade Baxter: todo 6º ataque acerta o olho
   if (u.set === "baxter" && ++u.hits % 6 === 0) { crit = true; dmg *= 1.15 + 0.35 * u.pool; }
   if (crit) dmg *= 1.8;
   if (u.relic === "luckyShot" && rand(sim.rng) < 0.2 + 0.03 * u.relicRank) { dmg *= 2; crit = true; }
-  sim.events.push({ t: "attack", from: u.id, to: target.id, melee: u.melee, splash: u.splash });
+  sim.events.push({ t: "attack", from: u.id, to: target.id, melee: close, splash: u.splash });
   if (target.side === "hero" && rand(sim.rng) < target.dodge) {
     sim.events.push({ t: "dodge", id: target.id });
     if (target.relic === "crowFeather") {
@@ -264,7 +276,9 @@ function heroTurn(sim: Sim, u: Unit) {
   const foes = enemies(sim).filter((e) => !e.hidden && e.x < FIELD - 4);
   // corpo a corpo vai até o inimigo e volta para o lugar
   const near = foes.reduce<Unit | null>((a, e) => (!a || e.x < a.x ? e : a), null);
-  const goal = u.melee && near ? Math.max(u.home, Math.min(230, near.x - u.range + 4)) : u.home;
+  // antes de chegar, quem luta de perto para e dá um tiro de longe
+  const gap = near ? near.x - u.x : 0, aiming = u.melee && gap > u.range + 26 && gap <= SHOT_RANGE;
+  const goal = aiming && u.cd <= 4 ? u.x : u.melee && near ? Math.max(u.home, Math.min(266, near.x - u.range + 4)) : u.home;
   const dx = Math.max(-u.speed, Math.min(u.speed, goal - u.x));
   u.x += dx;
   u.moving = Math.abs(dx) > 0.5;
@@ -277,16 +291,19 @@ function heroTurn(sim: Sim, u: Unit) {
   }
   const alive = foes.filter((e) => !e.dead);
   if (!alive.length) return;
-  if (--u.ability <= 0 && (!u.melee || near.x - u.x < 60)) {
+  // um especial de cada vez: espera o dos outros acabar e, no corpo a corpo, o inimigo chegar perto
+  if (u.ability !== CAST_TICKS || ((!u.melee || gap < 90) && !heroes(sim).some((h) => h !== u && casting(h)))) u.ability--;
+  if (u.ability <= 0 && (!u.melee || gap < 60)) {
     u.ability = ABILITY_TICKS;
+    u.cd = Math.max(u.cd, REST_TICKS);
     ability(sim, u, alive);
     if (u.relic === "echoShard" && ++u.stack % 2 === 0) { sim.events.push({ t: "echo", id: u.id }); const left = alive.filter((e) => !e.dead); if (left.length) ability(sim, u, left); }
   }
-  if (--u.cd > 0) return;
-  const target = alive.filter((e) => !e.dead && e.x - u.x <= u.range).sort((a, b) => a.x - b.x)[0];
+  if (--u.cd > 0 || u.ability < CAST_TICKS) return;
+  const target = alive.filter((e) => !e.dead && e.x - u.x <= (aiming ? SHOT_RANGE : u.range)).sort((a, b) => a.x - b.x)[0];
   if (!target) return;
-  u.cd += u.every;
-  strike(sim, u, target);
+  u.cd = Math.max(u.cd, 0) + u.every;
+  strike(sim, u, target, aiming ? 0.6 : 1, u.melee && !aiming);
 }
 
 function enemyTurn(sim: Sim, u: Unit, rage: number) {
@@ -302,7 +319,7 @@ function enemyTurn(sim: Sim, u: Unit, rage: number) {
   u.moving = dist > u.range || u.x > FIELD - 30;
   if (u.moving) u.x -= Math.min(u.speed, Math.max(u.speed * 0.3, dist - u.range + 1));
   if (u.boss && u.x < FIELD - 10) {
-    if (u.kind === "midboss") u.shield = Math.min(u.maxShield, u.shield + u.maxShield * 0.018);
+    if (u.kind === "midboss") u.shield = Math.min(u.maxShield, u.shield + u.maxShield * 0.006);
     if (--u.ability <= 0) {
       if (u.kind === "midboss") {
         u.ability = 65;
@@ -359,17 +376,18 @@ export function step(sim: Sim): void {
     return;
   }
   if (enemies(sim).length) return;
+  // quem estava preparando o especial recomeça o preparo na próxima onda
+  for (const h of heroes(sim)) if (h.ability < CAST_TICKS) h.ability = CAST_TICKS;
   sim.events.push({ t: "clear" });
   if (sim.wave === sim.bossAt) {
     for (const item of rollBossLoot(sim.rng, bossOf(sim.beaten), sim.wave)) sim.events.push({ t: "loot", item });
     sim.beaten++;
-    sim.checkpoint = { wave: sim.wave, beaten: sim.beaten };
     sim.bossAt = sim.wave + randInt(sim.rng, ...BOSS_GAP);
     for (const h of heroes(sim)) heal(sim, h, h.maxHp * 0.5);
   } else {
     // a primeira onda vencida sempre solta algo: nenhuma tentativa termina de mãos vazias
-    if (rand(sim.rng) < 0.45 || sim.wave === sim.startWave) sim.events.push({ t: "loot", item: rollItem(sim.rng, sim.wave) });
-    for (const h of heroes(sim)) heal(sim, h, h.maxHp * 0.12);
+    if (rand(sim.rng) < 0.18 || sim.wave === sim.startWave) sim.events.push({ t: "loot", item: rollItem(sim.rng, sim.wave) });
+    for (const h of heroes(sim)) heal(sim, h, h.maxHp * 0.4);
   }
   // o sinal vem na onda anterior ao chefão, sem dizer o número
   if (sim.wave + 1 === sim.bossAt) sim.events.push({ t: "omen" });

@@ -8,11 +8,10 @@ const KEY = "cardslock-idle-1";
 
 export type Save = {
   /** Uma carta e um equipamento por vaga: trocar o herói não mexe no equipamento da vaga. */
-  team: string[]; gear: Gear[]; bag: Item[]; souls: number; best: number; runs: number;
-  checkpoint: { wave: number; beaten: number }; uid: number;
+  team: string[]; gear: Gear[]; bag: Item[]; souls: number; best: number; runs: number; uid: number;
 };
 
-export const newSave = (): Save => ({ team: [], gear: [{}, {}, {}], bag: [], souls: 0, best: 0, runs: 0, checkpoint: { wave: 0, beaten: 0 }, uid: 1 });
+export const newSave = (): Save => ({ team: [], gear: [{}, {}, {}], bag: [], souls: 0, best: 0, runs: 0, uid: 1 });
 
 const DEFS = new Set([...SET_KEYS.flatMap((s) => SLOTS.slice(0, 4).map((k) => `${s}:${k}`)), ...RELICS.map((r) => `relic:${r}`)]);
 
@@ -21,12 +20,17 @@ export function parseSave(raw: string | null): Save {
   try {
     const s = JSON.parse(raw ?? "") as Save;
     const items = [...s.bag, ...s.gear.flatMap((g) => Object.values(g) as Item[])];
-    const ok = s.gear.length === TEAM_SIZE && Array.isArray(s.team) && [s.souls, s.best, s.runs, s.uid, s.checkpoint.wave, s.checkpoint.beaten].every(Number.isFinite) && items.every((i) => DEFS.has(i.def) && Number.isFinite(itemPower(i)));
+    const ok = s.gear.length === TEAM_SIZE && Array.isArray(s.team) && [s.souls, s.best, s.runs, s.uid].every(Number.isFinite) && items.every((i) => DEFS.has(i.def) && Number.isFinite(itemPower(i)));
     return ok ? s : newSave();
   } catch { return newSave(); }
 }
 export const loadSave = () => { try { return parseSave(localStorage.getItem(KEY)); } catch { return newSave(); } };
 export const storeSave = (s: Save) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* sem storage: vale só até fechar */ } };
+
+// a luta em andamento fica separada do progresso: se não servir mais, só ela se perde
+const RUN_KEY = "cardslock-idle-run-1";
+export const loadRun = <T>(): T | null => { try { return JSON.parse(localStorage.getItem(RUN_KEY) ?? "null") as T | null; } catch { return null; } };
+export const storeRun = (run: unknown) => { try { if (run) localStorage.setItem(RUN_KEY, JSON.stringify(run)); else localStorage.removeItem(RUN_KEY); } catch { /* sem storage: vale só até fechar */ } };
 
 /** Guarda o que caiu. Com a mochila cheia, o item mais fraco vira almas. */
 export function addLoot(s: Save, drop: Omit<Item, "uid">): Save {

@@ -1,13 +1,13 @@
 import { TICKS_PER_SECOND, bossOf, createSim, omenNow, sceneOf, step, type HeroBuild, type SceneKey, type Sim, type SimEvent } from "./engine";
 import type { BossKey, Item } from "./items";
-import { addLoot, newSave, storeSave, type Save } from "./save";
+import { addLoot, loadRun, newSave, storeRun, storeSave, type Save } from "./save";
 
 /** Liga o motor ao progresso guardado: relógio, tentativas, itens que caem e o que a tela precisa saber. */
 
 /** Segundos no acampamento antes de voltar sozinho, se ninguém mexer. */
 export const CAMP_SECONDS = 20;
-/** Com a aba escondida o jogo continua, até uma hora. Mais que isso vai ser papel do Baú de Aventura. */
-export const AWAY_MAX = 3600;
+/** Com a aba escondida o jogo continua, até oito horas. Com o site fechado, isso vai ser papel do Baú de Aventura. */
+export const AWAY_MAX = 8 * 3600;
 
 export type HeroInfo = Omit<HeroBuild, "gear">;
 export type HeroState = { hp: number; maxHp: number; dead: boolean };
@@ -15,7 +15,7 @@ export type AwayReport = { seconds: number; runs: number; items: number; souls: 
 export type View = {
   save: Save; phase: Sim["phase"]; wave: number; scene: SceneKey; heroes: HeroState[]; omen: boolean;
   boss: { key: BossKey; hp: number; maxHp: number; shield: number; maxShield: number } | null;
-  loot: Item[]; run: { from: number; to: number; items: number; souls: number; bossDown: number };
+  loot: Item[]; run: { to: number; items: number; souls: number; bossDown: number };
   /** Segundos até voltar sozinho; null quando a pessoa mexeu no acampamento. */
   back: number | null; away: AwayReport | null;
 };
@@ -31,7 +31,7 @@ export class Game {
   private back: number | null = CAMP_SECONDS;
   private away: AwayReport | null = null;
   private loot: { item: Item; until: number }[] = [];
-  private run = { from: 1, to: 1, items: 0, souls: 0, bossDown: 0 };
+  private run = { to: 1, items: 0, souls: 0, bossDown: 0 };
   private clock = 0;
   private view: View;
   save: Save;
@@ -50,14 +50,24 @@ export class Game {
   setHeroes(infos: HeroInfo[]) {
     const first = !this.infos.length;
     this.infos = infos;
-    if (first && infos.length) this.start();
+    if (first && infos.length && !this.resume()) this.start();
   }
   builds = (): HeroBuild[] => this.infos.map((h, i) => ({ ...h, gear: this.save.gear[i] }));
 
+  /** Recarregar a página volta para a última onda vencida, se o time ainda é o mesmo. */
+  private resume(): boolean {
+    const old = loadRun<{ sim: Sim; run: View["run"]; team: string }>();
+    if (!old || old.team !== this.infos.map((i) => i.id).join()) return false;
+    this.sim = old.sim;
+    this.run = old.run;
+    this.push();
+    return true;
+  }
+
   start() {
-    this.sim = createSim(seed(), this.builds(), this.save.checkpoint);
+    this.sim = createSim(seed(), this.builds());
     this.save = { ...this.save, runs: this.save.runs + 1 };
-    this.run = { from: this.save.checkpoint.wave + 1, to: this.save.checkpoint.wave + 1, items: 0, souls: 0, bossDown: 0 };
+    this.run = { to: 1, items: 0, souls: 0, bossDown: 0 };
     this.back = CAMP_SECONDS;
     this.debt = 0;
     this.push();
@@ -118,14 +128,16 @@ export class Game {
       if (e.t === "souls") { s = { ...s, souls: s.souls + e.n }; this.run.souls += e.n; }
       else if (e.t === "loot") { this.loot = [...this.loot, { item: { ...e.item, uid: s.uid }, until: this.clock + 4 }].slice(-3); s = addLoot(s, e.item); this.run.items++; }
     }
-    const { wave, checkpoint } = this.sim;
+    const { wave, beaten } = this.sim;
     this.run.to = Math.max(this.run.to, wave);
     if (wave > s.best) s = { ...s, best: wave };
-    if (checkpoint.wave > s.checkpoint.wave) { s = { ...s, checkpoint: { ...checkpoint } }; this.run.bossDown++; }
+    this.run.bossDown = beaten;
     if (s !== this.save) {
       this.save = s;
       if (events.some((e) => e.t === "clear" || e.t === "wipe")) storeSave(s);
     }
+    if (events.some((e) => e.t === "wipe")) storeRun(null);
+    else if (events.some((e) => e.t === "clear")) storeRun({ sim: this.sim, run: this.run, team: this.infos.map((i) => i.id).join() });
     return events;
   }
 

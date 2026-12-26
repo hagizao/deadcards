@@ -200,7 +200,7 @@ function Stage({ game, view, skins }: { game: Game; view: View; skins: HeroSkin[
             <p className="font-display text-2xl font-black tracking-wider text-balance text-white uppercase text-shadow-lg sm:text-4xl">{t.fell(run.to)}</p>
             <p className="text-base text-zinc-200 text-shadow-lg sm:text-lg">{run.bossDown > 0 && <strong className="text-dl-text">{t.bossDown}. </strong>}{t.summary(run.items, short(run.souls))}</p>
             <button type="button" className={`${primaryBtn} sm:min-h-11`} onClick={() => game.start()}>{t.back}</button>
-            <p className="text-sm text-zinc-300 tabular-nums text-shadow-lg">{t.from(save.checkpoint.wave + 1)}. {view.back === null ? t.held : t.backIn(view.back)}</p>
+            <p className="text-sm text-zinc-300 tabular-nums text-shadow-lg">{view.back === null ? t.held : t.backIn(view.back)}</p>
           </div>
         )}
       </div>

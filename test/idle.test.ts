@@ -44,7 +44,26 @@ describe("jogo idle: luta", () => {
       for (const e of sim.events.splice(0)) { if (e.t === "omen") omen = sim.wave; if (e.t === "boss") boss = sim.wave; }
     }
     expect([omen, boss]).toEqual([bossAt - 1, bossAt]);
-    expect(sim.checkpoint).toEqual({ wave: bossAt, beaten: 1 });
+  });
+
+  it("a tentativa é longa: mesmo sem nenhum item, passa de 40 minutos na média", () => {
+    let ticks = 0;
+    for (let seed = 1; seed <= 6; seed++) { const sim = createSim(seed, team()); play(sim, 200_000); ticks += sim.tick; }
+    expect(ticks / 6 / 600).toBeGreaterThan(40);
+  });
+
+  it("um especial de cada vez no time, sem ataque comum junto", () => {
+    const sim = createSim(5, team());
+    let last = -99, who = 0, gap = 999, mixed = 0;
+    for (let i = 0; i < 6000 && sim.phase !== "dead"; i++) {
+      step(sim);
+      const events = sim.events.splice(0), cast = events.find((e) => e.t === "ability");
+      if (cast?.t === "ability") { if (who !== cast.id) gap = Math.min(gap, sim.tick - last); last = sim.tick; who = cast.id; }
+      // o ataque que vem na mesma lista é o golpe do próprio especial
+      else if (sim.tick - last < 7 && events.some((e) => e.t === "attack" && e.from === who)) mixed++;
+    }
+    expect(gap).toBeGreaterThanOrEqual(13);
+    expect(mixed).toBe(0);
   });
 
   it("Cheat Death e Rejuvenator valem uma vez por tentativa", () => {
