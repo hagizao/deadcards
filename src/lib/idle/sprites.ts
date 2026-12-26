@@ -1,5 +1,6 @@
 import { Brush } from "./brush";
-import { type ArtPose, artOf } from "./heroes";
+import { artOf } from "./heroes";
+import type { ArtPose } from "./heroes/kit";
 import type { SetKey, Slot } from "./items";
 
 /**
@@ -169,7 +170,7 @@ export function heroSprite(look: HeroLook, pose: Pose, frame: number): Sprite {
 
 /** Quadro de um herói do Deadlock já desenhado. O desenho é grande porque o especial levanta braços e o rifle passa do corpo. */
 export function artSprite(hero: string, pose: ArtPose, frame: number): Sprite {
-  return bake(`art|${hero}|${pose}${frame}`, 104, 84, 46, 76, (_, g) => artOf(hero)?.draw(new Brush(g, 46, 76), pose, frame));
+  return bake(`art|${hero}|${pose}${frame}`, 136, 100, 60, 90, (_, g) => artOf(hero)?.draw(new Brush(g, 60, 90), pose, frame));
 }
 
 // ---------- inimigos: todo Haunt tem um olho só ----------

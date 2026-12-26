@@ -1,5 +1,6 @@
 import { FIELD, SCENES, omenNow, sceneOf, type SceneKey, type Sim, type SimEvent, type Unit } from "./engine";
-import { artOf, type ArtPose, type Fx, type HeroArt, type Spot } from "./heroes";
+import { artOf } from "./heroes";
+import { smooth, type ArtPose, type Fx, type HeroArt, type Move, type Spot } from "./heroes/kit";
 import { artSprite, canvas, crowSprite, enemySprite, heroSprite, pianoSprite, shade, urnSprite, type HeroLook, type Sprite } from "./sprites";
 
 /** Desenho do jogo idle: lê o estado do motor e os acontecimentos dele, e pinta tudo num canvas pequeno que é ampliado sem borrar. */
@@ -14,7 +15,7 @@ type Float = { x: number; y: number; text: string; color: string; life: number; 
 type Shot = { x0: number; y0: number; x1: number; y1: number; life: number; max: number; color: string; kind: "bolt" | "bomb" | "crow" | "beam" };
 /** Golpe em andamento de um herói desenhado. O movimento começa antes do acerto e o motor diz a hora certa. */
 type Act = { pose: "attack" | "attack2" | "special"; t: number; done: boolean; dx: number };
-type Seen = { x: number; hurt: number; swing: number; fade: number; hop: number; act?: Act; blows: number };
+type Seen = { x: number; hurt: number; swing: number; fade: number; hop: number; act?: Act; toss?: { x: number; y: number; t: number; time: number } };
 type Painted = { life: number; max: number; draw: (g: CanvasRenderingContext2D, k: number) => void; under: boolean };
 
 // fonte 3x5: cada número são 5 linhas de 3 bits
@@ -166,6 +167,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean }):
     burst: (x, y, color, n, force, o = {}) => burst(x, y, color, n, force, { ...(o.g !== undefined && { g: o.g }), ...(o.add && { add: true }) }),
     paint: (life, draw, layer = "over") => { paints.push({ life, max: life, draw, under: layer === "under" }); },
     shake: (n) => { shake = Math.max(shake, n); },
+    toss: (id, x, y, time) => { const s = seen.get(id); if (s) s.toss = { x, y, t: 0, time }; },
   };
   const paintAll = (g: CanvasRenderingContext2D, under: boolean) => { for (const p of paints) if (p.under === under) { g.save(); p.draw(g, 1 - p.life / p.max); g.restore(); } };
 
@@ -182,29 +184,32 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean }):
 
     const find = (id: number) => sim.units.find((u) => u.id === id);
     const artFor = (u?: Unit): HeroArt | undefined => (u?.side === "hero" ? artOf(skins[u.slot]?.hero) : undefined);
-    const moveOf = (art: HeroArt, a: Act) => (a.pose === "special" ? art.special : art.attack);
+    const moveOf = (art: HeroArt, a: Act): Move => (a.pose === "special" ? art.special : a.pose === "attack2" ? art.near : art.attack);
     const top = (u: Unit) => ROW_Y[u.row] - (artFor(u) ? artFor(u)!.tall - 14 : u.kind === "midboss" ? 52 : u.boss ? 44 : 22);
     // quem luta de perto e é largo recua o corpo, para não entrar em cima do inimigo
     const px = (u: Unit) => sx(seen.get(u.id)?.x ?? u.x) - (u.melee && artFor(u) ? artFor(u)!.wide - 3 : 0);
+    /** Inimigo erguido por um golpe: sobe devagar, fica no alto e despenca no fim. */
+    const tossed = (u: Unit) => { const t = seen.get(u.id)?.toss; if (!t) return { x: 0, y: 0 }; const k = t.t / t.time, h = k < 0.8 ? smooth(k / 0.45) : 1 - ((k - 0.8) / 0.2) ** 2; return { x: t.x * h, y: t.y * h * (u.boss ? 0.35 : 1) }; };
     /** O lugar do peito de alguém agora, contando o salto do especial. */
     const spot = (u: Unit): Spot => {
-      const a = seen.get(u.id)?.act, art = artFor(u), off = art && a?.pose === "special" ? art.travel?.(a.t, a.dx) : undefined, up = off?.y ?? 0;
-      return { x: px(u) + (off?.x ?? 0), y: ROW_Y[u.row] - up - (art ? art.tall * 0.5 : u.kind === "midboss" ? 46 : u.boss ? 36 : 18), ground: ROW_Y[u.row] };
+      const a = seen.get(u.id)?.act, art = artFor(u), lift = tossed(u), off = art && a?.pose === "special" ? art.travel?.(a.t, a.dx) : undefined, up = off?.y ?? 0;
+      return { id: u.id, x: px(u) + (off?.x ?? 0) + lift.x, y: ROW_Y[u.row] - up - lift.y - (art ? art.tall * 0.5 : u.kind === "midboss" ? 46 : u.boss ? 36 : 18), ground: ROW_Y[u.row] };
     };
     const inSight = () => sim.units.filter((e) => e.side === "enemy" && !e.dead && !e.hidden && e.x < FIELD - 4);
     /** Quem leva o golpe forte: na frente para quem luta de perto, o de mais vida para os outros. */
     const mark = (u: Unit) => { const foes = inSight(); return u.melee ? foes.sort((a, b) => a.x - b.x)[0] : foes.sort((a, b) => b.hp - a.hp)[0]; };
     const startAct = (u: Unit, s: Seen, art: HeroArt, pose: Act["pose"], t = 0) => {
       const m = mark(u);
-      s.act = { pose, t, done: false, dx: m ? px(m) - px(u) - 14 : 40 };
-      if (pose === "special") art.begin?.(fx, () => spot(u), () => { const n = mark(u); return n && spot(n); });
+      s.act = { pose, t, done: false, dx: m ? Math.max(10, Math.min(px(m) - (m.boss ? 34 : 16) - art.wide * 0.6, vw - 46) - px(u)) : 40 };
+      if (pose === "special") art.begin?.(fx, { self: () => spot(u), target: () => { const n = mark(u); return n && spot(n); }, foes: () => inSight().filter((e) => !u.melee || e.x - u.x < 90).map(spot) });
     };
     const light = (u?: Unit) => (u?.side === "hero" ? skins[u.slot]?.light : undefined);
     for (const u of sim.units) {
       const s = seen.get(u.id);
-      if (!s) { seen.set(u.id, { x: u.x, hurt: 0, swing: 0, fade: 1, hop: 0, blows: 0 }); continue; }
+      if (!s) { seen.set(u.id, { x: u.x, hurt: 0, swing: 0, fade: 1, hop: 0 }); continue; }
       s.x += (u.x - s.x) * Math.min(1, dt * 14);
       s.hurt = Math.max(0, s.hurt - dt); s.swing = Math.max(0, s.swing - dt); s.hop = Math.max(0, s.hop - dt);
+      if (s.toss && (s.toss.t += dt) >= s.toss.time) s.toss = undefined;
       const art = artFor(u);
       if (art) {
         if (u.dead) s.act = undefined;
@@ -213,8 +218,8 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean }):
           // o motor conta os décimos que faltam: o preparo começa a tempo de o acerto cair junto com o dano
           const near = Math.min(...inSight().map((e) => e.x)) - u.x;
           const free = !s.act || (s.act.pose !== "special" && s.act.done);
-          if (free && u.ability <= Math.round(art.special.hit * 10) && u.ability > 1 && near < (u.melee ? 96 : FIELD)) startAct(u, s, art, "special");
-          else if (!s.act && u.cd > 0 && u.cd <= art.attack.hit * 10 && near <= u.range) startAct(u, s, art, art.every2 && (s.blows + 1) % art.every2 === 0 ? "attack2" : "attack");
+          if (free && u.ability <= Math.min(12, Math.round(art.special.hit * 10)) && u.ability > 1 && near < (u.melee ? 96 : FIELD)) startAct(u, s, art, "special");
+          else if (!s.act && u.cd > 0 && u.ability > 13) { const pose = u.melee && near <= u.range + 26 ? "attack2" : "attack"; if (u.cd <= (pose === "attack" ? art.attack : art.near).hit * 10 && near <= (u.melee ? (pose === "attack" ? 150 : u.range) : u.range)) startAct(u, s, art, pose); }
         }
       }
       s.fade = Math.max(0, Math.min(1, s.fade + (u.dead || u.hidden ? -dt * (u.boss && u.dead ? 0.8 : 3.5) : dt * 5)));
@@ -229,15 +234,14 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean }):
           if (!a || !b) break;
           const art = artFor(a);
           if (art && sa) {
-            const second = !!art.every2 && ++sa.blows % art.every2 === 0;
-            if (sa.act?.pose === "special") { if (!sa.act.done) break; }
-            else {
-              // adianta ou recomeça o movimento para o quadro do disparo cair agora
-              if (!sa.act || sa.act.done) startAct(a, sa, art, second ? "attack2" : "attack", art.attack.hit);
-              if (sa.act) { sa.act.t = Math.max(sa.act.t, art.attack.hit); sa.act.done = true; }
-            }
+            // no especial só aparece o golpe do especial, nunca um tiro comum junto
+            if (sa.act?.pose === "special") break;
+            const pose = e.melee ? "attack2" : "attack", hit = (e.melee ? art.near : art.attack).hit;
+            // adianta ou recomeça o movimento para o quadro do golpe cair agora
+            if (!sa.act || sa.act.done || sa.act.pose !== pose) startAct(a, sa, art, pose, hit);
+            if (sa.act) { sa.act.t = Math.max(sa.act.t, hit); sa.act.done = true; }
             const me = spot(a);
-            art.shoot(fx, { x: me.x + art.muzzle[0], y: me.ground + art.muzzle[1] - (me.ground - art.tall * 0.5 - me.y), ground: me.ground }, spot(b), second);
+            (e.melee ? art.punch : art.shoot)(fx, { id: a.id, x: me.x + art.muzzle[0], y: me.ground + art.muzzle[1] - (me.ground - art.tall * 0.5 - me.y), ground: me.ground }, spot(b));
             break;
           }
           if (sa) sa.swing = 0.18;
@@ -264,7 +268,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean }):
             if (s.act?.pose !== "special") startAct(u, s, art, "special", art.special.hit);
             if (s.act) { s.act.t = Math.max(s.act.t, art.special.hit); s.act.done = true; }
             const foes = sim.units.filter((f) => f.side === "enemy" && f.x < FIELD && (!f.dead || (seen.get(f.id)?.fade ?? 0) > 0.8) && (!u.melee || Math.abs(f.x - u.x) < 60)).map(spot);
-            art.strike(fx, spot(u), foes, (m && spot(m)) ?? foes[0]);
+            art.strike(fx, spot(u), foes, (m && spot(m)) ?? foes[0], sim.units.filter((h) => h.side === "hero" && !h.dead).map(spot));
             break;
           }
           s.hop = 0.3; s.swing = 0.25;
@@ -352,7 +356,8 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean }):
 
       if (u.side === "enemy") {
         const spr = enemySprite(u.kind, tick >> (u.moving ? 0 : 1), swing);
-        blit(spr, x, y, s.hurt > 0 && !(u.boss && u.shield > 0), s.fade);
+        const lift = tossed(u);
+        blit(spr, x + lift.x, y - lift.y, s.hurt > 0 && !(u.boss && u.shield > 0), s.fade);
         if (u.boss && u.shield > 0 && !u.dead) { g.globalAlpha = 0.16 + 0.3 * (u.shield / u.maxShield); g.strokeStyle = "#c7a6ff"; g.lineWidth = 2; g.beginPath(); g.ellipse(Math.round(x), y - 40, 42, 46, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
         if (u.stun > 0 && !u.dead) for (let i = 0; i < 3; i++) { g.fillStyle = "#ffe14a"; g.fillRect(Math.round(x + Math.cos(time * 6 + i * 2.1) * 10), Math.round(y - spr.fy - 2 + Math.sin(time * 6 + i * 2.1) * 3), 2, 2); }
         if (!u.boss && !u.dead) bar(g, x, y - spr.fy - 3, 20, u.hp / u.maxHp, "#ff6a5c");

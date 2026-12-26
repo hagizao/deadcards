@@ -17,11 +17,18 @@ export class Brush {
   private g: CanvasRenderingContext2D;
   private ox: number;
   private oy: number;
+  /** Muda todas as cores de uma vez: estátua, sombra, fúria. */
+  tint: ((c: string) => string) | null = null;
+  /** Espelha o desenho: quem gira ou volta correndo. */
+  flip = false;
+  /** Vira de cabeça para baixo em volta desta altura. */
+  upside = 0;
   constructor(g: CanvasRenderingContext2D, ox: number, oy: number) { this.g = g; this.ox = ox; this.oy = oy; }
 
   box(x: number, y: number, w: number, h: number, c: string) {
-    this.g.fillStyle = c;
-    this.g.fillRect(Math.round(x + this.ox), Math.round(y + this.oy), w, h);
+    this.g.fillStyle = this.tint ? this.tint(c) : c;
+    const px = Math.round(x), py = Math.round(y);
+    this.g.fillRect((this.flip ? -px - w : px) + this.ox, (this.upside ? 2 * this.upside - py - h : py) + this.oy, w, h);
   }
 
   /** Forma fechada. `flat` tira a luz e a sombra das bordas. */
