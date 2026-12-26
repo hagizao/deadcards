@@ -146,8 +146,19 @@ export const jab = (r: Rig, o: Pose = {}): Pose[] => {
 };
 /** Corte com o que estiver na mão da frente: ergue, desce atravessando e volta. */
 export const swing = (o: Pose = {}): Pose[] => ([{ near: [-4, -8], aim: -1.9, lean: -2 }, { near: [-3, -11], aim: -2.2, lean: -3, spread: 1 }, { near: [12, 0], aim: 0.1, lean: 4, spread: 4 }, { near: [11, 7], aim: 0.8, lean: 5, spread: 4 }, { near: [8, 8], aim: 0.6, lean: 2, spread: 2 }, {}] as Pose[]).map((p) => ({ ...p, ...o }));
-/** Tiro com coice, repetido para rajadas. */
-export const recoil = (r: Rig, kick = 0.3, back = 2): Pose[] => { const [x, y] = r.near; return [{ aim: 0.04, near: [x + 1, y - 1] }, { aim: 0, near: [x + 2, y - 2] }, { aim: -kick, near: [x - back, y - 3], lean: -back * 0.7 }, { aim: -kick * 0.6, near: [x - back * 0.6, y - 2], lean: -back * 0.5 }, { aim: -kick * 0.2, near: [x, y - 1] }, {}]; };
+
+/** Ritmo de tiro do jogo: `n` disparos a cada `gap` segundos, com um movimento para cada um. `bursts` repete a rajada depois de `rest` segundos parado. */
+export function volley<P>(n: number, gap: number, o: { ready: P; shot: P[] | ((i: number) => P[]); end: P; bursts?: number; rest?: number }): { attack: Move; far: P[] } {
+  const per = Math.max(2, Math.round(gap / 0.07)), d = gap / per, still = Math.max(1, Math.ceil(0.1 / d)), hold = (k: number): P[] => Array.from({ length: k }, () => o.ready);
+  const burst = Array.from({ length: n }, (_, i) => { const p = typeof o.shot === "function" ? o.shot(i) : o.shot; return Array.from({ length: per }, (_, j) => p[Math.floor((j * p.length) / per)]); }).flat();
+  const far = [...hold(still), ...burst, ...Array.from({ length: (o.bursts ?? 1) - 1 }, () => [...hold(Math.round((o.rest ?? 0) / d)), ...burst]).flat(), ...Array.from({ length: still }, () => o.end)];
+  return { far, attack: { frames: far.length, time: far.length * d, hit: still * d } };
+}
+/** `volley` com o coice de uma arma de fogo. */
+export const fire = (r: Rig, n: number, gap: number, kick = 0.12, back = 1, o: Pose = {}, more: { bursts?: number; rest?: number } = {}) => {
+  const x = r.near[0] + 2, y = r.near[1] - 2, pose = (k: number): Pose => ({ aim: -kick * k, near: [x - back * k, y - k * 0.6], lean: -back * 0.5 * k, ...o });
+  return volley<Pose>(n, gap, { ready: pose(0), shot: gap < 0.12 ? [pose(1), pose(0)] : [{ ...pose(0), near: [x - back, y] }, pose(1), pose(0.5), pose(0)], end: o, ...more });
+};
 
 export function hero(d: Draft): HeroArt {
   const { rig, idle, run, far, close, cast, attack = FAR, near = NEAR, punch = fist, ...rest } = d;
@@ -196,6 +207,15 @@ export const gun = (o: Gun) => (b: Brush, x: number, y: number, a: number) => {
   if (o.scope) { l(1, -3 - t, half + 1, -3 - t, 1.6, "#140d18"); l(1, -3 - t, half + 1, -3 - t, 0.7, o.scope); }
   if (o.tip) l(o.len - 1, -1, o.len, -1, wide, o.tip);
 };
+type Stroke = readonly [u0: number, v0: number, u1: number, v1: number, r: number, c: string];
+/** Arma montada traço a traço, com o contorno em volta do conjunto: `u` vai da mão para a ponta e `v` desce. */
+export const sculpt = (strokes: Stroke[]) => (b: Brush, x: number, y: number, a: number) => {
+  const p = turned(x, y, a);
+  for (const [u0, v0, u1, v1, r] of strokes) b.limb(...p(u0, v0), ...p(u1, v1), r + 1, r + 1, "!#140d18");
+  for (const [u0, v0, u1, v1, r, c] of strokes) b.limb(...p(u0, v0), ...p(u1, v1), r, r, `!${c}`);
+};
+/** Lançador bojudo de boca larga: o do Kelvin e o do Viscous são da mesma família. */
+export const launcher = (body: string, light: string, core: string) => sculpt([[-5, -1, 0, -1, 2.2, body], [-1, 2, -2, 5, 1.2, "#2a2832"], [6, 3, 6, 6, 1.1, "#2a2832"], [0, -1, 11, -1, 2.9, body], [1, -3.6, 8, -3.6, 0.6, light], [9, -3.4, 9, 1.4, 0.7, light], [3, -1, 6, -1, 1, core], [13, -1, 14, -1, 2.4, "#3a3844"], [16, -4.6, 16, 2.6, 1.1, "#2b2934"], [17, -2, 17, 0, 1, core]]);
 /** Lâmina: `len` comprida, `curve` curva para cima. */
 export const blade = (o: { len: number; c: string; hilt: string; curve?: number; r?: number; guard?: string }) => (b: Brush, x: number, y: number, a: number) => {
   const p = turned(x, y, a), n = 6, r = o.r ?? 0.9, v = (t: number) => -(o.curve ?? 0) * t * t;
@@ -237,16 +257,27 @@ export const later = (fx: Fx, wait: number, life: number, draw: Paint, layer?: "
 export const when = (fx: Fx, wait: number, run: () => void) => { let done = false; fx.paint(wait + 0.06, (_, k) => { if (!done && k * (wait + 0.06) >= wait) { done = true; run(); } }); };
 
 export const flash = (fx: Fx, at: Spot, c: string, n = 6, core = "#fff6d8") => fx.paint(0.08, (g) => { dot(g, at.x, at.y - n / 2, n, n, core); dot(g, at.x + n, at.y - n * 0.7, Math.ceil(n / 2), Math.ceil(n * 1.4), c); fx.glow(g, at.x + n / 2, at.y, n * 4, c, 0.8); });
-/** Bala com rastro. `n` repete em rajada. */
-export function bullet(fx: Fx, from: Spot, to: Spot, c: string, o: { n?: number; gap?: number; w?: number; tail?: number; spread?: number; flash?: number } = {}) {
-  const n = o.n ?? 1, gap = o.gap ?? 0.07;
-  for (let i = 0; i < n; i++) {
-    const y1 = to.y + (n > 1 ? (i - (n - 1) / 2) * (o.spread ?? 4) : 0), d = Math.hypot(to.x - from.x, y1 - from.y) || 1, tail = Math.min(o.tail ?? 12, d);
-    if (o.flash !== 0) when(fx, i * gap, () => flash(fx, from, c, o.flash ?? 4));
-    later(fx, i * gap, 0.11, (g, k) => { const x = from.x + (to.x - from.x) * k, y = from.y + (y1 - from.y) * k; line(g, x - ((to.x - from.x) / d) * tail * Math.min(1, k * 3), y - ((y1 - from.y) / d) * tail * Math.min(1, k * 3), x, y, o.w ?? 1, c); dot(g, x, y - 1, 2, 2, "#ffffff"); });
-    when(fx, i * gap + 0.11, () => fx.burst(to.x, y1, c, n > 1 ? 3 : 6, 44));
-  }
+/** Repete um disparo no ritmo da arma. */
+export const repeat = (fx: Fx, n: number, gap: number, run: (i: number) => void) => { run(0); for (let i = 1; i < n; i++) when(fx, i * gap, () => run(i)); };
+/** Bala com rastro. `n` repete a cada `gap` segundos, seguindo a mesma linha com um pequeno desvio de `spread` pixels. */
+export function bullet(fx: Fx, from: Spot, to: Spot, c: string, o: { n?: number; gap?: number; w?: number; tail?: number; spread?: number; flash?: number; time?: number } = {}) {
+  const n = o.n ?? 1, w = o.w ?? 1;
+  repeat(fx, n, o.gap ?? 0.07, (i) => {
+    const y1 = to.y + (n > 1 ? Math.sin(i * 2.7 + 1) * (o.spread ?? 2) : 0), dx = to.x - from.x, dy = y1 - from.y, d = Math.hypot(dx, dy) || 1, tail = Math.min(o.tail ?? 12, d) / d;
+    if (o.flash !== 0) flash(fx, from, c, o.flash ?? 4);
+    fx.paint(o.time ?? 0.11, (g, k) => { const q = Math.max(0, k - tail); line(g, from.x + dx * q, from.y + dy * q, from.x + dx * k, from.y + dy * k, w, c); dot(g, from.x + dx * k - w, from.y + dy * k - w, w + 1, w + 1, "#ffffff"); });
+    when(fx, o.time ?? 0.11, () => fx.burst(to.x, y1, c, n > 2 ? 3 : 6, 44));
+  });
 }
+/** Tiro de escopeta: `n` chumbos de uma vez, abrindo até `spread` pixels para cada lado. */
+export function pellets(fx: Fx, from: Spot, to: Spot, c: string, o: { n: number; spread?: number; time?: number; flash?: number; w?: number }) {
+  const n = o.n, open = o.spread ?? 13, time = o.time ?? 0.12;
+  if (o.flash !== 0) flash(fx, from, c, o.flash ?? 7);
+  fx.paint(time, (g, k) => { for (let i = 0; i < n; i++) { const v = n > 1 ? (i / (n - 1)) * 2 - 1 : 0, q = Math.min(1, k * (0.9 + ((i * 5) % 4) * 0.05)), x = from.x + (to.x - from.x) * q, y = from.y + (to.y - from.y + v * open) * q; line(g, x - 5, y - (v * open * 5) / Math.max(30, to.x - from.x), x, y, o.w ?? 1, c); dot(g, x, y, 1, 1, "#ffffff"); } });
+  when(fx, time, () => fx.burst(to.x, to.y, c, 4 + Math.round(n / 2), 55));
+}
+/** Cápsulas que pulam da arma automática. */
+export const casings = (fx: Fx, from: Spot, n: number, gap: number, back = 16) => { for (let i = 0; i < n; i += 2) later(fx, i * gap, 0.45, (g, k) => dot(g, from.x - back - k * (10 + (i % 3) * 3), from.y - 2 - Math.sin(k * 2.6) * 11 + k * 22, 2, 1, "#e8c56a")); };
 /** Projétil redondo, reto ou em arco, com estouro. */
 export function orb(fx: Fx, from: Spot, to: Spot, o: { c: string; core?: string; r?: number; time?: number; arc?: number; wait?: number; boom?: number; draw?: (g: G, x: number, y: number, k: number) => void }) {
   const time = o.time ?? 0.18, r = o.r ?? 3, wait = o.wait ?? 0;
@@ -306,5 +337,3 @@ export const charge = (fx: Fx, on: () => Spot, life: number, c: string, o: { r?:
 export const heal = (fx: Fx, pals: Spot[], c = "#7dffb0") => { for (const p of pals) fx.paint(0.7, (g, k) => { for (let i = 0; i < 5; i++) { const x = p.x - 10 + i * 5, y = p.ground - 4 - ((k * 30 + i * 9) % 34); dot(g, x - 1, y, 3, 1, c, 1 - k); dot(g, x, y - 1, 1, 3, c, 1 - k); } }); };
 /** Investida: vai até o alvo, fica e volta. */
 export const dash = (go: number, hit: number, back: number, end: number, extra = 0, hop = 0) => (t: number, dx: number) => ({ x: t < go ? 0 : t < hit ? (dx + extra) * smooth((t - go) / (hit - go)) : (dx + extra) * (1 - smooth((t - back) / (end - back))), y: t > go && t < hit ? Math.sin(((t - go) / (hit - go)) * Math.PI) * hop : 0 });
-/** Sobe, plana e desce no mesmo lugar. */
-export const rise = (up: number, h: number, down: number, end: number, x = 0) => (t: number) => { const k = t < up ? smooth(t / up) : t < down ? 1 : 1 - smooth((t - down) / (end - down)); return { x: x * k, y: h * k }; };

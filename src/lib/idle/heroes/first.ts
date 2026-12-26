@@ -1,5 +1,5 @@
 import { mix, turned, type Brush, type Pt } from "../brush";
-import { ahead, at, fist as hitFist, line, ring, slam, smooth, type Fx, type HeroArt, type Spot } from "./kit";
+import { ahead, at, casings, pellets, repeat, sculpt, volley, bullet, fist as hitFist, line, ring, slam, smooth, type Fx, type HeroArt, type Spot } from "./kit";
 
 /** Os quatro primeiros, com corpos próprios: gigante, arqueiro baixo, dupla e fantasma. */
 
@@ -42,12 +42,8 @@ function tome(b: Brush, x: number, y: number) {
   b.box(x + 4, y + 2, 2, 1, AB.gold); b.box(x + 4, y + 6, 2, 1, AB.gold); b.box(x + 3, y + 3, 1, 3, AB.gold); b.box(x + 6, y + 3, 1, 3, AB.gold); b.box(x + 4, y + 4, 2, 1, "#ff6a5c");
 }
 
-function shotgun(b: Brush, x: number, y: number, a: number) {
-  const p = turned(x, y, a), l = (u0: number, v0: number, u1: number, v1: number, r: number, c: string) => b.limb(...p(u0, v0), ...p(u1, v1), r, r, c);
-  l(-1, 0, -5, 4, 2.6, "!#1a1220"); l(1, -1.5, 17, -1.5, 2.9, "!#1a1220");
-l(-1, 0, -5, 4, 1.6, "!#9a5a2c"); l(-2, 0, -5, 3, 0.5, "!#cf8a4e"); l(1, -0.5, 17, -0.5, 1.2, "!#69728a"); l(1, -2.6, 17, -2.6, 0.9, "!#dfe5f0"); l(9, -1.6, 17, -1.6, 0.4, "!#a3adc2");
-  l(4.5, -1.5, 5.5, -1.5, 3.2, "!#1a1220"); l(4.5, -1.5, 5.5, -1.5, 2.4, "!#8c96ad"); l(4, -2.6, 6, -2.6, 0.8, "!#f4f7fc"); l(4, 0, 6, 0, 0.5, "!#c8323a"); l(17, -2.5, 17, 0, 0.7, "!#2b2f3d");
-}
+/** Escopeta de tambor: grossa e escura, com cilindro enorme e madeira no cabo e no apoio. */
+const shotgun = sculpt([[-1, 0, -5, 4, 1.9, "#7a4424"], [0, -1.5, 9, -1.5, 2.3, "#565b6b"], [9, -2.6, 18, -2.6, 1.3, "#6d7386"], [9, -0.2, 17, -0.2, 1, "#4a4e5e"], [10, 0.4, 14, 0.4, 1.6, "#8a4e2a"], [5, -1, 7, -1, 3.8, "#454a5a"], [4, -3, 8, -3, 0.7, "#a8aec0"], [4, -0.4, 8, -0.4, 0.5, "#23262f"], [10, -3.6, 17, -3.6, 0.4, "#b8becd"], [18, -3, 18, 0, 0.8, "#23262f"]]);
 
 const fist = (b: Brush, x: number, y: number, c: string) => { b.ball(x, y, 3.4, 3.2, c, true); for (let i = -1; i < 2; i++) b.box(x + i * 2, y - 1, 1, 2, mix(c, "#170d2b", 0.55)); };
 
@@ -102,7 +98,7 @@ export const abrams: HeroArt = {
   attack: { frames: 6, time: 0.6, hit: 0.2 }, near: { frames: 6, time: 0.55, hit: 0.24 }, special: { frames: 12, time: 1.5, hit: 0.8 },
   draw(b, pose, f) {
     if (pose === "run") return abramsBody(b, { phase: f / 6, dy: -at([0, 1, 2, 0, 1, 2], f), sway: at([0, 1, 1, 0, -1, -1], f), gun: 0.2 });
-    if (pose === "attack") return abramsBody(b, at<AbramsPose>([{ gun: 0.06 }, { gun: 0, lean: 1 }, { gun: -0.35, lean: -3, sway: -2, kick: 3 }, { gun: -0.45, lean: -2, sway: -1, kick: 2 }, { gun: -0.1 }, { gun: 0.12 }], f));
+    if (pose === "attack") return abramsBody(b, at<AbramsPose>([{ gun: 0.06 }, { gun: 0, lean: 1 }, { gun: 0, lean: -3, sway: -2, kick: 3 }, { gun: -0.45, lean: -2, sway: -1, kick: 2 }, { gun: -0.1 }, { gun: 0.12 }], f));
     if (pose === "attack2") return abramsBody(b, at<AbramsPose>([{ lean: -2, punch: -2 }, { lean: -4, punch: -5, spread: 1, sway: -1 }, { lean: 6, punch: 14, spread: 5, sway: 2, flare: 2 }, { lean: 6, punch: 12, spread: 5, flare: 1 }, { lean: 2, punch: 2, spread: 2 }, {}], f));
     if (pose === "special") return abramsBody(b, at<AbramsPose>([
       { dy: 3, spread: 2 }, { dy: 6, fists: "down", spread: 3, lean: 2 }, { dy: -2, fists: "up", flare: 1, spread: 1 }, { fists: "up", flare: 2 }, { fists: "up", flare: 4 }, { dy: 2, fists: "down", flare: 7, lean: 2 },
@@ -116,10 +112,8 @@ export const abrams: HeroArt = {
     return { x: dx * (1 - smooth((t - 1.15) / 0.35)), y: 0 };
   },
   shoot(fx, from, to) {
-    fx.paint(0.09, (g) => { g.fillStyle = "#fff6d8"; g.fillRect(from.x, from.y - 3, 9, 7); g.fillStyle = "#ffb347"; g.fillRect(from.x + 7, from.y - 6, 4, 13); g.fillRect(from.x + 11, from.y - 2, 5, 5); fx.glow(g, from.x + 6, from.y, 30, "#ffb347", 0.8); });
-    fx.paint(0.13, (g, k) => { for (let i = 0; i < 7; i++) { const x = from.x + 8 + k * 34, y = from.y + (i - 3) * (1 + k * 4); line(g, x - 5, y - (i - 3) * 0.5, x, y, 1, i % 2 ? "#ffe9b0" : "#ffcf6b"); } });
+    pellets(fx, from, to, "#ffe0a0", { n: 9, spread: 15, flash: 9 });
     fx.paint(0.55, (g, k) => { const x = from.x - 18 - k * 12, y = from.y - 6 - Math.sin(k * 2.6) * 16 + k * 22; g.fillStyle = "#c8323a"; g.fillRect(Math.round(x), Math.round(y), 3, 2); g.fillStyle = "#e0b04a"; g.fillRect(Math.round(x) + 3, Math.round(y), 1, 2); });
-    fx.burst(to.x - 4, to.y + 2, "#ffcf6b", 7, 48);
   },
   punch(fx, from, to) { hitFist(fx, from, to); fx.shake(0.08); },
   strike(fx, self) { slam(fx, self.x + 8, self.ground, 64); fx.paint(0.4, (g, k) => fx.glow(g, self.x + 8, self.ground, 60, "#6ea2ff", 0.7 * (1 - k)), "under");
@@ -133,12 +127,12 @@ const GT_HEAD = [
   "...HHHHH..",
   ".HHhhhhhH.",
   "HHhhhhhhhh",
-  "Hhhhhsssss",
-  "hhhhskkskk",
-  "hHhsswkswk",
-  "hHhsssssSs",
-  "hHhdsssdS.",
-  "hHhdsskks.",
+  "Hhhhhssggg",
+  "hhhhskkgkk",
+  "hHhsswkgwk",
+  "hHhssssgGg",
+  "hHhdsssgG.",
+  "hHhdsskkg.",
   "hHhhdssss.",
   ".hHh.ddd..",
 ];
@@ -181,7 +175,7 @@ function talonBody(b: Brush, o: TalonPose) {
   b.poly([[-7 + x, -11 + dy], [5 + x, -11 + dy], [6 + sway + air, -6 + dy - air], [-9 + sway - air, -4 + dy - air]], GT.apron);
   b.box(-9 + x, -12 + dy, 17, 2, "#5f3420"); b.box(4 + x, -12 + dy, 4, 4, "#c23b2c"); b.box(4 + x, -12 + dy, 4, 1, "#ef8060"); b.box(-2 + x, -12 + dy, 2, 2, GT.gold);
   // cabeça e mechas compridas
-  b.map(-3 + x, -31 + dy, GT_HEAD, { h: "#d9d3c8", H: GT.hair, s: GT.skin, S: "#d08d5c", d: "#7a452c", k: "#3a2018", w: "#fff6e0" });
+  b.map(-3 + x, -31 + dy, GT_HEAD, { h: "#d9d3c8", H: GT.hair, s: GT.skin, S: "#d08d5c", d: "#7a452c", k: "#3a2018", w: "#fff6e0", g: "#3aa85a", G: "#5ad07a" });
   b.limb(-2 + x, -22 + dy, -1 + x + sway * 0.5, -14 + dy, 1.4, 0.9, GT.hair); b.limb(-6 + x, -24 + dy, -9 + x - sway - air, -13 + dy, 1.8, 1.2, GT.hair); b.box(-10 + x - sway - air, -13 + dy, 3, 2, "#c23b2c");
   const string = bow(b, hx, hy, a, o.pull ?? 0, o.arrows ?? 0);
   b.ball(hx, hy, 1.9, 1.9, GT.skin);
@@ -246,7 +240,7 @@ export const greyTalon: HeroArt = {
 
 // ---------- Mo & Krill ----------
 
-const MK = { fur: "#e4ded2", spot: "#a49d98", top: "#cdb98a", pants: "#6a55b0", leather: "#94653a", nose: "#f29a94", claw: "#fff4dc", krill: "#7c66c8", skin: "#cbb8b0", hair: "#2b2030", earth: "#6b4428" };
+const MK = { fur: "#e4ded2", spot: "#a49d98", top: "#cdb98a", pants: "#6a55b0", leather: "#94653a", nose: "#f29a94", claw: "#fff4dc", krill: "#5c5288", skin: "#a8aaa4", hair: "#2b2030", earth: "#6b4428" };
 const KRILL_HEAD = ["..h.hh.", ".hhhhh.", "hhhHhhh", "hhsssss", "hsskssk", "hsssssS", ".ssmms."];
 
 function claws(b: Brush, x: number, y: number, dx: number, dy: number) {
@@ -258,6 +252,8 @@ function mound(b: Brush, f: number) {
   for (let i = 0; i < 6; i++) b.box(-13 + i * 5, -3 - ((i * 7 + f * 3) % 6), 2, 2, i % 2 ? "#9a6a42" : "#432818");
 }
 
+/** Fuzil comprido de aço azulado, com coronha e apoio de madeira. */
+const krillGun = sculpt([[-7, 2, -2, 0, 1.6, "#8a5530"], [-2, 0, 6, 0, 1.7, "#5a7aa8"], [6, -0.6, 22, -0.6, 1, "#7a9ac8"], [7, 1.2, 13, 1.2, 1, "#a8683a"], [0, -1.6, 20, -1.6, 0.4, "#c8dcf4"], [3, 2, 3, 4, 1, "#3a4a68"], [22, -0.6, 23, -0.6, 1.5, "#3a4a68"]]);
 type MoPose = { dy?: number; lean?: number; phase?: number | null; near?: [number, number, number, number]; far?: [number, number, number, number]; kick?: number; krillAim?: number; ground?: boolean; mound?: boolean; f?: number; head?: number };
 function moBody(b: Brush, o: MoPose) {
   const dy = o.dy ?? 0, x = o.lean ?? 0, hd = o.head ?? 0;
@@ -275,14 +271,13 @@ function moBody(b: Brush, o: MoPose) {
     const ka = o.krillAim ?? 0.12, kx = -9 + x - (o.kick ?? 0), ky = -33 + dy;
     b.limb(kx + 1, ky + 1, kx + 5, ky + 5, 2.4, 2, MK.krill, true); b.limb(kx + 5, ky + 5, kx + 5, ky + 9, 1.8, 1.6, "#5b4a94"); b.box(kx + 4, ky + 9, 4, 2, "#e8dcc0");
     b.poly([[kx - 4, ky - 6], [kx + 4, ky - 6], [kx + 4, ky + 3], [kx - 4, ky + 3]], MK.krill); b.box(kx - 4, ky + 1, 8, 2, "#7a4e2a"); b.limb(kx - 3, ky - 5, kx + 2, ky, 0.7, 0.7, "!#7a4e2a");
-    b.map(kx - 3, ky - 13, KRILL_HEAD, { h: MK.hair, H: "#5a4860", s: MK.skin, S: "#e4d4ca", k: "#1a1220", m: "#8a5a58" });
+    b.map(kx - 3, ky - 13, KRILL_HEAD, { h: MK.hair, H: "#5a4860", s: MK.skin, S: "#c8cac2", k: "#1a1220", m: "#8a5a58" });
     // cabeça do Mo: capacete de couro tapando os olhos e focinho rosa
     b.ball(11 + x, -25 + dy + hd, 8, 7, MK.fur, true); b.limb(14 + x, -23 + dy + hd, 20 + x, -21 + dy + hd, 4.4, 2.8, MK.fur); b.ball(22 + x, -21 + dy + hd, 2.4, 2.4, MK.nose); b.box(22 + x, -21 + dy + hd, 1, 1, "#8c3f44"); b.box(14 + x, -18 + dy + hd, 6, 1, "#7a5a58"); b.box(17 + x, -18 + dy + hd, 1, 2, "#ffffff");
     b.poly([[3 + x, -27 + dy + hd], [6 + x, -32 + dy + hd], [13 + x, -33 + dy + hd], [18 + x, -28 + dy + hd], [18 + x, -25 + dy + hd], [4 + x, -25 + dy + hd]], MK.leather); b.box(6 + x, -27 + dy + hd, 12, 1, "#5a3719"); b.box(13 + x, -29 + dy + hd, 3, 2, "#e0b04a");
     for (let i = 0; i < 6; i++) b.box(-1 + i * 2 + x, -20 + dy + i, 2, 1, i % 2 ? "#5b6070" : "#9aa1b2");
     // arma do Krill por cima da cabeça do Mo
-    const g = turned(kx + 5, ky - 3, ka), l = (u0: number, u1: number, v: number, r: number, c: string) => b.limb(...g(u0, v), ...g(u1, v), r, r, c);
-    l(-4, 21, 0, 2, "!#1a1220"); l(-4, 4, 0.5, 1.4, "#9a5a2c"); l(5, 21, 0, 1, "#a8947a"); l(8, 14, 0, 1.3, "!#e0b04a"); l(5, 8, 2, 1, "#6a4a34");
+    const g = turned(kx + 5, ky - 3, ka); krillGun(b, kx + 5, ky - 3, ka);
     b.limb(kx - 1, ky - 4, ...g(3, 1), 1.8, 1.4, MK.krill, true); b.ball(...g(4, 1), 1.4, 1.4, MK.skin);
     // braço de perto
     const [nex, ney, nhx, nhy] = o.near ?? [-19, -15, -15, -5];
@@ -293,12 +288,13 @@ function moBody(b: Brush, o: MoPose) {
   if (o.mound) mound(b, o.f ?? 0);
 }
 
+const moShots = volley<MoPose>(4, 0.19, { ready: { krillAim: 0 }, shot: [{ krillAim: -0.12, kick: 2 }, { krillAim: -0.05, kick: 1 }, { krillAim: 0 }], end: { krillAim: 0.08 } });
 export const moKrill: HeroArt = {
-  tall: 48, wide: 17, muzzle: [18, -36],
-  attack: { frames: 6, time: 0.55, hit: 0.24 }, near: { frames: 6, time: 0.55, hit: 0.24 }, special: { frames: 16, time: 1.9, hit: 1.1 },
+  tall: 48, wide: 17, muzzle: [21, -37],
+  attack: moShots.attack, near: { frames: 6, time: 0.55, hit: 0.24 }, special: { frames: 16, time: 1.9, hit: 1.1 },
   draw(b, pose, f) {
     if (pose === "run") return moBody(b, { phase: f / 6, dy: -at([0, 1, 1, 0, 1, 1], f), head: at([0, 1, 0, 0, 1, 0], f), near: at([[-18, -14, -11, -5], [-18, -14, -14, -5], [-19, -14, -19, -6], [-19, -14, -21, -7], [-19, -14, -18, -6], [-18, -14, -13, -5]] as [number, number, number, number][], f) });
-    if (pose === "attack") return moBody(b, at<MoPose>([{ krillAim: 0.05 }, { krillAim: 0 }, { krillAim: -0.12, kick: 2 }, { krillAim: 0.02, kick: 1 }, { krillAim: -0.1, kick: 2 }, { krillAim: 0.1 }], f));
+    if (pose === "attack") return moBody(b, at(moShots.far, f));
     if (pose === "attack2") return moBody(b, at<MoPose>([{ near: [-21, -28, -20, -40], lean: -2 }, { near: [-20, -34, -14, -45], lean: -3, head: -1 }, { near: [2, -30, 18, -24], lean: 5, head: 1 }, { near: [5, -20, 21, -9], lean: 6, head: 2 }, { near: [-3, -16, 9, -5], lean: 3 }, { lean: 1 }], f));
     if (pose === "special") {
       const up: [number, number, number, number] = [-17, -34, -8, -47], upFar: [number, number, number, number] = [18, -34, 17, -47];
@@ -322,8 +318,8 @@ export const moKrill: HeroArt = {
     fx.burst(to.x, to.y, "#ffe2b0", 9, 60);
   },
   shoot(fx, from, to) {
-    for (let i = 0; i < 3; i++) fx.paint(0.12 + i * 0.09, (g, k) => { const life = 0.12 + i * 0.09, t = (k * life - i * 0.09) / 0.12; if (t < 0) return; const x = from.x + (to.x - from.x) * t, y = from.y + (to.y - from.y) * t; line(g, x - 8, y - ((to.y - from.y) / Math.max(20, to.x - from.x)) * 8, x, y, 1, "#ffe27a"); if (t < 0.35) { g.fillStyle = "#fff6d8"; g.fillRect(from.x - 1, from.y - 2, 5, 4); fx.glow(g, from.x, from.y, 16, "#ffcf5a", 0.7); } });
-    fx.burst(to.x, to.y, "#ffe27a", 4, 40);
+    // quatro chumbos por disparo, em sequência
+    repeat(fx, 4, 0.19, () => pellets(fx, from, to, "#ffe27a", { n: 4, spread: 7, flash: 5 })); casings(fx, from, 4, 0.19, 20);
   },
   begin(fx, { self }) {
     let last = 0;
@@ -396,12 +392,13 @@ function vindictaBody(b: Brush, o: VindictaPose) {
   const beat = Math.round(o.wave * 12); crow(b, 1 + Math.round(Math.sin(o.wave * Math.PI * 2) * 3), -52 - (o.up ?? 0) + (beat % 2), beat % 2);
 }
 
+const vindictaShots = volley<VindictaPose>(3, 0.231, { ready: { wave: 0, aim: 0 }, shot: (i) => [{ wave: i * 0.3 + 0.1, aim: -0.13, lean: -3, back: -1 }, { wave: i * 0.3 + 0.2, aim: -0.06, lean: -2 }, { wave: i * 0.3 + 0.3, aim: 0 }], end: { wave: 0.95, aim: 0.08 } });
 export const vindicta: HeroArt = {
   tall: 41, wide: 9, muzzle: [33, -23],
-  attack: { frames: 6, time: 0.6, hit: 0.24 }, near: { frames: 5, time: 0.45, hit: 0.2 }, special: { frames: 12, time: 1.75, hit: 1.15 },
+  attack: vindictaShots.attack, near: { frames: 5, time: 0.45, hit: 0.2 }, special: { frames: 12, time: 1.75, hit: 1.15 },
   draw(b, pose, f) {
     if (pose === "run") return vindictaBody(b, { wave: f / 6, up: at([0, 1, 2, 2, 1, 0], f), lean: 2, back: 3, aim: 0.2 });
-    if (pose === "attack") return vindictaBody(b, at<VindictaPose>([{ wave: 0, aim: 0.05 }, { wave: 0.15, aim: 0 }, { wave: 0.3, aim: -0.22, lean: -4, back: -1 }, { wave: 0.45, aim: -0.14, lean: -4 }, { wave: 0.6, aim: 0, lean: -2 }, { wave: 0.8, aim: 0.08 }], f));
+    if (pose === "attack") return vindictaBody(b, at(vindictaShots.far, f));
     // de perto ela empurra com o cano
     if (pose === "attack2") return vindictaBody(b, at<VindictaPose>([{ wave: 0, aim: -0.4, lean: -3 }, { wave: 0.2, aim: -0.6, lean: -4 }, { wave: 0.4, aim: 0.3, lean: 6, back: 2 }, { wave: 0.6, aim: 0.35, lean: 5, back: 1 }, { wave: 0.8, aim: 0.15 }], f));
     if (pose === "special") return vindictaBody(b, at<VindictaPose>([
@@ -415,9 +412,7 @@ export const vindicta: HeroArt = {
     return { x: -8 * k, y: 26 * k };
   },
   shoot(fx, from, to) {
-    fx.paint(0.1, (g) => { g.fillStyle = "#f4ffff"; g.fillRect(from.x, from.y - 2, 7, 4); g.fillStyle = "#8fd8ff"; g.fillRect(from.x + 5, from.y - 5, 3, 10); fx.glow(g, from.x + 4, from.y, 22, "#6cc4ff", 0.8); });
-    fx.paint(0.16, (g, k) => { const t = Math.min(1, k * 2); line(g, from.x + (to.x - from.x) * Math.max(0, t - 0.5), from.y + (to.y - from.y) * Math.max(0, t - 0.5), from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t, 1, "#bfeaff", 1 - k * 0.6); });
-    fx.burst(to.x, to.y, "#8fd8ff", 7, 46);
+    bullet(fx, from, to, "#bfeaff", { n: 3, gap: 0.231, spread: 1, tail: 46, time: 0.08, flash: 6 });
   },
   punch: hitFist,
   begin(fx, { self, target }) {
