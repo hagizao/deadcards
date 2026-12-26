@@ -3,6 +3,7 @@ import { billy, holliday, ladyGeist, mirage, paradox, pocket, shiv, venator } fr
 import { apollo, bebop, celeste, ivy, mina, rem, silver, yamato } from "./heroes/group2";
 import { calico, drifter, infernus, lash, paige, viscous, warden, wraith } from "./heroes/group3";
 import { baba, doorman, harrow, haze, kelvin, seven, violet, vyper } from "./heroes/group4";
+import { danny, dynamo, graves, mcginnis, ratKing, sinclair, solomon, victor } from "./heroes/group5";
 import type { HeroArt } from "./heroes/kit";
 
 /** Os heróis do Deadlock em pixel, pelo nome da carta. O guia de cada um está em docs/idle-herois.md. */
@@ -12,6 +13,7 @@ const ART: Record<string, HeroArt> = {
   Ivy: ivy, Bebop: bebop, Silver: silver, Mina: mina, Celeste: celeste, Yamato: yamato, Rem: rem, Apollo: apollo,
   Calico: calico, Wraith: wraith, Lash: lash, Warden: warden, Infernus: infernus, Paige: paige, Viscous: viscous, Drifter: drifter,
   Baba: baba, Kelvin: kelvin, Vyper: vyper, "The Doorman": doorman, "Nurse Harrow": harrow, Seven: seven, Violet: violet, Haze: haze,
+  Victor: victor, Sinclair: sinclair, Solomon: solomon, McGinnis: mcginnis, "Deadman Danny": danny, Dynamo: dynamo, "Rat King": ratKing, Graves: graves,
 };
 /** A arte do herói da carta, ou nada se for um herói novo ainda sem desenho (aí entra o boneco genérico). */
 export const artOf = (hero?: string): HeroArt | undefined => ART[hero ?? ""];

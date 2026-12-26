@@ -20,6 +20,8 @@ export type Fx = {
   shake: (n: number) => void;
   /** Ergue ou arrasta um inimigo e devolve ao lugar no fim do tempo. */
   toss: (id: number, dx: number, dy: number, time: number) => void;
+  /** Some com o boneco do inimigo por um tempo, para outro desenho ocupar o lugar. */
+  hide: (id: number, time: number) => void;
 };
 export type Move = { frames: number; /** Duração e momento do acerto, em segundos. */ time: number; hit: number };
 export type Stage = { self: () => Spot; target: () => Spot | undefined; foes: () => Spot[] };

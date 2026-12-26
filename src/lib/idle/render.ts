@@ -15,7 +15,7 @@ type Float = { x: number; y: number; text: string; color: string; life: number; 
 type Shot = { x0: number; y0: number; x1: number; y1: number; life: number; max: number; color: string; kind: "bolt" | "bomb" | "crow" | "beam" };
 /** Golpe em andamento de um herói desenhado. O movimento começa antes do acerto e o motor diz a hora certa. */
 type Act = { pose: "attack" | "attack2" | "special"; t: number; done: boolean; dx: number };
-type Seen = { x: number; hurt: number; swing: number; fade: number; hop: number; act?: Act; toss?: { x: number; y: number; t: number; time: number } };
+type Seen = { x: number; hurt: number; swing: number; fade: number; hop: number; act?: Act; toss?: { x: number; y: number; t: number; time: number }; hidden?: number };
 type Painted = { life: number; max: number; draw: (g: CanvasRenderingContext2D, k: number) => void; under: boolean };
 
 // fonte 3x5: cada número são 5 linhas de 3 bits
@@ -168,6 +168,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean }):
     paint: (life, draw, layer = "over") => { paints.push({ life, max: life, draw, under: layer === "under" }); },
     shake: (n) => { shake = Math.max(shake, n); },
     toss: (id, x, y, time) => { const s = seen.get(id); if (s) s.toss = { x, y, t: 0, time }; },
+    hide: (id, time) => { const s = seen.get(id); if (s) s.hidden = time; },
   };
   const paintAll = (g: CanvasRenderingContext2D, under: boolean) => { for (const p of paints) if (p.under === under) { g.save(); p.draw(g, 1 - p.life / p.max); g.restore(); } };
 
@@ -210,6 +211,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean }):
       s.x += (u.x - s.x) * Math.min(1, dt * 14);
       s.hurt = Math.max(0, s.hurt - dt); s.swing = Math.max(0, s.swing - dt); s.hop = Math.max(0, s.hop - dt);
       if (s.toss && (s.toss.t += dt) >= s.toss.time) s.toss = undefined;
+      if (s.hidden) s.hidden = Math.max(0, s.hidden - dt);
       const art = artFor(u);
       if (art) {
         if (u.dead) s.act = undefined;
@@ -357,7 +359,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean }):
       if (u.side === "enemy") {
         const spr = enemySprite(u.kind, tick >> (u.moving ? 0 : 1), swing);
         const lift = tossed(u);
-        blit(spr, x + lift.x, y - lift.y, s.hurt > 0 && !(u.boss && u.shield > 0), s.fade);
+        if (!s.hidden) blit(spr, x + lift.x, y - lift.y, s.hurt > 0 && !(u.boss && u.shield > 0), s.fade);
         if (u.boss && u.shield > 0 && !u.dead) { g.globalAlpha = 0.16 + 0.3 * (u.shield / u.maxShield); g.strokeStyle = "#c7a6ff"; g.lineWidth = 2; g.beginPath(); g.ellipse(Math.round(x), y - 40, 42, 46, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
         if (u.stun > 0 && !u.dead) for (let i = 0; i < 3; i++) { g.fillStyle = "#ffe14a"; g.fillRect(Math.round(x + Math.cos(time * 6 + i * 2.1) * 10), Math.round(y - spr.fy - 2 + Math.sin(time * 6 + i * 2.1) * 3), 2, 2); }
         if (!u.boss && !u.dead) bar(g, x, y - spr.fy - 3, 20, u.hp / u.maxHp, "#ff6a5c");

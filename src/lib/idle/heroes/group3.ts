@@ -35,8 +35,6 @@ export const calico: HeroArt = hero({
 // ---------- Wraith ----------
 
 const tommy = gun({ len: 18, body: "#6a4426", barrel: "#4a4654", stock: "#5a321c", thick: 1.5, wide: 1, drum: "#8a8498" });
-const SUIT = ["#e8384a", "#1a1622", "#3a78e8", "#f08a2a"];
-const card = (g: CanvasRenderingContext2D, x: number, y: number, i: number, a = 1) => { dot(g, x - 3, y - 4, 6, 8, "#8a5ac8", a); dot(g, x - 2, y - 3, 4, 6, "#f4ecff", a); dot(g, x - 1, y - 1, 2, 2, SUIT[i % 4], a); };
 const wraithRig: Rig = {
   hip: 16, sh: 24, w: 6, hw: 4, leg: 2, arm: 1.9, reach: 14, body: "#f2eef8", sleeve: "#a8713f", fore: "#8a5a30", hand: "#c9a45c", pants: "#6a3a9a", shoe: "#1a1622", shoeW: 4,
   head: { rows: ["....kkkkk..", "...kkKkkkk.", "...kkkkkkk.", "...mmmmmmm.", ".kkkkkkkkkk", "..hhhssss..", ".hhhkssks..", ".hhhwsswsS.", ".hhsssssS..", "..hdssrrs..", "....dsss..."], colors: { k: "#1f1a28", K: "#4a4058", m: "#e02a98", h: "#17121e", s: "#7a4a34", S: "#9a6448", d: "#54301f", w: "#ffffff", r: "#d83a7a" } },
