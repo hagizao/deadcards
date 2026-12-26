@@ -16,7 +16,7 @@ type Shot = { x0: number; y0: number; x1: number; y1: number; life: number; max:
 /** Golpe em andamento de um herói desenhado. O movimento começa antes do acerto e o motor diz a hora certa. */
 type Act = { pose: "attack" | "attack2" | "special"; t: number; done: boolean; dx: number };
 type Seen = { x: number; hurt: number; swing: number; fade: number; hop: number; act?: Act; toss?: { x: number; y: number; t: number; time: number }; hidden?: number };
-type Painted = { life: number; max: number; draw: (g: CanvasRenderingContext2D, k: number) => void; under: boolean };
+type Painted = { life: number; max: number; draw: (g: CanvasRenderingContext2D, k: number) => void; under: boolean; owner: number };
 
 // fonte 3x5: cada número são 5 linhas de 3 bits
 const FONT: Record<string, number[]> = {
@@ -154,6 +154,8 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean }):
   let small = canvas(FIELD, VIEW_H);
   const seen = new Map<number, Seen>();
   let parts: Particle[] = [], floats: Float[] = [], shots: Shot[] = [], paints: Painted[] = [];
+  // de quem é o tiro que está sendo pintado: o especial corta os que ainda faltam sair
+  let owner = 0;
   let time = 0, scroll = 0, shake = 0, dark = 0, white = 0, entrance = 1.2, piano = 0, urn = 0, scene: SceneKey = SCENES[0], fade = 0;
 
   const reset = () => { seen.clear(); parts = []; floats = []; shots = []; paints = []; shake = dark = white = piano = urn = 0; entrance = 1.2; };
@@ -165,12 +167,12 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean }):
   const fx: Fx = {
     calm: opts.calm, width: FIELD, glow,
     burst: (x, y, color, n, force, o = {}) => burst(x, y, color, n, force, { ...(o.g !== undefined && { g: o.g }), ...(o.add && { add: true }) }),
-    paint: (life, draw, layer = "over") => { paints.push({ life, max: life, draw, under: layer === "under" }); },
+    paint: (life, draw, layer = "over") => { paints.push({ life, max: life, draw, under: layer === "under", owner }); },
     shake: (n) => { shake = Math.max(shake, n); },
     toss: (id, x, y, time) => { const s = seen.get(id); if (s) s.toss = { x, y, t: 0, time }; },
     hide: (id, time) => { const s = seen.get(id); if (s) s.hidden = time; },
   };
-  const paintAll = (g: CanvasRenderingContext2D, under: boolean) => { for (const p of paints) if (p.under === under) { g.save(); p.draw(g, 1 - p.life / p.max); g.restore(); } };
+  const paintAll = (g: CanvasRenderingContext2D, under: boolean) => { for (const p of paints) if (p.under === under) { g.save(); owner = p.owner; p.draw(g, 1 - p.life / p.max); g.restore(); } owner = 0; };
 
   const frame: Renderer["frame"] = (sim, events, dt, skins) => {
     // em tela estreita o campo é mais curto e os bonecos ficam do mesmo tamanho: nada encolhe demais no celular
@@ -202,6 +204,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean }):
     const startAct = (u: Unit, s: Seen, art: HeroArt, pose: Act["pose"], t = 0) => {
       const m = mark(u);
       s.act = { pose, t, done: false, dx: m ? Math.max(10, Math.min(px(m) - (m.boss ? 34 : 16) - art.wide * 0.6, vw - 46) - px(u)) : 40 };
+      if (pose === "special") paints = paints.filter((p) => p.owner !== u.id);
       if (pose === "special") art.begin?.(fx, { self: () => spot(u), target: () => { const n = mark(u); return n && spot(n); }, foes: () => inSight().filter((e) => !u.melee || e.x - u.x < 90).map(spot) });
     };
     const light = (u?: Unit) => (u?.side === "hero" ? skins[u.slot]?.light : undefined);
@@ -214,7 +217,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean }):
       if (s.hidden) s.hidden = Math.max(0, s.hidden - dt);
       const art = artFor(u);
       if (art) {
-        if (u.dead) s.act = undefined;
+        if (u.dead) { s.act = undefined; paints = paints.filter((p) => p.owner !== u.id); }
         if (s.act && (s.act.t += dt) >= moveOf(art, s.act).time) s.act = undefined;
         if (sim.phase === "fight" && !u.dead) {
           // o motor conta os décimos que faltam: o preparo começa a tempo de o acerto cair junto com o dano
@@ -243,7 +246,9 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean }):
             if (!sa.act || sa.act.done || sa.act.pose !== pose) startAct(a, sa, art, pose, hit);
             if (sa.act) { sa.act.t = Math.max(sa.act.t, hit); sa.act.done = true; }
             const me = spot(a);
+            owner = a.id;
             (e.melee ? art.punch : art.shoot)(fx, { id: a.id, x: me.x + art.muzzle[0], y: me.ground + art.muzzle[1] - (me.ground - art.tall * 0.5 - me.y), ground: me.ground }, spot(b));
+            owner = 0;
             break;
           }
           if (sa) sa.swing = 0.18;
