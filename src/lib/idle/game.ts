@@ -17,7 +17,7 @@ export type View = {
   boss: { key: BossKey; hp: number; maxHp: number; shield: number; maxShield: number } | null;
   loot: Item[]; run: { from: number; to: number; items: number; souls: number; bossDown: number };
   /** Segundos até voltar sozinho; null quando a pessoa mexeu no acampamento. */
-  back: number | null; away: AwayReport | null; speed: number;
+  back: number | null; away: AwayReport | null;
 };
 
 const seed = () => (Math.random() * 2 ** 31) | 0;
@@ -35,7 +35,6 @@ export class Game {
   private clock = 0;
   private view: View;
   save: Save;
-  speed = 1;
 
   constructor(save: Save) {
     this.save = save;
@@ -73,7 +72,6 @@ export class Game {
     this.push();
   }
   hold() { if (this.sim.phase === "dead" && this.back !== null) { this.back = null; this.push(); } }
-  setSpeed(n: number) { this.speed = n; this.push(); }
   closeAway() { this.away = null; this.push(); }
   restart() { this.save = { ...newSave(), team: this.save.team }; storeSave(this.save); this.start(); }
 
@@ -84,7 +82,7 @@ export class Game {
     if (this.sim.phase === "dead") {
       if (this.back !== null && (this.back -= dt) <= 0) this.start();
     } else {
-      this.debt = Math.min(this.debt + dt * TICKS_PER_SECOND * this.speed, 40);
+      this.debt = Math.min(this.debt + dt * TICKS_PER_SECOND, 40);
       while (this.debt >= 1 && !this.over()) { this.debt--; step(this.sim); }
     }
     const events = this.collect();
@@ -135,7 +133,7 @@ export class Game {
     const { sim } = this, foe = sim.phase === "fight" ? sim.units.find((u) => u.boss && !u.dead) : undefined;
     const team = sim.units.filter((u) => u.side === "hero").sort((a, b) => a.slot - b.slot);
     return {
-      save: this.save, phase: sim.phase, wave: Math.max(1, sim.wave + (sim.phase === "walk" ? 1 : 0)), scene: sceneOf(sim.beaten), omen: omenNow(sim), speed: this.speed,
+      save: this.save, phase: sim.phase, wave: Math.max(1, sim.wave + (sim.phase === "walk" ? 1 : 0)), scene: sceneOf(sim.beaten), omen: omenNow(sim),
       heroes: team.map((u) => ({ hp: Math.max(0, u.hp), maxHp: u.maxHp, dead: u.dead })),
       boss: foe ? { key: bossOf(sim.beaten), hp: foe.hp, maxHp: foe.maxHp, shield: foe.shield, maxShield: foe.maxShield } : null,
       loot: this.loot.map((l) => l.item), run: { ...this.run }, back: this.back === null ? null : Math.ceil(this.back), away: this.away,

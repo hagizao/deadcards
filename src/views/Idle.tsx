@@ -16,7 +16,7 @@ import { IDLE } from "../lib/idle/text";
 import { RARITY_TIERS } from "../lib/rarity";
 import type { RarityKey } from "../lib/rarityBands";
 import type { Player } from "../lib/types";
-import { pageTitle, pill, primaryBtn } from "../lib/ui";
+import { pageTitle, primaryBtn } from "../lib/ui";
 
 /**
  * Protótipo do jogo idle (/idle, sem link no site): três cartas viram bonecos em pixel e lutam sozinhas contra ondas sem fim.
@@ -24,7 +24,6 @@ import { pageTitle, pill, primaryBtn } from "../lib/ui";
  */
 
 const SEATS = ["Frontline", "Carry", "Suporte"];
-const SPEEDS = [1, 2, 5];
 const SKINS = ["#f0c39a", "#d99a6c", "#a86b45", "#7a4a32", "#f3d3b8", "#9fb8c9"];
 const HAIRS = ["#2a1c1a", "#5a3420", "#a8662f", "#d9b25a", "#8c2f2a", "#e8e2da", "#3d4a78"];
 const rarityOf = (k: RarityKey) => RARITY_TIERS.find((r) => r.key === k)!;
@@ -203,11 +202,6 @@ function Stage({ game, view, skins }: { game: Game; view: View; skins: HeroSkin[
             <p className="text-sm text-zinc-300 tabular-nums text-shadow-lg">{t.from(save.checkpoint.wave + 1)}. {view.back === null ? t.held : t.backIn(view.back)}</p>
           </div>
         )}
-      </div>
-
-      <div role="group" aria-label={t.speed} className="flex items-center gap-1">
-        <span className="pr-2 text-sm text-zinc-400">{t.speed}</span>
-        {SPEEDS.map((n) => <button key={n} type="button" aria-pressed={view.speed === n} className={`${pill(view.speed === n)} min-w-11 justify-center`} onClick={() => game.setSpeed(n)}>{n}x</button>)}
       </div>
     </section>
   );
