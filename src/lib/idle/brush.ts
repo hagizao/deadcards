@@ -23,11 +23,20 @@ export class Brush {
   flip = false;
   /** Vira de cabeça para baixo em volta desta altura. */
   upside = 0;
+  /** Sobe o desenho inteiro: em cima de uma pilha, de pernas compridas. */
+  lift = 0;
   constructor(g: CanvasRenderingContext2D, ox: number, oy: number) { this.g = g; this.ox = ox; this.oy = oy; }
 
+  /** O contorno escuro quase não muda, senão o boneco vira uma mancha. */
+  private tinted(c: string): string {
+    if (!this.tint) return c;
+    const [r, g, b] = channels(c), to = this.tint(c);
+    return r + g + b < 130 ? mix(to, c, 0.7) : to;
+  }
+
   box(x: number, y: number, w: number, h: number, c: string) {
-    this.g.fillStyle = this.tint ? this.tint(c) : c;
-    const px = Math.round(x), py = Math.round(y);
+    this.g.fillStyle = this.tinted(c);
+    const px = Math.round(x), py = Math.round(y) - this.lift;
     this.g.fillRect((this.flip ? -px - w : px) + this.ox, (this.upside ? 2 * this.upside - py - h : py) + this.oy, w, h);
   }
 

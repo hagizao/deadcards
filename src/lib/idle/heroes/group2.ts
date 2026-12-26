@@ -1,5 +1,5 @@
 import { mix, turned, type Brush, type Pt } from "../brush";
-import { beam, belt, blade, boom, bullet, charge, coat, cut, dash, dim, dot, figure, flash, gun, heal, hero, later, line, muzzleOf, orb, oval, recoil, ring, skirt, slam, slash, stamp, swing, when, type HeroArt, type Placed, type Pose, type Rig } from "./kit";
+import { beam, belt, blade, boom, bullet, charge, cut, dash, dim, dot, figure, flash, gun, heal, hero, later, line, muzzleOf, orb, oval, recoil, ring, skirt, slam, slash, stamp, swing, when, type HeroArt, type Placed, type Pose, type Rig } from "./kit";
 
 // ---------- Ivy ----------
 
@@ -19,7 +19,7 @@ const ivyRig: Rig = {
   low: (b, p) => { b.ball(-3 + p.x * 0.4, p.hip + 3, 3.6, 3.4, "#7c2440"); b.ball(3 + p.x * 0.4, p.hip + 3, 3.6, 3.4, "#8c2c4a"); },
   gun: (b, x, y, a, p) => { if (p.tag === "stone") return; ivyGun(b, x, y, a); const q = turned(x, y, a); for (const u of [3, 8, 13]) b.box(...q(u, u % 2 ? -2 : 0), 2, 2, "#6fae4a"); },
 };
-const stone = (c: string) => mix(mix(c, "#a4acb8", 0.62), "#6a7280", 0.3);
+const stone = (c: string) => mix(mix(c, "#8a92a0", 0.72), "#4a5262", 0.25);
 const curled: Pose = { dy: 4, near: [5, 7], far: [5, 7], tag: "stone", tint: stone, flare: 0, spread: -1 };
 export const ivy: HeroArt = hero({
   rig: ivyRig, tall: 30, wide: 10, muzzle: muzzleOf(ivyRig, 19, [11, 3]),

@@ -58,9 +58,9 @@ export type Pose = {
   kick?: Pt;
   /** Ângulo da arma: 0 aponta para o inimigo, negativo sobe. */
   aim?: number; sway?: number; flare?: number; head?: Pt; f?: number; tag?: string;
-  flip?: boolean; tint?: (c: string) => string; upside?: number;
+  flip?: boolean; tint?: (c: string) => string; upside?: number; lift?: number;
 };
-export type Placed = Required<Pick<Pose, "sway" | "flare" | "aim" | "f">> & { x: number; dy: number; sh: number; hip: number; near: Pt; far: Pt; tag: string; run: boolean };
+export type Placed = Required<Pick<Pose, "sway" | "flare" | "aim" | "f">> & { x: number; dy: number; sh: number; hip: number; near: Pt; far: Pt; tag: string; run: boolean; lift: number };
 type Part = (b: Brush, p: Placed) => void;
 
 export type Rig = {
@@ -97,13 +97,13 @@ function legs(b: Brush, r: Rig, p: Placed, phase: number | null, spread: number,
 
 /** Desenha o herói inteiro numa pose. A ordem das camadas é sempre a mesma: costas, braço de trás, pernas, tronco, cabeça, arma, braço da frente. */
 export function figure(b: Brush, r: Rig, o: Pose) {
-  b.flip = !!o.flip; b.tint = o.tint ?? null; b.upside = o.upside ?? 0;
+  b.flip = !!o.flip; b.tint = o.tint ?? null; b.upside = o.upside ?? 0; b.lift = o.lift ?? 0;
   const dy = o.dy ?? 0, x = o.lean ?? 0, sh = -r.sh + dy, hip = -r.hip + dy, len = r.reach ?? r.sh * 0.52;
   const ns: Pt = [-r.w * 0.62 + x, sh + 3], fs: Pt = [r.w * 0.62 + x, sh + 3], aim = o.aim ?? r.aim ?? 0.12;
   const nh = o.near ?? r.near, near: Pt = [ns[0] + nh[0], ns[1] + nh[1]];
   const fh = o.far ?? r.far, grip = r.grip !== undefined && !o.far ? turned(near[0], near[1], aim)(r.grip, 1) : null;
   const far: Pt = grip ?? [fs[0] + fh[0], fs[1] + fh[1]];
-  const p: Placed = { x, dy, sh, hip, sway: o.sway ?? 0, flare: o.flare ?? 0, aim, f: o.f ?? 0, near, far, tag: o.tag ?? "", run: o.phase !== undefined && o.phase !== null };
+  const p: Placed = { x, dy, sh, hip, sway: o.sway ?? 0, flare: o.flare ?? 0, aim, f: o.f ?? 0, near, far, tag: o.tag ?? "", run: o.phase !== undefined && o.phase !== null, lift: o.lift ?? 0 };
   const forward = far[0] > r.w + x + 5, shade = mix(r.sleeve, "#170d2b", 0.24), fore = mix(r.fore ?? r.sleeve, "#170d2b", 0.24);
   const farArm = () => {
     const e = elbow(fs[0], fs[1], far[0], far[1], len, 1);
@@ -125,7 +125,7 @@ export function figure(b: Brush, r: Rig, o: Pose) {
   b.limb(...ns, ...e, r.arm, r.arm * 0.88, r.sleeve, true); b.limb(...e, ...near, r.arm * 0.88, r.arm * 0.68, r.fore ?? r.sleeve);
   b.ball(near[0], near[1], r.arm * 0.74, r.arm * 0.74, r.hand);
   r.front?.(b, p);
-  b.flip = false; b.tint = null; b.upside = 0;
+  b.flip = false; b.tint = null; b.upside = 0; b.lift = 0;
 }
 
 /** Ponta da arma no quadro do tiro, para o clarão sair do lugar certo. */
@@ -289,6 +289,8 @@ export const cracks = (fx: Fx, x: number, y: number, size = 30, c = "#07060c", l
   fx.paint(life, (g, k) => { for (const q of arms) { const l = q.n * Math.min(1, k * 9), mx = x + Math.cos(q.a) * l * 0.5 + 3, my = y + Math.sin(q.a) * l * 0.16; line(g, x, y, mx, my, 2, c, 1 - k); line(g, mx, my, x + Math.cos(q.a) * l, y + Math.sin(q.a) * l * 0.3, 1, c, 1 - k); } }, "under");
 };
 export const slam = (fx: Fx, x: number, y: number, r = 60, c = "#cfe0ff") => { fx.shake(0.5); cracks(fx, x, y, r * 0.55); ring(fx, x, y, r, c); fx.burst(x, y, "#8f97ad", 22, 95, { g: 230 }); fx.burst(x, y, "#4d5266", 14, 70, { g: 230 }); };
+/** Casca de gelo ou pedra em volta de um inimigo, que racha e estoura no fim. */
+export const shell = (fx: Fx, f: Spot, c: string, life = 0.9, wait = 0) => { later(fx, wait, life, (g, k) => { const a = k < 0.12 ? k / 0.12 : 1, w = 15, top = f.y - 17, h = f.ground - top + 2; for (let j = 0; j < h; j++) { const q = w - Math.abs(((j * 7) % 13) - 6) * 0.4 - Math.max(0, 5 - j); dot(g, f.x - q, top + j, Math.round(q * 2), 1, j < 5 ? mix(c, "#ffffff", 0.5) : c, 0.62 * a); } line(g, f.x - 9, top + 8, f.x - 3, top + 3, 2, "#ffffff", 0.8 * a); if (k > 0.55) { line(g, f.x, top + 2, f.x - 4, top + 14, 1, "#17141c", a); line(g, f.x - 4, top + 14, f.x + 5, top + 26, 1, "#17141c", a); } }); when(fx, wait + life, () => fx.burst(f.x, f.y, c, 18, 90, { g: 200 })); };
 /** Escurece o palco atrás dos bonecos por um tempo. */
 export const dim = (fx: Fx, life: number, c = "#070b1c", a = 0.55) => fx.paint(life, (g, k) => dot(g, -9, -9, fx.width + 18, 200, c, a * Math.min(1, k * 5, (1 - k) * 5)), "under");
 /** Feixe grosso que atravessa o palco. */
