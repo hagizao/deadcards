@@ -3,7 +3,7 @@ import { SEATS, createSim, focus, vanguard, heroPower, heroUnit, sceneOf, step, 
 import { FAMILIES, SCENES, camp } from "../src/lib/idle/foes";
 import { FORM, readTune, SCORE, TUNES } from "../src/lib/idle/music";
 import { parsePrefs } from "../src/lib/idle/prefs";
-import { itemPower, activeSet, rand, rollBossLoot, rollRarity, rarityRank, type Gear, type Item } from "../src/lib/idle/items";
+import { itemPower, upgradeCost, activeSet, rand, rollBossLoot, rollRarity, rarityRank, type Gear, type Item } from "../src/lib/idle/items";
 import { Game } from "../src/lib/idle/game";
 import { ART_HEROES } from "../src/lib/idle/heroes";
 import { akin, dressed, dyer, paletteOf, redye } from "../src/lib/idle/dye";
@@ -195,6 +195,10 @@ describe("jogo idle: especial de cada herói", () => {
 });
 
 describe("jogo idle: itens", () => {
+  it("cada melhoria custa 8% a mais que a anterior", () => {
+    const at = (lvl: number) => upgradeCost({ ...item(1, "baxter:weapon", 100), lvl });
+    for (let l = 0; l < 40; l++) expect(at(l + 1) / at(l)).toBeCloseTo(1.08, 2);
+  });
   it("3 peças ativam o conjunto e aumentam o poder", () => {
     const three: Gear = { weapon: item(1, "coven:weapon"), head: item(2, "coven:head"), boots: item(3, "coven:boots") };
     expect(activeSet(three)).toBe("coven");

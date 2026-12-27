@@ -98,5 +98,6 @@ export function activeSet(gear: Gear): SetKey | null {
   return SET_KEYS.find((s) => Object.values(gear).filter((i) => i && setOf(i) === s).length >= SET_PIECES) ?? null;
 }
 
-export const upgradeCost = (i: Item) => Math.round(18 * Math.pow(1.07, depth(i.wave) + i.lvl * LEVEL_WAVES) * (1 + i.lvl * 0.35));
+/** Cada melhoria custa 8% a mais que a anterior, em cima de um preço que acompanha a onda do item. */
+export const upgradeCost = (i: Item) => Math.round(200 * Math.pow(1.07, depth(i.wave)) * Math.pow(1.08, i.lvl));
 export const scrapValue = (i: Item) => Math.round(6 * Math.pow(1.07, depth(i.wave)) * RARITY_MULT[rarityRank(i.rarity)] * (1 + i.lvl * 0.5));
