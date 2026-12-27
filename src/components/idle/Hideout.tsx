@@ -41,7 +41,7 @@ export function Hideout({ view, skins, names, levels, heroes, free, aside, folde
   const at = box && spots(box.w, box.h, cover(box)), dot = box?.dot ?? 1, size = signSizes({ start: t.home.start, tree: t.tree.title, points, chest: { label: [chestName, chestCount] } }), crate = at && chestAtSpot(at, size), low = wide ? BASE + 1 : 0, board = at && boardAt(at, dot);
   const place = (key: Spot) => ({ dot, onHot: (on: boolean) => setHot((h) => (on ? key : h === key ? null : h)) });
   return (
-    <section aria-label={t.home.title} className={`pixel-panel relative aspect-225/253 w-full overflow-hidden sm:aspect-320/253 xl:aspect-auto xl:max-h-none ${full ? "max-h-[calc(100dvh-6.5rem)] xl:h-[calc(100dvh-1rem)]" : "max-h-[max(20rem,calc(100dvh-9rem))] xl:h-[clamp(36.75rem,calc(100dvh-12.5rem),46rem)]"}`} style={{ "--px-frame": "var(--color-px-gold)" } as React.CSSProperties}>
+    <section data-stage aria-label={t.home.title} className={`pixel-panel relative aspect-225/253 w-full overflow-hidden sm:aspect-320/253 xl:aspect-auto xl:max-h-none ${full ? "max-h-[calc(100dvh-6.5rem)] xl:h-[calc(100dvh-1rem)]" : "max-h-[max(20rem,calc(100dvh-9rem))] xl:h-[clamp(36.75rem,calc(100dvh-12.5rem),46rem)]"}`} style={{ "--px-frame": "var(--color-px-gold)" } as React.CSSProperties}>
       <canvas ref={ref} aria-hidden width={box?.w} height={box?.h} className="absolute top-0 left-0 max-w-none pixelated" style={box ? { width: box.w * dot, height: box.h * dot } : undefined} />
 
       <header className="pointer-events-none absolute top-4 left-4 flex flex-col gap-1 font-pixel text-pixel text-shadow-pixel">

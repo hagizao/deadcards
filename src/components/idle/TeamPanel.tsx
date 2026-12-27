@@ -16,7 +16,7 @@ import { jewelIcon } from "../../lib/idle/jewelArt";
 import { JEWEL_SLOTS, jewel, type JewelSlot } from "../../lib/idle/jewels";
 import { lookTier, rankTier, rarityOf } from "../../lib/idle/view";
 import { STAT_NAMES } from "../../lib/statNames";
-import { Branch } from "./DrawerTab";
+import { Branch, IconTab } from "./DrawerTab";
 import { ItemIcon, PixelButton } from "./pixel";
 import { LevelBar, LevelLeft } from "./TreeDialog";
 import { levelColor, levelOf, pointsAt } from "../../lib/idle/level";
@@ -33,7 +33,7 @@ export type Pick = { hero: number; slot: Slot | LookSlot | JewelSlot };
 export function TeamPanel({ heroes, skins, specials, view, picked, wide, onPick, onTree }: { wide?: boolean; heroes: HeroInfo[]; skins: HeroSkin[]; specials: boolean[]; view: View; picked: Pick; onPick: (p: Pick) => void; onTree: (hero: number) => void }) {
   const t = useT(IDLE);
   return (
-    <section className={wide ? "grid grid-cols-3 gap-4" : "pixel-panel isolate flex min-w-0 flex-col gap-3 p-3 pixel-tan sm:p-4"} aria-label={t.team}>
+    <section className={wide ? "grid shrink-0 grid-cols-3 gap-3" : "pixel-panel isolate flex min-w-0 flex-col gap-3 p-3 pixel-tan sm:p-4"} aria-label={t.team}>
       {!wide && <Texture still draw={cabinet} />}
       {heroes.map((info, i) => <HeroRow key={i} info={info} skin={skins[i]} special={specials[i]} view={view} hero={i} wide={wide} picked={picked.hero === i ? picked.slot : null} onPick={(slot) => onPick({ hero: i, slot: slot ?? picked.slot })} onTree={() => onTree(i)} />)}
     </section>
@@ -56,7 +56,7 @@ function HeroRow({ info, skin, special, view, hero, wide, picked, onPick, onTree
         const item = gear[slot], on = picked === slot;
         return (
           <button key={slot} type="button" aria-pressed={on} aria-label={`${name}, ${t.slots[slot]}`} title={t.slots[slot]} onClick={() => onPick(slot)}
-            className={`${slotBtn} ${whole ? "" : "sm:w-10"} ${on ? "bg-px-face" : ""}`}
+            className={`${slotBtn} ${wide ? "h-10!" : ""} ${whole ? "" : "sm:w-10"} ${on ? "bg-px-face" : ""}`}
             style={{ "--px-edge": on ? "var(--color-dl-text)" : item ? rarityOf(item.rarity).c : undefined, "--px-tint": item ? rarityOf(item.rarity).c : undefined } as React.CSSProperties}>
             {item ? <ItemIcon item={item} className="size-9" /> : <SlotShape slot={slot} />}
           </button>
@@ -68,12 +68,13 @@ function HeroRow({ info, skin, special, view, hero, wide, picked, onPick, onTree
       </>}
     </div>
   );
+  const power = down ? <span className="text-amber-200">{t.returnsIn(state.back)}</span>
+    : <span className="text-px-dim">{t.power} <span className="text-px-gold">{short(heroPower(buildOf(view.save, info, hero)))}</span></span>;
   const about = (
     <span className="flex min-w-0 flex-1 flex-col font-pixel text-pixel text-shadow-pixel">
       <span className={`truncate ${whole ? "font-pixel-display text-pixel-title text-px-gold" : "text-dl-text"}`} title={name}>{name}</span>
-      {!recruit && <span className="flex flex-col gap-1"><span style={{ color: levelColor(level) }}>{t.level.name(level)}</span><LevelBar xp={xp} thin />{whole && <LevelLeft xp={xp} />}</span>}
-      {down ? <span className="text-amber-200">{t.returnsIn(state.back)}</span>
-        : <span className="text-px-dim">{t.power} <span className="text-px-gold">{short(heroPower(buildOf(view.save, info, hero)))}</span></span>}
+      {!recruit && <span className="flex flex-col gap-1"><span className="flex flex-wrap justify-between gap-x-3"><span style={{ color: levelColor(level) }}>{t.level.name(level)}</span>{wide && power}</span><LevelBar xp={xp} thin />{whole && !wide && <LevelLeft xp={xp} />}</span>}
+      {(!wide || recruit) && power}
     </span>
   );
   if (!whole) return (
@@ -89,14 +90,16 @@ function HeroRow({ info, skin, special, view, hero, wide, picked, onPick, onTree
   );
   const grow = !recruit && <PixelButton gold={free > 0} className="w-full" onClick={onTree}><Branch />{free > 0 ? t.tree.free(free) : t.tree.open}</PixelButton>;
   return (
-    <article className={`relative isolate flex min-w-0 flex-col gap-3 ${wide ? "@container p-4" : "p-3"}`}>
+    <article className="relative isolate flex min-w-0 flex-col gap-3 p-3">
       <Texture still draw={plaque} />
       {wide ? <>
-        <div className="flex flex-col gap-3 @xs:flex-row">
-          <button type="button" aria-pressed={!!picked} aria-label={name} onClick={() => onPick()} className="relative isolate h-56 shrink-0 cursor-pointer transition-[filter] hover:brightness-115 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 @max-xs:w-full @xs:w-1/2"><Stand skin={skin} down={!!down} /></button>
-          <div className="flex min-w-0 flex-1 flex-col justify-center gap-3">{about}{grow}</div>
+        <div className="flex min-w-0 gap-4">
+          <button type="button" aria-pressed={!!picked} aria-label={name} onClick={() => onPick()} className="relative isolate w-28 shrink-0 cursor-pointer transition-[filter] hover:brightness-115 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 2xl:w-36"><Stand skin={skin} down={!!down} /></button>
+          <div className="flex min-w-0 flex-1 flex-col gap-3">
+            <div className="flex items-end gap-3">{about}{!recruit && <span className="relative"><IconTab label={`${t.tree.open}${free > 0 ? `, ${t.tree.free(free)}` : ""}`} onClick={onTree}><Branch /></IconTab>{free > 0 && <span aria-hidden className="pointer-events-none absolute -top-2 -right-1 min-w-6 bg-px-gold px-1 text-center font-pixel text-pixel leading-tight! text-px-ink">{free}</span>}</span>}</div>
+            {slots}
+          </div>
         </div>
-        {slots}
       </> : <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
         <div className="relative isolate w-32 max-sm:min-h-44 sm:row-span-2 sm:w-36"><Stand skin={skin} down={!!down} /></div>
         <div className="flex flex-col justify-center gap-2">
@@ -105,7 +108,7 @@ function HeroRow({ info, skin, special, view, hero, wide, picked, onPick, onTree
         </div>
         {slots}
       </div>}
-      <Paper quiet seal={skin.ring} className="gap-1! font-pixel text-pixel">
+      {!wide && <Paper quiet seal={skin.ring} className="gap-1! font-pixel text-pixel">
         <p className="flex flex-wrap gap-x-3 text-px-paper-dim"><span className="text-px-paper-ink">{special ? t.special : role(position)}</span>{lead && <span><span className={set ? "text-px-apple-dark" : ""}>{t.sets[lead]}</span> {set ? t.setOn : t.setCount(sets.filter((s) => s === lead).length)}</span>}</p>
         <dl className="grid grid-cols-3 gap-x-6" aria-label={t.cardStats} title={t.cardStats}>
           {STAT_KEYS.map((k) => (
@@ -115,7 +118,7 @@ function HeroRow({ info, skin, special, view, hero, wide, picked, onPick, onTree
             </div>
           ))}
         </dl>
-      </Paper>
+      </Paper>}
     </article>
   );
 }

@@ -13,6 +13,7 @@ import { PixelButton, Perks, pixelBtn, Soul } from "./pixel";
 import { Paper, Texture } from "./Texture";
 import { countdown } from "./useNow";
 import type { SceneBox } from "./usePixelScene";
+import { useStageBox } from "./useStageBox";
 
 const beam = (g: CanvasRenderingContext2D, box: SceneBox, time: number, calm: boolean) => drawBeam(g, box.w, box.h, time, calm);
 const leather = (g: CanvasRenderingContext2D, box: SceneBox) => drawLeather(g, box.w, box.h);
@@ -26,14 +27,14 @@ const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** Árvore de habilidades em tela cheia: o mapa para arrastar e aproximar e, ao lado (embaixo no celular), a ficha do que foi escolhido. */
 export function TreeDialog({ game, view, heroes, skins, hero, onHero, onClose }: { game: Game; view: View; heroes: HeroInfo[]; skins: HeroSkin[]; hero: number; onHero: (i: number) => void; onClose: () => void }) {
   const t = useT(IDLE);
-  const [el, setEl] = useState<HTMLDialogElement | null>(null);
+  const [el, setEl] = useState<HTMLDialogElement | null>(null), box = useStageBox();
   useEffect(() => { el?.showModal(); }, [el]);
   const [picked, setPicked] = useState<string | null>(null);
   const info = heroes[hero], recruit = info.id.startsWith("recruit-"), { xp, tree } = trainedOf(view.save, info.id), level = levelOf(xp), points = pointsAt(level), free = points - spent(tree), camp = view.phase === "dead";
   const node = picked ? treeNode(picked) : undefined, why = node && barrier(tree, node, points);
   const learn = () => { if (node && !why && !recruit) { game.teach(info.id, node.id); playSound("loot"); } };
   return (
-    <dialog ref={setEl} onClose={onClose} aria-label={t.tree.title} className="m-0 hidden size-full max-h-none max-w-none flex-col bg-px-ink p-0 font-pixel text-pixel text-dl-text pixel-tan open:flex">
+    <dialog ref={setEl} onClose={onClose} aria-label={t.tree.title} style={box} className={`m-0 hidden size-full max-h-none max-w-none flex-col bg-px-ink p-0 font-pixel text-pixel text-dl-text pixel-tan backdrop:bg-black/70 open:flex ${box ? "pixel-panel overflow-hidden" : ""}`}>
       <header className="relative isolate z-10 flex flex-wrap items-center gap-x-6 gap-y-3 px-3 pt-3 pb-7 sm:px-4">
         <Texture draw={beam} />
         <h2 className="font-pixel-display text-pixel-title text-px-gold text-shadow-pixel max-sm:sr-only">{t.tree.title}</h2>
@@ -56,9 +57,9 @@ export function TreeDialog({ game, view, heroes, skins, hero, onHero, onClose }:
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <TreeView key={info.id} tree={tree} points={points} picked={picked} onPick={setPicked} />
 
-        <aside className="relative isolate flex max-h-[46%] shrink-0 flex-col lg:max-h-none lg:w-md">
+        <aside className="relative isolate flex max-h-[46%] shrink-0 flex-col lg:max-h-none lg:w-md xl:w-sm 2xl:w-md">
           <Texture still draw={leather} />
-          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-8 py-6 lg:gap-5">
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-8 py-6 xl:px-6 xl:py-5">
           {recruit ? <p className="text-pretty text-px-dim">{t.tree.recruit}</p> : <>
             {/* no celular a ficha do nó vem antes: é por ela que a pessoa veio */}
             <div className="flex flex-col gap-2 max-lg:order-2">
@@ -69,7 +70,7 @@ export function TreeDialog({ game, view, heroes, skins, hero, onHero, onClose }:
               <Reset key={info.id} game={game} card={info.id} own={trainedOf(view.save, info.id)} camp={camp} souls={view.save.souls} paid={view.save.resets ?? 0} />
             </div>
 
-            <Paper seal={node ? ARM_COLOR[node.arm] : "#d9a040"} className="shrink-0 lg:min-h-76">
+            <Paper seal={node ? ARM_COLOR[node.arm] : "#d9a040"} className="shrink-0">
               {node ? <NodeSheet node={node} on={why === "owned"} /> : <p className="text-pretty">{t.tree.pick}</p>}
               {node && why === "owned" && <p className="text-px-paper-dim">{t.tree.learned}</p>}
               {node && why && why !== "owned" && <p className="text-pretty text-px-apple-dark">{why === "points" ? t.tree.missing(node.cost - free) : t.tree.blocked[why]}</p>}
