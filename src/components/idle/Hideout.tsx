@@ -3,7 +3,7 @@ import { useLocale, useT } from "../../lib/i18n";
 import type { Ranking } from "../../lib/idle/fair";
 import type { HeroInfo, View } from "../../lib/idle/game";
 import { CHEST_ITEMS, chestAt, chestItems } from "../../lib/idle/goals";
-import { MEDALS, RANK_FOOT, RANK_HEAD, RANK_ROW, boardAt, chestX, drawHideout, signSizes, spots, startAt, type Spot } from "../../lib/idle/hideoutArt";
+import { MEDALS, RANK_FOOT, RANK_HEAD, RANK_ROW, BASE, boardAt, chestAtSpot, drawHideout, signSizes, spots, startAt, type Spot } from "../../lib/idle/hideoutArt";
 import type { HeroSkin } from "../../lib/idle/render";
 import { nextStock } from "../../lib/idle/shop";
 import { IDLE } from "../../lib/idle/text";
@@ -20,18 +20,18 @@ const useWide = () => useSyncExternalStore((fn) => { const m = wideScreen(); m.a
  * O Esconderijo: o menu entre uma run e outra, no lugar do palco. A macieira abre as habilidades, o time abre a gaveta de equipamento
  * e o carrinho abre a loja. No desktop os nomes são placas do próprio cenário; no celular os lugares são tocáveis e os botões vêm embaixo.
  */
-export function Hideout({ view, skins, names, heroes, free, aside, full, rank, guest, onStart, onTree, onTeam, onShop, onChest, onRank }: { view: View; skins: HeroSkin[]; names: string[]; heroes: HeroInfo[]; /** Pontos de habilidade para gastar. */ free: number; aside: boolean; full: boolean; rank: Ranking | null; guest: boolean; onStart: () => void; onTree: () => void; onTeam: () => void; onShop: () => void; onChest: () => void; onRank: () => void }) {
+export function Hideout({ view, skins, names, heroes, free, aside, folded, full, rank, guest, onStart, onTree, onTeam, onShop, onChest, onRank }: { view: View; skins: HeroSkin[]; names: string[]; heroes: HeroInfo[]; /** Pontos de habilidade para gastar. */ free: number; aside: boolean; /** Abas da direita recolhidas: o cenário usa a largura toda. */ folded: boolean; full: boolean; rank: Ranking | null; guest: boolean; onStart: () => void; onTree: () => void; onTeam: () => void; onShop: () => void; onChest: () => void; onRank: () => void }) {
   const t = useT(IDLE), locale = useLocale(), now = useNow(), wide = useWide();
   const ref = useRef<HTMLCanvasElement>(null);
   const [hot, setHot] = useState<Spot | null>(null);
   const { save } = view, formation = save.formation, sign = t.shop.sign, left = countdown(nextStock(now) - now), points = free > 0 ? t.tree.points(free) : undefined;
-  const chest = chestItems(chestAt(save.chest, now, false)), chestLabel = `${chest}/${CHEST_ITEMS}`;
-  const cover = useCallback((box: SceneBox) => (wide ? Math.round((aside ? DRAWER : TABS) / box.dot) : 0), [wide, aside]);
+  const chest = chestItems(chestAt(save.chest, now, false)), chestName = t.chest.title, chestCount = t.chest.count(chest, CHEST_ITEMS);
+  const cover = useCallback((box: SceneBox) => (wide ? Math.round((aside ? DRAWER : folded ? 0 : TABS) / box.dot) : 0), [wide, aside, folded]);
   const draw = useCallback((g: CanvasRenderingContext2D, box: SceneBox, time: number, calm: boolean) => drawHideout(g, box.w, box.h, time, {
-    skins, names, formation, roles: heroes, sign, calm, cover: cover(box), signs: wide ? { start: t.home.start, tree: t.tree.title, points, board: [t.shop.board, left], chest: { items: chest, label: chestLabel }, hot, dot: box.dot } : undefined,
-  }), [skins, names, formation, heroes, sign, cover, wide, t, points, left, hot, chest, chestLabel]);
+    skins, names, formation, roles: heroes, sign, calm, cover: cover(box), signs: wide ? { start: t.home.start, tree: t.tree.title, points, board: [t.shop.board, left], chest: { items: chest, label: [chestName, chestCount] }, hot, dot: box.dot } : undefined,
+  }), [skins, names, formation, heroes, sign, cover, wide, t, points, left, hot, chest, chestName, chestCount]);
   const { box } = usePixelScene(ref, 225, 212, draw);
-  const at = box && spots(box.w, box.h, cover(box)), dot = box?.dot ?? 1, size = signSizes({ start: t.home.start, tree: t.tree.title, points, board: [t.shop.board, left] }), low = wide ? 34 : 0, board = at && boardAt(at, dot);
+  const at = box && spots(box.w, box.h, cover(box)), dot = box?.dot ?? 1, size = signSizes({ start: t.home.start, tree: t.tree.title, points, chest: { label: [chestName, chestCount] } }), crate = at && chestAtSpot(at, size), low = wide ? BASE + 1 : 0, board = at && boardAt(at, dot);
   const place = (key: Spot) => ({ dot, onHot: (on: boolean) => setHot((h) => (on ? key : h === key ? null : h)) });
   return (
     <section aria-label={t.home.title} className={`pixel-panel relative aspect-225/253 w-full overflow-hidden sm:aspect-320/253 xl:aspect-auto xl:max-h-none ${full ? "max-h-[calc(100dvh-6.5rem)] xl:h-[calc(100dvh-1rem)]" : "max-h-[max(20rem,calc(100dvh-9rem))] xl:h-[clamp(36.75rem,calc(100dvh-12.5rem),46rem)]"}`} style={{ "--px-frame": "var(--color-px-gold)" } as React.CSSProperties}>
@@ -39,18 +39,17 @@ export function Hideout({ view, skins, names, heroes, free, aside, full, rank, g
 
       <header className="pointer-events-none absolute top-4 left-4 flex flex-col gap-1 font-pixel text-pixel text-shadow-pixel">
         <h2 className="font-pixel-display text-pixel-title text-dl-text">{t.home.title}</h2>
-        <p className="flex items-center gap-2 text-px-soul"><Soul />{save.souls.toLocaleString(locale)}</p>
-        <p className="text-px-gold">{save.best ? t.home.record(save.best) : t.home.noRecord}</p>
-        {save.best > 0 && view.goal && <p className="max-sm:hidden">{t.goal.mark(t.waves(view.goal.left), String(view.goal.at))}</p>}
+        <p className="flex flex-wrap items-center gap-x-4"><span className="flex items-center gap-2 text-px-soul"><Soul />{save.souls.toLocaleString(locale)}</span>{/* com a gaveta aberta, o letreiro da loja vem para baixo destas linhas */}{!aside && <span className="text-px-gold">{save.best ? t.home.record(save.best) : t.home.noRecord}</span>}</p>
+        {!aside && save.best > 0 && view.goal && <p className="max-sm:hidden">{t.goal.mark(t.waves(view.goal.left), String(view.goal.at))}</p>}
       </header>
 
       {at && <>
         {wide && board && <Place {...place("rank")} x={board.x + board.w / 2} w={board.w} top={board.y} bottom={board.y + board.h} label={t.rank.title} onClick={onRank}><RankList rank={rank} guest={guest} rows={board.rows} /></Place>}
         {at.tree !== null && <Place {...place("tree")} x={at.tree} w={104} top={at.floor - 126} bottom={at.floor + low} label={points ? `${t.tree.title}, ${points}` : t.tree.title} onClick={onTree} />}
-        {wide && at.tree !== null && <Place {...place("chest")} x={chestX(at)} w={38} top={at.floor - 34} bottom={at.floor + 9} label={`${t.chest.title}, ${t.chest.count(chest, CHEST_ITEMS)}`} onClick={onChest} />}
-        <Place {...place("shop")} x={at.shop + 96} w={156} top={at.floor - 136} bottom={at.floor + (at.tree === null ? 0 : low)} label={`${t.shop.title}, ${t.shop.resets(left)}`} onClick={onShop} />
+        {wide && at.tree !== null && crate && <Place {...place("chest")} x={crate.x + crate.w / 2} w={crate.w + 4} top={at.floor + 9} bottom={at.floor + BASE + 1} label={`${chestName}, ${chestCount}`} onClick={onChest} />}
+        <Place {...place("shop")} x={at.shop + 96} w={156} top={at.floor - 136} bottom={at.floor + (at.tree === null ? 0 : 5)} label={`${t.shop.title}, ${t.shop.resets(left)}`} onClick={onShop} />
         <Place dot={dot} x={at.team} w={at.tree === null ? 92 : 124} top={at.floor - 58} bottom={at.floor + (wide ? 13 : 18)} label={t.home.team} onClick={onTeam} />
-        {wide && <Place {...place("start")} x={startAt(at, size)} w={size.start.w + 4} top={at.floor + 13} bottom={at.floor + 38} label={t.home.start} onClick={onStart} />}
+        {wide && <Place {...place("start")} x={startAt(at, size)} w={size.start.w + 4} top={at.floor + BASE - 24} bottom={at.floor + BASE + 1} label={t.home.start} onClick={onStart} />}
       </>}
     </section>
   );

@@ -105,7 +105,7 @@ export function stall(g: G, x: number, y: number, t: number, words: Sign, o: { c
 }
 
 /** O Mercador: um busto falante num pedestal de latão. (x, y) é o balcão embaixo dele. */
-function dealer(g: G, x: number, y: number, t: number, talk: boolean, look: number) {
+export function dealer(g: G, x: number, y: number, t: number, talk: boolean, look: number) {
   const bob = Math.round(Math.sin(t * 1.6) * 0.8 + (talk ? Math.sin(t * 14) * 0.7 : 0)), Y = y - bob, skin = "#e8a888", cloth = "#b04a5e";
   // pedestal
   box(g, x - 8, y - 3, 17, 3, "#8a6426"); box(g, x - 8, y - 3, 17, 1, "#e0b050"); box(g, x - 5, y - 9, 11, 6, "#a87c30"); box(g, x - 4, y - 9, 2, 6, "#f0c868"); box(g, x + 4, y - 9, 2, 6, "#6b4a1c");
@@ -132,9 +132,10 @@ function dealer(g: G, x: number, y: number, t: number, talk: boolean, look: numb
 
 /** Onde cada coisa fica, em pontos do desenho. Em tela estreita sobra o carrinho, com o time na frente dele. */
 export function spots(width: number, vh: number, /** Faixa da direita coberta por abas ou gaveta. */ cover = 0) {
-  const vw = width - cover, floor = vh - 38, wide = vw >= 350, mid = vw >= 250;
-  const shop = Math.min(Math.round(vw * 0.62), vw - STALL.w - 24), tree = Math.max(56, Math.round(vw * 0.13));
-  return wide ? { floor, tree, team: Math.round((tree + 40 + shop) / 2) + 4, shop }
+  const vw = width - cover, wide = vw >= 350, mid = vw >= 250, floor = vh - 44;
+  // árvore encostada na esquerda e carrinho na direita: o que sobra no meio é do placar, do time e do botão de começar
+  const spare = Math.max(0, vw - 362), shop = vw - STALL.w - 28 - Math.round(spare * 0.16), tree = 50 + Math.round(spare * 0.12);
+  return wide ? { floor, tree, team: Math.round((tree + 26 + shop + 20) / 2), shop }
     : mid ? { floor, tree: null, team: Math.round(vw * 0.2), shop: vw - STALL.w - 26 } : { floor, tree: null, team: Math.round(vw * 0.36), shop: Math.round((vw - STALL.w - 22) / 2) };
 }
 
@@ -164,21 +165,21 @@ function appleTree(g: G) {
   taper(g, x, y - 17, 46, 40, 17, "#5a3a24"); for (let i = 0; i < 6; i++) box(g, x - 20 + i * 7, y - 15, 1, 14, "#3a2418"); box(g, x - 25, y - 19, 50, 4, "#7c5232"); box(g, x - 25, y - 19, 50, 1, "#b07c4a"); box(g, x - 21, y - 9, 42, 2, "#8a8a90");
 }
 
-/** O letreiro fica embaixo do time, sem encostar na placa da macieira. */
-export const startAt = (s: ReturnType<typeof spots>, z: ReturnType<typeof signSizes>) => Math.max(Math.round((s.tree ?? 0) + z.tree.w / 2 + z.start.w / 2) + 7, s.team);
+/** O letreiro fica no meio, embaixo do time, sem encostar na placa da macieira. */
+export const startAt = (s: ReturnType<typeof spots>, z: ReturnType<typeof signSizes>) => Math.max(Math.round((s.tree ?? 0) + z.tree.w / 2 + z.start.w / 2) + 5, s.team);
 
 export type HideoutView = { skins: HeroSkin[]; names: string[]; formation?: Formation; roles: { position: string }[]; sign: Sign; calm: boolean; cover: number; /** Placas do cenário; no celular os botões ficam embaixo dele. */ signs?: Signs };
 export type Spot = "start" | "tree" | "shop" | "rank" | "chest";
-export type Signs = { start: string; tree: string; /** Pontos para gastar, já escritos. */ points?: string; board: Sign; /** Itens no baú, e o texto da placa dele. */ chest: { items: number; label: string }; /** Pixels da tela por ponto do desenho: o placar é medido em pixels. */ dot: number; /** Onde está o ponteiro ou o foco. */ hot: Spot | null };
+export type Signs = { start: string; tree: string; /** Pontos para gastar, já escritos. */ points?: string; board: Sign; /** Itens no baú, e a placa dele: nome e quanto já tem. */ chest: { items: number; label: Sign }; /** Pixels da tela por ponto do desenho: o placar é medido em pixels. */ dot: number; /** Onde está o ponteiro ou o foco. */ hot: Spot | null };
 
 export const MEDALS = ["#ffd86b", "#d5dde6", "#d99a6c"];
 /** Medidas do placar em pixels da tela: a lista é escrita na letra do site, por cima do desenho. */
-export const RANK_HEAD = 34, RANK_ROW = 20, RANK_FOOT = 34;
+export const RANK_HEAD = 30, RANK_ROW = 20, RANK_FOOT = 30;
 /** Onde fica o placar da semana, em pontos: entre a copa da macieira e a seta do carrinho, acima do time. Sem espaço para ler, ele some. */
 export function boardAt(s: ReturnType<typeof spots>, dot: number) {
   if (s.tree === null) return null;
-  const from = s.tree + 44, to = s.shop - 12, low = s.floor - 53, w = Math.min(to - from, Math.round(320 / dot));
-  const rows = Math.min(10, Math.floor((low * dot - 16 - RANK_HEAD - RANK_FOOT) / RANK_ROW)), h = Math.ceil((RANK_HEAD + rows * RANK_ROW + RANK_FOOT) / dot);
+  const from = s.tree + 47, to = s.shop - 4, low = s.floor - 60, w = Math.min(to - from, Math.round(320 / dot));
+  const rows = Math.min(10, Math.floor((low * dot - 10 - RANK_HEAD - RANK_FOOT) / RANK_ROW)), h = Math.ceil((RANK_HEAD + rows * RANK_ROW + RANK_FOOT) / dot);
   return w * dot < 200 || rows < 3 ? null : { x: Math.round((from + to - w) / 2), y: low - h, w, h, rows };
 }
 /** Placar da semana num andaime: tábua escura com moldura de latão. Os nomes vêm por cima, na tela. */
@@ -237,24 +238,34 @@ export function drawHideout(g: G, vw: number, vh: number, t: number, v: HideoutV
   if (v.signs) {
     const { hot, points, board } = v.signs, z = signSizes(v.signs);
     if (s.tree !== null) {
-      const { items, label } = v.signs.chest, cx = chestX(s);
-      drawChest(g, cx, s.floor - 1, beat, { items, lit: hot === "chest" });
-      pixelLabel(g, label, cx, s.floor - 34, "text", items ? "#ffd66e" : "#cdb8aa");
+      const { items, label } = v.signs.chest, { x, w } = chestAtSpot(s, z), lit = hot === "chest";
+      pool(g, x + 17, s.floor + 37, 26, 6, "#ffb347", items ? 0.4 : 0.2);
+      drawChest(g, x + 17, s.floor + BASE - 1, beat, { items, lit });
+      easel(g, Math.round(x + w - z.chest.w / 2), s.floor + BASE, z.chest.w, z.chest.h, label, lit);
+      counter(g, s.shop + 94, s.floor - 28, board, hot === "shop");
     }
-    if (s.tree !== null) stake(g, s.tree, s.floor + 32, z.tree.w, z.tree.h, points ? [v.signs.tree, points] : [v.signs.tree], hot === "tree", !!points);
-    if (s.tree !== null) easel(g, s.shop + 118, s.floor + 33, z.shop.w, z.shop.h, board, hot === "shop");
-    marquee(g, startAt(s, z), s.floor + 37, z.start.w, z.start.h, v.signs.start, t, v.calm, hot === "start");
+    if (s.tree !== null) stake(g, s.tree, s.floor + BASE, z.tree.w, z.tree.h, points ? [v.signs.tree, points] : [v.signs.tree], hot === "tree", !!points);
+    marquee(g, startAt(s, z), s.floor + BASE, z.start.w, z.start.h, v.signs.start, t, v.calm, hot === "start");
   }
 }
 
-/** O baú fica no canto, do lado de fora do vaso da macieira. */
-export const chestX = (s: ReturnType<typeof spots>) => Math.max(20, (s.tree ?? 0) - 48);
+/** Linha do chão em que todas as placas de baixo se apoiam, a partir do piso do time. */
+export const BASE = 41;
+/** O baú e a placa dele, juntos, na calçada da frente do carrinho. */
+export const chestAtSpot = (s: ReturnType<typeof spots>, z: ReturnType<typeof signSizes>) => { const w = 39 + z.chest.w; return { x: Math.round(s.shop + 97 - w / 2), w }; };
+/** Quando a loja muda, escrito na frente do balcão. Uma linha se couber, senão duas. */
+function counter(g: G, x: number, y: number, words: Sign, lit: boolean) {
+  const [a, b] = words.map((s) => labelWidth(s, "text")), one = a + b + 5 <= 134, w = (one ? a + b + 5 : Math.max(a, b)) + 12, h = one ? 15 : 25, l = Math.round(x - w / 2), top = Math.round(y - h / 2);
+  box(g, l - 1, top - 1, w + 2, h + 2, "#0a0708"); box(g, l, top, w, h, lit ? "#f0c068" : "#b07a30"); box(g, l, top, w, 1, "#ffe6a8"); box(g, l + 1, top + 1, w - 2, h - 2, lit ? "#6b2a24" : "#3d1a18");
+  if (one) { pixelLabel(g, words[0], l + 6, top + 8, "text", "#ffefd7", 1, "left"); pixelLabel(g, words[1], l + w - 6, top + 8, "text", "#ffd66e", 1, "right"); }
+  else { pixelLabel(g, words[0], x, top + 7, "text", "#ffefd7"); pixelLabel(g, words[1], x, top + 18, "text", "#ffd66e"); }
+}
 /** Chão embaixo do carrinho, na tela da loja. */
 export const FRONT = 22;
 /** Tamanho de cada placa, pelo texto dela. */
-export function signSizes(s: Pick<Signs, "start" | "tree" | "points" | "board">) {
+export function signSizes(s: Pick<Signs, "start" | "tree" | "points"> & { chest: { label: Sign } }) {
   const w = (a: string) => labelWidth(a, "text");
-  return { start: { w: w(s.start) + 46, h: 23 }, tree: { w: Math.max(w(s.tree), w(s.points ?? "")) + 18, h: s.points ? 32 : 20 }, shop: { w: Math.max(w(s.board[0]), w(s.board[1])) + 18, h: 32 } };
+  return { start: { w: w(s.start) + 46, h: 23 }, tree: { w: Math.max(w(s.tree), w(s.points ?? "")) + 18, h: s.points ? 32 : 20 }, chest: { w: Math.max(...s.chest.label.map(w)) + 14, h: 31 } };
 }
 /** Placa de tábuas fincada no chão. (x, y) é o meio da base. */
 function stake(g: G, x: number, y: number, w: number, h: number, lines: string[], lit: boolean, gold: boolean) {

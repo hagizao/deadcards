@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Picker } from "../components/CardPicker";
 import { Bag } from "../components/idle/Bag";
 import { Closet } from "../components/idle/Closet";
@@ -193,15 +193,17 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
               </main>
             </Mini>
           </>
-        ) : view.home ? <Hideout view={view} skins={skins} names={names} heroes={heroes} free={free} aside={!!drawer} full={!!full} onStart={begin} onTree={() => openTree()} onTeam={toTeam} onShop={() => setOpen("shop")} rank={rank.data} guest={guest} onChest={() => setOpen("chest")} onRank={() => setOpen("rank")} />
+        ) : view.home ? <Hideout view={view} skins={skins} names={names} heroes={heroes} free={free} aside={!!drawer} folded={folded} full={!!full} onStart={begin} onTree={() => openTree()} onTeam={toTeam} onShop={() => setOpen("shop")} rank={rank.data} guest={guest} onChest={() => setOpen("chest")} onRank={() => setOpen("rank")} />
           : <Stage game={game} view={view} skins={skins} names={names} levels={levels} aside={!!drawer} full={!!full} onHero={setSheet} />}
         <AccountGate state={cloud} sync={sync} />
         <div className="flex flex-wrap gap-4 pixel-tan xl:hidden">
           {view.home && !mini.win && <StartButton className="w-full" label={t.home.start} onClick={begin} />}
-          <PixelButton className="w-full" gold={free > 0} onClick={() => openTree()}><Branch />{t.tree.title}{free > 0 && `: ${t.tree.points(free)}`}</PixelButton>
-          <PixelButton className="w-full" onClick={() => setOpen("shop")}><Cart />{t.shop.title}</PixelButton>
-          <PixelButton className="w-full" gold={prizes > 0} onClick={() => setOpen("goals")}><Scroll />{t.goals.title}{prizes > 0 && `: ${prizes}`}</PixelButton>
-          <PixelButton className="flex-1 whitespace-nowrap" gold={chest > 0} onClick={() => setOpen("chest")}><ChestIcon />{t.chest.title} {chest}/{CHEST_ITEMS}</PixelButton>
+          <div className="grid w-full grid-cols-2 gap-4 md:grid-cols-4">
+            <Tile icon={<Branch big />} label={t.tree.title} note={free > 0 ? t.tree.points(free) : undefined} onClick={() => openTree()} />
+            <Tile icon={<ChestIcon big />} label={t.chest.short} note={`${chest}/${CHEST_ITEMS}`} on={chest > 0} onClick={() => setOpen("chest")} />
+            <Tile icon={<Scroll />} label={t.goals.tab} note={prizes > 0 ? t.goals.ready(prizes) : undefined} onClick={() => setOpen("goals")} />
+            <Tile icon={<Cart />} label={t.shop.tab} onClick={() => setOpen("shop")} />
+          </div>
           <PixelButton className="flex-1" onClick={() => setOpen("rank")}><Podium />{t.rank.short}</PixelButton>
           <PixelButton className="flex-1" onClick={() => setOpen("settings")}><Gear />{t.settings.title}</PixelButton>
           {!view.home && <PixelButton className="flex-1" disabled={camp} onClick={() => setOpen("giveUp")}><Flag />{t.giveUp.yes}</PixelButton>}
@@ -273,6 +275,11 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
     </div>
   );
 }
+
+/** Botão do menu do celular: desenho em cima, nome embaixo e, quando há algo esperando, a linha dourada. */
+const Tile = ({ icon, label, note, on = !!note, onClick }: { icon: ReactNode; label: string; note?: string; on?: boolean; onClick: () => void }) => (
+  <PixelButton className="min-h-24 flex-col gap-1! py-2" onClick={onClick}><span className="flex h-10 items-center">{icon}</span><span>{label}{note && <span className={on ? "text-px-gold" : "text-px-dim"}> {note}</span>}</span></PixelButton>
+);
 
 type TrainedCard = { card: Player; level: number };
 function SwapDialog({ title, value, trained, onChange, onClose }: { title: string; value: string; /** Cartas que já têm nível, da maior para a menor: atalho para quem a pessoa treinou. */ trained: TrainedCard[]; onChange: (id: string) => void; onClose: () => void }) {

@@ -66,7 +66,7 @@ export const Scroll = () => (
 /** Barra de medalhas: o ranking. */
 export const Podium = () => <svg viewBox="0 0 11 11" aria-hidden className="size-5.5 shrink-0" shapeRendering="crispEdges"><path className="fill-px-gold" d="M4 2h3v9H4z" /><path className="fill-dl-text" d="M0 5h3v6H0z" /><path className="fill-[#d99a6c]" d="M8 7h3v4H8z" /></svg>;
 /** Baú pequeno. */
-export const ChestIcon = () => <svg viewBox="0 0 11 11" aria-hidden className="size-5.5 shrink-0" shapeRendering="crispEdges"><path className="fill-[#b87a48]" d="M1 2h9v3H1zM0 6h11v4H0z" /><path className="fill-px-gold" d="M0 5h11v1H0zM5 5h1v3H5zM0 6h1v4H0zM10 6h1v4h-1z" /></svg>;
+export const ChestIcon = ({ big }: { big?: boolean }) => <svg viewBox="0 0 11 11" aria-hidden className={`shrink-0 ${big ? "size-11" : "size-5.5"}`} shapeRendering="crispEdges"><path className="fill-[#b87a48]" d="M1 2h9v3H1zM0 6h11v4H0z" /><path className="fill-px-gold" d="M0 5h11v1H0zM5 5h1v3H5zM0 6h1v4H0zM10 6h1v4h-1z" /></svg>;
 
 /** Carrinho do Mercador: toldo azul, balcão e rodas. */
 export const Cart = () => (
