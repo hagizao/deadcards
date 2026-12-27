@@ -15,16 +15,6 @@ export function PixelButton({ onClick, children, gold, disabled, pressed, label,
 }
 export const pixelBtn = "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 pixel-btn px-3 pb-1 font-pixel text-pixel transition-[filter] hover:brightness-125 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 disabled:cursor-not-allowed disabled:hover:brightness-100";
 
-/** Barra em gomos. */
-export function Meter({ label, value, max, className }: { label: string; value: number; max: number; className: string }) {
-  const k = max ? Math.max(0, Math.min(1, value / max)) : 0;
-  return (
-    <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(k * 100)} className="h-3 w-full pixel-slot">
-      <div className={`h-full origin-left ${className}`} style={{ transform: `scaleX(${k})` }} />
-    </div>
-  );
-}
-
 export const ItemIcon = ({ item, className }: { item: Item; className: string }) => <img src={itemIcon(item.def, rarityOf(item.rarity).c)} alt="" className={`shrink-0 pixelated ${className}`} />;
 
 export function ItemName({ item }: { item: Item }) {

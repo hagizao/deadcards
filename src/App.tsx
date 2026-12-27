@@ -358,7 +358,7 @@ function Shell() {
       {/* clip no eixo x na largura da janela (não na do conteúdo): a tela que entra deslizando de lado não cria rolagem
           horizontal no celular, e brilhos e névoas que passam da coluna somem no fade deles em vez de num corte reto */}
       <div className="overflow-x-clip">
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8" style={areaStyle(TAB_AREA[tab])}>
+      <main className={`mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 ${tab === "idle" ? "" : "sm:py-10"}`} style={areaStyle(TAB_AREA[tab])}>
         <motion.div
             key={tab}
             initial={{ opacity: 0, x: shown.dir * 24 }}

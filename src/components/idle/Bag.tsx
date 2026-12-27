@@ -9,10 +9,11 @@ import { IDLE } from "../../lib/idle/text";
 import { rarityOf } from "../../lib/idle/view";
 import { ItemIcon, ItemName, PixelButton, Soul } from "./pixel";
 
-/** Mochila em grade, com todos os itens à vista. A seta marca o que deixa o herói escolhido mais forte. */
+/** Mochila ao lado do time: mostra o que serve no espaço escolhido, e tudo se a pessoa pedir. A seta marca o que deixa o herói escolhido mais forte. */
 export function Bag({ game, view, heroes, picked, onPick }: { game: Game; view: View; heroes: HeroInfo[]; picked: { hero: number; slot: Slot }; onPick: (p: { hero: number; slot: Slot }) => void }) {
   const t = useT(IDLE);
   const { save } = view, camp = view.phase === "dead", { hero, slot } = picked, worn = save.gear[hero][slot], info = heroes[hero];
+  const [all, setAll] = useState(false);
   const [uid, setUid] = useState<number | null>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const choose = (item: Item) => {
@@ -31,20 +32,22 @@ export function Bag({ game, view, heroes, picked, onPick }: { game: Game; view: 
   const open = fitting.find((i) => i.item.uid === uid) ?? fitting[0];
   // fracos: peças mais fracas que as três equipadas no mesmo espaço (relíquia nunca entra, o efeito dela pode interessar)
   const weak = save.bag.filter((i) => slotOf(i) !== "relic" && save.gear.every((g) => { const cur = g[slotOf(i)]; return cur && itemPower(cur) >= itemPower(i); })).map((i) => i.uid);
+  const shown = all ? items : fitting;
   const taken = open && relicTaken(save, hero, open.item);
   return (
     <section className="pixel-panel flex flex-col pixel-tan" aria-labelledby="idle-bag">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-4 pb-5 pixel-leather sm:px-6">
-        <h2 id="idle-bag" className="font-pixel-display text-pixel-title text-dl-text">{t.bag(save.bag.length, BAG_MAX)}</h2>
-        <div className="flex flex-wrap gap-4">
-          {weak.length > 0 && <PixelButton disabled={!camp} onClick={() => game.edit((s) => scrap(s, weak))}>{t.scrapWeak(weak.length)}</PixelButton>}
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 pixel-leather">
+        <h2 id="idle-bag" className="font-pixel text-pixel text-dl-text">{t.bag(save.bag.length, BAG_MAX)}</h2>
+        <div className="flex flex-wrap items-center gap-4">
+          <button type="button" aria-pressed={all} onClick={() => setAll(!all)} className="min-h-11 cursor-pointer font-pixel text-pixel text-px-dim underline underline-offset-4 hover:text-dl-text focus-visible:outline-4 focus-visible:outline-zinc-100 active:text-px-gold">{all ? t.onlySlot(t.slots[slot]) : t.seeAll}</button>
           <PixelButton gold disabled={!camp} onClick={() => game.edit((s) => equipBest(s, heroes))}>{t.equipBest}</PixelButton>
         </div>
       </div>
 
-      <div className="grid gap-8 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <ul className="grid grid-cols-5 content-start gap-3 sm:grid-cols-8" aria-label={t.bag(save.bag.length, BAG_MAX)}>
-          {items.map(({ item, delta }) => {
+      <div className="flex flex-col gap-4 p-4">
+        <h3 className="font-pixel text-pixel text-dl-text">{all ? t.everything : t.options(t.slots[slot])}</h3>
+        {shown.length > 0 && <ul className="grid grid-cols-6 content-start gap-2 sm:grid-cols-[repeat(auto-fill,2.75rem)]" aria-label={all ? t.everything : t.options(t.slots[slot])}>
+          {shown.map(({ item, delta }) => {
             const on = open?.item.uid === item.uid, fits = slotOf(item) === slot;
             return (
               <li key={item.uid} className="flex">
@@ -58,35 +61,32 @@ export function Bag({ game, view, heroes, picked, onPick }: { game: Game; view: 
               </li>
             );
           })}
-          {Array.from({ length: Math.max(0, BAG_MAX - items.length) }, (_, i) => <li key={`v${i}`} aria-hidden className={`aspect-square opacity-50 pixel-slot ${i >= (5 - (items.length % 5)) % 5 ? "max-sm:hidden" : ""}`} />)}
-        </ul>
+        </ul>}
 
-        <div className="flex min-w-0 flex-col gap-6">
-          <div ref={sheet} className="flex flex-col gap-3">
-            <h3 className="font-pixel text-pixel text-px-dim">{t.options(t.slots[slot])}</h3>
-            {open ? (
-              <ItemSheet item={open.item} delta={open.delta} souls={save.souls} camp={camp} note={taken ? t.taken : undefined} onUpgrade={() => game.edit((s) => upgrade(s, open.item.uid))}>
-                <PixelButton gold disabled={!camp || taken} onClick={() => game.edit((s) => equip(s, hero, open.item.uid))}>{t.equip}</PixelButton>
-                <PixelButton disabled={!camp} onClick={() => game.edit((s) => scrap(s, [open.item.uid]))}>{t.scrap} <Soul /><span className="text-px-soul">{short(scrapValue(open.item))}</span></PixelButton>
-              </ItemSheet>
-            ) : <p className="font-pixel text-pixel text-pretty text-dl-text">{t.none}</p>}
-          </div>
-          <div className="flex flex-col gap-3">
-            <h3 className="font-pixel text-pixel text-px-dim">{t.wearing(info.name, t.slots[slot])}</h3>
-            {worn ? (
-              <ItemSheet item={worn} souls={save.souls} camp={camp} onUpgrade={() => game.edit((s) => upgrade(s, worn.uid))}>
-                <PixelButton disabled={!camp} onClick={() => game.edit((s) => unequip(s, hero, slot))}>{t.remove}</PixelButton>
-              </ItemSheet>
-            ) : <p className="font-pixel text-pixel text-dl-text">{t.empty}</p>}
-          </div>
-          {!camp && <p className="font-pixel text-pixel text-pretty text-px-dim">{t.locked}</p>}
+        <div ref={sheet}>
+          {open ? (
+            <ItemSheet item={open.item} delta={open.delta} souls={save.souls} camp={camp} note={!camp ? t.locked : taken ? t.taken : undefined} onUpgrade={() => game.edit((s) => upgrade(s, open.item.uid))}>
+              <PixelButton gold disabled={taken} onClick={() => game.edit((s) => equip(s, hero, open.item.uid))}>{t.equip}</PixelButton>
+              <PixelButton onClick={() => game.edit((s) => scrap(s, [open.item.uid]))}>{t.scrap} <Soul /><span className="text-px-soul">{short(scrapValue(open.item))}</span></PixelButton>
+            </ItemSheet>
+          ) : <p className="font-pixel text-pixel text-pretty text-dl-text">{t.none}</p>}
         </div>
+
+        <div className="flex flex-col gap-3 border-t-2 border-px-rim pt-3">
+          <h3 className="font-pixel text-pixel text-px-dim">{t.wearing(info.name, t.slots[slot])}{!worn && <span className="text-dl-text"> ({t.empty.toLowerCase()})</span>}</h3>
+          {worn && (
+            <ItemSheet item={worn} sameSet={!!open && slot !== "relic" && setOf(open.item) === setOf(worn)} souls={save.souls} camp={camp} onUpgrade={() => game.edit((s) => upgrade(s, worn.uid))}>
+              <PixelButton onClick={() => game.edit((s) => unequip(s, hero, slot))}>{t.remove}</PixelButton>
+            </ItemSheet>
+          )}
+        </div>
+        {camp && weak.length > 0 && <PixelButton onClick={() => game.edit((s) => scrap(s, weak))}>{t.scrapWeak(weak.length)}</PixelButton>}
       </div>
     </section>
   );
 }
 
-function ItemSheet({ item, delta, souls, camp, note, onUpgrade, children }: { item: Item; delta?: number; souls: number; camp: boolean; note?: string; onUpgrade: () => void; children: React.ReactNode }) {
+function ItemSheet({ item, delta, sameSet, souls, camp, note, onUpgrade, children }: { item: Item; delta?: number; sameSet?: boolean; souls: number; camp: boolean; note?: string; onUpgrade: () => void; children: React.ReactNode }) {
   const t = useT(IDLE);
   const locale = useLocale();
   const tier = rarityOf(item.rarity), bonus = itemBonus(item), relic = relicOf(item), set = setOf(item), cost = upgradeCost(item);
@@ -95,22 +95,21 @@ function ItemSheet({ item, delta, souls, camp, note, onUpgrade, children }: { it
     return `+${v < 1 ? v.toLocaleString(locale, { style: "percent", maximumFractionDigits: 1 }) : short(v)} ${t.stats[k]}`;
   });
   return (
-    <div className="flex flex-col gap-4 font-pixel text-pixel">
+    <div className="flex flex-col gap-3 font-pixel text-pixel">
       <div className="flex items-start gap-4">
-        <span className="flex size-18 shrink-0 items-center justify-center pixel-slot" style={{ "--px-edge": tier.c, "--px-tint": tier.c } as React.CSSProperties}><ItemIcon item={item} className="size-13.5" /></span>
-        <div className="flex min-w-0 flex-col gap-1">
+        <span className="flex size-14 shrink-0 items-center justify-center pixel-slot" style={{ "--px-edge": tier.c, "--px-tint": tier.c } as React.CSSProperties}><ItemIcon item={item} className="size-9" /></span>
+        <div className="flex min-w-0 flex-col">
           <p className="text-pretty" style={{ color: tier.c }}><ItemName item={item} /></p>
-          <p className="text-px-dim">{tier.name}, {t.foundAt(item.wave).toLocaleLowerCase(locale)}</p>
-          {delta !== undefined && delta !== 0 && <p className={delta > 0 ? "text-emerald-300" : "text-red-300"}>{delta > 0 ? "+" : "−"}{short(Math.abs(delta))} {t.power.toLowerCase()}</p>}
+          <p className="flex flex-wrap gap-x-3 text-px-dim">{tier.name}, {t.foundAt(item.wave).toLocaleLowerCase(locale)}{delta !== undefined && delta !== 0 && <span className={delta > 0 ? "text-emerald-300" : "text-red-300"}>{delta > 0 ? "+" : "−"}{short(Math.abs(delta))} {t.power.toLowerCase()}</span>}</p>
+          {line.length > 0 && <p className="flex flex-wrap gap-x-3 text-dl-text">{line.map((l) => <span key={l}>{l}</span>)}</p>}
         </div>
       </div>
-      {line.length > 0 && <p className="flex flex-wrap gap-x-5 text-dl-text">{line.map((l) => <span key={l}>{l}</span>)}</p>}
-      {(relic || set) && <p className="text-pretty text-px-dim">{relic ? t.relicText[relic] : set && `${t.sets[set]}, ${t.setCount(3)}: ${t.setBonus[set]}`}</p>}
+      {(relic || set) && !sameSet && <p className="text-pretty text-px-dim">{relic ? t.relicText[relic] : set && `${t.sets[set]}, ${t.setCount(3)}: ${t.setBonus[set]}`}</p>}
       {note && <p className="text-amber-200">{note}</p>}
-      <div className="flex flex-wrap gap-4">
+      {camp && <div className="flex flex-wrap gap-3">
         {children}
-        <PixelButton disabled={!camp || cost > souls} onClick={onUpgrade}>{t.upgrade} <Soul /><span className="text-px-soul">{short(cost)}</span></PixelButton>
-      </div>
+        <PixelButton disabled={cost > souls} onClick={onUpgrade}>{t.upgrade} <Soul /><span className="text-px-soul">{short(cost)}</span></PixelButton>
+      </div>}
     </div>
   );
 }

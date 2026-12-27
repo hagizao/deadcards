@@ -3,9 +3,9 @@ import { Picker } from "../components/CardPicker";
 import { HoldButton } from "../components/HoldButton";
 import { Bag } from "../components/idle/Bag";
 import { FormationPanel } from "../components/idle/FormationPanel";
-import { HeroPanel } from "../components/idle/HeroPanel";
 import { PixelButton, pixelBtn } from "../components/idle/pixel";
 import { Stage } from "../components/idle/Stage";
+import { TeamPanel } from "../components/idle/TeamPanel";
 import { getPlayerOvr, isMainCard, isRetired } from "../lib/cards";
 import { useData } from "../lib/data";
 import { useT } from "../lib/i18n";
@@ -19,7 +19,7 @@ import { rarityOf } from "../lib/idle/view";
 import type { Player } from "../lib/types";
 
 /**
- * Protótipo do jogo idle (/idle, sem link no site): três cartas viram bonecos em pixel e lutam sozinhas contra ondas sem fim.
+ * Protótipo do jogo idle (/idle, "Cards Game" no menu): três cartas viram bonecos em pixel e lutam sozinhas contra ondas sem fim.
  * O progresso fica só neste navegador. Regras em lib/idle.
  */
 
@@ -75,10 +75,10 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
   const leader = swapping !== null ? cards[swapping] : undefined;
 
   return (
-    <div className="flex flex-col gap-10">
-      <header className="flex flex-col gap-3">
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-col gap-x-8 gap-y-3 xl:flex-row xl:items-center">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <h1 className="font-pixel-display text-pixel-title text-dl-text text-shadow-pixel sm:text-pixel-hero">{t.title}</h1>
+          <h1 className="font-pixel-display text-pixel-title text-dl-text text-shadow-pixel">{t.title}</h1>
           <span className="bg-px-gold px-2 font-pixel text-pixel text-px-ink">{t.prototype}</span>
         </div>
         <p className="max-w-xl font-pixel text-pixel text-pretty text-dl-text text-shadow-pixel">{t.intro}</p>
@@ -91,19 +91,17 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
         </div>
       )}
 
-      <div className="grid items-start gap-10 xl:grid-cols-[minmax(0,1fr)_23rem]">
-        <div className="flex min-w-0 flex-col gap-10">
+      {/* tudo do jogo cabe numa tela: a luta e a formação de um lado, o time e a mochila do outro */}
+      <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_30rem]">
+        <div className="flex min-w-0 flex-col gap-6">
           <Stage game={game} view={view} skins={skins} names={names} />
           <FormationPanel game={game} view={view} cards={cards} heroes={heroes} onOpenCard={onOpenCard} onSwap={setSwapping} />
         </div>
-        <section className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] gap-8 xl:grid-cols-1" aria-label={t.team}>
-          {heroes.map((h, i) => (
-            <HeroPanel key={i} info={h} skin={skins[i]} special={!!cards[i]?.special} view={view} hero={i} picked={picked.hero === i ? picked.slot : null} onPick={(slot) => { setPicked({ hero: i, slot }); }} />
-          ))}
-        </section>
+        <div className="flex min-w-0 flex-col gap-6">
+          <TeamPanel heroes={heroes} skins={skins} specials={cards.map((c) => !!c?.special)} view={view} picked={picked} onPick={setPicked} />
+          <Bag game={game} view={view} heroes={heroes} picked={picked} onPick={setPicked} />
+        </div>
       </div>
-
-      <Bag game={game} view={view} heroes={heroes} picked={picked} onPick={setPicked} />
 
       <section className="flex flex-wrap items-center gap-4" aria-label={t.tools}>
         <span className="font-pixel text-pixel text-dl-text text-shadow-pixel">{t.tools}</span>

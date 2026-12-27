@@ -1,0 +1,79 @@
+import { STAT_KEYS } from "../../lib/cardKinds";
+import { useLabel } from "../../lib/cards";
+import { useT } from "../../lib/i18n";
+import { FAVOR, heroPower } from "../../lib/idle/engine";
+import type { HeroInfo, View } from "../../lib/idle/game";
+import { SLOTS, activeSet, setOf, type Slot } from "../../lib/idle/items";
+import { heroFace, short, type HeroSkin } from "../../lib/idle/render";
+import { IDLE } from "../../lib/idle/text";
+import { rarityOf } from "../../lib/idle/view";
+import { STAT_NAMES } from "../../lib/statNames";
+import { ItemIcon } from "./pixel";
+
+type Pick = { hero: number; slot: Slot };
+
+/** Os três heróis juntos, um por linha: rosto, poder e os cinco espaços. Os atributos aparecem só no escolhido; a vida já está no palco. */
+export function TeamPanel({ heroes, skins, specials, view, picked, onPick }: { heroes: HeroInfo[]; skins: HeroSkin[]; specials: boolean[]; view: View; picked: Pick; onPick: (p: Pick) => void }) {
+  const t = useT(IDLE);
+  return (
+    <section className="pixel-panel flex min-w-0 flex-col" aria-label={t.team}>
+      {heroes.map((info, i) => <HeroRow key={i} info={info} skin={skins[i]} special={specials[i]} view={view} hero={i} picked={picked.hero === i ? picked.slot : null} onPick={(slot) => onPick({ hero: i, slot: slot ?? picked.slot })} />)}
+    </section>
+  );
+}
+
+function HeroRow({ info, skin, special, view, hero, picked, onPick }: { info: HeroInfo; skin: HeroSkin; special: boolean; view: View; hero: number; picked: Slot | null; onPick: (s?: Slot) => void }) {
+  const t = useT(IDLE);
+  const role = useLabel();
+  const names = useT(STAT_NAMES);
+  const { name, position, stats } = info, gear = view.save.gear[hero], state = view.heroes[hero], down = state?.dead && view.phase !== "dead";
+  const set = activeSet(gear);
+  const sets = Object.values(gear).map((i) => i && setOf(i)).filter((s) => !!s);
+  const lead = set ?? sets.sort((a, b) => sets.filter((s) => s === b).length - sets.filter((s) => s === a).length)[0];
+  return (
+    <article className={`flex flex-col gap-3 border-l-4 px-3 py-2.5 ${picked ? "border-px-gold" : "border-transparent"}`} style={{ backgroundColor: picked ? `color-mix(in oklab, ${skin.ring} 16%, var(--color-px-panel))` : undefined }}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <button type="button" aria-pressed={!!picked} onClick={() => onPick()}
+          className="flex min-h-11 min-w-32 flex-1 cursor-pointer items-center gap-3 text-left transition-[filter] hover:brightness-125 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90">
+          <span className="shrink-0 pixel-slot" style={{ backgroundColor: `color-mix(in oklab, ${skin.ring} 55%, var(--color-px-well))` }}><img src={heroFace(skin)} alt="" className={`h-12 w-10.5 pixelated ${down ? "opacity-40 grayscale" : ""}`} /></span>
+          <span className="flex min-w-0 flex-col font-pixel text-pixel">
+            <span className="truncate text-dl-text" title={name}>{name}</span>
+            {down ? <span className="text-amber-200">{t.returnsIn(state.back)}</span>
+              : <span className="text-px-dim">{t.power} <span className="text-px-gold">{short(heroPower({ ...info, gear }))}</span></span>}
+          </span>
+        </button>
+        <div className="grid w-full grid-cols-5 gap-2 sm:w-auto">
+          {SLOTS.map((slot) => {
+            const item = gear[slot], on = picked === slot;
+            return (
+              <button key={slot} type="button" aria-pressed={on} aria-label={`${name}, ${t.slots[slot]}`} title={t.slots[slot]} onClick={() => onPick(slot)}
+                className={`flex h-11 cursor-pointer items-center justify-center pixel-slot transition-[filter] hover:brightness-150 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 sm:w-11 ${on ? "bg-px-face" : ""}`}
+                style={{ "--px-edge": on ? "var(--color-dl-text)" : item ? rarityOf(item.rarity).c : undefined, "--px-tint": item ? rarityOf(item.rarity).c : undefined } as React.CSSProperties}>
+                {item ? <ItemIcon item={item} className="size-9" /> : <SlotShape slot={slot} />}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      {picked && (
+        <div className="flex flex-col gap-1 font-pixel text-pixel">
+          <p className="flex flex-wrap gap-x-3 text-px-dim"><span className="text-dl-text">{special ? t.special : role(position)}</span>{lead && <span><span className={set ? "text-px-gold" : ""}>{t.sets[lead]}</span> {set ? t.setOn : t.setCount(sets.filter((s) => s === lead).length)}</span>}</p>
+          <dl className="grid grid-cols-3 gap-x-4 sm:grid-cols-6 sm:gap-x-3" aria-label={t.cardStats} title={t.cardStats}>
+            {STAT_KEYS.map((k) => (
+              <div key={k} className={`flex items-baseline justify-between gap-1 ${FAVOR[position] === k ? "text-px-gold" : "text-dl-text"}`} title={`${names[k]}: ${t.traits[k]}`}>
+                <dt className={FAVOR[position] === k ? "" : "text-px-dim"}><abbr title={`${names[k]}: ${t.traits[k]}`} className="no-underline">{k}</abbr></dt>
+                <dd>{stats[k]}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
+    </article>
+  );
+}
+
+const SHAPES: Record<Slot, string> = {
+  weapon: "M9 1h2v2h-1v1H9v1H8v1H7v1H6v1H5v1h1v1H5v-1H4v1H3v1H1V9h1V8h1V7H2V6h1v1h1V6h1V5h1V4h1V3h1V2h1z", head: "M3 2h6v1h1v4h1v2H1V7h1V3h1z", chest: "M2 1h2v1h4V1h2v1h1v3h-1v6H2V5H1V2h1z", boots: "M3 1h4v6h2v1h1v3H3z", relic: "M5 1h2v1h1v1h1v1h1v3H9v1H8v1H7v2H5V9H4V8H3V7H2V4h1V3h1V2h1z",
+};
+/** Espaço vazio: a sombra do que vai ali. */
+const SlotShape = ({ slot }: { slot: Slot }) => <svg viewBox="0 0 12 12" aria-hidden className="size-7 fill-px-rim" shapeRendering="crispEdges"><path d={SHAPES[slot]} /></svg>;
