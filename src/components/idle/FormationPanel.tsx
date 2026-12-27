@@ -8,10 +8,10 @@ import type { Player } from "../../lib/types";
 import { PixelButton, pixelBtn } from "./pixel";
 
 /** Marcas da formação, com a frente à direita, como no palco. */
-const Marks = ({ shape }: { shape: FormationKey }) => (
-  <span aria-hidden className="flex h-6 flex-row-reverse items-center gap-1.5">
+export const Marks = ({ shape, big }: { shape: FormationKey; big?: boolean }) => (
+  <span aria-hidden className={`flex flex-row-reverse items-center ${big ? "h-9 gap-2" : "h-6 gap-1.5"}`}>
     {shape.split("-").map((n, line) => (
-      <span key={line} className="flex flex-col gap-1.5">{Array.from({ length: Number(n) }, (_, i) => <span key={i} className={`size-2 ${line === 0 ? "bg-current" : "bg-current/55"}`} />)}</span>
+      <span key={line} className={`flex flex-col ${big ? "gap-2" : "gap-1.5"}`}>{Array.from({ length: Number(n) }, (_, i) => <span key={i} className={`${big ? "size-3.5" : "size-2"} ${line === 0 ? "bg-current" : "bg-current/55"}`} />)}</span>
     ))}
   </span>
 );

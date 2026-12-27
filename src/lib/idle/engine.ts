@@ -64,15 +64,20 @@ export type SimEvent =
   | { t: "loot"; item: Omit<Item, "uid"> }
   | { t: "souls"; n: number; id: number };
 
+/** O que cada vaga fez na luta. Dano só conta o que tirou vida ou escudo; cura inclui o escudo que ela dá. */
+export type Tally = { dealt: number; healed: number; taken: number; kills: number };
+
 export type Phase = "walk" | "fight" | "dead";
 export type Sim = {
   rng: Rng; tick: number; wave: number; startWave: number; bossAt: number; beaten: number;
   phase: Phase; timer: number; fightTicks: number; units: Unit[]; events: SimEvent[]; nextId: number; urn: number; macro: number;
+  /** Placar por vaga. Falta em lutas guardadas antes dele existir. */
+  tally?: Tally[];
   /** Golpes de um especial que ainda vão chegar. */
   due?: { at: number; from: number; to: number; mult: number }[];
   /** Golpes de inimigo que ainda vão cair: poça, raio e foguetes. */
   burn?: { at: number; to: number; n: number }[];
-  /** Última onda vencida cujo chefão caiu: a próxima tentativa começa depois dela. */
+  /** Última onda vencida cujo chefão caiu: a próxima run começa depois dela. */
 };
 
 export const BOSS_GAP = [5, 10] as const;
@@ -242,9 +247,18 @@ function spawnWave(sim: Sim) {
   }
 }
 
-function heal(sim: Sim, u: Unit, n: number) {
+/** Soma no placar da vaga de quem fez. Inimigo e efeito sem dono não contam. */
+function credit(sim: Sim, by: Unit | undefined, key: keyof Tally, n: number) {
+  if (by?.side !== "hero" || by.slot < 0) return;
+  const all = (sim.tally ??= []);
+  while (all.length <= by.slot) all.push({ dealt: 0, healed: 0, taken: 0, kills: 0 });
+  all[by.slot][key] += n;
+}
+
+function heal(sim: Sim, u: Unit, n: number, by?: Unit) {
   const before = u.hp;
   u.hp = Math.min(u.maxHp, u.hp + n * (u.sore > 0 ? 0.5 : 1));
+  credit(sim, by, "healed", u.hp - before);
   if (u.hp - before >= 1) sim.events.push({ t: "heal", to: u.id, n: Math.round(u.hp - before) });
 }
 
@@ -289,11 +303,11 @@ function kill(sim: Sim, u: Unit) {
   if (witch && ++sim.urn >= URN_SIZE) {
     sim.urn = 0;
     sim.events.push({ t: "urn" });
-    for (const h of heroes(sim)) heal(sim, h, h.maxHp * 0.22 * (0.7 + 0.3 * witch.pool));
+    for (const h of heroes(sim)) heal(sim, h, h.maxHp * 0.22 * (0.7 + 0.3 * witch.pool), witch);
   }
 }
 
-function hurt(sim: Sim, u: Unit, raw: number, crit = false) {
+function hurt(sim: Sim, u: Unit, raw: number, crit = false, by?: Unit) {
   if (u.dead || u.hidden > 0) return;
   let n = raw * u.taken * (u.open > 0 ? 1.35 : 1);
   if (u.side === "hero") {
@@ -306,16 +320,19 @@ function hurt(sim: Sim, u: Unit, raw: number, crit = false) {
       lose(sim, guard, share * (1.1 - 0.4 * guard.pool), false);
     }
   }
-  lose(sim, u, n, crit);
+  lose(sim, u, n, crit, by);
 }
 
-function lose(sim: Sim, u: Unit, n: number, crit: boolean) {
+function lose(sim: Sim, u: Unit, n: number, crit: boolean, by?: Unit) {
   if (u.dead) return;
   const shielded = Math.min(u.shield, n);
   u.shield -= shielded;
   // quebrar o escudo do chefão deixa ele exposto: leva mais dano até o escudo voltar inteiro
   if (u.boss && shielded > 0 && u.shield <= 0) { u.open = OPEN_TICKS; stagger(sim, u); sim.events.push({ t: "exposed", id: u.id }); }
   sim.events.push({ t: "damage", to: u.id, n: Math.max(1, Math.round(n)), crit, side: u.side });
+  const real = shielded + (u.immortal > 0 ? 0 : Math.min(u.hp, n - shielded));
+  credit(sim, by, "dealt", real);
+  credit(sim, u, "taken", real);
   if (u.immortal > 0) return;
   u.hp -= n - shielded;
   if (u.hp > 0) return;
@@ -327,9 +344,10 @@ function lose(sim: Sim, u: Unit, n: number, crit: boolean) {
     return;
   }
   kill(sim, u);
+  if (u.dead) credit(sim, by, "kills", 1);
 }
 
-/** Força do golpe com os bônus que mudam durante a tentativa. */
+/** Força do golpe com os bônus que mudam durante a run. */
 const power = (u: Unit) => u.atk * (1 + u.stack * (u.relic === "sacrifice" ? 0.04 + 0.01 * u.relicRank : u.relic === "goose" ? 0.02 + 0.006 * u.relicRank : 0));
 
 function strike(sim: Sim, u: Unit, target: Unit, mult = 1, close = u.melee) {
@@ -345,16 +363,16 @@ function strike(sim: Sim, u: Unit, target: Unit, mult = 1, close = u.melee) {
     if (target.relic === "crowFeather") {
       for (const e of enemies(sim).slice(0, 3)) {
         sim.events.push({ t: "crows", from: target.id, to: e.id });
-        hurt(sim, e, power(target) * (1 + 0.2 * target.relicRank));
+        hurt(sim, e, power(target) * (1 + 0.2 * target.relicRank), false, target);
       }
     }
     return;
   }
-  hurt(sim, target, dmg, crit);
-  if (u.splash) for (const e of enemies(sim)) if (e !== target && Math.abs(e.x - target.x) < 34) hurt(sim, e, dmg * 0.45);
+  hurt(sim, target, dmg, crit, u);
+  if (u.splash) for (const e of enemies(sim)) if (e !== target && Math.abs(e.x - target.x) < 34) hurt(sim, e, dmg * 0.45, false, u);
 }
 
-/** Bônus de relíquia que cresce na tentativa. */
+/** Bônus de relíquia que cresce na run. */
 const grown = (u: Unit) => power(u) / u.atk;
 /** Cura de um especial: vem do Suporte da carta, e quem está na vaga de suporte cura mais. */
 const mend = (u: Unit, h: Unit) => u.care * grown(u) * 2.7 * (u.role === "Suporte" ? 1 : 0.7) + h.maxHp * 0.05;
@@ -391,14 +409,14 @@ function ability(sim: Sim, u: Unit, foes: Unit[]) {
   sim.events.push({ t: "ability", id: u.id, to: main.id });
   if (own) return heroSpecial(sim, u, own, reach, main);
   if (u.role === "Suporte") {
-    for (const h of heroes(sim)) heal(sim, h, mend(u, h));
+    for (const h of heroes(sim)) heal(sim, h, mend(u, h), u);
     return;
   }
   if (u.role === "Frontline") {
-    for (const e of reach) { hurt(sim, e, spell(u) * 1.1); e.stun = Math.max(e.stun, e.boss ? 4 : 12); }
+    for (const e of reach) { hurt(sim, e, spell(u) * 1.1, false, u); e.stun = Math.max(e.stun, e.boss ? 4 : 12); }
     return;
   }
-  if (u.role === "OffCarry") for (const e of foes) hurt(sim, e, spell(u) * 1.45);
+  if (u.role === "OffCarry") for (const e of foes) hurt(sim, e, spell(u) * 1.45, false, u);
   else strike(sim, u, main, edge(u) * (u.role === "Flex" ? 3.3 : 4.3));
 }
 
@@ -410,20 +428,21 @@ function saving(sim: Sim, u: Unit) {
 
 function heroSpecial(sim: Sim, u: Unit, s: Special, reach: Unit[], main: Unit) {
   const pals = heroes(sim);
-  if (s.heal) for (const h of pals) heal(sim, h, mend(u, h) * s.heal);
+  if (s.heal) for (const h of pals) heal(sim, h, mend(u, h) * s.heal, u);
   if (s.fury) for (const h of pals) h.fury = s.fury;
   if (s.ward) {
     const kept = s.form === "cube" ? [pals.reduce((a, h) => (h.hp / h.maxHp < a.hp / a.maxHp ? h : a))] : pals;
     for (const h of kept) {
       h.maxShield = Math.round(mend(u, h) * s.ward);
+      credit(sim, u, "healed", Math.max(0, h.maxShield - h.shield));
       h.shield = Math.max(h.shield, h.maxShield);
       shape(h, s.form, WARD_TICKS);
       sim.events.push({ t: "ward", to: h.id, n: h.maxShield });
     }
   }
-  if (s.drink) heal(sim, u, mend(u, u) * s.drink);
+  if (s.drink) heal(sim, u, mend(u, u) * s.drink, u);
   const force = edge(u), end = (e: Unit) => (s.finish && e.hp < e.maxHp * 0.35 ? s.finish : 1);
-  if (s.all) for (const e of reach) hurt(sim, e, power(u) * force * s.all * end(e));
+  if (s.all) for (const e of reach) hurt(sim, e, power(u) * force * s.all * end(e), false, u);
   if (s.one) {
     if (!main.dead) strike(sim, u, main, s.one * force * end(main));
     for (let i = 1; i < (s.times ?? 1); i++) (sim.due ??= []).push({ at: sim.tick + i * (s.gap ?? 3), from: u.id, to: main.id, mult: s.one * force });
@@ -466,7 +485,7 @@ function heroTurn(sim: Sim, u: Unit) {
   if (u.relic === "piano" && --u.relicCd <= 0) {
     u.relicCd = 150 - 10 * u.relicRank;
     sim.events.push({ t: "piano" });
-    for (const e of foes) { hurt(sim, e, power(u) * 1.2); e.stun = Math.max(e.stun, e.boss ? 8 : 18); }
+    for (const e of foes) { hurt(sim, e, power(u) * 1.2, false, u); e.stun = Math.max(e.stun, e.boss ? 8 : 18); }
   }
   const alive = foes.filter((e) => !e.dead);
   if (!alive.length) return;
@@ -654,7 +673,7 @@ export function step(sim: Sim): void {
     sim.bossAt = sim.wave + randInt(sim.rng, ...BOSS_GAP);
     for (const h of heroes(sim)) heal(sim, h, h.maxHp * 0.5);
   } else {
-    // a primeira onda vencida sempre solta algo: nenhuma tentativa termina de mãos vazias
+    // a primeira onda vencida sempre solta algo: nenhuma run termina de mãos vazias
     if (rand(sim.rng) < 0.18 || sim.wave === sim.startWave) sim.events.push({ t: "loot", item: rollItem(sim.rng, sim.wave) });
     for (const h of heroes(sim)) heal(sim, h, h.maxHp * 0.4);
   }

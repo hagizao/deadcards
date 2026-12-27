@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { Picker } from "../components/CardPicker";
 import { HoldButton } from "../components/HoldButton";
 import { Bag } from "../components/idle/Bag";
-import { FormationPanel } from "../components/idle/FormationPanel";
+import { Backpack, DrawerTab } from "../components/idle/DrawerTab";
+import { FormationPanel, Marks } from "../components/idle/FormationPanel";
 import { PixelButton, pixelBtn } from "../components/idle/pixel";
+import { RunReport } from "../components/idle/RunReport";
 import { Stage } from "../components/idle/Stage";
 import { TeamPanel } from "../components/idle/TeamPanel";
 import { getPlayerOvr, isMainCard, isRetired } from "../lib/cards";
@@ -100,11 +102,15 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
 
       {/* no desktop o jogo toma a largura toda, e time e formação ficam numa gaveta que sai da borda dele; no celular vêm embaixo */}
       <div className="relative flex flex-col gap-6">
-        <Stage game={game} view={view} skins={skins} names={names} aside={!!drawer} onTeam={() => setDrawer("team")} />
-        <div className={`absolute top-4 z-20 hidden flex-col items-stretch gap-3 xl:flex ${drawer ? "right-126" : "right-4"}`}>
-          {(["team", "formation"] as const).map((key) => (
-            <PixelButton key={key} pressed={drawer === key} className="min-w-32" onClick={() => setDrawer(drawer === key ? null : key)}>{key === "team" ? t.team : t.formation}</PixelButton>
-          ))}
+        <Stage game={game} view={view} skins={skins} names={names} aside={!!drawer} />
+        {camp && (
+          <div className={`flex xl:absolute xl:inset-y-0 xl:left-0 xl:z-10 xl:items-center xl:justify-center xl:p-4 ${drawer ? "xl:right-156" : "xl:right-0"}`}>
+            <div className="w-full xl:max-w-160"><RunReport view={view} skins={skins} names={names} onBack={() => game.start()} onTeam={drawer ? undefined : () => setDrawer("team")} /></div>
+          </div>
+        )}
+        <div className={`absolute top-4 z-20 hidden flex-col gap-5 xl:flex ${drawer ? "right-126" : "right-4"}`}>
+          <DrawerTab label={t.team} open={drawer === "team"} onClick={() => setDrawer(drawer === "team" ? null : "team")}><Backpack /></DrawerTab>
+          <DrawerTab label={t.formation} open={drawer === "formation"} onClick={() => setDrawer(drawer === "formation" ? null : "formation")}><Marks shape={save.formation?.key ?? "1-1-1"} big /></DrawerTab>
         </div>
         <div className={`flex min-w-0 flex-col gap-6 motion-reduce:transition-none xl:absolute xl:inset-y-0 xl:right-0 xl:z-10 xl:w-124 xl:overflow-y-auto xl:overscroll-contain xl:bg-px-ink/80 xl:p-4 xl:transition-[translate,opacity] xl:duration-200 xl:starting:translate-x-8 xl:starting:opacity-0 ${drawer ? "" : "xl:hidden"}`}>
           <div className={drawer === "team" ? "xl:hidden" : ""}><FormationPanel game={game} view={view} cards={cards} heroes={heroes} onOpenCard={onOpenCard} onSwap={setSwapping} /></div>

@@ -109,6 +109,10 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-27 — Jogo idle, disposição (troca a de duas colunas): no desktop o jogo toma a largura toda e quase toda a altura da janela; time com mochila e formação ficam em duas abas presas à borda, que abrem uma gaveta por cima dele — pedido do dono: o jogo é o principal, o resto aparece quando se clica. No celular continua tudo empilhado.
 - 2026-12-27 — Palco largo: abre mais cenário dos dois lados sem mudar as distâncias da luta; os números vão para o canto de cima e embaixo fica só a faixa dos heróis.
 - 2026-12-27 — Botão "Cards Game": uma miniatura da janela do jogo (cidade de noite, lua, filete dourado com cantos), no lugar do botão vermelho com brilho, que o dono achou feio.
+- 2026-12-27 — Botão "Cards Game" vira letreiro solto, sem caixa: "Cards" grande sobre a maçã e "Game" pequeno, verde-alma, pendurado embaixo — o dono achou a miniatura com moldura grande demais.
+- 2026-12-27 — Jogo idle: a contagem de tentativas saiu. No palco ficam o recorde e as almas que a pessoa tem ao todo (número inteiro, sobe a cada abate); o que a run rendeu aparece só no resumo.
+- 2026-12-27 — Jogo idle: quando o time cai, abre o resumo da run: almas ganhas, itens, abates, tempo, dano, cura e dano recebido por herói (coroa no maior de cada) e os quatro melhores itens.
+- 2026-12-27 — Jogo idle: as abas Time e Formação são ícone grande com nome embaixo, na moldura dos painéis; a de formação mostra a forma atual.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.

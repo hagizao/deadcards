@@ -6,9 +6,9 @@ import type { Sprite } from "./sprites";
 /** Painel do jogo, desenhado no próprio palco: a placa da onda em cima e, embaixo do chão, os heróis e os números da pessoa. */
 
 type G = CanvasRenderingContext2D;
-export type HudText = { wave: (n: number) => string; scenes: Record<SceneKey, string>; best: string; souls: string; run: string; waves: (n: number) => string };
+export type HudText = { wave: (n: number) => string; scenes: Record<SceneKey, string>; best: string; souls: string; waves: (n: number) => string };
 /** O que muda fora da luta e o motor não sabe. */
-export type HudStats = { best: number; souls: number; runs: number; names: string[]; /** Parte da largura coberta pela gaveta aberta, de 0 a 1. */ covered?: number };
+export type HudStats = { best: number; souls: number; names: string[]; /** Parte da largura coberta pela gaveta aberta, de 0 a 1. */ covered?: number };
 export type HudHero = { name: string; face: Sprite; tall: number; ring: string; hp: number; shield: number; charge: number; dead: boolean; back: number };
 
 /** Altura do painel de baixo: os três heróis e, sob eles, uma faixa com os números. */
@@ -29,9 +29,8 @@ function bar(g: G, x: number, y: number, w: number, h: number, k: number, c: str
 const ICONS = {
   best: ["..hhhhhhh..", "ooyhyyyyooo", "o.yhyyyyo.o", "oo.yhyyo.oo", "..o.yyo.o..", "....yyo....", ".....o.....", "....yyo....", "..hyyyyyo..", "..ooooooo.."],
   souls: ["....x....", "...xx....", "..xoxx...", "..xooxxx.", ".xooooox.", "xoowoooxx", "xowwwooox", "xoowwooox", ".xooooox.", "..xxxxx.."],
-  run: ["w.........s", "ww.......ss", ".ww.....ss.", "..ww...ss..", "...ww.ss...", "....wss....", "...ss.ww...", "o.ss...ww.o", ".oo.....oo.", ".oyo...oyo.", "o.........o"],
 };
-const INKS: Record<string, string> = { h: "#ffe6a8", y: GOLD, o: "#b07a30", w: "#ffffff", s: "#8fc0c8" };
+const INKS: Record<string, string> = { h: "#ffe6a8", y: GOLD, o: "#b07a30" };
 const SOUL_INKS: Record<string, string> = { x: "#1f8f7a", o: "#6fffdc", w: "#ffffff" };
 function icon(g: G, key: keyof typeof ICONS, cx: number, cy: number) {
   const rows = ICONS[key], inks = key === "souls" ? SOUL_INKS : INKS, x = Math.round(cx - rows[0].length / 2), y = Math.round(cy - rows.length / 2);
@@ -72,28 +71,28 @@ export function consolePanel(g: G, vw: number, heroes: HudHero[], stats: HudStat
     if (ready) box(g, bx + 1 + ((time * 40) % (bw - 4)), top + 22, 2, 3, "#ffffff");
   });
   if (!stats) return;
-  // os números, na mesma coluna dos heróis: ícone, nome em cima e valor grande embaixo
+  // os números, um em cada metade: ícone, nome e valor
   box(g, 4, top + 31, vw - 8, 1, "#1f3b45");
-  const facts = [["best", text.best, fmt(stats.best), CREAM], ["souls", text.souls, fmt(stats.souls), "#8fffe0"], ["run", text.run, fmt(stats.runs), CREAM]] as const;
+  const facts = [["best", text.best, String(stats.best), CREAM], ["souls", text.souls, fmt(stats.souls), "#8fffe0"]] as const, half = Math.floor((vw - 8) / 2);
   facts.forEach(([key, name, value, color], i) => {
-    const x = 2 + i * (each + 2), y = top + 32;
-    icon(g, key, x + 12, y + 13);
-    pixelLabel(g, fit(name, "text", each - 25), x + 24, y + 7, "text", "#a8c4c2", 1, "left");
-    pixelLabel(g, fit(value, "display", each - 25), x + 24, y + 18, "display", color, 1, "left");
+    const x = 2 + i * (half + 2), y = top + 45, right = x + 26 + labelWidth(name, "text");
+    icon(g, key, x + 12, y);
+    pixelLabel(g, name, x + 24, y, "text", "#a8c4c2", 1, "left");
+    pixelLabel(g, fit(value, "text", half - (right - x)), right + 1, y, "text", color, 1, "left");
   });
 }
 
 /** Números no canto do palco largo. Contra o chefão (`wave`), a barra dele pede espaço: some o nome de cada um e entra a onda. */
 export function statsCorner(g: G, stats: HudStats, text: HudText, fmt: (n: number) => string, wave: number) {
   if (wave && stats.covered) return;
-  const facts = [["best", text.best, fmt(stats.best), CREAM], ["souls", text.souls, fmt(stats.souls), "#8fffe0"], ["run", text.run, fmt(stats.runs), CREAM]] as const;
+  const facts = [["best", text.best, fmt(stats.best), CREAM], ["souls", text.souls, fmt(stats.souls), "#8fffe0"]] as const;
   facts.forEach(([key, name, value, color], i) => {
     const y = 11 + i * 14;
     icon(g, key, 11, y);
     pixelLabel(g, value, 21, y, "text", color, 1, "left");
     if (!wave && !stats.covered) pixelLabel(g, name, 25 + labelWidth(value, "text"), y, "text", "#d6e3e0", 1, "left");
   });
-  if (wave) pixelLabel(g, text.wave(wave), 5, 53, "text", CREAM, 1, "left");
+  if (wave) pixelLabel(g, text.wave(wave), 5, 39, "text", CREAM, 1, "left");
 }
 
 /** Aviso no alto do palco; se não couber na fonte de título, vai na de texto. */

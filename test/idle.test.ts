@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SEATS, createSim, focus, vanguard, heroPower, heroUnit, sceneOf, step, type HeroBuild, type Sim, type SimEvent } from "../src/lib/idle/engine";
 import { FAMILIES, SCENES, camp } from "../src/lib/idle/foes";
-import { activeSet, rand, rollBossLoot, rollRarity, rarityRank, type Gear, type Item } from "../src/lib/idle/items";
+import { itemPower, activeSet, rand, rollBossLoot, rollRarity, rarityRank, type Gear, type Item } from "../src/lib/idle/items";
 import { Game } from "../src/lib/idle/game";
 import { ART_HEROES } from "../src/lib/idle/heroes";
 import { SPECIALS } from "../src/lib/idle/specials";
@@ -400,15 +400,31 @@ describe("jogo idle: relógio", () => {
   };
 
   it("depois de cair, o time espera a pessoa mandar ele de volta", () => {
-    const game = down(), { runs } = game.save;
+    const game = down();
     expect(game.getSim().phase).toBe("dead");
     for (let i = 0; i < 300; i++) game.advance(1);
     game.catchUp(3600);
     expect(game.getSim().phase).toBe("dead");
-    expect(game.save.runs).toBe(runs);
     game.start();
     expect(game.getSim().phase).toBe("walk");
-    expect(game.save.runs).toBe(runs + 1);
+  });
+
+  it("o fim da run traz o placar de cada herói, os melhores achados e as almas ganhas", () => {
+    const game = down(), view = game.getView();
+    expect(view.tally).toHaveLength(3);
+    expect(view.tally.every((h) => h.dealt > 0 && h.taken > 0)).toBe(true);
+    const total = (k: "healed" | "kills") => view.tally.reduce((a, h) => a + h[k], 0);
+    expect(total("healed")).toBeGreaterThan(0);
+    expect(total("kills")).toBeGreaterThan(0);
+    // save novo começa com zero almas: tudo o que tem veio desta run
+    expect(view.run.souls).toBe(view.save.souls);
+    const power = (view.run.finds ?? []).map(itemPower);
+    expect(power.length).toBe(Math.min(4, view.run.items));
+    expect(power).toEqual([...power].sort((a, b) => b - a));
+    expect(view.run.record).toBe(true);
+    game.start();
+    expect(game.getView().tally).toEqual([]);
+    expect(game.getView().run.finds).toEqual([]);
   });
 
   it("cada chefão vencido leva a um lugar novo, e todos os lugares têm nome e inimigos", () => {

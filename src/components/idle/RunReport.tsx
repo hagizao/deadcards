@@ -1,0 +1,87 @@
+import { useLocale, useT } from "../../lib/i18n";
+import type { Tally } from "../../lib/idle/engine";
+import type { View } from "../../lib/idle/game";
+import { heroFace, short, type HeroSkin } from "../../lib/idle/render";
+import { IDLE } from "../../lib/idle/text";
+import { rarityOf } from "../../lib/idle/view";
+import { ItemIcon, ItemName, PixelButton, Soul } from "./pixel";
+
+const COLUMNS = [["dealt", "bg-px-apple"], ["healed", "bg-emerald-500"], ["taken", "bg-px-rim"]] as const;
+const clock = (s: number) => { const m = Math.floor(s / 60), h = Math.floor(m / 60); return h ? `${h}h ${String(m % 60).padStart(2, "0")}min` : m ? `${m}min ${String(Math.floor(s % 60)).padStart(2, "0")}s` : `${Math.floor(s)}s`; };
+
+const Crown = () => <svg viewBox="0 0 9 7" aria-hidden className="h-3.5 w-4.5 shrink-0 fill-px-gold" shapeRendering="crispEdges"><path d="M0 1h1v1h1v1h1V2h1V0h1v2h1v1h1V2h1V1h1v6H0z" /></svg>;
+
+/** O que aconteceu na run, quando o time cai: quanto rendeu, o que cada herói fez e os melhores achados. */
+export function RunReport({ view, skins, names, onBack, onTeam }: { view: View; skins: HeroSkin[]; names: string[]; onBack: () => void; onTeam?: () => void }) {
+  const t = useT(IDLE), r = t.report;
+  const locale = useLocale();
+  const { run, seconds } = view, finds = run.finds ?? [];
+  const tally = names.map((_, i): Tally => view.tally[i] ?? { dealt: 0, healed: 0, taken: 0, kills: 0 });
+  const most = { dealt: Math.max(...tally.map((h) => h.dealt)), healed: Math.max(...tally.map((h) => h.healed)), taken: Math.max(...tally.map((h) => h.taken)) };
+  const facts = [
+    [r.souls, `+${run.souls.toLocaleString(locale)}`, "text-px-soul"], [r.items, run.items.toLocaleString(locale), "text-dl-text"],
+    [r.kills, tally.reduce((a, h) => a + h.kills, 0).toLocaleString(locale), "text-dl-text"], [r.time, clock(seconds), "text-dl-text"],
+  ] as const;
+  return (
+    <section aria-label={r.title} className="pixel-panel flex w-full flex-col gap-4 p-4 font-pixel text-pixel sm:p-5">
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <h2 className="font-pixel-display text-pixel-title text-balance text-dl-text">{t.fell(run.to)}</h2>
+        {(run.record || run.bossDown > 0) && <p className="text-px-gold">{run.record ? t.record : t.bossDown}</p>}
+      </header>
+
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+        {facts.map(([name, value, color], i) => (
+          <div key={name} className="flex flex-col">
+            <dt className="text-px-dim">{name}</dt>
+            <dd className={`flex items-center gap-1.5 ${color}`}>{i === 0 && <Soul />}{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {view.tally.length > 0 && (
+        <table className="w-full table-fixed border-t-2 border-px-rim text-left">
+          <thead className="text-px-dim">
+            <tr><th scope="col" className="w-14 pt-3 font-normal sm:w-40"><span className="max-sm:sr-only">{r.hero}</span></th>{COLUMNS.map(([key]) => <th key={key} scope="col" className="pt-3 pl-3 align-bottom font-normal">{r[key]}</th>)}</tr>
+          </thead>
+          <tbody>
+            {tally.map((h, i) => (
+              <tr key={i}>
+                <th scope="row" className="pt-2 font-normal">
+                  <span className="flex items-center gap-3"><span className="shrink-0 pixel-slot" style={{ backgroundColor: `color-mix(in oklab, ${skins[i].ring} 55%, var(--color-px-well))` }}><img src={heroFace(skins[i])} alt="" className="h-12 w-10.5 pixelated" /></span><span className="truncate text-dl-text max-sm:sr-only">{names[i]}</span></span>
+                </th>
+                {COLUMNS.map(([key, bar]) => {
+                  const top = h[key] > 0 && h[key] === most[key];
+                  return (
+                    <td key={key} className="pt-2 pl-3">
+                      <span className={`flex items-center gap-1.5 ${top ? "text-px-gold" : "text-dl-text"}`}>{h[key] < 1e6 ? Math.round(h[key]).toLocaleString(locale) : short(h[key])}{top && <><Crown /><span className="sr-only">({r.top})</span></>}</span>
+                      <span aria-hidden className="block h-2 bg-px-well"><span className={`block h-full origin-left ${bar}`} style={{ transform: `scaleX(${most[key] ? h[key] / most[key] : 0})` }} /></span>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      <div className="flex flex-col gap-3 border-t-2 border-px-rim pt-3">
+        <h3 className="text-px-dim">{r.finds}</h3>
+        {finds.length ? (
+          <ul className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+            {finds.map((item) => { const tier = rarityOf(item.rarity); return (
+              <li key={item.uid} className="flex min-w-0 items-center gap-3">
+                <span className="flex size-11 shrink-0 items-center justify-center pixel-slot" style={{ "--px-edge": tier.c, "--px-tint": tier.c } as React.CSSProperties}><ItemIcon item={item} className="size-9" /></span>
+                <span className="flex min-w-0 flex-col"><span className="truncate" style={{ color: tier.c }}><ItemName item={item} /></span><span className="truncate text-px-dim">{tier.name}, {t.foundAt(item.wave).toLocaleLowerCase(locale)}</span></span>
+              </li>
+            ); })}
+          </ul>
+        ) : <p className="text-dl-text">{r.noFinds}</p>}
+      </div>
+
+      <div className="flex flex-wrap gap-4">
+        <PixelButton gold className="px-5" onClick={onBack}>{t.back}</PixelButton>
+        {onTeam && <PixelButton className="px-5 max-xl:hidden" onClick={onTeam}>{t.showCards}</PixelButton>}
+      </div>
+    </section>
+  );
+}

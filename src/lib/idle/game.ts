@@ -1,9 +1,9 @@
-import { TICKS_PER_SECOND, bossOf, createSim, omenNow, sceneOf, step, type HeroBuild, type SceneKey, type Sim, type SimEvent } from "./engine";
+import { TICKS_PER_SECOND, bossOf, createSim, omenNow, sceneOf, step, type HeroBuild, type SceneKey, type Sim, type SimEvent, type Tally } from "./engine";
 import { isRare, type RareKey } from "./foes";
-import type { BossKey, Item } from "./items";
+import { itemPower, type BossKey, type Item } from "./items";
 import { addLoot, loadRun, newSave, storeRun, storeSave, type Save } from "./save";
 
-/** Liga o motor ao progresso guardado: relógio, tentativas, itens que caem e o que a tela precisa saber. */
+/** Liga o motor ao progresso guardado: relógio, runs, itens que caem e o que a tela precisa saber. */
 
 /** Com a aba escondida o jogo continua até o time cair, por no máximo oito horas. Com o site fechado, isso vai ser papel do Baú de Aventura. */
 export const AWAY_MAX = 8 * 3600;
@@ -11,10 +11,14 @@ export const AWAY_MAX = 8 * 3600;
 export type HeroInfo = Omit<HeroBuild, "gear">;
 export type HeroState = { hp: number; maxHp: number; dead: boolean; /** Ondas vencidas que faltam para voltar. */ back: number };
 export type AwayReport = { seconds: number; items: number; souls: number; best: number };
+/** O que a run rendeu. `finds` são os melhores itens que caíram, do mais forte para o mais fraco. */
+export type Run = { to: number; items: number; souls: number; bossDown: number; record?: boolean; finds?: Item[] };
+const FINDS = 4;
+const newRun = (): Run => ({ to: 1, items: 0, souls: 0, bossDown: 0, record: false, finds: [] });
 export type View = {
   save: Save; phase: Sim["phase"]; wave: number; scene: SceneKey; heroes: HeroState[]; omen: boolean; /** Visita rara viva no palco. */ rare: RareKey | null;
   boss: { key: BossKey; hp: number; maxHp: number; shield: number; maxShield: number } | null;
-  loot: Item[]; run: { to: number; items: number; souls: number; bossDown: number };
+  loot: Item[]; run: Run; /** Segundos de luta e o placar de cada vaga nesta run. */ seconds: number; tally: Tally[];
   away: AwayReport | null;
 };
 
@@ -28,7 +32,7 @@ export class Game {
   private pushed = 0;
   private away: AwayReport | null = null;
   private loot: { item: Item; until: number }[] = [];
-  private run = { to: 1, items: 0, souls: 0, bossDown: 0 };
+  private run = newRun();
   private clock = 0;
   private view: View;
   save: Save;
@@ -67,8 +71,7 @@ export class Game {
 
   start() {
     this.sim = createSim(seed(), this.builds(), undefined, this.save.formation);
-    this.save = { ...this.save, runs: this.save.runs + 1 };
-    this.run = { to: 1, items: 0, souls: 0, bossDown: 0 };
+    this.run = newRun();
     this.debt = 0;
     this.push();
   }
@@ -122,11 +125,18 @@ export class Game {
     let s = this.save;
     for (const e of events) {
       if (e.t === "souls") { s = { ...s, souls: s.souls + e.n }; this.run.souls += e.n; }
-      else if (e.t === "loot") { this.loot = [...this.loot, { item: { ...e.item, uid: s.uid }, until: this.clock + 4 }].slice(-3); s = addLoot(s, e.item); this.run.items++; }
+      else if (e.t === "loot") { this.loot = [...this.loot, { item: { ...e.item, uid: s.uid }, until: this.clock + 4 }].slice(-3); 
+        const held = s.souls, item = { ...e.item, uid: s.uid };
+        s = addLoot(s, e.item);
+        // com a mochila cheia, o item que sobra vira almas: também é ganho da run
+        this.run.souls += s.souls - held;
+        this.run.items++;
+        this.run.finds = [...(this.run.finds ?? []), item].sort((a, b) => itemPower(b) - itemPower(a)).slice(0, FINDS);
+      }
     }
     const { wave, beaten } = this.sim;
     this.run.to = Math.max(this.run.to, wave);
-    if (wave > s.best) s = { ...s, best: wave };
+    if (wave > s.best) { s = { ...s, best: wave }; this.run.record = true; }
     this.run.bossDown = beaten;
     if (s !== this.save) {
       this.save = s;
@@ -144,7 +154,7 @@ export class Game {
       save: this.save, phase: sim.phase, wave: Math.max(1, sim.wave + (sim.phase === "walk" ? 1 : 0)), scene: sceneOf(sim.beaten), omen: omenNow(sim), rare: rare && isRare(rare.kind) ? rare.kind : null,
       heroes: team.map((u) => ({ hp: Math.max(0, u.hp), maxHp: u.maxHp, dead: u.dead, back: u.back })),
       boss: foe ? { key: bossOf(sim.beaten), hp: foe.hp, maxHp: foe.maxHp, shield: foe.shield, maxShield: foe.maxShield } : null,
-      loot: this.loot.map((l) => l.item), run: { ...this.run }, away: this.away,
+      loot: this.loot.map((l) => l.item), run: { ...this.run }, seconds: sim.tick / TICKS_PER_SECOND, tally: sim.tally ?? [], away: this.away,
     };
   }
   private push() { this.pushed = 0; this.view = this.snapshot(); for (const fn of this.listeners) fn(); }

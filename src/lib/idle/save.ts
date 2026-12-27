@@ -8,12 +8,12 @@ const KEY = "cardslock-idle-1";
 
 export type Save = {
   /** Uma carta e um equipamento por vaga: trocar o herói não mexe no equipamento da vaga. */
-  team: string[]; gear: Gear[]; bag: Item[]; souls: number; best: number; runs: number; uid: number;
+  team: string[]; gear: Gear[]; bag: Item[]; souls: number; best: number; uid: number;
   /** Quem fica em cada linha. Sem isso, um atrás do outro, com quem segura a frente na frente. */
   formation?: Formation;
 };
 
-export const newSave = (): Save => ({ team: [], gear: [{}, {}, {}], bag: [], souls: 0, best: 0, runs: 0, uid: 1 });
+export const newSave = (): Save => ({ team: [], gear: [{}, {}, {}], bag: [], souls: 0, best: 0, uid: 1 });
 
 const DEFS = new Set([...SET_KEYS.flatMap((s) => SLOTS.slice(0, 4).map((k) => `${s}:${k}`)), ...RELICS.map((r) => `relic:${r}`)]);
 
@@ -22,7 +22,7 @@ export function parseSave(raw: string | null): Save {
   try {
     const s = JSON.parse(raw ?? "") as Save;
     const items = [...s.bag, ...s.gear.flatMap((g) => Object.values(g) as Item[])];
-    const ok = s.gear.length === TEAM_SIZE && Array.isArray(s.team) && [s.souls, s.best, s.runs, s.uid].every(Number.isFinite) && items.every((i) => DEFS.has(i.def) && Number.isFinite(itemPower(i)));
+    const ok = s.gear.length === TEAM_SIZE && Array.isArray(s.team) && [s.souls, s.best, s.uid].every(Number.isFinite) && items.every((i) => DEFS.has(i.def) && Number.isFinite(itemPower(i)));
     if (!ok) return newSave();
     const f = s.formation, fine = f && FORMATIONS.includes(f.key) && (!f.order || (Array.isArray(f.order) && [...f.order].sort().join() === "0,1,2"));
     return fine ? s : { ...s, formation: undefined };

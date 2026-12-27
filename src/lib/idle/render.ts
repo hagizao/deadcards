@@ -33,6 +33,8 @@ const FONT: Record<string, number[]> = {
   "0": [7, 5, 5, 5, 7], "1": [2, 6, 2, 2, 7], "2": [7, 1, 7, 4, 7], "3": [7, 1, 7, 1, 7], "4": [5, 5, 7, 1, 1], "5": [7, 4, 7, 1, 7], "6": [7, 4, 7, 5, 7],
   "7": [7, 1, 1, 2, 2], "8": [7, 5, 7, 5, 7], "9": [7, 5, 7, 1, 7], "+": [0, 2, 7, 2, 0], ".": [0, 0, 0, 0, 2], k: [4, 5, 6, 6, 5], M: [5, 7, 7, 5, 5], "!": [2, 2, 2, 0, 2],
 };
+/** Número inteiro enquanto couber: as almas sobem à vista, abate por abate. */
+export const whole = (n: number) => (n < 1e6 ? String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ".") : short(n));
 export const short = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${Math.round(n / 1e3)}k` : String(Math.round(n)));
 
 const faces = new Map<HTMLCanvasElement, string>();
@@ -477,8 +479,8 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
       const wave = Math.max(1, sim.wave + (sim.phase === "walk" ? 1 : 0));
       if (wave !== shown) { shown = wave; pop = 0.5; }
       pop = Math.max(0, pop - dt);
-      // com o time caído, o alto fica livre para o resumo da tentativa
-      if (wide) statsCorner(g, stats, hud, short, chief ? wave : 0); else if (chief) waveCorner(g, vw, wave);
+      // com o time caído, o alto fica livre para o resumo da run
+      if (wide && !(sim.phase === "dead" && stats.covered)) statsCorner(g, stats, hud, whole, chief ? wave : 0); else if (chief && !wide) waveCorner(g, vw, wave);
       if (!chief && sim.phase !== "dead") wavePlate(g, clear, wave, scene, hud, pop);
       const guest = sim.units.find((u) => !u.dead && isRare(u.kind));
       if (!chief && sim.phase !== "dead") { if (omenNow(sim)) notice(g, clear, opts.text.omen, "#ff8a7a", time); else if (guest && isRare(guest.kind)) notice(g, clear, opts.text.rares[guest.kind], "#ffcf7a", time); }
@@ -487,7 +489,8 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
         const art = artFor(u), skin = skins[u.slot];
         return { name: stats.names[u.slot] ?? "", face: art && skin?.hero ? artSprite(skin.hero, "idle", 0) : heroSprite(skin.look, "idle", 0), tall: art?.tall ?? 30, ring: skin.ring, hp: u.hp / u.maxHp, shield: u.shield / u.maxHp, charge: charged(u), dead: u.dead, back: u.back };
       });
-      consolePanel(g, vw, team, wide ? null : stats, hud, short, time);
+      // no palco largo o resumo da run cobre a faixa dos heróis: ela fica vazia
+      consolePanel(g, vw, wide && sim.phase === "dead" ? [] : team, wide ? null : stats, hud, whole, time);
     }
 
     const og = out.getContext("2d")!;
