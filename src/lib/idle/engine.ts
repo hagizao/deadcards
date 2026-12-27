@@ -648,7 +648,9 @@ function heroTurn(sim: Sim, u: Unit) {
   // antes de chegar, quem luta de perto para e dá um tiro de longe
   const gap = near ? near.x - u.x : 0, aiming = u.melee && gap > u.range + 26 && gap <= SHOT_RANGE;
   // com o especial começado ele não para para mirar: vai até o inimigo, senão nunca solta e segura a vez dos outros
-  const goal = aiming && u.cd <= 4 && u.ability >= CAST_TICKS ? u.x : u.melee && near ? Math.max(u.home, Math.min(266, near.x - u.range + 4)) : u.home;
+  const goal = aiming && u.cd <= 4 && u.ability >= CAST_TICKS ? u.x : u.melee && near ? Math.max(u.home, Math.min(266, near.x - u.range + 4))
+    // quem atira de trás dá uns passos à frente se o inimigo parou fora do alcance (o chefão para longe, brigando com quem correu até ele)
+    : near && !near.moving && near.stun <= 0 && near.x < FIELD - 28 ? Math.max(u.home, near.x - u.range + 8) : u.home;
   const dx = Math.max(-u.speed, Math.min(u.speed, goal - u.x));
   u.x += dx;
   u.moving = Math.abs(dx) > 0.5;

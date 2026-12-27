@@ -761,3 +761,18 @@ describe("jogo idle: árvore", () => {
     game.pause(true); const xp = JSON.stringify(game.save); game.catchUp(600); expect(JSON.stringify(game.save)).toBe(xp);
   });
 });
+
+it("quem atira de trás alcança o chefão que parou longe", () => {
+  // a frente corre até o chefão, que para no canto direito: o suporte, na última linha, tem que dar uns passos e bater
+  let boss = 0, still = 0;
+  for (let n = 1; n <= 6; n++) {
+    const sim = createSim(n * 7919, team());
+    for (let i = 0; i < 12_000 && sim.phase !== "dead" && sim.beaten < 2; i++) {
+      step(sim); sim.events.length = 0;
+      const back = sim.units.find((u) => u.side === "hero" && u.role === "Suporte" && !u.dead);
+      if (back && sim.phase === "fight" && sim.units.some((u) => u.boss && !u.dead)) { boss++; if (back.cd < -10) still++; }
+    }
+  }
+  expect(boss).toBeGreaterThan(500);
+  expect(still / boss).toBeLessThan(0.1);
+});
