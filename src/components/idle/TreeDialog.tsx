@@ -4,7 +4,7 @@ import type { Game, HeroInfo, View } from "../../lib/idle/game";
 import { drawAstral, drawBeam, drawFrame, drawLeather, onPaper } from "../../lib/idle/furnitureArt";
 import { levelColor, levelOf, levelShare, pointsAt } from "../../lib/idle/level";
 import { heroFace, type HeroSkin } from "../../lib/idle/render";
-import { forget, trainedOf } from "../../lib/idle/save";
+import { BUILDS, buildCost, forget, saveBuild, trainedOf, useBuild as applyBuild, type Trained } from "../../lib/idle/save";
 import { playSound } from "../../lib/idle/sound";
 import { IDLE } from "../../lib/idle/text";
 import { ARM_COLOR, ARM_KEYS, TREE, barrier, resetCost, spent, talentsOf, treeNode, treePerks, type Arm, type TreeNode } from "../../lib/idle/tree";
@@ -89,12 +89,38 @@ export function TreeDialog({ game, view, heroes, skins, hero, onHero, onClose }:
                   ) : <PixelButton onClick={() => setAsking(true)}>{cost ? <><Soul />{t.tree.resetFor(cost.toLocaleString(locale))}</> : t.tree.resetFree}</PixelButton>}
               </div>
             )}
-            <p className="mt-auto text-pretty text-px-dim max-lg:order-4">{t.tree.hint}</p>
+            <Builds key={info.id} game={game} card={info.id} own={trainedOf(view.save, info.id)} camp={camp} souls={view.save.souls} />
+            <p className="mt-auto text-pretty text-px-dim max-lg:order-5">{t.tree.hint}</p>
           </>}
           </div>
         </aside>
       </div>
     </dialog>
+  );
+}
+
+/** As três árvores guardadas da carta. Guardar pode a qualquer hora; trocar, só com o time parado. */
+function Builds({ game, card, own, camp, souls }: { game: Game; card: string; own: Trained; camp: boolean; souls: number }) {
+  const t = useT(IDLE), b = t.builds, locale = useLocale();
+  if (!own.tree.length && !own.builds) return null;
+  const same = (x: readonly string[]) => x.length === own.tree.length && x.every((id) => own.tree.includes(id));
+  return (
+    <div className="flex flex-col gap-3 border-t-2 border-px-rim pt-4 max-lg:order-4">
+      <h3 className="text-px-dim">{b.title}</h3>
+      <ul className="flex flex-col gap-3">
+        {Array.from({ length: BUILDS }, (_, i) => {
+          const kept = own.builds?.[i], on = !!kept?.length && same(kept), cost = kept?.length ? buildCost(own, kept) : 0;
+          return (
+            <li key={i} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 pixel-slot" style={{ "--px-edge": on ? "var(--color-px-gold)" : undefined } as React.CSSProperties}>
+              <span className="flex min-w-28 flex-1 flex-col"><span>{b.slot(i + 1)}</span><span className={on ? "text-px-gold" : "text-px-dim"}>{on ? b.on : kept?.length ? b.points(spent(kept)) : b.empty}</span></span>
+              {!!kept?.length && !on && <PixelButton gold disabled={!camp || cost > souls} label={`${b.slot(i + 1)}: ${cost ? b.useFor(cost.toLocaleString(locale)) : b.use}`} onClick={() => { game.edit((s) => applyBuild(s, card, i)); playSound("loot"); }}>{cost ? <>{b.use} <Soul />{cost.toLocaleString(locale)}</> : b.use}</PixelButton>}
+              {!on && own.tree.length > 0 && <PixelButton label={`${b.slot(i + 1)}: ${kept?.length ? b.over : b.save}`} onClick={() => game.tidy((s) => saveBuild(s, card, i))}>{kept?.length ? b.over : b.save}</PixelButton>}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="text-pretty text-px-dim">{b.hint}</p>
+    </div>
   );
 }
 
