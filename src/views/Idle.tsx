@@ -208,7 +208,7 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
           </div>
           </div>
         </div>
-        <div className={`flex min-w-0 flex-col gap-6 motion-reduce:transition-none xl:absolute xl:inset-y-0 xl:right-0 xl:z-10 xl:w-124 xl:overflow-y-auto xl:overscroll-contain xl:bg-px-ink/80 xl:p-4 xl:transition-[translate,opacity] xl:duration-200 xl:starting:translate-x-8 xl:starting:opacity-0 ${drawer ? "" : "xl:hidden"}`}>
+        <div className={`flex min-w-0 flex-col gap-6 motion-reduce:transition-none xl:absolute xl:inset-y-0 xl:right-0 xl:z-10 xl:w-124 xl:scrollbar-gutter-stable xl:overflow-y-auto xl:overscroll-contain xl:bg-px-ink/80 xl:p-4 xl:transition-[translate,opacity] xl:duration-200 xl:starting:translate-x-8 xl:starting:opacity-0 ${drawer ? "" : "xl:hidden"}`}>
           <div id="idle-team" className={`scroll-mt-20 ${drawer === "team" ? "xl:hidden" : ""}`}><FormationPanel game={game} view={view} cards={cards} heroes={heroes} onOpenCard={openCard} onSwap={setSwapping} /></div>
           <div className={`flex min-w-0 flex-col gap-6 xl:gap-4 ${drawer === "formation" ? "xl:hidden" : ""}`}>
             <TeamPanel heroes={heroes} skins={skins} specials={cards.map((c) => !!c?.special)} view={view} picked={picked} onPick={setPicked} onTree={openTree} />
