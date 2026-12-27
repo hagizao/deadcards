@@ -13,6 +13,10 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **Equipamento:** não troca a roupa nem a arma do herói. O conjunto aparece como brilho na arma e um detalhe pequeno. Assim o Abrams continua sendo o Abrams com qualquer item.
 - **Poses:** parado (4 quadros), andando (6), ataque básico (6 a 28, conforme o ritmo da arma), especial (8 a 12), levando dano (1) e caído (2).
 - **Ataque básico:** curto e legível, porque repete o tempo todo. **Especial:** é o momento do herói, com luz e partículas.
+- **O que o especial faz:** é do herói, não da função da carta; os números ficam em `src/lib/idle/specials.ts`. Quem não está lá usa o especial da função.
+- **Suporte de verdade:** Kelvin, Dynamo, McGinnis, Nurse Harrow, Paige e Ivy curam; Viscous, Celeste e Baba protegem com escudo; Rem adormece e enfraquece os inimigos. Quem só cura espera alguém se ferir.
+- **Controle:** Vyper petrifica, Haze adormece e Sinclair transforma em coelho. O inimigo muda de desenho e fica parado, ou pulando, de verdade.
+- **Tamanho no palco:** Abrams, Victor e Rat King são 12% maiores que os outros.
 - **Carta especial:** o mesmo boneco, com o rastro de luz que já existe no protótipo.
 - **Movimento reduzido:** sem tremor de tela e com menos partículas.
 
@@ -44,7 +48,7 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **Não pode faltar:** pele azul, chifrinhos, sobretudo com gola alta e o livro pendurado na corrente.
 - **Parado:** respira pesado, o livro balança na corrente e às vezes se abre sozinho.
 - **Ataque básico:** escopeta de tambor: um disparo de 9 chumbos em leque, com clarão largo e coice.
-- **Especial (Seismic Impact):** agacha, salta para fora do alto da tela, cai no meio dos inimigos com os punhos e racha o chão. O sobretudo abre na queda.
+- **Especial (Seismic Impact):** o livro escapa do controle, acende e sobe; ele agarra a capa e é levado junto pelo ar. Na queda, o livro bate primeiro e racha o chão, aceso em laranja.
 - **Luz e partículas:** poeira e pedras no impacto; fios de energia dos inimigos para o livro quando ele se cura (Siphon Life).
 
 ## 2. Apollo
@@ -70,31 +74,31 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **Não pode faltar:** o banco andando com pernas de galinha e o lenço vermelho.
 - **Parado:** o banco cisca o chão, ela toma chá e um pombo pousa no encosto e sai.
 - **Ataque básico:** arremessa o chá da xícara: três jatos âmbar em leque, duas vezes, com o pires na outra mão.
-- **Especial (Granny Long Legs):** as pernas do banco esticam até o alto da tela e ela pisa e chuta os inimigos lá de cima.
+- **Especial (Baba's Brew):** as pernas do banco esticam e ela serve chá lá de cima para o time inteiro: cura um pouco e deixa cada aliado dentro de uma bolha de chá que segura dano.
 - **Luz e partículas:** penas cinza, pombos-espírito roxos, vapor do bule e fios de lã roxa.
 
 ## 4. Bebop
 **1,98 m · 38 px · média distância**
 - **Quem é:** robô de sucata educado e fã de jazz, montado em um ferro-velho.
-- **Corpo e rosto:** muito desequilibrado: um ombro gigantesco e um braço enorme, o outro lado menor. Cabeça redonda pequena, topo amarelo, olhos verdes acesos.
+- **Corpo e rosto:** muito desequilibrado: placa vermelha gigantesca no ombro da bola e ombreira amarela no lado da arma. Cabeça redonda pequena de cúpula laranja, olhos verde-água acesos e queixo amarelo.
 - **Roupa:** lataria laranja-avermelhada gasta, ombreira direita amarela, cabos pretos à mostra, bermuda cáqui larga com franjas, bolsa verde nas costas, joelhos descombinados.
 - **Arma e objetos:** o braço grande é uma bola de demolição com espinhos marcada com "2"; o outro abre em três pontas de luz azul.
 - **Cores:** laranja-ferrugem, amarelo, preto, cáqui, azul do raio.
 - **Não pode faltar:** a bola de demolição enorme e os olhos verdes.
 - **Parado:** balança a cabeça no ritmo de jazz e solta vapor pelo ombro.
 - **Ataque básico:** o braço abre em garfo e mantém um feixe âmbar contínuo no inimigo, que tremula na ponta.
-- **Especial (Hyper Beam):** finca os pés, carrega e solta um feixe da altura do corpo, que o arrasta para trás.
+- **Especial (Hyper Beam):** sobe com jatos roxos nos pés, carrega lá no alto e varre o chão com um feixe roxo que atravessa o palco.
 - **Luz e partículas:** faíscas laranja, brilho azul no chão, gancho vermelho e preto que puxa o inimigo da fileira de trás (Grapple Arm).
 
 ## 5. Billy
 **1,99 m · 38 px · corpo a corpo**
-- **Quem é:** bode punk, barulhento, que resolve tudo com a cabeça.
-- **Corpo e rosto:** cabeça de bode, pelo preto e marrom, barba e pescoço brancos, chifres longos curvados para trás, argolas nas orelhas e crina espetada.
+- **Quem é:** punk barulhento de corpo humano e cabeça de bode, que resolve tudo com a cabeça.
+- **Corpo e rosto:** só a cabeça é de bode; mãos, braços e pernas são de gente, com pele clara. Pelo preto e marrom, barba e pescoço brancos, chifres longos curvados para trás, argolas nas orelhas e crina espetada.
 - **Roupa:** jaqueta preta com espinhos e remendos, mangas dobradas, camiseta amarela rasgada, calça listrada justa e rasgada, suspensórios laranja caídos, pulseiras de espinho, botas marrons.
 - **Arma e objetos:** submetralhadora pichada de vermelho, taco de madeira com ponta de metal e espinhos, garrafa verde e um bodinho de pelúcia no cinto.
 - **Cores:** preto, amarelo, marrom, vermelho e um ponto de magenta no remendo.
 - **Não pode faltar:** chifres grandes, crina espetada e camiseta amarela sob a jaqueta preta.
-- **Parado:** bate o casco no chão no ritmo e balança a cabeça.
+- **Parado:** bate a bota no chão no ritmo e balança a cabeça.
 - **Ataque básico:** arma automática com distorção de guitarra: 8 balas seguidas que se espalham, com cápsulas.
 - **Especial (Chain Gang):** joga correntes em vários inimigos, puxa todos juntos e termina com uma cabeçada (Rising Ram).
 - **Luz e partículas:** elos de corrente, faíscas do taco e respingo verde da garrafa.
@@ -122,7 +126,7 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **Não pode faltar:** o chifre, o rabo de cabelo gigante e a saia rosa.
 - **Parado:** na ponta dos pés, gira o bastão, e o cabelo ondula devagar.
 - **Ataque básico:** rodopia o bastão e lança uma bola de luz em arco, que quica uma vez no chão até o inimigo.
-- **Especial (Radiant Daggers):** flutua de braços abertos e uma chuva de adagas de luz crava no chão entre os inimigos.
+- **Especial (Dazzling Trick):** flutua, junta cacos de luz em volta do bastão e manda um prisma colorido para cada aliado, que segura dano por alguns segundos.
 - **Luz e partículas:** estrelas de 4 pontas, reflexos de prisma e um escudo que estoura em cacos coloridos (Dazzling Trick).
 
 ## 8. Deadman Danny
@@ -147,8 +151,8 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **Cores:** vinho, dourado, preto, branco.
 - **Não pode faltar:** quepe, uniforme vinho com botões dourados e luvas brancas.
 - **Parado:** imóvel, mãos juntas; faz uma reverência curta e as chaves balançam.
-- **Ataque básico:** aponta a pistolinha dourada e dá um tiro só, pesado, que atravessa o alvo.
-- **Especial (Hotel Guest):** uma porta dupla surge atrás do inimigo, abre em luz dourada, engole ele, fecha e o cospe de volta machucado.
+- **Ataque básico:** garrucha dourada sempre na mão, sem guardar entre um tiro e outro: quatro tiros pesados por vez, que atravessam o alvo.
+- **Especial (Luggage Cart):** toca a sineta, surge o carrinho de bagagem dourado cheio de malas, ele empurra e o carrinho atropela todos os inimigos.
 - **Luz e partículas:** anéis de som do sino (Call Bell), luz quente pela fresta e malas voando do carrinho.
 
 ## 10. Drifter
@@ -175,7 +179,7 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **Não pode faltar:** barriga redonda azul, cabeça preta com olhos de luz e paletó de professor.
 - **Parado:** balança como joão-bobo, ajeita a gravata, e uma folha cai da bolsa.
 - **Ataque básico:** três pulsos pesados de energia azul, com coice que empurra a barriga para trás.
-- **Especial (Singularity):** junta as mãos, abre um buraco negro e todos os inimigos giram para dentro antes do estouro.
+- **Especial (Rejuvenating Aurora):** abre os braços, flutua e uma cortina de aurora verde, azul e lilás cresce em volta dele até alcançar o time, que é curado.
 - **Luz e partículas:** anel laranja em volta do preto, poeira de estrelas e aura verde de cura nos aliados.
 
 ## 12. Graves
@@ -188,7 +192,7 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **Não pode faltar:** dois coques brancos, saia preta e a mão do lich brilhando verde.
 - **Parado:** conversa com a mão, que mexe os dedos em resposta.
 - **Ataque básico:** aponta a mão do lich e mantém um feixe verde ondulado puxando a alma do inimigo.
-- **Especial (Grasping Hands):** uma lápide sobe do chão, mãos verdes agarram os inimigos e um ghoul magro de cabeça em chama anda até eles e explode.
+- **Especial (Ghoul):** ergue a mão do lich e um zumbi sai do chão, anda até o inimigo de braços esticados e, no choque, explode em verde.
 - **Luz e partículas:** verde-limão forte, terra subindo e caveirinhas voadoras quando joga o pote.
 
 ## 13. Grey Talon
@@ -214,7 +218,7 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **Não pode faltar:** olhos dourados no rosto preto, cabelo de fumaça e as duas armas.
 - **Parado:** quase não se mexe; só o cabelo solta fumaça e os olhos piscam.
 - **Ataque básico:** alterna as duas submetralhadoras com silenciador: 8 balas, uma de cada lado, com clarão pequeno.
-- **Especial (Bullet Dance):** gira no lugar de braços abertos atirando em volta, com riscos dourados para todos os lados.
+- **Especial (Sleep Dagger):** guarda as armas e arremessa uma adaga: o inimigo dorme 1,5 segundo, azulado, inclinado e soltando letras Z.
 - **Luz e partículas:** nuvem de fumaça ao sumir, "z" pequeno no alvo que dormiu com a adaga.
 
 ## 15. Holliday
@@ -222,7 +226,7 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **Quem é:** ex-xerife do interior, neta de Doc Holliday, caçando O Troubadour (que é um dos nossos chefões).
 - **Corpo e rosto:** pele clara, cabelo castanho curto e bagunçado sob o chapéu.
 - **Roupa:** chapéu de caubói verde-acinzentado com faixa laranja, lenço xadrez laranja comprido, jaqueta vermelho-tijolo com estrela de xerife e gola clara, camisa azul-petróleo, calça bege, botas marrons com franjas.
-- **Arma e objetos:** revólver antigo, barril de pólvora nas costas, laço de luz e trampolim vermelho.
+- **Arma e objetos:** revólver prateado, barril de pólvora nas costas, laço de luz e trampolim vermelho.
 - **Cores:** tijolo, laranja, bege, marrom, amarelo do laço.
 - **Não pode faltar:** chapéu, lenço laranja voando e o barril nas costas.
 - **Parado:** gira o revólver no dedo e guarda; o lenço balança ao vento.
@@ -253,7 +257,7 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **Não pode faltar:** asas abertas, orelhas grandes e boina vinho.
 - **Parado:** agachada como estátua, sacode as asas e soltam folhas.
 - **Ataque básico:** automática muito rápida: 10 balas verde-claras com pouco clarão.
-- **Especial (Stone Form):** sobe batendo as asas, vira estátua cinza no ar e despenca, tremendo o chão. A pedra racha e ela sai curada.
+- **Especial (Kudzu Connection):** ajoelha, encosta a mão no chão e cipós de luz correm até cada aliado: curam um pouco e aceleram os ataques do time por 4 segundos.
 - **Luz e partículas:** espinhos verdes e vermelhos brotando do chão e um cipó de luz ligando ela a um aliado (Kudzu Connection).
 
 ## 18. Kelvin
@@ -266,7 +270,7 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **Não pode faltar:** barba ruiva, pele branca no ombro e o volume azul com desenhos brilhantes nas costas.
 - **Parado:** solta fumaça de frio pela boca, bate as mãos e os desenhos das costas pulsam.
 - **Ataque básico:** três bolas de gelo que estouram em cristais.
-- **Especial (Frozen Shelter):** soca o chão e uma cúpula de gelo cobre o time: aliados se curam lá dentro, inimigos congelam na borda.
+- **Especial (Frost Grenade):** joga uma granada de gelo no meio do time: cristais brotam do chão e a névoa fria cura todos. É a maior cura do jogo.
 - **Luz e partículas:** neve, cristais, rastro de gelo sob os pés ao andar (Ice Path) e raio branco-azulado (Arctic Beam).
 
 ## 19. Lady Geist
@@ -274,7 +278,7 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **Quem é:** dama da alta sociedade que fez um pacto com um espírito para voltar a ser jovem.
 - **Corpo e rosto:** elegante e curvilínea, pele clara, cabelo branco volumoso penteado de lado, enfeite de folhas verdes, colar de esmeralda.
 - **Roupa:** vestido longo verde-esmeralda com fenda, estola enorme de pele marrom nos ombros, meia escura, salto preto e bolsinha.
-- **Arma e objetos:** revólver prateado de cabo branco na mão esquerda. O braço direito é o espírito Oathkeeper: verde-neon, com garras.
+- **Arma e objetos:** calibre 38 prateado, curto, de tambor com 6 tiros e cabo branco. O braço direito é o espírito Oathkeeper: verde-neon, com garras.
 - **Cores:** esmeralda, marrom da pele, branco, verde-neon.
 - **Não pode faltar:** estola gigante, cabelo branco e o braço verde aceso.
 - **Parado:** mão na cintura, o braço verde se mexe por conta própria e ela dá um tapa nele.
@@ -305,7 +309,7 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **Não pode faltar:** faixa vermelha, luvas amarelas e a metralhadora enorme.
 - **Parado:** aperta um parafuso da arma e limpa a testa.
 - **Ataque básico:** os canos giram e aceleram: a rajada começa devagar e termina contínua, com cápsulas voando.
-- **Especial (Heavy Barrage):** apoia a arma no ombro e solta uma salva de foguetes verdes que sobe e cai em curva sobre os inimigos.
+- **Especial (Medicinal Specter):** finca o frasco no chão e chama um fantasma verde com uma cruz no peito, ligado por fios de luz a cada aliado enquanto cura.
 - **Luz e partículas:** verde fantasma nos foguetes e na parede (Spectral Wall), fumaça e faíscas de solda.
 
 ## 22. Mina
@@ -318,7 +322,7 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **Não pode faltar:** guarda-chuva de morcego, cabelo chanel e saia em pontas.
 - **Parado:** gira o guarda-chuva no ombro e olha as unhas.
 - **Ataque básico:** três tiros rápidos com o guarda-chuva apoiado no ombro; de perto, corta com ele fechado (Rake).
-- **Especial (Nox Nostra):** abre o guarda-chuva e dele sai uma nuvem de morcegos vermelhos que persegue cada inimigo.
+- **Especial (Nox Nostra):** ergue o guarda-chuva, ele abre e a leva para o alto como um paraquedas ao contrário, na frente da lua vermelha; de lá os morcegos descem sobre os inimigos.
 - **Luz e partículas:** morcegos vermelhos, mordida em dois pontos no alvo e ela mesma virando morcegos para desviar.
 
 ## 23. Mirage
@@ -351,13 +355,13 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 **1,87 m · 36 px · longa distância, apoio**
 - **Quem é:** enfermeira severa da ala de possessões, que guarda a dor dos pacientes em uma maleta.
 - **Corpo e rosto:** alta e rígida, pele pálida, olhos com maquiagem preta que racha o rosto, cabelo ruivo-escuro armado com mecha branca.
-- **Roupa:** touca de enfermeira, uniforme branco-acinzentado longo com babado, capa branca de gola altíssima e pontuda com forro verde-água, faixa vermelha no braço, botas marrons de salto. Na forma sombria tudo fica preto com forro vermelho e o cabelo, branco.
-- **Arma e objetos:** seringa-arma com líquido amarelo, maleta preta com símbolo dourado, frascos verde-água, jarros de sanguessugas.
-- **Cores:** branco, verde-água, ruivo, amarelo; versão sombria em preto e vermelho.
+- **Roupa:** touca de enfermeira, uniforme branco-acinzentado longo com babado, capa branca de gola altíssima e pontuda com forro verde-água, faixa vermelha no braço, botas marrons de salto.
+- **Arma e objetos:** seringa-arma com líquido amarelo (verde para curar), maleta preta com símbolo dourado, frascos verde-água, jarros de sanguessugas.
+- **Cores:** branco, verde-água, ruivo e amarelo; o soro fica verde quando ela cura.
 - **Não pode faltar:** gola gigante pontuda, touca e a seringa.
 - **Parado:** dá petelecos na seringa e uma gota cai; a maleta se mexe sozinha.
 - **Ataque básico:** dois disparos de agulha em linha reta, com rastro âmbar.
-- **Especial (Lurking Terrors):** abre a maleta, a roupa inteira fica preta e vermelha e saem tentáculos e rostos de sombra sobre os inimigos.
+- **Especial (Healing Needles):** o soro da seringa troca de amarelo para verde e ela atira três rodadas de dardos nos aliados, em arco; depois volta ao amarelo e à luta.
 - **Luz e partículas:** vapor verde-água nos aliados (Wretched Vapors), sanguessugas voltando para ela com vida.
 
 ## 26. Paige
@@ -396,7 +400,7 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **Não pode faltar:** cachecol laranja, casaco rasgado e a mala.
 - **Parado:** olha para trás; a mala treme, dois olhos aparecem na fresta e Pocket empurra a tampa.
 - **Ataque básico:** um tiro de 7 chumbos de perto e a alavanca volta com um giro da arma.
-- **Especial (Enchanter's Satchel + Barrage):** pula para dentro da mala, que cai no chão fechada, e sai de uma vez com o monstro cuspindo bolas de energia.
+- **Especial (Enchanter's Satchel):** corre até o inimigo com a mala, só lá pula para dentro, ela fecha e estoura ali mesmo com o monstro cuspindo energia.
 - **Luz e partículas:** o casaco voa sozinho até o inimigo (Flying Cloak) e uma névoa verde de doença (Affliction).
 
 ## 29. Rat King
@@ -467,14 +471,14 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 ## 34. Sinclair
 **1,82 m · 35 px; assistente 1,68 m · 32 px · longa distância**
 - **Quem são:** Henry e Savannah, um casal de mágicos com as almas presas uma à outra.
-- **Corpo e rosto:** Henry tem rosto branco de boneco, bigode fino, cabelo preto e barriga de peito estufado. Savannah aparece como fantasma roxo de contorno claro.
+- **Corpo e rosto:** Henry tem rosto branco de boneco, bigode fino, cabelo preto e barriga de peito estufado. No palco só ele aparece; a Savannah fica fora do desenho.
 - **Roupa:** cartola alta com faixa, fraque preto de cauda e gola enorme, camisa branca com medalha, calça preta, sapato marrom. Ela usa vestido longo e chapéu.
 - **Arma e objetos:** varinha preta de ponta branca; coelhos. Savannah tem um revólver de luz roxa.
 - **Cores:** preto, branco, roxo-fantasma.
-- **Não pode faltar:** cartola, fraque de cauda, varinha e o fantasma roxo ao lado.
-- **Parado:** tira a cartola, olha dentro, um coelho espia; Savannah revira os olhos.
+- **Não pode faltar:** cartola, fraque de cauda e varinha.
+- **Parado:** tira a cartola, olha dentro, um coelho espia.
 - **Ataque básico:** gesto curto de varinha solta dois raios roxos que fazem curva.
-- **Especial (Rabbit Hex + Audience Participation):** a cartola cresce sobre os inimigos, desce e sobe: viraram coelhos. Contra chefão, copia o golpe dele em roxo.
+- **Especial (Rabbit Hex):** a cartola desce sobre os inimigos e eles viram coelhos: continuam andando aos pulos com a barra de vida em cima e batem bem mais fraco.
 - **Luz e partículas:** cartas, confete branco e fumaça roxa.
 
 ## 35. Solomon
@@ -534,12 +538,12 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **Quem é:** estudante de arte premiada, que tem medo de não deixar nenhuma obra importante.
 - **Corpo e rosto:** pele clara com pingos de tinta, cabelo azul-noite em trança grossa baixa.
 - **Roupa:** boina vermelha, blusa branca de mangas bufantes com fecho oriental, avental que vai do vermelho ao azul-escuro, short marrom, botas marrons, pulseira turquesa.
-- **Arma e objetos:** pincel vermelho grande, quase da altura dela em pixel, pasta verde de desenhos no ombro, pincéis e frasco turquesa.
+- **Arma e objetos:** pincel grande, quase da altura dela em pixel, com tinta roxa. Nada nas costas além da trança.
 - **Cores:** vermelho, branco, azul-noite, turquesa.
-- **Não pode faltar:** boina vermelha, pincel gigante e a pasta de desenhos.
+- **Não pode faltar:** boina vermelha, trança azul e pincel gigante.
 - **Parado:** mede o cenário com o polegar, pinta no ar e apaga.
 - **Ataque básico:** sacode o pincel e atira um jato de tinta violeta.
-- **Especial (Abstract Landscape):** dá uma pincelada em círculo, o cenário vira pintura de nanquim com inimigos em vermelho, e a tinta estoura.
+- **Especial (Paint Bomb):** três pinceladas largas soltam três gotas deitadas, pesadas e lentas, que ondulam até o inimigo: roxa, magenta e vermelha.
 - **Luz e partículas:** manchas que ficam no chão um tempo, um desenho do inimigo caindo como papel (Still Life).
 
 ## 40. Viscous
@@ -552,20 +556,20 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **Não pode faltar:** corpo verde transparente e o capacete redondo.
 - **Parado:** o corpo escorre e volta à forma, bolhas sobem por dentro.
 - **Ataque básico:** quatro bolas de gosma que tremem no ar e estouram no inimigo; de perto, um punho de gosma.
-- **Especial (Goo Ball):** vira uma bola enorme, quica nas bordas do palco e atropela todos, ida e volta.
+- **Especial (The Cube):** junta gosma entre as luvas e fecha o aliado mais ferido dentro de um cubo verde que segura dano.
 - **Luz e partículas:** poças verdes, bolhas e um cubo de gel que protege um aliado (The Cube).
 
 ## 41. Vyper
 **1,86 m · 35 px, inclinada · curta distância**
 - **Quem é:** criminosa alegre que é presa sempre e foge sempre.
-- **Corpo e rosto:** réptil verde-limão de pescoço longo e curvado, barriga branca, chifrinhos e listras escuras na cabeça, sorriso largo, garras pretas e cauda comprida.
+- **Corpo e rosto:** cobra verde-limão: cabeça achatada de víbora, mais larga que o pescoço, olho de fenda, presas e língua bifurcada. Pescoço curvado, barriga creme e cauda comprida.
 - **Roupa:** arnês de couro marrom com bolsas no peito e bermuda marrom-avermelhada rasgada.
 - **Arma e objetos:** arma longa preta de tiro muito rápido, adagas amarelas e boleadeira de luz amarela.
 - **Cores:** verde-limão, branco, marrom, amarelo-veneno.
-- **Não pode faltar:** pescoço de cobra, sorriso e cauda.
+- **Não pode faltar:** cabeça de cobra com a língua para fora, pescoço curvado e cauda.
 - **Parado:** balança de um lado para o outro e põe a língua para fora.
 - **Ataque básico:** a mais rápida de todas: 11 balas seguidas, muito espalhadas.
-- **Especial (Petrifying Bola + Lethal Venom):** gira a boleadeira, joga e o alvo vira pedra; depois injeta veneno, que estoura quando ele volta.
+- **Especial (Petrifying Bola):** gira a boleadeira, joga e o alvo vira pedra de verdade: cinza e parado por 1,4 segundo, até rachar.
 - **Luz e partículas:** pingos de veneno amarelo-esverdeado, contorno cinza de pedra e poeira do deslize.
 
 ## 42. Warden
@@ -578,7 +582,7 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **Não pode faltar:** capacete de guarda, bigode e o frasco violeta.
 - **Parado:** braços cruzados, alisa o bigode e confere o relógio.
 - **Ataque básico:** três tiros pesados em cadência, sem pressa.
-- **Especial (Last Stand):** finca os pés, junta energia de punhos fechados e solta ondas violeta que ferem os inimigos e o curam.
+- **Especial (Alchemical Flask):** saca um frasco azul, leva o braço para trás e arremessa como um coquetel; quebra e causa todo o dano de uma vez, sem fogo e sem poça.
 - **Luz e partículas:** escudo violeta (Willpower), correntes e gaiola de luz que prendem o alvo (Binding Word).
 
 ## 43. Wraith
@@ -603,8 +607,8 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **Cores:** azul-violeta, dourado, branco, vermelho.
 - **Não pode faltar:** saia em cone azul com linhas douradas, cabelo longo e a espada enorme.
 - **Parado:** mão na bainha, imóvel; só o cabelo e a saia se mexem.
-- **Ataque básico:** dois cortes de espada que lançam 5 lâminas claras em leque, um para cada lado.
-- **Especial (Shadow Transformation):** a sombra do irmão se funde a ela, o corpo escurece com contorno roxo e ela faz uma sequência de cortes muito rápidos, sem poder cair enquanto dura.
+- **Ataque básico:** dois cortes de espada, e de cada um sai uma lua de energia que voa deitada até o inimigo.
+- **Especial (Power Slash):** recua a espada, junta energia na lâmina e dá um corte só: uma lua enorme de energia sai dela e cruza o palco inteiro.
 - **Luz e partículas:** lua crescente branca no corte carregado (Power Slash), corte vermelho que cura (Crimson Slash) e gancho que a puxa até o alvo (Flying Slash).
 
 ---
