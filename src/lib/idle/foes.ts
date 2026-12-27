@@ -6,7 +6,7 @@ import { pick, rand, type Rng } from "./items";
  */
 
 export type Tier = 1 | 2 | 3;
-export const SCENES = ["sewer", "theater", "lot"] as const;
+export const SCENES = ["sewer", "station", "theater", "chinatown", "lot", "avenue", "cemetery", "docks"] as const;
 export type SceneKey = (typeof SCENES)[number];
 
 /** Golpe preparado, com aviso na tela. Parar o inimigo (sono, pedra, atordoar) cancela. */
@@ -63,6 +63,11 @@ const HOMES: Record<SceneKey, FamilyKey[]> = {
   sewer: ["ghoul", "ghoul", "underhand", "specimen"],
   theater: ["stagehand", "stagehand", "pastdue", "lantern", "underhand"],
   lot: ["shroom", "barrel", "crabbage", "ghoul"],
+  station: ["pastdue", "ghoul", "underhand", "specimen"],
+  chinatown: ["lantern", "stagehand", "ghoul", "barrel"],
+  avenue: ["stagehand", "pastdue", "underhand", "barrel"],
+  cemetery: ["ghoul", "shroom", "crabbage", "lantern"],
+  docks: ["barrel", "underhand", "specimen", "crabbage"],
 };
 
 /** Tamanho do acampamento: no começo só pequenos; os médios chegam por volta da onda 7 e os grandes, da 24. */

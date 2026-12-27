@@ -16,11 +16,41 @@
   font-display: swap;
 }
 
+/* Fontes do jogo idle, feitas das duas de cima por scripts/pixel-font.js. Cada ponto da letra só cai inteiro na tela em múltiplos
+   do tamanho de origem: 11 px na de texto e 14 px na de títulos (tokens text-pixel*) */
+@font-face {
+  font-family: 'Cardslock Pixel';
+  src: url('./assets/fonts/cardslock-pixel.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Cardslock Pixel Display';
+  src: url('./assets/fonts/cardslock-pixel-display.ttf') format('truetype');
+  font-display: swap;
+}
+
 /* Tokens do Deadlock (Panorama citadel_base_styles.css): offWhite, offBlack e o degradê do .ButtonBevel */
 @theme {
   /* rótulo de dossiê, com cara de máquina de escrever */
   --font-typewriter: 'Courier Prime', 'Courier New', Courier, monospace;
   --font-display: 'VALVE Pulp', 'VALVE Oracle', ui-sans-serif, system-ui, sans-serif;
+  /* jogo idle: fontes e cores em pixel */
+  --font-pixel: 'Cardslock Pixel', 'VALVE Oracle', ui-sans-serif, sans-serif;
+  --font-pixel-display: 'Cardslock Pixel Display', 'VALVE Pulp', ui-sans-serif, sans-serif;
+  --text-pixel: 22px;
+  --text-pixel--line-height: 26px;
+  --text-pixel-title: 28px;
+  --text-pixel-title--line-height: 32px;
+  --text-pixel-hero: 42px;
+  --text-pixel-hero--line-height: 46px;
+  --text-shadow-pixel: 2px 2px 0 #0e0c14, -2px 0 0 #0e0c14, 2px 0 0 #0e0c14, 0 -2px 0 #0e0c14, 0 4px 0 #0e0c14;
+  --color-px-ink: #0e0c14;
+  --color-px-panel: #16171e;
+  --color-px-well: #0b0b10;
+  --color-px-gold: #e0b566;
+  --color-px-gold-dark: #8a6130;
+  --color-px-soul: #8fffe0;
+  --color-px-leather: #4a2e20;
   --color-dl-text: #ffefd7;
   /* cor da área atual (lib/areas.ts troca por aba); fora de uma área, o bege do site */
   --color-area: #ffefd7;
@@ -48,6 +78,67 @@
 /* desenho em pixel ampliado sem borrar (jogo idle) */
 @utility pixelated {
   image-rendering: pixelated;
+}
+
+/* o site põe a fonte dele em cada elemento; dentro de um texto em pixel, os filhos seguem o pai */
+@layer components {
+  :where(.font-pixel, .font-pixel-display) :where(*) { font-family: inherit; }
+}
+
+/* Peças em pixel do jogo idle. A borda é feita de sombras, então o canto fica recortado e o contorno de foco continua aparecendo.
+   --px-edge troca a cor da moldura */
+@utility pixel-panel {
+  background: var(--color-px-panel);
+  box-shadow:
+    -4px 0 0 var(--px-edge, var(--color-dl-bevel-to)),
+    4px 0 0 var(--px-edge, var(--color-dl-bevel-to)),
+    0 -4px 0 var(--px-edge, var(--color-dl-bevel-to)),
+    0 4px 0 var(--px-edge, var(--color-dl-bevel-to)),
+    inset 0 4px 0 rgb(255 255 255 / 0.05),
+    inset 0 -4px 0 rgb(0 0 0 / 0.35);
+}
+@utility pixel-slot {
+  background: var(--color-px-well);
+  box-shadow:
+    -2px 0 0 var(--px-edge, var(--color-dl-bevel-from)),
+    2px 0 0 var(--px-edge, var(--color-dl-bevel-from)),
+    0 -2px 0 var(--px-edge, var(--color-dl-bevel-from)),
+    0 2px 0 var(--px-edge, var(--color-dl-bevel-from)),
+    inset 0 2px 0 rgb(0 0 0 / 0.6);
+}
+@utility pixel-btn {
+  --px-face: var(--color-dl-bevel-from);
+  --px-light: var(--color-dl-bevel-hover-to);
+  --px-shade: #22262c;
+  background: var(--px-face);
+  box-shadow:
+    -2px 0 0 var(--color-px-ink),
+    2px 0 0 var(--color-px-ink),
+    0 -2px 0 var(--color-px-ink),
+    0 2px 0 var(--color-px-ink),
+    inset 0 2px 0 var(--px-light),
+    inset 0 -4px 0 var(--px-shade);
+  &:active:not(:disabled) {
+    box-shadow:
+      -2px 0 0 var(--color-px-ink),
+      2px 0 0 var(--color-px-ink),
+      0 -2px 0 var(--color-px-ink),
+      0 2px 0 var(--color-px-ink),
+      inset 0 4px 0 var(--px-shade);
+    translate: 0 2px;
+  }
+}
+@utility pixel-btn-gold {
+  --px-face: var(--color-px-gold);
+  --px-light: #ffe6a8;
+  --px-shade: var(--color-px-gold-dark);
+}
+/* aba da mochila: couro com pesponto */
+@utility pixel-leather {
+  background:
+    repeating-linear-gradient(to right, var(--color-px-gold) 0 8px, transparent 8px 16px) 0 calc(100% - 6px) / 100% 2px no-repeat,
+    var(--color-px-leather);
+  box-shadow: inset 0 4px 0 rgb(255 255 255 / 0.12), inset 0 -2px 0 rgb(0 0 0 / 0.4);
 }
 
 /* moldura em degradê verde e amarelo: dia em que o Brasil joga (calendário da Home e a legenda dele) */

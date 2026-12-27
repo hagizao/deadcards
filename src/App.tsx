@@ -367,7 +367,7 @@ function Shell() {
             {tab === "editor" && me?.admin && <Editor editId={editId} onEditId={setEditId} />}
             {(tab === "privacy" || tab === "terms") && <Legal page={tab} />}
             {tab === "feedback" && <Feedback />}
-            {tab === "idle" && <Suspense><Idle /></Suspense>}
+            {tab === "idle" && <Suspense><Idle onOpenCard={setSpotlight} /></Suspense>}
           </motion.div>
       </main>
       </div>

@@ -1,0 +1,93 @@
+import type { SceneKey } from "./foes";
+import { fit, labelWidth, pixelLabel } from "./pixelLabel";
+import { VIEW_H } from "./scenes";
+import type { Sprite } from "./sprites";
+
+/** Painel do jogo, desenhado no próprio palco: a placa da onda em cima e, embaixo do chão, os heróis e os números da pessoa. */
+
+type G = CanvasRenderingContext2D;
+export type HudText = { wave: (n: number) => string; scenes: Record<SceneKey, string>; best: string; souls: string; run: string; waves: (n: number) => string };
+/** O que muda fora da luta e o motor não sabe. */
+export type HudStats = { best: number; souls: number; runs: number; names: string[] };
+export type HudHero = { name: string; face: Sprite; tall: number; ring: string; hp: number; shield: number; charge: number; dead: boolean; back: number };
+
+/** Altura do painel de baixo: os três heróis e, sob eles, uma faixa com os números. */
+export const HUD_H = 52;
+
+const INK = "#0e0c14", CREAM = "#ffefd7", GOLD = "#e0b566";
+const box = (g: G, x: number, y: number, w: number, h: number, c: string) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+
+/** Placa com o canto recortado, no metal dos botões do site. */
+function plate(g: G, x: number, y: number, w: number, h: number, gold = false) {
+  box(g, x + 1, y - 1, w - 2, h + 2, INK); box(g, x - 1, y + 1, w + 2, h - 2, INK); box(g, x, y, w, h, INK);
+  box(g, x + 1, y, w - 2, h, gold ? "#8a6130" : "#4d5860"); box(g, x, y + 1, w, h - 2, gold ? "#8a6130" : "#4d5860");
+  box(g, x + 1, y, w - 2, 1, gold ? "#f0cf85" : "#7d8c96"); box(g, x + 1, y + h - 1, w - 2, 1, gold ? "#5a3a1c" : "#2a2f36");
+  box(g, x + 1, y + 1, w - 2, h - 2, "#16171e"); box(g, x + 1, y + 1, w - 2, 1, "#23252e");
+}
+
+function bar(g: G, x: number, y: number, w: number, h: number, k: number, c: string, hi: string) {
+  box(g, x, y, w, h, INK); box(g, x + 1, y + 1, w - 2, h - 2, "#2a2230");
+  const full = Math.round((w - 2) * Math.max(0, Math.min(1, k)));
+  if (full > 0) { box(g, x + 1, y + 1, full, h - 2, c); box(g, x + 1, y + 1, full, 1, hi); }
+}
+
+const SOUL = ["..xx...", ".xoox..", "xoooox.", "xowoox.", "xooooxx", ".xooox.", "..xxx.."];
+function soul(g: G, x: number, y: number) { SOUL.forEach((r, j) => [...r].forEach((c, i) => { if (c !== ".") box(g, x + i, y + j, 1, 1, c === "x" ? "#1f8f7a" : c === "w" ? "#ffffff" : "#6fffdc"); })); }
+
+/** Onda e lugar, no alto e no centro. `pop` é o destaque de quando a onda vira. */
+export function wavePlate(g: G, vw: number, wave: number, scene: SceneKey, text: HudText, pop: number) {
+  const name = text.wave(wave).toUpperCase(), w = labelWidth(name, "display") + 18, x = Math.round((vw - w) / 2);
+  plate(g, x, 4, w, 18, true);
+  for (const s of [x - 4, x + w + 1]) { box(g, s, 12, 3, 3, INK); box(g, s + 1, 11, 1, 5, INK); box(g, s + 1, 13, 1, 1, GOLD); }
+  pixelLabel(g, name, vw / 2, 13, "display", pop > 0 ? "#ffffff" : CREAM);
+  // o lugar numa aba presa embaixo da placa
+  const at = labelWidth(text.scenes[scene], "text") + 12, left = Math.round((vw - at) / 2);
+  box(g, left - 1, 23, at + 2, 12, INK); box(g, left, 35, at, 1, INK); box(g, left, 23, at, 12, "#16171e"); box(g, left, 34, at, 1, "#4d5860");
+  pixelLabel(g, text.scenes[scene], vw / 2, 28, "text", "#e9dfd0");
+}
+/** Na luta com o chefão a barra dele toma o centro e a onda vai para o canto, se couber. */
+export function waveCorner(g: G, vw: number, wave: number) {
+  const n = String(wave), w = labelWidth(n, "display") + 8;
+  if (vw < 300) return;
+  plate(g, vw - w - 1, 19, w, 18, true); pixelLabel(g, n, vw - w / 2 - 1, 28, "display", CREAM);
+}
+
+export function consolePanel(g: G, vw: number, heroes: HudHero[], stats: HudStats, text: HudText, fmt: (n: number) => string, time: number) {
+  const top = VIEW_H + 3, each = Math.floor((vw - 8) / 3);
+  box(g, 0, VIEW_H, vw, HUD_H, "#101117"); box(g, 0, VIEW_H, vw, 1, INK);
+  heroes.forEach((h, i) => {
+    const x = 2 + i * (each + 2), dim = h.dead, ready = h.charge >= 1 && !dim;
+    plate(g, x, top, each, 29);
+    // retrato: a cabeça do boneco sobre a cor do time
+    box(g, x + 2, top + 2, 19, 25, INK); box(g, x + 3, top + 3, 17, 23, dim ? "#1c1c22" : h.ring); box(g, x + 3, top + 14, 17, 12, "rgba(0,0,0,0.35)");
+    g.save(); g.globalAlpha = dim ? 0.35 : 1;
+    g.drawImage(h.face.img, h.face.fx - 8, Math.max(0, h.face.fy - h.tall - 2), 17, 23, x + 3, top + 3, 17, 23);
+    g.restore();
+    const bx = x + 24, bw = each - 28;
+    pixelLabel(g, fit(h.name, "text", bw), bx, top + 8, "text", dim ? "#9a95a0" : CREAM, 1, "left");
+    if (dim) { pixelLabel(g, fit(text.waves(h.back), "text", bw), bx, top + 20, "text", "#ffcf7a", 1, "left"); return; }
+    bar(g, bx, top + 15, bw, 5, h.hp, h.hp > 0.35 ? "#3fae6a" : "#d0413c", h.hp > 0.35 ? "#8fe8a8" : "#ff9a84");
+    if (h.shield > 0) box(g, bx + 1, top + 16, (bw - 2) * Math.min(1, h.shield), 1, "#cfe4ff");
+    // carga do especial; cheia, um brilho corre nela
+    bar(g, bx, top + 21, bw, 5, h.charge, ready ? "#ffc84a" : "#a8742c", ready ? "#fff0b0" : "#e0a850");
+    if (ready) box(g, bx + 1 + ((time * 40) % (bw - 4)), top + 22, 2, 3, "#ffffff");
+  });
+  // faixa de números, espalhada na largura toda
+  const facts = [[text.best, fmt(stats.best), CREAM], [text.souls, fmt(stats.souls), "#8fffe0"], [text.run, fmt(stats.runs), CREAM]] as const;
+  const wide = facts.map(([a, b], i) => labelWidth(a, "text") + 4 + labelWidth(b, "text") + (i === 1 ? 9 : 0)), gap = (vw - wide.reduce((a, b) => a + b, 0)) / 4, y = top + 39;
+  let x = gap;
+  facts.forEach(([a, b, c], i) => {
+    if (i === 1) soul(g, Math.round(x), y - 3);
+    const at = x + (i === 1 ? 9 : 0);
+    pixelLabel(g, a, at, y, "text", "#b8b2bd", 1, "left"); pixelLabel(g, b, at + labelWidth(a, "text") + 4, y, "text", c, 1, "left");
+    x += wide[i] + gap;
+  });
+}
+
+/** Aviso no alto do palco; se não couber na fonte de título, vai na de texto. */
+export function notice(g: G, vw: number, text: string, color: string, time: number) {
+  const font = labelWidth(text, "display") < vw - 24 ? "display" : "text", w = labelWidth(text, font), y = 52;
+  // faixa escura que some para os lados
+  for (let i = 0; i < 6; i++) box(g, (vw - w) / 2 - 24 + i * 4, y - 10, w + 48 - i * 8, 20, "rgba(14,12,20,0.24)");
+  pixelLabel(g, text, vw / 2, y, font, Math.sin(time * 6) > 0 ? color : CREAM);
+}

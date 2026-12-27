@@ -114,6 +114,8 @@ const ROLES: Record<string, RoleMod> = {
 };
 /** De quanto em quanto tempo sai o especial, em décimos. */
 const cooldown = (h: { hero: string; tempo?: number }) => Math.round((SPECIALS[h.hero]?.every ?? SPECIAL_TICKS) / (h.tempo || 1));
+/** Quanto do especial já carregou, de 0 a 1. */
+export const charged = (h: Unit) => Math.max(0, Math.min(1, 1 - Math.max(0, h.ability - CAST_TICKS) / Math.max(1, cooldown(h) - CAST_TICKS)));
 /** Preparo do especial: nesse tempo o herói não dá ataque comum e ninguém mais começa o seu. */
 const CAST_TICKS = 13;
 /** Depois do especial, o corpo termina o movimento antes de voltar a atacar. */

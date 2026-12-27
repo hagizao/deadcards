@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { SEATS, createSim, focus, vanguard, heroPower, heroUnit, step, type HeroBuild, type Sim, type SimEvent } from "../src/lib/idle/engine";
+import { SEATS, createSim, focus, vanguard, heroPower, heroUnit, sceneOf, step, type HeroBuild, type Sim, type SimEvent } from "../src/lib/idle/engine";
 import { FAMILIES, SCENES, camp } from "../src/lib/idle/foes";
 import { activeSet, rand, rollBossLoot, rollRarity, rarityRank, type Gear, type Item } from "../src/lib/idle/items";
+import { Game } from "../src/lib/idle/game";
 import { ART_HEROES } from "../src/lib/idle/heroes";
 import { SPECIALS } from "../src/lib/idle/specials";
 import { BAG_MAX, addLoot, equip, equipBest, newSave, parseSave, scrap, unequip, upgrade, type Save } from "../src/lib/idle/save";
@@ -247,7 +248,7 @@ describe("jogo idle: itens", () => {
 });
 
 describe("jogo idle: inimigos e atributos", () => {
-  const waves = (wave: number) => { const r = { s: wave * 977 + 3 }; return Array.from({ length: 300 }, () => camp(r, SCENES[wave % 3], wave)); };
+  const waves = (wave: number) => { const r = { s: wave * 977 + 3 }; return Array.from({ length: 300 }, () => camp(r, SCENES[wave % SCENES.length], wave)); };
   const share = (wave: number, tier: number) => { const all = waves(wave).flat(); return all.filter((e) => e.tier === tier).length / all.length; };
 
   it("começa só com tier I, e os tiers II e III aparecem conforme as ondas passam", () => {
@@ -386,5 +387,32 @@ describe("jogo idle: formações e volta de quem caiu", () => {
     drop(); hero.back = 9; sim.bossAt = sim.wave + 1;
     win();
     expect(hero.dead).toBe(false);
+  });
+});
+
+describe("jogo idle: relógio", () => {
+  const down = () => {
+    const game = new Game(newSave());
+    game.setHeroes(team());
+    // horas de luta com a aba escondida: joga até o time cair
+    for (let i = 0; i < 6 && game.getSim().phase !== "dead"; i++) game.catchUp(8 * 3600);
+    return game;
+  };
+
+  it("depois de cair, o time espera a pessoa mandar ele de volta", () => {
+    const game = down(), { runs } = game.save;
+    expect(game.getSim().phase).toBe("dead");
+    for (let i = 0; i < 300; i++) game.advance(1);
+    game.catchUp(3600);
+    expect(game.getSim().phase).toBe("dead");
+    expect(game.save.runs).toBe(runs);
+    game.start();
+    expect(game.getSim().phase).toBe("walk");
+    expect(game.save.runs).toBe(runs + 1);
+  });
+
+  it("cada chefão vencido leva a um lugar novo, e todos os lugares têm nome e inimigos", () => {
+    expect(new Set(SCENES.map((_, i) => sceneOf(i))).size).toBe(SCENES.length);
+    for (const s of SCENES) for (const wave of [1, 20, 90]) expect(camp({ s: wave }, s, wave).length).toBeGreaterThan(0);
   });
 });

@@ -5,20 +5,17 @@ import { addLoot, loadRun, newSave, storeRun, storeSave, type Save } from "./sav
 
 /** Liga o motor ao progresso guardado: relógio, tentativas, itens que caem e o que a tela precisa saber. */
 
-/** Segundos no acampamento antes de voltar sozinho, se ninguém mexer. */
-export const CAMP_SECONDS = 20;
-/** Com a aba escondida o jogo continua, até oito horas. Com o site fechado, isso vai ser papel do Baú de Aventura. */
+/** Com a aba escondida o jogo continua até o time cair, por no máximo oito horas. Com o site fechado, isso vai ser papel do Baú de Aventura. */
 export const AWAY_MAX = 8 * 3600;
 
 export type HeroInfo = Omit<HeroBuild, "gear">;
 export type HeroState = { hp: number; maxHp: number; dead: boolean; /** Ondas vencidas que faltam para voltar. */ back: number };
-export type AwayReport = { seconds: number; runs: number; items: number; souls: number; best: number };
+export type AwayReport = { seconds: number; items: number; souls: number; best: number };
 export type View = {
   save: Save; phase: Sim["phase"]; wave: number; scene: SceneKey; heroes: HeroState[]; omen: boolean; /** Visita rara viva no palco. */ rare: RareKey | null;
   boss: { key: BossKey; hp: number; maxHp: number; shield: number; maxShield: number } | null;
   loot: Item[]; run: { to: number; items: number; souls: number; bossDown: number };
-  /** Segundos até voltar sozinho; null quando a pessoa mexeu no acampamento. */
-  back: number | null; away: AwayReport | null;
+  away: AwayReport | null;
 };
 
 const seed = () => (Math.random() * 2 ** 31) | 0;
@@ -29,7 +26,6 @@ export class Game {
   private sim: Sim;
   private debt = 0;
   private pushed = 0;
-  private back: number | null = CAMP_SECONDS;
   private away: AwayReport | null = null;
   private loot: { item: Item; until: number }[] = [];
   private run = { to: 1, items: 0, souls: 0, bossDown: 0 };
@@ -58,7 +54,8 @@ export class Game {
   /** Recarregar a página volta para a última onda vencida, se o time ainda é o mesmo. */
   private resume(): boolean {
     const old = loadRun<{ sim: Sim; run: View["run"]; team: string }>();
-    if (!old || old.team !== this.infos.map((i) => i.id).join()) return false;
+    // time caído continua caído, mesmo que as cartas já tenham sido trocadas
+    if (!old || (old.sim.phase !== "dead" && old.team !== this.infos.map((i) => i.id).join())) return false;
     this.sim = old.sim;
     // luta guardada por uma versão antiga: completa o que falta com a carta de hoje
     const fresh = createSim(1, this.builds(), undefined, this.save.formation).units;
@@ -72,20 +69,17 @@ export class Game {
     this.sim = createSim(seed(), this.builds(), undefined, this.save.formation);
     this.save = { ...this.save, runs: this.save.runs + 1 };
     this.run = { to: 1, items: 0, souls: 0, bossDown: 0 };
-    this.back = CAMP_SECONDS;
     this.debt = 0;
     this.push();
   }
 
-  /** Mexer no acampamento segura a volta automática. */
+  /** Equipamento, cartas e formação só mudam com o time no acampamento. */
   edit(change: (s: Save) => Save) {
     if (this.sim.phase !== "dead") return;
     this.save = change(this.save);
-    this.back = null;
     storeSave(this.save);
     this.push();
   }
-  hold() { if (this.sim.phase === "dead" && this.back !== null) { this.back = null; this.push(); } }
   closeAway() { this.away = null; this.push(); }
   restart() { this.save = { ...newSave(), team: this.save.team }; storeSave(this.save); this.start(); }
 
@@ -93,9 +87,8 @@ export class Game {
   advance(dt: number): SimEvent[] {
     this.clock += dt;
     if (!this.infos.length) return [];
-    if (this.sim.phase === "dead") {
-      if (this.back !== null && (this.back -= dt) <= 0) this.start();
-    } else {
+    // caído, o time espera a pessoa mandar ele de volta
+    if (!this.over()) {
       this.debt = Math.min(this.debt + dt * TICKS_PER_SECOND, 5 * TICKS_PER_SECOND);
       while (this.debt >= 1 && !this.over()) { this.debt--; step(this.sim); }
     }
@@ -107,17 +100,16 @@ export class Game {
 
   /** O tempo que passou com a aba escondida, jogado de uma vez, com o mesmo equipamento. */
   catchUp(seconds: number) {
-    if (seconds < 5 || !this.infos.length || (this.sim.phase === "dead" && this.back === null)) return;
+    if (seconds < 5 || !this.infos.length || this.over()) return;
     const before = this.save, total = Math.min(seconds, AWAY_MAX);
-    let left = total * TICKS_PER_SECOND, runs = 0, items = 0;
-    while (left > 0) {
-      if (this.over()) { left -= CAMP_SECONDS * TICKS_PER_SECOND; if (left <= 0) break; this.start(); runs++; }
+    let left = total * TICKS_PER_SECOND, items = 0;
+    while (left > 0 && !this.over()) {
       step(this.sim);
       left--;
       items += this.collect().filter((e) => e.t === "loot").length;
     }
     this.loot = [];
-    if (total >= 60) this.away = { seconds: total, runs, items, souls: this.save.souls - before.souls, best: Math.max(0, this.save.best - before.best) };
+    if (total >= 60) this.away = { seconds: total, items, souls: this.save.souls - before.souls, best: Math.max(0, this.save.best - before.best) };
     storeSave(this.save);
     this.push();
   }
@@ -140,8 +132,7 @@ export class Game {
       this.save = s;
       if (events.some((e) => e.t === "clear" || e.t === "wipe")) storeSave(s);
     }
-    if (events.some((e) => e.t === "wipe")) storeRun(null);
-    else if (events.some((e) => e.t === "clear")) storeRun({ sim: this.sim, run: this.run, team: this.infos.map((i) => i.id).join() });
+    if (events.some((e) => e.t === "clear" || e.t === "wipe")) storeRun({ sim: this.sim, run: this.run, team: this.infos.map((i) => i.id).join() });
     return events;
   }
 
@@ -153,7 +144,7 @@ export class Game {
       save: this.save, phase: sim.phase, wave: Math.max(1, sim.wave + (sim.phase === "walk" ? 1 : 0)), scene: sceneOf(sim.beaten), omen: omenNow(sim), rare: rare && isRare(rare.kind) ? rare.kind : null,
       heroes: team.map((u) => ({ hp: Math.max(0, u.hp), maxHp: u.maxHp, dead: u.dead, back: u.back })),
       boss: foe ? { key: bossOf(sim.beaten), hp: foe.hp, maxHp: foe.maxHp, shield: foe.shield, maxShield: foe.maxShield } : null,
-      loot: this.loot.map((l) => l.item), run: { ...this.run }, back: this.back === null ? null : Math.ceil(this.back), away: this.away,
+      loot: this.loot.map((l) => l.item), run: { ...this.run }, away: this.away,
     };
   }
   private push() { this.pushed = 0; this.view = this.snapshot(); for (const fn of this.listeners) fn(); }
