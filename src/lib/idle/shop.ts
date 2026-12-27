@@ -4,7 +4,7 @@ import { JEWELS, jewel, type JewelKey, type JewelSlot } from "./jewels";
 import { RARITY_KEYS } from "../rarityBands";
 
 /**
- * A loja do Mercador: oito ofertas por dia, iguais para todo mundo. O estoque sai só da data, sem sorteio guardado em lugar nenhum,
+ * A loja do Mercador: quatro ofertas por dia, iguais para todo mundo. O estoque sai só da data, sem sorteio guardado em lugar nenhum,
  * então o servidor refaz a mesma conta e confere a compra (fair.ts).
  */
 const DAY = 86_400_000;
@@ -14,7 +14,7 @@ export const dayOf = (now: number) => Math.floor((now - ZONE) / DAY);
 export const nextStock = (now: number) => (dayOf(now) + 1) * DAY + ZONE;
 
 /** Chance, em cada cem, de uma oferta sair em cada raridade, de Initiate a Eternus. */
-export const SHOP_ODDS = [42, 27, 17, 9, 4.2, 0.8] as const;
+export const SHOP_ODDS = [41.2, 27, 17, 9, 4.2, 1.6] as const;
 /**
  * Preço de joia e cosmético, em almas. Medido em lutas de 200 horas de quem equipa o melhor e só junta: a primeira peça sai em
  * poucas horas, e a de Eternus pede de 165 a 195.
@@ -46,7 +46,7 @@ export function stockOf(day: number, salt = 0): Offer[] {
     const rank = Math.max(1, Math.min(4, rollRank(r)));
     return { kind: "gear" as const, def: rand(r) < 0.3 ? `relic:${pick(r, RELICS_SOLD)}` : `${pick(r, SET_KEYS)}:${pick(r, SLOTS.slice(0, 4))}`, rank, price: GEAR_PRICE[rank] };
   };
-  return [gem("neck"), gem("neck"), gem("ring"), gem("ring"), look(), look(), gear(), gear()].map((o, i) => ({ id: `${day}.${salt}.${i}`, ...o }));
+  return [gem("neck"), gem("ring"), look(), gear()].map((o, i) => ({ id: `${day}.${salt}.${i}`, ...o }));
 }
 
 /** O equipamento da loja vem na força da melhor onda da pessoa. */

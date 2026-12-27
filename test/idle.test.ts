@@ -632,7 +632,7 @@ describe("jogo idle: joias e loja", () => {
     expect(stockOf(dayOf(NOW))).toEqual(stockOf(dayOf(NOW)));
     expect(dayOf(Date.UTC(2026, 11, 28, 2, 59))).toBe(dayOf(Date.UTC(2026, 11, 28, 3)) - 1);
     expect(nextStock(NOW)).toBe(Date.UTC(2026, 11, 29, 3));
-    for (let d = 0; d < 300; d++) { const s = stockOf(20000 + d), keys = s.flatMap((o) => (o.kind === "gear" ? [] : [o.key])); expect(s).toHaveLength(8); expect(new Set(keys).size).toBe(6); }
+    for (let d = 0; d < 300; d++) { const s = stockOf(20000 + d), keys = s.flatMap((o) => (o.kind === "gear" ? [] : [o.key])); expect(s).toHaveLength(4); expect(new Set(keys).size).toBe(3); }
   });
   it("quanto mais rara, menos aparece: Eternus fica perto de 1 em 20 dias", () => {
     const seen = [0, 0, 0, 0, 0, 0], days = 20_000;
