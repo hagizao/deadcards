@@ -490,7 +490,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
       // na ordem do palco: quem está atrás à esquerda, a frente à direita
       const team = sim.units.filter((u) => u.side === "hero").sort((a, b) => b.line - a.line || a.lane - b.lane).map((u): HudHero => {
         const art = artFor(u), skin = skins[u.slot];
-        return { name: stats.names[u.slot] ?? "", face: art && skin?.hero ? artSprite(skin.hero, "idle", 0, skin.wear) : heroSprite(skin.look, "idle", 0), tall: art?.tall ?? 30, ring: skin.ring, hp: u.hp / u.maxHp, shield: u.shield / u.maxHp, charge: charged(u), dead: u.dead, back: u.back };
+        return { name: stats.names[u.slot] ?? "", power: stats.powers?.[u.slot] ?? "", face: art && skin?.hero ? artSprite(skin.hero, "idle", 0, skin.wear) : heroSprite(skin.look, "idle", 0), tall: art?.tall ?? 30, ring: skin.ring, hp: u.hp / u.maxHp, shield: u.shield / u.maxHp, charge: charged(u), dead: u.dead, back: u.back };
       });
       // no palco largo o resumo da run cobre a faixa dos heróis: ela fica vazia
       consolePanel(g, vw, wide && sim.phase === "dead" ? [] : team, wide ? null : stats, hud, whole, time);

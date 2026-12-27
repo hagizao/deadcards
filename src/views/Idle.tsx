@@ -16,6 +16,7 @@ import { useLocale, useT } from "../lib/i18n";
 import { Game, quitCost, type HeroInfo } from "../lib/idle/game";
 import { SLOTS, setOf, type Slot } from "../lib/idle/items";
 import { setPrefs, usePrefs } from "../lib/idle/prefs";
+import { heroPower } from "../lib/idle/engine";
 import { short, type HeroSkin } from "../lib/idle/render";
 import { loadSave } from "../lib/idle/save";
 import { shade } from "../lib/idle/sprites";
@@ -112,6 +113,7 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
 
   const camp = view.phase === "dead";
   const names = useMemo(() => heroes.map((h) => h.name), [heroes]);
+  const powers = useMemo(() => heroes.map((h, i) => short(heroPower({ ...h, gear: save.gear[i] }))), [heroes, save.gear]);
   const leader = swapping !== null ? cards[swapping] : undefined;
 
   return (
@@ -133,7 +135,7 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
 
       {/* no desktop o jogo toma a largura toda, e time e formação ficam numa gaveta que sai da borda dele; no celular vêm embaixo */}
       <div ref={board} className={`flex flex-col gap-6 ${full ? "overflow-y-auto overscroll-contain bg-px-ink p-2" : "relative"} ${full === "window" ? "fixed inset-0 z-100" : ""}`}>
-        <Stage game={game} view={view} skins={skins} names={names} aside={!!drawer} full={!!full} />
+        <Stage game={game} view={view} skins={skins} names={names} powers={powers} aside={!!drawer} full={!!full} />
         <div className="flex flex-wrap gap-4 xl:hidden">
           <PixelButton className="flex-1" onClick={() => setOpen("settings")}><Gear />{t.settings.title}</PixelButton>
           <PixelButton className="flex-1" disabled={camp} onClick={() => setOpen("giveUp")}><Flag />{t.giveUp.yes}</PixelButton>

@@ -119,6 +119,7 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-27 — Jogo idle: desistir custa metade das almas ganhas na run; itens e recorde ficam. O menu de abas recolhe numa seta, e a música (composta em código, 170 s em laço) tem volume próprio.
 - 2026-12-27 — Jogo idle: a aura de cada carta vem do personagem, nunca da borda ou da arte dela (fogo só no Infernus). Em carta comum ela é discreta; em especial, inteira.
 - 2026-12-27 — Editor: o Armário do Cards Game, no formulário da carta, troca cores de roupa, cabelo e pele, chapéu, rosto, costas e aura, com prévia animada. A escolha fica na própria carta.
+- 2026-12-27 — Jogo idle: o poder de cada herói fica no palco, em dourado com uma espada: ao lado do nome no palco largo e em linha própria no estreito, para 4 dígitos nunca cortarem o nome. De 10 mil em diante vira "10k".
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.

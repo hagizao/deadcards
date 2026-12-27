@@ -8,11 +8,11 @@ import type { Sprite } from "./sprites";
 type G = CanvasRenderingContext2D;
 export type HudText = { wave: (n: number) => string; scenes: Record<SceneKey, string>; best: string; souls: string; waves: (n: number) => string };
 /** O que muda fora da luta e o motor não sabe. */
-export type HudStats = { best: number; souls: number; names: string[]; /** Parte da largura coberta pela gaveta aberta, de 0 a 1. */ covered?: number };
-export type HudHero = { name: string; face: Sprite; tall: number; ring: string; hp: number; shield: number; charge: number; dead: boolean; back: number };
+export type HudStats = { best: number; souls: number; names: string[]; /** Poder de cada vaga, já escrito. */ powers?: string[]; /** Parte da largura coberta pela gaveta aberta, de 0 a 1. */ covered?: number };
+export type HudHero = { name: string; power: string; face: Sprite; tall: number; ring: string; hp: number; shield: number; charge: number; dead: boolean; back: number };
 
 /** Altura do painel de baixo: os três heróis e, sob eles, uma faixa com os números. */
-export const HUD_H = 62;
+export const HUD_H = 73;
 /** No palco largo os números vão para o canto de cima e sobra só a faixa dos heróis. */
 export const WIDE_H = 32;
 
@@ -25,9 +25,10 @@ function bar(g: G, x: number, y: number, w: number, h: number, k: number, c: str
   if (full > 0) { box(g, x + 1, y + 1, full, h - 2, c); box(g, x + 1, y + 1, full, 1, hi); }
 }
 
-/** Os três ícones dos números, com até 11 por 11 pontos. */
+/** Os ícones dos números, com até 11 por 11 pontos. */
 const ICONS = {
   best: ["..hhhhhhh..", "ooyhyyyyooo", "o.yhyyyyo.o", "oo.yhyyo.oo", "..o.yyo.o..", "....yyo....", ".....o.....", "....yyo....", "..hyyyyyo..", "..ooooooo.."],
+  power: ["......hy", ".....hyo", "....hyo.", "o..hyo..", "oohyo...", ".ooo....", "oyoo....", "oo..oo.."],
   souls: ["....x....", "...xx....", "..xoxx...", "..xooxxx.", ".xooooox.", "xoowoooxx", "xowwwooox", "xoowwooox", ".xooooox.", "..xxxxx.."],
 };
 const INKS: Record<string, string> = { h: "#ffe6a8", y: GOLD, o: "#b07a30" };
@@ -53,29 +54,38 @@ export function waveCorner(g: G, vw: number, wave: number) {
 export function consolePanel(g: G, vw: number, heroes: HudHero[], stats: HudStats | null, text: HudText, fmt: (n: number) => string, time: number) {
   const top = VIEW_H + 3, each = Math.floor((vw - 8) / 3);
   box(g, 0, VIEW_H, vw, stats ? HUD_H : WIDE_H, "#0f2128"); box(g, 0, VIEW_H, vw, 1, INK);
+  // no palco estreito o poder tem linha própria, senão ele cortaria o nome
+  const tall = !!stats, row = tall ? 11 : 0;
   heroes.forEach((h, i) => {
     const x = 2 + i * (each + 2), dim = h.dead, ready = h.charge >= 1 && !dim;
-    if (i) box(g, x - 1, top + 3, 1, 23, "#1f3b45");
+    if (i) box(g, x - 1, top + 3, 1, 23 + row, "#1f3b45");
     // retrato: a cabeça do boneco sobre a cor do time
-    box(g, x + 2, top + 2, 19, 25, INK); box(g, x + 3, top + 3, 17, 23, dim ? "#14242a" : h.ring); box(g, x + 3, top + 3, 17, 23, "rgba(11,25,31,0.45)");
+    const py = top + 3 + Math.floor(row / 2);
+    box(g, x + 2, py - 1, 19, 25, INK); box(g, x + 3, py, 17, 23, dim ? "#14242a" : h.ring); box(g, x + 3, py, 17, 23, "rgba(11,25,31,0.45)");
     g.save(); g.globalAlpha = dim ? 0.35 : 1;
-    g.drawImage(h.face.img, h.face.fx - 8, Math.max(0, h.face.fy - h.tall - 2), 17, 23, x + 3, top + 3, 17, 23);
+    g.drawImage(h.face.img, h.face.fx - 8, Math.max(0, h.face.fy - h.tall - 2), 17, 23, x + 3, py, 17, 23);
     g.restore();
     const bx = x + 24, bw = each - 28;
-    pixelLabel(g, fit(h.name, "text", bw), bx, top + 8, "text", dim ? "#a8c4c2" : CREAM, 1, "left");
+    const pw = labelWidth(h.power, "text"), beside = !tall && !!h.power;
+    pixelLabel(g, fit(h.name, "text", beside ? bw - pw - 13 : bw), bx, top + 8, "text", dim ? "#a8c4c2" : CREAM, 1, "left");
     if (dim) { pixelLabel(g, fit(text.waves(h.back), "text", bw), bx, top + 20, "text", "#ffcf7a", 1, "left"); return; }
-    bar(g, bx, top + 15, bw, 5, h.hp, h.hp > 0.35 ? "#35b86c" : "#d0413c", h.hp > 0.35 ? "#8fe8a8" : "#ff9a84");
-    if (h.shield > 0) box(g, bx + 1, top + 16, (bw - 2) * Math.min(1, h.shield), 1, "#cfe4ff");
+    if (h.power) {
+      const px = tall ? bx + 11 : bx + bw - pw, y = tall ? top + 20 : top + 8;
+      icon(g, "power", px - 6, y);
+      pixelLabel(g, h.power, px, y, "text", GOLD, 1, "left");
+    }
+    bar(g, bx, top + 15 + row, bw, 5, h.hp, h.hp > 0.35 ? "#35b86c" : "#d0413c", h.hp > 0.35 ? "#8fe8a8" : "#ff9a84");
+    if (h.shield > 0) box(g, bx + 1, top + 16 + row, (bw - 2) * Math.min(1, h.shield), 1, "#cfe4ff");
     // carga do especial; cheia, um brilho corre nela
-    bar(g, bx, top + 21, bw, 5, h.charge, ready ? "#ffc84a" : "#c9852a", ready ? "#fff0b0" : "#dfb15e");
-    if (ready) box(g, bx + 1 + ((time * 40) % (bw - 4)), top + 22, 2, 3, "#ffffff");
+    bar(g, bx, top + 21 + row, bw, 5, h.charge, ready ? "#ffc84a" : "#c9852a", ready ? "#fff0b0" : "#dfb15e");
+    if (ready) box(g, bx + 1 + ((time * 40) % (bw - 4)), top + 22 + row, 2, 3, "#ffffff");
   });
   if (!stats) return;
   // os números, um em cada metade: ícone, nome e valor
-  box(g, 4, top + 31, vw - 8, 1, "#1f3b45");
+  box(g, 4, top + 42, vw - 8, 1, "#1f3b45");
   const facts = [["best", text.best, String(stats.best), CREAM], ["souls", text.souls, fmt(stats.souls), "#8fffe0"]] as const, half = Math.floor((vw - 8) / 2);
   facts.forEach(([key, name, value, color], i) => {
-    const x = 2 + i * (half + 2), y = top + 45, right = x + 26 + labelWidth(name, "text");
+    const x = 2 + i * (half + 2), y = top + 56, right = x + 26 + labelWidth(name, "text");
     icon(g, key, x + 12, y);
     pixelLabel(g, name, x + 24, y, "text", "#a8c4c2", 1, "left");
     pixelLabel(g, fit(value, "text", half - (right - x)), right + 1, y, "text", color, 1, "left");
