@@ -3,10 +3,11 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { HeroFace, Picker } from "../components/CardPicker";
 import { HoldButton } from "../components/HoldButton";
 import { RoleIcon } from "../components/RoleIcon";
+import { STAT_KEYS } from "../lib/cardKinds";
 import { getPlayerOvr, isMainCard, isRetired, useLabel } from "../lib/cards";
 import { useData } from "../lib/data";
 import { useLocale, useT } from "../lib/i18n";
-import { heroPower } from "../lib/idle/engine";
+import { FAVOR, heroPower } from "../lib/idle/engine";
 import { Game, type HeroInfo, type View } from "../lib/idle/game";
 import { SLOTS, activeSet, itemBonus, itemPower, relicOf, scrapValue, setOf, slotOf, upgradeCost, type Bonus, type Item, type Slot } from "../lib/idle/items";
 import { createRenderer, short, type HeroSkin } from "../lib/idle/render";
@@ -15,7 +16,8 @@ import { itemIcon, shade } from "../lib/idle/sprites";
 import { IDLE } from "../lib/idle/text";
 import { RARITY_TIERS } from "../lib/rarity";
 import type { RarityKey } from "../lib/rarityBands";
-import type { Player } from "../lib/types";
+import { STAT_NAMES } from "../lib/statNames";
+import type { Player, Stats } from "../lib/types";
 import { pageTitle, primaryBtn } from "../lib/ui";
 
 /**
@@ -97,7 +99,7 @@ export function Idle() {
         <Stage game={game} view={view} skins={skins} />
         <section className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] gap-3 xl:grid-cols-1" aria-label={t.team}>
           {builds.map((b, i) => (
-            <HeroPanel key={i} card={cards[i]} view={view} hero={i} power={heroPower(b)} name={b.name} position={b.position} picked={picked.hero === i ? picked.slot : null}
+            <HeroPanel key={i} card={cards[i]} view={view} hero={i} power={heroPower(b)} name={b.name} position={b.position} stats={b.stats} picked={picked.hero === i ? picked.slot : null}
               onPick={(slot) => { setPicked({ hero: i, slot }); game.hold(); }} onSwap={() => { game.hold(); setSwapping(i); }} />
           ))}
         </section>
@@ -135,7 +137,7 @@ function Stage({ game, view, skins }: { game: Game; view: View; skins: HeroSkin[
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const renderer = createRenderer(el, { calm });
+    const renderer = createRenderer(el, { calm, text: { bosses: t.bosses, skills: t.skills, exposed: t.exposed, cut: t.cut } });
     let raf = 0, last = performance.now(), sim = game.getSim();
     const loop = (now: number) => {
       // o horário do primeiro quadro pode ser um pouco antes do início: nunca anda para trás
@@ -157,7 +159,7 @@ function Stage({ game, view, skins }: { game: Game; view: View; skins: HeroSkin[
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => { cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", onVisible); };
-  }, [game, calm]);
+  }, [game, calm, t]);
 
   const { boss, save, run } = view, camp = view.phase === "dead";
   return (
@@ -177,13 +179,14 @@ function Stage({ game, view, skins }: { game: Game; view: View; skins: HeroSkin[
       <div className="relative aspect-5/4 w-full overflow-hidden rounded-xl bg-black shadow-2xl ring-4 ring-dl-black sm:aspect-video">
         <canvas ref={ref} role="img" aria-label={t.field} className="absolute inset-0 size-full" />
 
+        {/* a barra do chefão é desenhada no palco, em pixels; aqui fica a versão para leitor de tela */}
         {boss && (
-          <div className="absolute inset-x-0 top-0 flex flex-col items-center gap-1.5 bg-linear-to-b from-black/70 to-transparent px-4 pt-3 pb-8 sm:pt-5">
-            <span className="font-display text-xl font-black tracking-widest text-white uppercase sm:text-3xl">{t.bosses[boss.key]}</span>
-            <Meter label={t.bosses[boss.key]} value={boss.hp} max={boss.maxHp} className="h-3 w-full max-w-lg" color="bg-red-400" />
-            {boss.maxShield > 0 && <Meter label={t.shield} value={boss.shield} max={boss.maxShield} className="h-1.5 w-full max-w-lg" color="bg-violet-300" />}
+          <div className="sr-only">
+            <Meter label={t.bosses[boss.key]} value={boss.hp} max={boss.maxHp} className="h-3 w-full" color="bg-red-400" />
+            {boss.maxShield > 0 && <Meter label={t.shield} value={boss.shield} max={boss.maxShield} className="h-1.5 w-full" color="bg-violet-300" />}
           </div>
         )}
+        {view.rare && !boss && !camp && !view.omen && <p role="status" className="absolute inset-x-0 top-5 px-4 text-center font-display text-lg font-black tracking-wider text-amber-200 text-shadow-lg sm:text-2xl">{t.rares[view.rare]}</p>}
         {view.omen && !boss && !camp && <p role="status" className="absolute inset-x-0 top-6 text-center font-display text-xl font-black tracking-widest text-red-200 uppercase text-shadow-lg sm:text-3xl">{t.omen}</p>}
 
         {!camp && (
@@ -236,9 +239,10 @@ function ItemName({ item }: { item: Item }) {
   return <>{relic ? t.relics[relic] : set && slot !== "relic" ? t.pieces[set][slot] : ""}{item.lvl > 0 && ` +${item.lvl}`}</>;
 }
 
-function HeroPanel({ card, view, hero, power, name, position, picked, onPick, onSwap }: { card?: Player; view: View; hero: number; power: number; name: string; position: string; picked: Slot | null; onPick: (s: Slot) => void; onSwap: () => void }) {
+function HeroPanel({ card, view, hero, power, name, position, stats, picked, onPick, onSwap }: { card?: Player; view: View; hero: number; power: number; name: string; position: string; stats: Stats; picked: Slot | null; onPick: (s: Slot) => void; onSwap: () => void }) {
   const t = useT(IDLE);
   const role = useLabel();
+  const names = useT(STAT_NAMES);
   const gear = view.save.gear[hero], state = view.heroes[hero], camp = view.phase === "dead";
   const set = activeSet(gear);
   const sets = Object.values(gear).map((i) => i && setOf(i)).filter((s) => !!s);
@@ -257,6 +261,15 @@ function HeroPanel({ card, view, hero, power, name, position, picked, onPick, on
         </div>
       </div>
       <Meter label={`${name}: ${t.stats.hp}`} value={state?.hp ?? 0} max={state?.maxHp ?? 1} color="bg-emerald-400" className="h-2 w-full" />
+
+      <dl className="grid grid-cols-6 gap-1 rounded-lg bg-black/30 px-1 py-2 text-center" aria-label={t.cardStats} title={t.cardStats}>
+        {STAT_KEYS.map((k) => (
+          <div key={k} className="flex flex-col-reverse" title={`${names[k]}: ${t.traits[k]}`}>
+            <dt className={`text-xs ${FAVOR[position] === k ? "font-bold text-dl-text" : "text-zinc-400"}`}><abbr title={`${names[k]}: ${t.traits[k]}`} className="no-underline">{k}</abbr></dt>
+            <dd className={`text-base font-bold tabular-nums ${FAVOR[position] === k ? "text-dl-text" : "text-zinc-200"}`}>{stats[k]}</dd>
+          </div>
+        ))}
+      </dl>
 
       <div className="grid grid-cols-5 gap-2">
         {SLOTS.map((slot) => {

@@ -1,11 +1,13 @@
 import { strings } from "../i18n";
 import type { SceneKey } from "./engine";
+import type { Stats } from "../types";
+import type { FoeSkill, RareKey } from "./foes";
 import type { BossKey, RelicKey, SetKey, Slot } from "./items";
 
 /** Textos do jogo idle. As relíquias comuns ficam com o nome do Deadlock em inglês nas três línguas. */
 type Text = {
   title: string; prototype: string; intro: string; wave: (n: number) => string; best: string; souls: string; run: string; field: string; team: string;
-  scenes: Record<SceneKey, string>; bosses: Record<BossKey, string>; omen: string; shield: string;
+  scenes: Record<SceneKey, string>; bosses: Record<BossKey, string>; omen: string; shield: string; skills: Record<FoeSkill, string>; exposed: string; cut: string; rares: Record<RareKey, string>; traits: Record<keyof Stats, string>; cardStats: string;
   fell: (n: number) => string; back: string; backIn: (s: number) => string; held: string; summary: (items: number, souls: string) => string; bossDown: string;
   slots: Record<Slot, string>; sets: Record<SetKey, string>; setBonus: Record<SetKey, string>; pieces: Record<SetKey, Record<Exclude<Slot, "relic">, string>>;
   relics: Record<RelicKey, string>; relicText: Record<RelicKey, string>;
@@ -23,6 +25,9 @@ export const IDLE = strings<Text>({
     title: "Maçã Amaldiçoada", prototype: "Protótipo", intro: "Seu time luta sozinho, onda atrás de onda. Quando ele cair, arrume o equipamento e mande de volta.",
     wave: (n) => `Onda ${n}`, best: "Recorde", souls: "Almas", run: "Tentativa", field: "Campo de batalha", team: "Time",
     scenes: { sewer: "Esgoto da Broadway", theater: "Teatro", lot: "Haunted Lot" }, bosses: { midboss: "Midboss", troubadour: "O Troubadour" }, omen: "Algo grande se aproxima", shield: "Escudo",
+    skills: { sludge: "Lixo tóxico", laser: "Raio", boom: "Explosão", books: "Chuva de livros", rockets: "Fogos", mines: "Minas de esporos", thorns: "Espinhos", beam: "Raio do olho", slam: "Raízes", serenade: "Última canção", crows: "Bando de corvos" },
+    exposed: "Exposto!", cut: "Cortou!", rares: { zombie: "Um zumbi entrou na luta", werewolf: "Um lobisomem está caçando" },
+    traits: { MIR: "Dano e crítico do ataque comum", MAC: "O especial volta antes e rende mais almas", SUP: "Cura e escudo", MOV: "Ritmo dos ataques e esquiva", POL: "Força do especial", CON: "Vida" }, cardStats: "Atributos da carta. O que a vaga mais cobra está em destaque.",
     fell: (n) => `O time caiu na onda ${n}`, back: "Voltar à luta", backIn: (s) => `Voltando sozinho em ${s} s`, held: "Sem pressa: a volta automática parou.", summary: (i, s) => `${i} ${i === 1 ? "item" : "itens"} e ${s} almas nesta tentativa`, bossDown: "Chefão derrotado",
     slots: { weapon: "Arma", head: "Cabeça", chest: "Peito", boots: "Botas", relic: "Relíquia" },
     sets: { baxter: "Sociedade Baxter", rats: "Ratos de Túnel", coven: "Coven Municipal" },
@@ -41,6 +46,9 @@ export const IDLE = strings<Text>({
     title: "The Cursed Apple", prototype: "Prototype", intro: "Your team fights on its own, wave after wave. When it falls, sort out the gear and send it back in.",
     wave: (n) => `Wave ${n}`, best: "Best", souls: "Souls", run: "Run", field: "Battlefield", team: "Team",
     scenes: { sewer: "Broadway Sewer", theater: "Theater", lot: "Haunted Lot" }, bosses: { midboss: "Midboss", troubadour: "The Troubadour" }, omen: "Something big is coming", shield: "Shield",
+    skills: { sludge: "Toxic waste", laser: "Laser", boom: "Explosion", books: "Book barrage", rockets: "Fireworks", mines: "Spore mines", thorns: "Thorns", beam: "Eye beam", slam: "Roots", serenade: "Last song", crows: "Murder of crows" },
+    exposed: "Exposed!", cut: "Interrupted!", rares: { zombie: "A zombie joined the fight", werewolf: "A werewolf is hunting" },
+    traits: { MIR: "Basic attack damage and crit", MAC: "Special returns sooner and more souls", SUP: "Healing and shields", MOV: "Attack speed and dodge", POL: "Special power", CON: "Health" }, cardStats: "Card stats. The one this slot needs most is highlighted.",
     fell: (n) => `The team fell on wave ${n}`, back: "Back to the fight", backIn: (s) => `Going back in ${s} s`, held: "Take your time: auto-return is off.", summary: (i, s) => `${i} ${i === 1 ? "item" : "items"} and ${s} souls this run`, bossDown: "Boss defeated",
     slots: { weapon: "Weapon", head: "Head", chest: "Chest", boots: "Boots", relic: "Relic" },
     sets: { baxter: "Baxter Society", rats: "Tunnel Rats", coven: "Municipal Coven" },
@@ -59,6 +67,9 @@ export const IDLE = strings<Text>({
     title: "La Manzana Maldita", prototype: "Prototipo", intro: "Tu equipo pelea solo, oleada tras oleada. Cuando caiga, arregla el equipamiento y mándalo de vuelta.",
     wave: (n) => `Oleada ${n}`, best: "Récord", souls: "Almas", run: "Intento", field: "Campo de batalla", team: "Equipo",
     scenes: { sewer: "Alcantarilla de Broadway", theater: "Teatro", lot: "Haunted Lot" }, bosses: { midboss: "Midboss", troubadour: "El Troubadour" }, omen: "Algo grande se acerca", shield: "Escudo",
+    skills: { sludge: "Basura tóxica", laser: "Rayo", boom: "Explosión", books: "Lluvia de libros", rockets: "Fuegos", mines: "Minas de esporas", thorns: "Espinas", beam: "Rayo del ojo", slam: "Raíces", serenade: "Última canción", crows: "Bandada de cuervos" },
+    exposed: "¡Expuesto!", cut: "¡Cortado!", rares: { zombie: "Un zombi entró en la pelea", werewolf: "Un hombre lobo está cazando" },
+    traits: { MIR: "Daño y crítico del ataque común", MAC: "El especial vuelve antes y da más almas", SUP: "Curación y escudo", MOV: "Ritmo de ataque y esquiva", POL: "Fuerza del especial", CON: "Vida" }, cardStats: "Atributos de la carta. El que más pide el puesto está destacado.",
     fell: (n) => `El equipo cayó en la oleada ${n}`, back: "Volver a la pelea", backIn: (s) => `Vuelve solo en ${s} s`, held: "Sin prisa: el regreso automático se detuvo.", summary: (i, s) => `${i} ${i === 1 ? "objeto" : "objetos"} y ${s} almas en este intento`, bossDown: "Jefe derrotado",
     slots: { weapon: "Arma", head: "Cabeza", chest: "Pecho", boots: "Botas", relic: "Reliquia" },
     sets: { baxter: "Sociedad Baxter", rats: "Ratas de Túnel", coven: "Coven Municipal" },

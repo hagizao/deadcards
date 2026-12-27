@@ -1,4 +1,6 @@
 import { Brush } from "./brush";
+import { FOE_FRAMES, drawFoe, type FoePose } from "./foeArt";
+import type { Tier } from "./foes";
 import { artOf } from "./heroes";
 import type { ArtPose } from "./heroes/kit";
 import type { SetKey, Slot } from "./items";
@@ -181,103 +183,18 @@ export function artSprite(hero: string, pose: ArtPose, frame: number): Sprite {
   return bake(`art|${hero}|${pose}${frame}`, 136, 100, 60, 90, (_, g) => { const art = artOf(hero), b = new Brush(g, 60, 90); b.zoom = art?.zoom ?? 1; art?.draw(b, pose, frame); });
 }
 
-// ---------- inimigos: todo Haunt tem um olho só ----------
+// ---------- inimigos ----------
 
-const eye = (p: Pen, x: number, y: number, c: string, s = 1) => {
-  p(x, y, 5 + s, 5 + s, shade(c, -0.45)); p(x + 1, y, 3 + s, 5 + s, c); p(x, y + 1, 5 + s, 3 + s, c);
-  p(x + 1, y + 1, 2 + s, 2 + s, shade(c, 0.55)); p(x + 1, y + 2, 2, 2, "#10101a");
-};
-
-function ghoul(p: Pen, frame: number, attack: boolean, big: boolean) {
-  const c = big ? "#5c6470" : "#8fa39b", dark = shade(c, -0.35), b = frame % 2, reach = attack ? 5 : 0;
-  const s = big ? 6 : 0;
-  // corcunda pálido de braços compridos
-  p(18 + s, 30 - s, 4, 12 + s, dark); p(25 + s, 31 - s, 4, 11 + s, dark); p(16 + s, 41, 6, 2, dark); p(24 + s, 41, 6, 2, dark);
-  block(p, 13, 18 - s + b, 17 + s, 14 + s, c); block(p, 17, 13 - s + b, 14 + s, 9, shade(c, 0.05));
-  for (let i = 0; i < 3 + (big ? 1 : 0); i++) p(19 + i * 4, 11 - s + b, 2, 3, dark);
-  block(p, 7, 17 - s + b, 11, 10, shade(c, 0.12));
-  eye(p, 7, 19 - s + b, big ? "#ff6a4a" : "#3fe0cf", big ? 1 : 0);
-  p(8, 26 - s + b, 7, 1, "#22202a");
-  p(12 - reach, 28 - s + b, 4, 11 + s - (attack ? 6 : 0), c); p(9 - reach, 38 - (attack ? 7 : 0), 7, 3, shade(c, 0.15)); p(8 - reach, 40 - (attack ? 7 : 0), 2, 3, "#efe9d8"); p(11 - reach, 40 - (attack ? 7 : 0), 2, 3, "#efe9d8");
-}
-
-function stagehand(p: Pen, frame: number, attack: boolean) {
-  // mão de marionete: luva preta, olho na palma, gola vermelha de teatro
-  const b = [0, 1, 2, 1][frame % 4], y = 3 + b, glove = "#2b2733", spread = attack ? 1 : 0;
-  p(5, 0, 1, y + 6, "#cfc6b2"); p(20, 0, 1, y + 3, "#cfc6b2"); p(33, 0, 1, y + 8, "#cfc6b2");
-  const finger = (x: number, fy: number, h: number) => { block(p, x, fy, 4, h, glove); p(x, fy + 3, 4, 1, "#e9e2d2"); };
-  finger(4 - spread, y + 6, 11); finger(11 - spread, y + 1, 12); finger(18, y, 12); finger(25 + spread, y + 2, 12);
-  block(p, 32 + spread, y + 12, 4, 9, glove); p(29, y + 18, 6, 4, glove);
-  block(p, 8, y + 12, 22, 15, glove);
-  eye(p, 14, y + 16, "#ffd23f", 2);
-  for (let i = 0; i < 7; i++) p(8 + i * 3, y + 27 + (i % 2), 3, 5, i % 2 ? "#b3202e" : "#e23b46");
-  p(13, y + 32, 13, 5, "#7d1420"); p(15, y + 36, 9, 3, "#5c0e18");
-}
-
-function shroom(p: Pen, frame: number, attack: boolean) {
-  const b = frame % 2, y = 4 + b, hat = "#6f9b2f";
-  p(12, 39, 5, 3, "#a89a6c"); p(21, 39, 5, 3, "#a89a6c");
-  block(p, 11, y + 20, 16, 16, "#d3c593"); p(13, y + 30, 12, 6, "#3f7d4a"); p(11, y + 28, 16, 2, "#2f5f3a");
-  // chapéu de bruxa: aba larga e ponta torta, com pintas que brilham
-  p(2, y + 17, 34, 4, shade(hat, -0.3)); p(3, y + 15, 32, 3, hat); p(3, y + 15, 32, 1, shade(hat, 0.3));
-  p(9, y + 10, 20, 5, hat); p(12, y + 5, 14, 5, shade(hat, 0.05)); p(16, y + 1, 8, 4, hat); p(20, y - 2, 7, 3, shade(hat, -0.15));
-  p(12, y + 11, 3, 2, "#d8ff7a"); p(22, y + 7, 2, 2, "#d8ff7a"); p(29, y + 16, 3, 1, "#d8ff7a");
-  eye(p, 12, y + 21, attack ? "#ff8a3c" : "#ffe14a", 1);
-  p(6 - (attack ? 3 : 0), y + 24, 5 + (attack ? 3 : 0), 3, "#d3c593"); p(27, y + 24, 4, 3, "#b9ab7c");
-}
-
-function midboss(p: Pen, frame: number, attack: boolean) {
-  // vulto verde que escorre, com um olho roxo enorme
-  const b = [0, 1, 2, 1][frame % 4], c = "#4f7046", d = shade(c, -0.35), l = shade(c, 0.22), y = 4 + b;
-  for (let i = 0; i < 9; i++) { const h = 10 + ((i * 7) % 9); p(6 + i * 8, 84 - h, 7, h, i % 2 ? c : d); p(6 + i * 8, 84 - h, 2, h, l); }
-  block(p, 14, y + 34, 54, 44 - b, c);
-  block(p, 20, y + 14, 42, 34, shade(c, 0.05));
-  p(26, y + 6, 30, 10, c); p(32, y + 1, 18, 6, l); p(26, y + 6, 30, 1, l);
-  for (const [x, yy, h] of [[16, 40, 26], [26, 50, 20], [56, 38, 30], [64, 48, 18], [46, 56, 16]]) { p(x, y + yy, 3, h, d); p(x, y + yy + h, 3, 2, l); }
-  // órbita, olho e dentes
-  p(22, y + 15, 26, 22, "#1b2018"); p(24, y + 17, 22, 18, "#7a3fc4"); p(26, y + 16, 18, 20, "#7a3fc4"); p(27, y + 19, 15, 14, "#b98cff"); p(29, y + 21, 10, 10, "#e9dcff");
-  p(30, y + 23, 5, 6, "#170b28"); p(37, y + 20, 3, 3, "#ffffff");
-  p(24, y + 42, 28, attack ? 11 : 6, "#161a13");
-  for (let i = 0; i < 6; i++) { p(25 + i * 5, y + 42, 2, 3, "#e8e2c8"); p(27 + i * 5, y + (attack ? 50 : 45), 2, 3, "#e8e2c8"); }
-  const reach = attack ? 6 : 0;
-  block(p, 4 - Math.min(reach, 4), y + 44 - reach, 13, 26, c); for (let i = 0; i < 3; i++) p(3 - Math.min(reach, 3) + i * 5, y + 69 - reach, 3, 7, "#e8e2c8");
-}
-
-function troubadour(p: Pen, frame: number, attack: boolean) {
-  // músico alto e magro; a capa é de penas e o rosto fica na sombra do chapéu
-  const b = frame % 2, y = 6 + b, coat = "#26222e", feather = "#15131c";
-  p(23, 58, 4, 12, "#1c1924"); p(31, 58, 4, 12, "#1c1924"); p(20, 68, 7, 3, "#3b2a20"); p(29, 68, 7, 3, "#3b2a20");
-  for (let i = 0; i < 6; i++) { p(17 + i * 4, y + 26, 4, 34 + ((i * 5) % 8), i % 2 ? feather : "#221f2b"); p(17 + i * 4, y + 56 + ((i * 5) % 8), 2, 4, "#3a3648"); }
-  block(p, 20, y + 24, 17, 28, coat); p(27, y + 26, 3, 24, "#7d1f2b"); p(27, y + 24, 5, 3, "#e8e0cc");
-  p(15, y + 22, 27, 5, feather); for (let i = 0; i < 7; i++) p(15 + i * 4, y + 19 + (i % 2) * 2, 3, 5, "#2c2838");
-  block(p, 22, y + 11, 13, 12, "#b9ad9c"); p(22, y + 11, 13, 6, "#1a1722");
-  p(24, y + 14, 3, 2, "#ff4a3a"); p(30, y + 14, 3, 2, "#ff4a3a"); p(24, y + 19, 7, 1, "#4a2028"); p(23, y + 18, 1, 1, "#4a2028");
-  p(13, y + 9, 31, 3, "#2c2430"); p(13, y + 9, 31, 1, "#4b4052"); block(p, 20, y, 17, 9, "#2c2430"); p(20, y + 6, 17, 2, "#7d1f2b"); p(35, y - 5, 2, 9, "#3a3648"); p(36, y - 6, 3, 4, "#524c66");
-  // violão
-  const gy = y + 36 - (attack ? 3 : 0);
-  p(1, gy - 12, 3, 5, "#3b2a20"); p(3, gy - 9, 3, 4, "#6b4426"); p(6, gy - 6, 4, 4, "#6b4426"); p(10, gy - 3, 4, 4, "#6b4426");
-  block(p, 12, gy - 3, 10, 9, "#b06a2e"); block(p, 18, gy, 12, 11, "#c47a36"); p(19, gy + 3, 4, 4, "#1c1410"); p(12, gy - 1, 14, 1, "#efe3c4");
-  p(attack ? 21 : 24, gy + 2, 5, 3, "#b9ad9c");
-}
-
-export const ENEMY_FRAMES = 4;
 const RABBIT = [["..w..w...", "..wp.wp..", "..wp.wp..", "..wwwww..", ".wwkwwkw.", ".wwwwnww.", "..wwwww..", ".wwwwwww.", "wwwwwwww.", "wwwwwwww.", ".ww..ww.."], [".........", "...ww.ww.", "..wpwwpw.", "..wwwww..", ".wwkwwkw.", ".wwwwnww.", "..wwwwww.", "wwwwwwwww", "wwwwwwww.", ".wwwwww..", "ww....ww."]], FUR: Record<string, string> = { w: "#f6f2fa", p: "#ff9ab8", k: "#c82a4a", n: "#ff9ab8" };
 /** Inimigo no quadro certo. `form` troca o desenho: pedra e sono param no mesmo quadro, coelho pula. */
-export function enemySprite(kind: string, frame: number, attack: boolean, form: Form | "" = ""): Sprite {
+export function foeSprite(kind: string, tier: Tier, pose: FoePose, frame: number, form: Form | "" = ""): Sprite {
   if (form === "bunny") {
     // olhando para o time, como todo inimigo
     const s = kind === "midboss" || kind === "troubadour" ? 4 : 2, f = frame % 2;
     return bake(`bunny|${s}|${f}`, 9 * s + 4, 11 * s + 4, 4.5 * s + 2, 11 * s + 2, (p) => RABBIT[f].forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] !== ".") p(2 + (8 - i) * s, 2 + j * s, s, s, FUR[row[i]]); }));
   }
-  const tone = form ? TONES[form] : undefined, f = tone ? 0 : frame % ENEMY_FRAMES, hit = attack && !tone, key = `foe|${kind}|${f}|${hit}|${form}`;
-  switch (kind) {
-    case "bigGhoul": return bake(key, 48, 46, 24, 44, (p) => ghoul(p, f, hit, true), tone);
-    case "stagehand": return bake(key, 40, 48, 20, 48, (p) => stagehand(p, f, hit), tone);
-    case "shroom": return bake(key, 40, 46, 19, 43, (p) => shroom(p, f, hit), tone);
-    case "midboss": return bake(key, 84, 88, 42, 85, (p) => midboss(p, f, hit), tone);
-    case "troubadour": return bake(key, 52, 74, 28, 71, (p) => troubadour(p, f, hit), tone);
-    default: return bake(key, 40, 46, 21, 44, (p) => ghoul(p, f, hit, false), tone);
-  }
+  const tone = form ? TONES[form] : undefined, at = tone ? "idle" : pose, f = tone ? 0 : frame % FOE_FRAMES[pose];
+  return bake(`foe|${kind}${tier}|${at}${f}|${form}`, 116, 104, 58, 94, (_, g) => drawFoe(new Brush(g, 58, 94), kind, tier, at, f), tone);
 }
 
 export const crowSprite = (frame: number): Sprite => bake(`crow|${frame % 2}`, 16, 14, 8, 7, (p) => {

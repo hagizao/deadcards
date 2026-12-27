@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createSim, heroPower, step, type HeroBuild, type Sim, type SimEvent } from "../src/lib/idle/engine";
+import { createSim, focus, heroPower, heroUnit, step, type HeroBuild, type Sim, type SimEvent } from "../src/lib/idle/engine";
+import { FAMILIES, SCENES, camp } from "../src/lib/idle/foes";
 import { activeSet, rand, rollBossLoot, rollRarity, rarityRank, type Gear, type Item } from "../src/lib/idle/items";
 import { ART_HEROES } from "../src/lib/idle/heroes";
 import { SPECIALS } from "../src/lib/idle/specials";
@@ -242,5 +243,79 @@ describe("jogo idle: itens", () => {
     const s = addLoot(newSave(), item(0, "rats:head"));
     expect(parseSave(JSON.stringify(s))).toEqual(s);
     for (const bad of [null, "", "{}", "[]", JSON.stringify({ ...s, bag: [{ ...s.bag[0], def: "x:y" }] })]) expect(parseSave(bad)).toEqual(newSave());
+  });
+});
+
+describe("jogo idle: inimigos e atributos", () => {
+  const waves = (wave: number) => { const r = { s: wave * 977 + 3 }; return Array.from({ length: 300 }, () => camp(r, SCENES[wave % 3], wave)); };
+  const share = (wave: number, tier: number) => { const all = waves(wave).flat(); return all.filter((e) => e.tier === tier).length / all.length; };
+
+  it("começa só com tier I, e os tiers II e III aparecem conforme as ondas passam", () => {
+    expect(share(3, 1)).toBe(1);
+    expect(share(18, 2)).toBeGreaterThan(0.1);
+    expect(share(18, 3)).toBe(0);
+    expect(share(60, 3)).toBeGreaterThan(share(33, 3));
+  });
+
+  it("cada acampamento tem uma espécie só, em tiers que ela tem na wiki", () => {
+    for (const wave of [2, 15, 30, 45, 90]) for (const c of waves(wave)) {
+      expect(new Set(c.map((e) => e.kind)).size).toBe(1);
+      for (const e of c) expect(FAMILIES[e.kind].tiers as number[]).toContain(e.tier);
+    }
+  });
+
+  it("zumbi e lobisomem são raros e não vêm no começo; o zumbi levanta uma vez só", () => {
+    const seen = { zombie: 0, werewolf: 0 }; let total = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      const sim = createSim(seed, team()), up = new Map<number, number>();
+      for (let i = 0; i < 60_000 && sim.phase !== "dead"; i++) {
+        step(sim);
+        for (const e of sim.events.splice(0)) {
+          if (e.t === "rare") { seen[e.kind]++; expect(sim.wave).toBeGreaterThanOrEqual(e.kind === "zombie" ? 4 : 14); }
+          if (e.t === "rise") up.set(e.id, (up.get(e.id) ?? 0) + 1);
+        }
+      }
+      total += sim.wave;
+      expect(Math.max(0, ...up.values())).toBeLessThanOrEqual(1);
+    }
+    expect(seen.zombie).toBeGreaterThan(0);
+    expect(seen.werewolf).toBeGreaterThan(0);
+    expect((seen.zombie + seen.werewolf) / total).toBeLessThan(0.2);
+  });
+
+  const unit = (position: string, change: Partial<typeof stats> = {}) => heroUnit({ id: "a", name: "a", position, stats: { ...stats, ...change }, gear: {} });
+
+  it("cada atributo da carta muda a sua parte da luta", () => {
+    const base = unit("Carry");
+    expect(unit("Carry", { CON: 95 }).maxHp).toBeGreaterThan(base.maxHp);
+    expect(unit("Carry", { CON: 95 }).atk).toBe(base.atk);
+    expect(unit("Carry", { MIR: 95 }).atk).toBeGreaterThan(base.atk);
+    expect(unit("Carry", { MIR: 95 }).maxHp).toBe(base.maxHp);
+    expect(unit("Carry", { POL: 95 }).magic).toBeGreaterThan(base.magic);
+    expect(unit("Carry", { SUP: 95 }).care).toBeGreaterThan(base.care);
+    expect(unit("Carry", { MOV: 95 }).every).toBeLessThan(base.every);
+    expect(unit("Carry", { MAC: 95 }).tempo).not.toBe(base.tempo);
+  });
+
+  it("o atributo da vaga pesa mais nela do que nas outras", () => {
+    const gain = (position: string) => unit(position, { CON: 95 }).maxHp / unit(position).maxHp;
+    expect(gain("Frontline")).toBeGreaterThan(gain("Carry") + 0.05);
+  });
+
+  it("cada função escolhe o alvo do seu jeito", () => {
+    const sim = createSim(4, team());
+    while (sim.phase !== "fight") step(sim);
+    const [tank, carry, sup] = sim.units.filter((u) => u.side === "hero"), foe = sim.units.find((u) => u.side === "enemy")!;
+    const near = { ...foe, id: 901, x: 120, hp: 90, maxHp: 100 }, weak = { ...foe, id: 902, x: 200, hp: 10, maxHp: 100 }, foes = [weak, near];
+    tank.aim = near.id; carry.aim = 0; tank.melee = true;
+    expect(focus(tank, foes, [tank, carry, sup])?.id).toBe(near.id);
+    expect(focus(carry, foes, [tank, carry, sup])?.id).toBe(weak.id);
+    expect(focus(sup, foes, [tank, carry, sup])?.id).toBe(near.id);
+  });
+
+  it("controle interrompe golpe em preparo, e o chefão chama ajuda e fica exposto sem escudo", () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 4; seed++) for (const e of play(createSim(seed, [{ ...team()[0], hero: "Abrams" }, { ...team()[1], hero: "Haze" }, { ...team()[2], hero: "Kelvin" }]))) seen.add(e.t);
+    for (const t of ["windup", "skill", "interrupt", "stage", "exposed"]) expect(seen).toContain(t);
   });
 });

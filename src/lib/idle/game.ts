@@ -1,4 +1,5 @@
 import { TICKS_PER_SECOND, bossOf, createSim, omenNow, sceneOf, step, type HeroBuild, type SceneKey, type Sim, type SimEvent } from "./engine";
+import { isRare, type RareKey } from "./foes";
 import type { BossKey, Item } from "./items";
 import { addLoot, loadRun, newSave, storeRun, storeSave, type Save } from "./save";
 
@@ -13,7 +14,7 @@ export type HeroInfo = Omit<HeroBuild, "gear">;
 export type HeroState = { hp: number; maxHp: number; dead: boolean };
 export type AwayReport = { seconds: number; runs: number; items: number; souls: number; best: number };
 export type View = {
-  save: Save; phase: Sim["phase"]; wave: number; scene: SceneKey; heroes: HeroState[]; omen: boolean;
+  save: Save; phase: Sim["phase"]; wave: number; scene: SceneKey; heroes: HeroState[]; omen: boolean; /** Visita rara viva no palco. */ rare: RareKey | null;
   boss: { key: BossKey; hp: number; maxHp: number; shield: number; maxShield: number } | null;
   loot: Item[]; run: { to: number; items: number; souls: number; bossDown: number };
   /** Segundos até voltar sozinho; null quando a pessoa mexeu no acampamento. */
@@ -59,6 +60,9 @@ export class Game {
     const old = loadRun<{ sim: Sim; run: View["run"]; team: string }>();
     if (!old || old.team !== this.infos.map((i) => i.id).join()) return false;
     this.sim = old.sim;
+    // luta guardada por uma versão antiga: completa o que falta com a carta de hoje
+    const fresh = createSim(1, this.builds()).units;
+    this.sim.units = this.sim.units.filter((u) => u.side === "hero").map((u) => ({ ...fresh.find((f) => f.slot === u.slot), ...u }));
     this.run = old.run;
     this.push();
     return true;
@@ -143,9 +147,10 @@ export class Game {
 
   private snapshot(): View {
     const { sim } = this, foe = sim.phase === "fight" ? sim.units.find((u) => u.boss && !u.dead) : undefined;
+    const rare = sim.units.find((u) => !u.dead && isRare(u.kind));
     const team = sim.units.filter((u) => u.side === "hero").sort((a, b) => a.slot - b.slot);
     return {
-      save: this.save, phase: sim.phase, wave: Math.max(1, sim.wave + (sim.phase === "walk" ? 1 : 0)), scene: sceneOf(sim.beaten), omen: omenNow(sim),
+      save: this.save, phase: sim.phase, wave: Math.max(1, sim.wave + (sim.phase === "walk" ? 1 : 0)), scene: sceneOf(sim.beaten), omen: omenNow(sim), rare: rare && isRare(rare.kind) ? rare.kind : null,
       heroes: team.map((u) => ({ hp: Math.max(0, u.hp), maxHp: u.maxHp, dead: u.dead })),
       boss: foe ? { key: bossOf(sim.beaten), hp: foe.hp, maxHp: foe.maxHp, shield: foe.shield, maxShield: foe.maxShield } : null,
       loot: this.loot.map((l) => l.item), run: { ...this.run }, back: this.back === null ? null : Math.ceil(this.back), away: this.away,
