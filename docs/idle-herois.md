@@ -14,7 +14,7 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **Poses:** parado (4 quadros), andando (6), ataque básico (6 a 28, conforme o ritmo da arma), especial (8 a 12), levando dano (1) e caído (2).
 - **Ataque básico:** curto e legível, porque repete o tempo todo. **Especial:** é o momento do herói, com luz e partículas.
 - **O que o especial faz:** é do herói, não da função da carta; os números ficam em `src/lib/idle/specials.ts`. Quem não está lá usa o especial da função.
-- **Suporte de verdade:** Kelvin, Dynamo, McGinnis, Nurse Harrow, Paige e Ivy curam; Viscous, Celeste e Baba protegem com escudo; Rem adormece e enfraquece os inimigos. Quem só cura espera alguém se ferir.
+- **Suporte de verdade:** Kelvin, Dynamo, McGinnis, Nurse Harrow, Paige e Ivy curam; Celeste e Baba ferem os inimigos e curam um pouco; Viscous protege com escudo; Rem adormece e enfraquece os inimigos. Quem só cura espera alguém se ferir.
 - **Controle:** Vyper petrifica, Haze adormece e Sinclair transforma em coelho. O inimigo muda de desenho e fica parado, ou pulando, de verdade.
 - **Tamanho no palco:** Abrams, Victor e Rat King são 12% maiores que os outros.
 - **Carta especial:** o mesmo boneco, com o rastro de luz que já existe no protótipo.
@@ -74,7 +74,7 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **Não pode faltar:** o banco andando com pernas de galinha e o lenço vermelho.
 - **Parado:** o banco cisca o chão, ela toma chá e um pombo pousa no encosto e sai.
 - **Ataque básico:** arremessa o chá da xícara: três jatos âmbar em leque, duas vezes, com o pires na outra mão.
-- **Especial (Baba's Brew):** as pernas do banco esticam e ela serve chá lá de cima para o time inteiro: cura um pouco e deixa cada aliado dentro de uma bolha de chá que segura dano.
+- **Especial (Granny Long Legs):** as pernas do banco esticam até o alto da tela e ela pisa e chuta os inimigos lá de cima. O time se cura um pouco.
 - **Luz e partículas:** penas cinza, pombos-espírito roxos, vapor do bule e fios de lã roxa.
 
 ## 4. Bebop
@@ -126,7 +126,7 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **Não pode faltar:** o chifre, o rabo de cabelo gigante e a saia rosa.
 - **Parado:** na ponta dos pés, gira o bastão, e o cabelo ondula devagar.
 - **Ataque básico:** rodopia o bastão e lança uma bola de luz em arco, que quica uma vez no chão até o inimigo.
-- **Especial (Dazzling Trick):** flutua, junta cacos de luz em volta do bastão e manda um prisma colorido para cada aliado, que segura dano por alguns segundos.
+- **Especial (Radiant Daggers):** flutua de braços abertos e uma chuva de adagas de luz crava no chão entre os inimigos. O time se cura um pouco.
 - **Luz e partículas:** estrelas de 4 pontas, reflexos de prisma e um escudo que estoura em cacos coloridos (Dazzling Trick).
 
 ## 8. Deadman Danny
@@ -151,7 +151,7 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **Cores:** vinho, dourado, preto, branco.
 - **Não pode faltar:** quepe, uniforme vinho com botões dourados e luvas brancas.
 - **Parado:** imóvel, mãos juntas; faz uma reverência curta e as chaves balançam.
-- **Ataque básico:** garrucha dourada sempre na mão, sem guardar entre um tiro e outro: quatro tiros pesados por vez, que atravessam o alvo.
+- **Ataque básico:** garrucha dourada sempre na mão, sem guardar entre um tiro e outro: dois tiros pesados por vez, sem pressa, que atravessam o alvo.
 - **Especial (Luggage Cart):** toca a sineta, surge o carrinho de bagagem dourado cheio de malas, ele empurra e o carrinho atropela todos os inimigos.
 - **Luz e partículas:** anéis de som do sino (Call Bell), luz quente pela fresta e malas voando do carrinho.
 
@@ -179,7 +179,7 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **Não pode faltar:** barriga redonda azul, cabeça preta com olhos de luz e paletó de professor.
 - **Parado:** balança como joão-bobo, ajeita a gravata, e uma folha cai da bolsa.
 - **Ataque básico:** três pulsos pesados de energia azul, com coice que empurra a barriga para trás.
-- **Especial (Rejuvenating Aurora):** abre os braços, flutua e uma cortina de aurora verde, azul e lilás cresce em volta dele até alcançar o time, que é curado.
+- **Especial (Rejuvenating Aurora):** abre os braços, flutua e uma cortina de aurora verde-clara cresce em volta dele até alcançar o time, que é curado.
 - **Luz e partículas:** anel laranja em volta do preto, poeira de estrelas e aura verde de cura nos aliados.
 
 ## 12. Graves
@@ -283,7 +283,7 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **Não pode faltar:** estola gigante, cabelo branco e o braço verde aceso.
 - **Parado:** mão na cintura, o braço verde se mexe por conta própria e ela dá um tapa nele.
 - **Ataque básico:** dois tiros pesados com o braço esticado e o rosto virado, sem interesse.
-- **Especial (Life Drain + Soul Exchange):** estende o braço verde, puxa a vida do inimigo por um fio grosso e, com pouca vida, troca a dela pela dele em um clarão.
+- **Especial (Essence Bomb):** junta a essência na mão do espírito e arremessa uma granada verde, que cai no pé do inimigo, pulsa e estoura em todos.
 - **Luz e partículas:** verde-neon, bombas pretas com espinhos e estilhaços vermelhos de sangue.
 
 ## 20. Lash
@@ -309,7 +309,7 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **Não pode faltar:** faixa vermelha, luvas amarelas e a metralhadora enorme.
 - **Parado:** aperta um parafuso da arma e limpa a testa.
 - **Ataque básico:** os canos giram e aceleram: a rajada começa devagar e termina contínua, com cápsulas voando.
-- **Especial (Medicinal Specter):** finca o frasco no chão e chama um fantasma verde com uma cruz no peito, ligado por fios de luz a cada aliado enquanto cura.
+- **Especial (Medicinal Specter):** finca no chão uma garrafa de vidro com rolha, cheia de remédio verde; o vapor sai do gargalo até cada aliado e cura o time.
 - **Luz e partículas:** verde fantasma nos foguetes e na parede (Spectral Wall), fumaça e faíscas de solda.
 
 ## 22. Mina
