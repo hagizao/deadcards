@@ -274,6 +274,13 @@ export function itemIcon(def: string, rim: string): string {
   return url;
 }
 
+/** Ícone quadrado de qualquer coisa, com o contorno escuro dos outros. */
+export function iconOf(key: string, size: number, draw: (g: CanvasRenderingContext2D) => void): string {
+  let url = iconCache.get(key);
+  if (!url) iconCache.set(key, url = bake(`icon|${key}`, size, size, 0, 0, (_, g) => draw(g)).img.toDataURL());
+  return url;
+}
+
 /** Ícone de um cosmético, vestido num manequim. Peça de cabeça e rosto fica mais perto que a das costas. */
 export function lookIcon(c: Cosmetic): string {
   const key = `look:${c.key}`, [size, x, y] = c.slot === "back" ? [44, 26, 52] : c.slot === "hat" ? [22, 10, 34] : [22, 9, 28];

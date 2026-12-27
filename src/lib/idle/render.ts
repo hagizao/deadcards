@@ -240,7 +240,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
         case "arc": {
           const a = find(e.from), b = find(e.to);
           if (!a || !b) break;
-          const color = ARC[e.talent], zap = e.talent === "slippers" || e.talent === "rite";
+          const color = e.talent === "jewel" ? "#ffd86b" : ARC[e.talent], zap = e.talent === "slippers" || e.talent === "rite";
           shots.push({ x0: px(a), y0: ROW_Y[a.row] - 20, x1: px(b), y1: ROW_Y[b.row] - 20, life: zap ? 0.22 : 0.16, max: zap ? 0.22 : 0.16, color, kind: zap ? "zap" : "bolt" });
           burst(px(b), ROW_Y[b.row] - 20, color, 5, 40, { add: true, g: 0 });
           break;
