@@ -7,6 +7,8 @@ import { dealer, drawHideout } from "../../lib/idle/hideoutArt";
 import type { Item } from "../../lib/idle/items";
 import { usePrefs } from "../../lib/idle/prefs";
 import { createRenderer, short, type HeroSkin } from "../../lib/idle/render";
+import { HUD_H, TEAM_H, WIDE_H } from "../../lib/idle/hud";
+import { VIEW_H } from "../../lib/idle/scenes";
 import { playSound, soundOf } from "../../lib/idle/sound";
 import { IDLE } from "../../lib/idle/text";
 import { drawDesk, drawNight } from "../../lib/idle/trainingArt";
@@ -22,11 +24,14 @@ import { canMini } from "./useMini";
 import { usePixelScene, type SceneBox } from "./usePixelScene";
 
 /**
- * O treino da primeira visita: sete passos curtos em que a pessoa faz cada coisa do jogo uma vez. É um ensaio com o time de verdade,
+ * O treino da primeira visita: oito passos curtos em que a pessoa faz cada coisa do jogo uma vez. É um ensaio com o time de verdade,
  * mas à parte: nada daqui entra no progresso nem no Baú de Aventura.
  */
-const STEPS = ["team", "fight", "gear", "level", "leave", "chest", "rest"] as const;
+const STEPS = ["team", "panel", "fight", "gear", "level", "leave", "chest", "rest"] as const;
 type Step = (typeof STEPS)[number];
+/** As partes do painel do herói, na ordem em que são explicadas. */
+const PARTS = ["damage", "life", "special", "level"] as const;
+type Part = (typeof PARTS)[number];
 const GIFT: Item = { uid: 1, def: "baxter:weapon", rarity: "oracle", wave: 1, lvl: 0 };
 type Draw = (g: CanvasRenderingContext2D, box: SceneBox, t: number, calm: boolean) => void;
 
@@ -39,6 +44,7 @@ export function Training({ heroes, skins, names, home, onClose, onStart }: { her
   const [away, setAway] = useState<"tab" | "mini" | null>(null), [tried, setTried] = useState<string[]>([]);
   const [night, setNight] = useState<"before" | "running" | "full" | "open">("before"), [hours, setHours] = useState(0);
   const [more, setMore] = useState<"shop" | "goals" | "rank" | null>(null);
+  const [part, setPart] = useState<Part>("damage");
   const next = () => setStep(STEPS[at + 1]);
   const go = useRef(false);
   const finish = () => { go.current = home; el?.close(); };
@@ -61,6 +67,7 @@ export function Training({ heroes, skins, names, home, onClose, onStart }: { her
 
   const says: Record<Step, string> = {
     team: t.team,
+    panel: t.panel[part],
     fight: taken ? t.doom : dropped ? t.drop : t.fight,
     gear: worn ? t.stronger : t.fell,
     level: node ? t.learned : touring ? t.level : t.branch,
@@ -71,9 +78,10 @@ export function Training({ heroes, skins, names, home, onClose, onStart }: { her
   // um botão só, sempre no mesmo lugar: ele é a próxima coisa a fazer
   const act: Record<Step, [string, () => void, boolean?]> = {
     team: [t.start, () => { next(); playSound("special"); }],
+    panel: [t.next, () => { const i = PARTS.indexOf(part) + 1; if (i < PARTS.length) setPart(PARTS[i]); else next(); }],
     fight: [t.pick, pick, !dropped || taken],
     gear: worn ? [t.next, next] : [t.equip, wear],
-    level: [t.next, next, !node],
+    level: [t.next, next],
     leave: tried.length < 2 ? [t.both, () => {}, true] : [t.next, next],
     chest: night === "before" ? [t.shut, () => { setNight("running"); playSound("down"); }] : night === "open" ? [t.next, next] : [t.open, () => { setNight("open"); playSound("cosmetic"); }, night === "running"],
     rest: [home ? t.start : t.close, finish],
@@ -83,7 +91,7 @@ export function Training({ heroes, skins, names, home, onClose, onStart }: { her
   const nudge = (e: React.MouseEvent) => {
     if ((e.target as Element).closest("button") || step === "rest") return;
     if (step === "fight") { if (taken) next(); else if (dropped) pick(); else setDropped(true); }
-    else if (step === "level" && !node) setTouring(false);
+    else if (step === "level" && touring && !node) setTouring(false);
     else if (step === "leave" && tried.length < 2) leaveBy(tried.includes("tab") ? "mini" : "tab");
     else if (step === "chest" && night === "running") { setHours(8); setNight("full"); playSound("loot"); }
     else act[step][1]();
@@ -105,6 +113,7 @@ export function Training({ heroes, skins, names, home, onClose, onStart }: { her
 
       <div role="presentation" onClick={nudge} className={`relative min-h-0 flex-1 overflow-hidden ${step === "rest" ? "" : "cursor-pointer"}`}>
         {step === "team" && <Scene tall={205} wide={212} draw={hideout} />}
+        {step === "panel" && <Fight heroes={heroes} skins={skins} names={names} calm={calm} part={part} />}
         {step === "fight" && <>
           <Fight heroes={heroes} skins={skins} names={names} calm={calm} doomed={taken} onDrop={() => setDropped(true)} onFall={next} />
           {dropped && !taken && (
@@ -190,17 +199,19 @@ function Guide({ speech }: { speech: string }) {
   return <Texture draw={draw} />;
 }
 
+const still = () => {};
 /** Uma luta de verdade, só que ensaiada: a primeira onda é segura e solta o item; depois que ele é pego, o time cai. */
-function Fight({ heroes, skins, names, calm, doomed, onDrop, onFall }: { heroes: HeroInfo[]; skins: HeroSkin[]; names: string[]; calm: boolean; doomed: boolean; onDrop: () => void; onFall: () => void }) {
-  const idle = useT(IDLE), ref = useRef<HTMLCanvasElement>(null), live = useRef({ skins, names, doomed, onDrop, onFall });
+function Fight({ heroes, skins, names, calm, part, doomed = false, onDrop = still, onFall = still }: { heroes: HeroInfo[]; skins: HeroSkin[]; names: string[]; calm: boolean; /** Mostra o painel e aponta esta parte dele; assim a luta só segue, sem item nem queda. */ part?: Part; doomed?: boolean; onDrop?: () => void; onFall?: () => void }) {
+  const idle = useT(IDLE), panel = !!part, ref = useRef<HTMLCanvasElement>(null), live = useRef({ skins, names, doomed, onDrop, onFall });
   useEffect(() => { live.current = { skins, names, doomed, onDrop, onFall }; }, [skins, names, doomed, onDrop, onFall]);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const renderer = createRenderer(el, { calm, text: { bosses: idle.bosses, skills: idle.skills, exposed: idle.exposed, cut: idle.cut, returned: idle.returned, level: idle.level.up, omen: idle.omen, rares: idle.rares } });
+    const hud = panel ? { wave: idle.wave, scenes: idle.scenes, best: idle.best, souls: idle.souls, waves: idle.waves, level: idle.level.name, lv: idle.sheet.short } : undefined;
+    const renderer = createRenderer(el, { calm, text: { hud, bosses: idle.bosses, skills: idle.skills, exposed: idle.exposed, cut: idle.cut, returned: idle.returned, level: idle.level.up, omen: idle.omen, rares: idle.rares } });
     const sim = createSim(7, heroes.map((h) => ({ ...h, gear: {} })));
     sim.bossAt = 99;
-    let raf = 0, last = performance.now(), debt = 0, ticks = 0, doom = 0, ended = 0, dropped = false;
+    let raf = 0, last = performance.now(), debt = 0, ticks = 0, doom = 0, ended = 0, dropped = panel;
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
       const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)), { doomed, onDrop, onFall } = live.current;
@@ -225,12 +236,36 @@ function Fight({ heroes, skins, names, calm, doomed, onDrop, onFall }: { heroes:
       }
       const events = sim.events.splice(0), mine = (id: number) => sim.units.some((u) => u.id === id && u.side === "hero");
       for (const e of events) { const key = soundOf(e, mine); if (key) playSound(key); if (e.t === "loot" && !dropped) { dropped = true; onDrop(); } }
-      renderer.frame(sim, events, dt, live.current.skins, { best: 0, souls: 0, names: live.current.names, levels: [] });
+      renderer.frame(sim, events, dt, live.current.skins, { best: 0, souls: 0, names: live.current.names, levels: panel ? [12, 12, 12] : [], shares: [0.65, 0.4, 0.8] });
       if (sim.phase === "dead" && !ended) ended = now;
       if (ended && now - ended > 1600) { cancelAnimationFrame(raf); onFall(); }
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [heroes, calm, idle]);
+  }, [heroes, calm, idle, panel]);
+  const [box, setBox] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !panel) return;
+    const eye = new ResizeObserver(([e]) => setBox({ w: e.contentRect.width, h: e.contentRect.height }));
+    eye.observe(el);
+    return () => eye.disconnect();
+  }, [panel]);
+  if (part) {
+    // a placa do meio, na medida de hud.ts: o que é apontado cresce, e o resto escurece
+    const wide = !box || box.w / box.h > 1.5, tall = VIEW_H + (wide ? WIDE_H : HUD_H), vw = box ? (tall * box.w) / box.h : tall, each = Math.floor((vw - 8) / 3), x = 2 + each + 2, row = wide ? 0 : 11, pad = wide ? 2 : 0;
+    const [top, high] = { damage: [0, wide ? WIDE_H : TEAM_H], life: [17 + row, 5], special: [21 + row, 5], level: [25 + row, 4] }[part];
+    const spot = part === "damage" ? { x, y: VIEW_H, w: each, h: high } : { x: x + 23 + pad, y: VIEW_H + top - 1, w: each - 26 - pad * 2, h: high + 2 };
+    const zoom = part === "damage" ? 1 : Math.min(2.4, (vw * 0.94) / each);
+    const at = (n: number, of: number) => `${(n / of) * 100}%`;
+    return (
+      <div className="flex size-full items-center justify-center overflow-hidden bg-px-ink">
+        <div className="relative aspect-225/253 max-h-full w-full transition-transform duration-500 motion-reduce:transition-none sm:aspect-400/212" style={{ transform: `scale(${zoom})`, transformOrigin: `${at(x + each / 2, vw)} 100%` }}>
+          <canvas ref={ref} role="img" aria-label={idle.field} className="absolute inset-0 size-full pixelated" />
+          {box && <span aria-hidden className={`pointer-events-none absolute outline-2 outline-px-gold transition-all duration-300 motion-reduce:transition-none ${part === "damage" ? "" : "shadow-[0_0_0_100vmax_rgb(0_0_0/0.6)]"}`} style={{ left: at(spot.x, vw), top: at(spot.y, tall), width: at(spot.w, vw), height: at(spot.h, tall) }} />}
+        </div>
+      </div>
+    );
+  }
   return <div className="flex size-full items-center justify-center bg-px-ink"><canvas ref={ref} role="img" aria-label={idle.field} className="aspect-225/180 max-h-full w-full sm:aspect-400/180" /></div>;
 }

@@ -2,6 +2,8 @@
 type TrainingText = {
   title: string; skip: string; next: string; close: string; again: string; step: (n: number, of: number) => string;
   team: string; start: string;
+  /** O painel do herói, uma parte por vez. */
+  panel: Record<"damage" | "life" | "special" | "level", string>;
   fight: string; drop: string; pick: string; doom: string;
   fell: string; equip: string; stronger: string;
   level: string; branch: string; learned: string;
@@ -15,7 +17,13 @@ export const TRAINING: Record<"pt" | "en" | "es", TrainingText> = {
   pt: {
     title: "Treino", skip: "Pular", next: "Continuar", close: "Fechar", again: "Rever o treino", step: (n, of) => `Passo ${n} de ${of}`,
     team: "Bem-vindo ao Esconderijo. Este é o seu time. Mande ele para a rua!", start: "Começar a run",
-    fight: "Eles lutam sozinhos, onda atrás de onda. Só assista.", drop: "Olha só, caiu um item! Pegue.", pick: "Pegar o item", doom: "Cada onda vem mais forte que a outra...",
+    panel: {
+      damage: "Os números que saltam são o dano. Na luta, clique no painel do herói para ver quanto ele bate por segundo.",
+      life: "A barra verde é a vida. Vermelha, ele está quase caindo. O número exato também está na ficha, clicando no painel.",
+      special: "A amarela é a recarga da habilidade especial. Quando enche, ele usa sozinho e ela recomeça.",
+      level: "A branca, fininha, é a experiência. Encheu, o herói sobe de nível.",
+    },
+    fight: "Eles lutam sozinhos, onda atrás de onda. Só assista.", drop: "Olha só, caiu um item! Na luta, ele vai sozinho para a sua mochila.", pick: "Guardar o item", doom: "Cada onda vem mais forte que a outra...",
     fell: "O time caiu. É normal! É agora, com ele parado, que você troca o equipamento.", equip: "Equipar", stronger: "Mais forte! Na próxima run, ele vai mais longe.",
     level: "Lutar dá nível, e nível dá ponto para gastar nesta árvore.", branch: "São seis galhos, um por atributo da carta. Escolha por onde começar.", learned: "Boa escolha. A árvore é grande, e cada carta tem a sua.",
     leave: "Vai fazer outra coisa? O time continua lutando. Teste os dois jeitos.", both: "Teste os dois jeitos", tab: "Outra aba", mini: "Miniatura",
@@ -27,7 +35,13 @@ export const TRAINING: Record<"pt" | "en" | "es", TrainingText> = {
   en: {
     title: "Training", skip: "Skip", next: "Continue", close: "Close", again: "Replay the training", step: (n, of) => `Step ${n} of ${of}`,
     team: "Welcome to the Hideout. This is your team. Send them out!", start: "Start the run",
-    fight: "They fight on their own, wave after wave. Just watch.", drop: "Look, an item dropped! Grab it.", pick: "Grab the item", doom: "Each wave hits harder than the last...",
+    panel: {
+      damage: "The numbers that pop up are damage. During a fight, click a hero's panel to see their damage per second.",
+      life: "The green bar is health. When it turns red, they are about to fall. Click the panel to see the exact number.",
+      special: "The yellow one is the special ability's cooldown. When it fills, they use it on their own and it starts over.",
+      level: "The thin white one is experience. Once it fills, the hero levels up.",
+    },
+    fight: "They fight on their own, wave after wave. Just watch.", drop: "Look, an item dropped! In a fight, it goes into your backpack on its own.", pick: "Store the item", doom: "Each wave hits harder than the last...",
     fell: "The team fell. That's normal! Now, while they rest, is when you change gear.", equip: "Equip", stronger: "Stronger! Next run they will go further.",
     level: "Fighting gives levels, and levels give points to spend on this tree.", branch: "It has six branches, one per card stat. Pick where to start.", learned: "Good pick. The tree is big, and each card has its own.",
     leave: "Got something else to do? The team keeps fighting. Try both ways.", both: "Try both ways", tab: "Another tab", mini: "Mini window",
@@ -39,7 +53,13 @@ export const TRAINING: Record<"pt" | "en" | "es", TrainingText> = {
   es: {
     title: "Entrenamiento", skip: "Saltar", next: "Continuar", close: "Cerrar", again: "Repetir el entrenamiento", step: (n, of) => `Paso ${n} de ${of}`,
     team: "Te damos la bienvenida al Escondite. Este es tu equipo. ¡Mándalo a la calle!", start: "Empezar la run",
-    fight: "Pelean solos, oleada tras oleada. Solo mira.", drop: "¡Mira, cayó un objeto! Agárralo.", pick: "Agarrar el objeto", doom: "Cada oleada pega más fuerte que la anterior...",
+    panel: {
+      damage: "Los números que saltan son el daño. En la pelea, haz clic en el panel del héroe para ver su daño por segundo.",
+      life: "La barra verde es la vida. Si está roja, está por caer. Haz clic en el panel para ver el número exacto.",
+      special: "La amarilla es la recarga de la habilidad especial. Cuando se llena, la usa solo y vuelve a empezar.",
+      level: "La blanca, finita, es la experiencia. Cuando se llena, el héroe sube de nivel.",
+    },
+    fight: "Pelean solos, oleada tras oleada. Solo mira.", drop: "¡Mira, cayó un objeto! En la pelea entra solo en tu mochila.", pick: "Guardar el objeto", doom: "Cada oleada pega más fuerte que la anterior...",
     fell: "El equipo cayó. ¡Es normal! Ahora, con él parado, es cuando cambias el equipamiento.", equip: "Equipar", stronger: "¡Más fuerte! En la próxima run llegará más lejos.",
     level: "Pelear da niveles, y los niveles dan puntos para gastar en este árbol.", branch: "Son seis ramas, una por atributo de la carta. Elige por dónde empezar.", learned: "Buena elección. El árbol es grande, y cada carta tiene el suyo.",
     leave: "¿Tienes otra cosa que hacer? El equipo sigue peleando. Prueba las dos formas.", both: "Prueba las dos formas", tab: "Otra pestaña", mini: "Miniatura",
