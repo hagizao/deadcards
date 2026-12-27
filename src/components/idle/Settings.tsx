@@ -1,0 +1,49 @@
+import { HoldButton } from "../HoldButton";
+import { useT } from "../../lib/i18n";
+import { setPrefs, usePrefs } from "../../lib/idle/prefs";
+import { playSound } from "../../lib/idle/sound";
+import { IDLE } from "../../lib/idle/text";
+import { pixelBtn, PixelButton } from "./pixel";
+import { PixelDialog } from "./PixelDialog";
+
+function Switch({ label, on, text, onChange }: { label: string; on: boolean; text: string; onChange: (on: boolean) => void }) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <span aria-hidden>{label}</span>
+      <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} className={`${pixelBtn} min-w-30 ${on ? "text-px-gold" : "text-px-dim"}`}>{text}</button>
+    </div>
+  );
+}
+
+/** Ajustes do jogo: tela cheia, som, efeitos e recomeçar. */
+export function Settings({ full, onFull, onReset, onClose }: { full: boolean; onFull: () => void; onReset: () => void; onClose: () => void }) {
+  const t = useT(IDLE), s = t.settings;
+  const { sound, volume, calm } = usePrefs();
+  return (
+    <PixelDialog title={s.title} onClose={onClose}>
+      {(close) => (
+        <div className="flex flex-col gap-5">
+          <h2 className="font-pixel-display text-pixel-title">{s.title}</h2>
+          {/* a janela fecha antes: com ela aberta, o jogo em tela cheia ficaria travado atrás */}
+          <PixelButton onClick={() => { close(); onFull(); }}>{full ? s.leaveFull : s.full}</PixelButton>
+          <Switch label={s.sound} on={sound} text={sound ? s.on : s.off} onChange={(on) => { setPrefs({ sound: on }); playSound("coin"); }} />
+          <label className={`flex items-center justify-between gap-4 ${sound ? "" : "opacity-50"}`}>
+            {s.volume}
+            <span className="relative flex h-11 items-center gap-1 has-focus-visible:outline-4 has-focus-visible:outline-offset-4 has-focus-visible:outline-zinc-100">
+              {Array.from({ length: 10 }, (_, i) => <span key={i} aria-hidden className={`h-6 w-3 sm:w-4 ${i < volume ? "bg-px-gold" : "bg-px-well"}`} />)}
+              <input type="range" min={0} max={10} step={1} value={volume} disabled={!sound} onChange={(e) => { setPrefs({ volume: Number(e.target.value) }); playSound("coin"); }} className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed" />
+            </span>
+          </label>
+          <div className="flex flex-col gap-1">
+            <Switch label={s.calm} on={calm} text={calm ? s.on : s.off} onChange={(on) => setPrefs({ calm: on })} />
+            <p className="text-px-dim">{s.calmHint}</p>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t-2 border-px-rim pt-5">
+            <HoldButton label={t.resetLabel} className={`${pixelBtn} text-px-apple-light`} onConfirm={() => { onReset(); close(); }}>{t.reset}</HoldButton>
+            <PixelButton gold onClick={close}>{t.close}</PixelButton>
+          </div>
+        </div>
+      )}
+    </PixelDialog>
+  );
+}

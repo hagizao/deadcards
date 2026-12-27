@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SEATS, createSim, focus, vanguard, heroPower, heroUnit, sceneOf, step, type HeroBuild, type Sim, type SimEvent } from "../src/lib/idle/engine";
 import { FAMILIES, SCENES, camp } from "../src/lib/idle/foes";
+import { parsePrefs } from "../src/lib/idle/prefs";
 import { itemPower, activeSet, rand, rollBossLoot, rollRarity, rarityRank, type Gear, type Item } from "../src/lib/idle/items";
 import { Game } from "../src/lib/idle/game";
 import { ART_HEROES } from "../src/lib/idle/heroes";
@@ -425,6 +426,30 @@ describe("jogo idle: relógio", () => {
     game.start();
     expect(game.getView().tally).toEqual([]);
     expect(game.getView().run.finds).toEqual([]);
+  });
+
+  it("desistir encerra a run com tudo o que a pessoa ganhou, e só vale durante a luta", () => {
+    const game = new Game(newSave());
+    game.setHeroes(team());
+    for (let i = 0; i < 400; i++) game.advance(0.5);
+    const { souls, bag, best } = game.save;
+    expect(souls).toBeGreaterThan(0);
+    game.giveUp();
+    expect(game.getView()).toMatchObject({ phase: "dead", run: { quit: true } });
+    expect(game.save).toMatchObject({ souls, best });
+    expect(game.save.bag).toEqual(bag);
+    game.start();
+    expect(game.getView().run.quit).toBeUndefined();
+    const lost = down();
+    lost.giveUp();
+    expect(lost.getView().run.quit).toBeUndefined();
+  });
+
+  it("ajustes estragados voltam ao padrão, e o volume fica entre 0 e 10", () => {
+    expect(parsePrefs(null)).toEqual({ sound: true, volume: 5, calm: false });
+    expect(parsePrefs("null")).toEqual({ sound: true, volume: 5, calm: false });
+    expect(parsePrefs('{"sound":false,"volume":99,"calm":true}')).toEqual({ sound: false, volume: 10, calm: true });
+    expect(parsePrefs('{"volume":"x"}').volume).toBe(5);
   });
 
   it("cada chefão vencido leva a um lugar novo, e todos os lugares têm nome e inimigos", () => {

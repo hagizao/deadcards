@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Picker } from "../components/CardPicker";
-import { HoldButton } from "../components/HoldButton";
 import { Bag } from "../components/idle/Bag";
-import { Backpack, DrawerTab } from "../components/idle/DrawerTab";
+import { Backpack, DrawerTab, Flag, Gear, IconTab } from "../components/idle/DrawerTab";
 import { FormationPanel, Marks } from "../components/idle/FormationPanel";
-import { PixelButton, pixelBtn } from "../components/idle/pixel";
+import { PixelButton } from "../components/idle/pixel";
+import { PixelDialog } from "../components/idle/PixelDialog";
 import { RunReport } from "../components/idle/RunReport";
+import { Settings } from "../components/idle/Settings";
 import { Stage } from "../components/idle/Stage";
 import { TeamPanel } from "../components/idle/TeamPanel";
 import { getPlayerOvr, isMainCard, isRetired } from "../lib/cards";
@@ -53,11 +54,34 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
   const [swapping, setSwapping] = useState<number | null>(null);
 
   const [drawer, setDrawer] = useState<"team" | "formation" | null>(null);
+  const [open, setOpen] = useState<"settings" | "giveUp" | null>(null);
+
+  const board = useRef<HTMLDivElement>(null);
+  // tela cheia do navegador ou, onde ele não deixa (iPhone, página embutida), o jogo por cima da janela toda
+  const [full, setFull] = useState<"screen" | "window" | null>(null);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector("dialog[open], [role=dialog]")) setDrawer(null); };
+    const onChange = () => setFull(board.current && document.fullscreenElement === board.current ? "screen" : null);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+  const leaveFull = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); setFull(null); };
+  const goFull = () => {
+    if (!document.fullscreenEnabled || !board.current?.requestFullscreen) { setFull("window"); return; }
+    board.current.requestFullscreen().catch(() => setFull("window"));
+    // alguns navegadores embutidos não aceitam nem recusam: sem resposta, vale a janela toda
+    setTimeout(() => setFull((f) => f ?? "window"), 700);
+  };
+  // a carta em destaque é da página, fora do jogo: em tela cheia ela abriria escondida atrás
+  const openCard = (id: string) => { leaveFull(); onOpenCard(id); };
+  // Esc fecha a gaveta e, sem gaveta, sai da janela toda; da tela cheia quem sai é o próprio navegador
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || document.querySelector("dialog[open], [role=dialog]")) return;
+      if (drawer) setDrawer(null); else setFull((f) => (f === "window" ? null : f));
+    };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, []);
+  }, [drawer]);
 
   const starters = useMemo(() => firstTeam(players), [players]);
   const cards = useMemo(() => SEATS.map((_, i) => players.find((p) => p.id === save.team[i]) ?? players.find((p) => p.id === starters[i])), [players, save.team, starters]);
@@ -101,19 +125,27 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
       )}
 
       {/* no desktop o jogo toma a largura toda, e time e formação ficam numa gaveta que sai da borda dele; no celular vêm embaixo */}
-      <div className="relative flex flex-col gap-6">
-        <Stage game={game} view={view} skins={skins} names={names} aside={!!drawer} />
+      <div ref={board} className={`flex flex-col gap-6 ${full ? "overflow-y-auto overscroll-contain bg-px-ink p-2" : "relative"} ${full === "window" ? "fixed inset-0 z-100" : ""}`}>
+        <Stage game={game} view={view} skins={skins} names={names} aside={!!drawer} full={!!full} />
+        <div className="flex flex-wrap gap-4 xl:hidden">
+          <PixelButton className="flex-1" onClick={() => setOpen("settings")}><Gear />{t.settings.title}</PixelButton>
+          <PixelButton className="flex-1" disabled={camp} onClick={() => setOpen("giveUp")}><Flag />{t.giveUp.yes}</PixelButton>
+        </div>
         {camp && (
           <div className={`flex xl:absolute xl:inset-y-0 xl:left-0 xl:z-10 xl:items-center xl:justify-center xl:p-4 ${drawer ? "xl:right-156" : "xl:right-0"}`}>
             <div className="w-full xl:max-w-160"><RunReport view={view} skins={skins} names={names} onBack={() => game.start()} onTeam={drawer ? undefined : () => setDrawer("team")} /></div>
           </div>
         )}
-        <div className={`absolute top-4 z-20 hidden flex-col gap-5 xl:flex ${drawer ? "right-126" : "right-4"}`}>
+        <div className={`absolute top-4 z-20 hidden flex-col gap-4 xl:flex ${drawer ? "right-126" : "right-4"}`}>
           <DrawerTab label={t.team} open={drawer === "team"} onClick={() => setDrawer(drawer === "team" ? null : "team")}><Backpack /></DrawerTab>
-          <DrawerTab label={t.formation} open={drawer === "formation"} onClick={() => setDrawer(drawer === "formation" ? null : "formation")}><Marks shape={save.formation?.key ?? "1-1-1"} big /></DrawerTab>
+          <DrawerTab label={t.formation} open={drawer === "formation"} onClick={() => setDrawer(drawer === "formation" ? null : "formation")}><Marks shape={save.formation?.key ?? "1-1-1"} /></DrawerTab>
+          <div className="flex justify-between">
+            <IconTab label={t.settings.title} onClick={() => setOpen("settings")}><Gear /></IconTab>
+            <IconTab label={t.giveUp.button} disabled={camp} onClick={() => setOpen("giveUp")}><Flag /></IconTab>
+          </div>
         </div>
         <div className={`flex min-w-0 flex-col gap-6 motion-reduce:transition-none xl:absolute xl:inset-y-0 xl:right-0 xl:z-10 xl:w-124 xl:overflow-y-auto xl:overscroll-contain xl:bg-px-ink/80 xl:p-4 xl:transition-[translate,opacity] xl:duration-200 xl:starting:translate-x-8 xl:starting:opacity-0 ${drawer ? "" : "xl:hidden"}`}>
-          <div className={drawer === "team" ? "xl:hidden" : ""}><FormationPanel game={game} view={view} cards={cards} heroes={heroes} onOpenCard={onOpenCard} onSwap={setSwapping} /></div>
+          <div className={drawer === "team" ? "xl:hidden" : ""}><FormationPanel game={game} view={view} cards={cards} heroes={heroes} onOpenCard={openCard} onSwap={setSwapping} /></div>
           <div className={`flex min-w-0 flex-col gap-6 xl:gap-4 ${drawer === "formation" ? "xl:hidden" : ""}`}>
             <TeamPanel heroes={heroes} skins={skins} specials={cards.map((c) => !!c?.special)} view={view} picked={picked} onPick={setPicked} />
             <Bag game={game} view={view} heroes={heroes} picked={picked} onPick={setPicked} />
@@ -121,10 +153,21 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
         </div>
       </div>
 
-      <section className="flex flex-wrap items-center gap-4" aria-label={t.tools}>
-        <span className="font-pixel text-pixel text-dl-text text-shadow-pixel">{t.tools}</span>
-        <HoldButton label={t.resetLabel} className={`${pixelBtn} text-dl-text`} onConfirm={() => game.restart()}>{t.reset}</HoldButton>
-      </section>
+      {open === "settings" && <Settings full={!!full} onFull={full ? leaveFull : goFull} onReset={() => game.restart()} onClose={() => setOpen(null)} />}
+      {open === "giveUp" && (
+        <PixelDialog title={t.giveUp.title} onClose={() => setOpen(null)}>
+          {(close) => (
+            <div className="flex flex-col gap-5">
+              <h2 className="font-pixel-display text-pixel-title">{t.giveUp.title}</h2>
+              <p className="text-pretty">{t.giveUp.text}</p>
+              <div className="flex flex-wrap gap-4">
+                <PixelButton gold onClick={close}>{t.giveUp.no}</PixelButton>
+                <PixelButton onClick={() => { game.giveUp(); close(); }}><Flag />{t.giveUp.yes}</PixelButton>
+              </div>
+            </div>
+          )}
+        </PixelDialog>
+      )}
 
       {swapping !== null && camp && (
         <SwapDialog title={t.pickCard(leader?.name ?? t.recruit)} value={leader?.id ?? ""} onClose={() => setSwapping(null)}
@@ -143,14 +186,14 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
 
 function SwapDialog({ title, value, onChange, onClose }: { title: string; value: string; onChange: (id: string) => void; onClose: () => void }) {
   const t = useT(IDLE);
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => { ref.current?.showModal(); }, []);
   return (
-    <dialog ref={ref} onClose={onClose} aria-label={title} className="pixel-panel m-auto max-h-[90dvh] w-[min(56rem,calc(100vw-2rem))] p-4 text-zinc-100 backdrop:bg-black/70 sm:p-6">
-      <div className="flex flex-col gap-4">
-        <Picker label={title} value={value} onChange={onChange} />
-        <PixelButton gold className="self-end" onClick={() => ref.current?.close()}>{t.close}</PixelButton>
-      </div>
-    </dialog>
+    <PixelDialog title={title} wide onClose={onClose}>
+      {(close) => (
+        <div className="flex flex-col gap-4">
+          <Picker label={title} value={value} onChange={onChange} />
+          <PixelButton gold className="self-end" onClick={close}>{t.close}</PixelButton>
+        </div>
+      )}
+    </PixelDialog>
   );
 }

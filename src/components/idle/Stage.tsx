@@ -3,6 +3,8 @@ import { useEffect, useRef } from "react";
 import { useT } from "../../lib/i18n";
 import type { Game, View } from "../../lib/idle/game";
 import { createRenderer, type HeroSkin } from "../../lib/idle/render";
+import { usePrefs } from "../../lib/idle/prefs";
+import { playSound, soundOf } from "../../lib/idle/sound";
 import { IDLE } from "../../lib/idle/text";
 import { rarityOf } from "../../lib/idle/view";
 import { ItemIcon, ItemName, PixelButton } from "./pixel";
@@ -11,9 +13,9 @@ import { ItemIcon, ItemName, PixelButton } from "./pixel";
  * O palco, numa moldura de pixel. Onda, vida, carga do especial, almas e recorde são desenhados
  * nele, em pixels (lib/idle/hud.ts); aqui ficam a versão para leitor de tela e o acampamento, que tem botão.
  */
-export function Stage({ game, view, skins, names, aside }: { game: Game; view: View; skins: HeroSkin[]; names: string[]; aside: boolean }) {
+export function Stage({ game, view, skins, names, aside, full }: { game: Game; view: View; skins: HeroSkin[]; names: string[]; aside: boolean; /** Em tela cheia, o palco toma a altura toda. */ full: boolean }) {
   const t = useT(IDLE);
-  const calm = !!useReducedMotion();
+  const less = usePrefs().calm, calm = !!useReducedMotion() || less;
   const ref = useRef<HTMLCanvasElement>(null);
   const live = useRef({ skins, names, aside });
   useEffect(() => { live.current = { skins, names, aside }; }, [skins, names, aside]);
@@ -31,6 +33,8 @@ export function Stage({ game, view, skins, names, aside }: { game: Game; view: V
       if (gap >= 5) game.catchUp(gap);
       const events = game.advance(gap >= 5 ? 0 : gap);
       if (sim !== game.getSim()) { sim = game.getSim(); renderer.reset(); }
+      const heroes = sim.units;
+      for (const e of events) { const key = soundOf(e, (id) => heroes.some((u) => u.id === id && u.side === "hero")); if (key) playSound(key); }
       const { best, souls } = game.save;
       renderer.frame(sim, events, dt, live.current.skins, { best, souls, names: live.current.names, covered: live.current.aside && matchMedia("(min-width: 80rem)").matches ? 496 / el.clientWidth : 0 });
       raf = requestAnimationFrame(loop);
@@ -48,7 +52,7 @@ export function Stage({ game, view, skins, names, aside }: { game: Game; view: V
 
   const { boss, save, run } = view, camp = view.phase === "dead";
   return (
-    <section aria-label={t.field} className="pixel-panel relative aspect-225/242 w-full sm:aspect-320/242 xl:aspect-auto xl:h-[clamp(36.75rem,calc(100dvh-12.5rem),46rem)]" style={{ "--px-frame": "var(--color-px-gold)" } as React.CSSProperties}>
+    <section aria-label={t.field} className={`pixel-panel relative aspect-225/242 w-full sm:aspect-320/242 xl:aspect-auto ${full ? "xl:h-[calc(100dvh-1rem)]" : "xl:h-[clamp(36.75rem,calc(100dvh-12.5rem),46rem)]"}`} style={{ "--px-frame": "var(--color-px-gold)" } as React.CSSProperties}>
       <canvas ref={ref} role="img" aria-label={t.field} className="absolute inset-0 size-full" />
 
       <dl className="sr-only">
@@ -73,7 +77,7 @@ export function Stage({ game, view, skins, names, aside }: { game: Game; view: V
       {/* no celular o palco é baixo: aqui fica só o aviso, e o resumo vem logo embaixo */}
       {camp && (
         <div className="absolute inset-x-0 top-0 flex h-[74%] flex-col items-center justify-center gap-4 px-4 text-center xl:hidden">
-          <p className="font-pixel-display text-pixel-title text-balance text-dl-text text-shadow-pixel sm:text-pixel-hero">{t.fell(run.to)}</p>
+          <p className="font-pixel-display text-pixel-title text-balance text-dl-text text-shadow-pixel sm:text-pixel-hero">{run.quit ? t.quit(run.to) : t.fell(run.to)}</p>
           <PixelButton gold className="px-5" onClick={() => game.start()}>{t.back}</PixelButton>
         </div>
       )}

@@ -25,7 +25,7 @@ export function RunReport({ view, skins, names, onBack, onTeam }: { view: View; 
   return (
     <section aria-label={r.title} className="pixel-panel flex w-full flex-col gap-4 p-4 font-pixel text-pixel sm:p-5">
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <h2 className="font-pixel-display text-pixel-title text-balance text-dl-text">{t.fell(run.to)}</h2>
+        <h2 className="font-pixel-display text-pixel-title text-balance text-dl-text">{run.quit ? t.quit(run.to) : t.fell(run.to)}</h2>
         {(run.record || run.bossDown > 0) && <p className="text-px-gold">{run.record ? t.record : t.bossDown}</p>}
       </header>
 

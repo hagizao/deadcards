@@ -7,14 +7,26 @@ import { IDLE } from "../../lib/idle/text";
 import type { Player } from "../../lib/types";
 import { PixelButton, pixelBtn } from "./pixel";
 
-/** Marcas da formação, com a frente à direita, como no palco. */
-export const Marks = ({ shape, big }: { shape: FormationKey; big?: boolean }) => (
-  <span aria-hidden className={`flex flex-row-reverse items-center ${big ? "h-9 gap-2" : "h-6 gap-1.5"}`}>
-    {shape.split("-").map((n, line) => (
-      <span key={line} className={`flex flex-col ${big ? "gap-2" : "gap-1.5"}`}>{Array.from({ length: Number(n) }, (_, i) => <span key={i} className={`${big ? "size-3.5" : "size-2"} ${line === 0 ? "bg-current" : "bg-current/55"}`} />)}</span>
-    ))}
-  </span>
-);
+/** Três bonecos, um por lugar da frente para trás: escudo, rifle e cajado. Olham para a direita, como no palco. */
+const BODIES = [
+  "M3 0h4v1h1v3H7v1h2v1h1V5h2v7h-1v1h-1v-1H9v2H8v3H6v-3H5v3H3v-3H2V6h1V5h1V4H3z",
+  "M3 0h4v2h2v1H8v2H7v1h6v1h1v1H9v2H8v3h1v3H7v-3H5v3H3v-3h1v-3H3V6h1V5H3V3H1V2h2z",
+  "M4 0h3v1h1v1h1v3H8v1h2V2h1V1h2v2h-1v14h-1V9H9v3h1v5H2v-4h1V6H2V2h1V1h1z",
+];
+const PLACES: Record<FormationKey, readonly (readonly [number, number])[]> = { "1-1-1": [[27, 3], [14, 3], [1, 3]], "2-1": [[18, 0], [25, 6], [4, 3]], "1-2": [[25, 3], [3, 0], [10, 6]] };
+
+/** Silhuetas da formação, com a frente à direita. A linha da frente é a mais clara. */
+export const Marks = ({ shape }: { shape: FormationKey }) => {
+  const front = Number(shape[0]);
+  return (
+    <svg viewBox="0 0 41 24" aria-hidden className="h-12 w-20.5 shrink-0 overflow-visible" shapeRendering="crispEdges">
+      {/* quem está mais ao fundo é desenhado antes, e o contorno de tinta separa quem fica por cima */}
+      {PLACES[shape].map(([x, y], i) => ({ x, y, i })).sort((a, b) => a.y - b.y).map(({ x, y, i }) => (
+        <path key={i} d={BODIES[i]} transform={`translate(${x} ${y})`} strokeWidth="2" className={`stroke-px-ink [paint-order:stroke] ${i < front ? "fill-current" : "fill-px-face-light"}`} />
+      ))}
+    </svg>
+  );
+};
 
 /** Barra com a forma do time; aberta, mostra quem fica em qual linha, com a carta de cada um. Clicar na carta abre ela em destaque; mudar só com o time no acampamento. */
 export function FormationPanel({ game, view, cards, heroes, onOpenCard, onSwap }: { game: Game; view: View; cards: (Player | undefined)[]; heroes: HeroInfo[]; onOpenCard: (id: string) => void; onSwap: (hero: number) => void }) {
@@ -38,7 +50,7 @@ export function FormationPanel({ game, view, cards, heroes, onOpenCard, onSwap }
         <div className="flex flex-1 flex-wrap items-center justify-between gap-3 sm:justify-end">
           <div role="group" aria-label={t.formation} className="flex w-full gap-3 sm:w-auto">
             {FORMATIONS.map((key) => (
-              <PixelButton key={key} pressed={formation.key === key} disabled={!camp} label={t.formations[key]} className="flex-1 sm:w-16 sm:flex-none" onClick={() => { setHeld(null); game.edit((s) => ({ ...s, formation: { ...s.formation, key } })); }}><Marks shape={key} /></PixelButton>
+              <PixelButton key={key} pressed={formation.key === key} disabled={!camp} label={t.formations[key]} className="flex-1 px-1! py-1 sm:w-26 sm:flex-none" onClick={() => { setHeld(null); game.edit((s) => ({ ...s, formation: { ...s.formation, key } })); }}><Marks shape={key} /></PixelButton>
             ))}
           </div>
           <button type="button" aria-expanded={open} aria-controls="idle-cards" onClick={() => { setHeld(null); setOpen(!open); }} className={`${pixelBtn} w-full text-dl-text sm:w-auto xl:hidden`}>

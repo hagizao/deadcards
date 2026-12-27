@@ -4,12 +4,22 @@ import type { ReactNode } from "react";
 export function DrawerTab({ label, open, onClick, children }: { label: string; open: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <button type="button" aria-expanded={open} onClick={onClick} style={{ "--px-frame": open ? "var(--color-px-gold)" : undefined } as React.CSSProperties}
-      className={`group pixel-panel flex w-26 cursor-pointer flex-col items-center gap-1 px-2 pt-2.5 pb-1 font-pixel text-pixel transition-[filter] hover:brightness-130 focus-visible:outline-4 focus-visible:outline-offset-8 focus-visible:outline-zinc-100 active:brightness-90 ${open ? "text-px-gold" : "text-dl-text"}`}>
-      <span className="flex h-9 items-center transition-transform duration-150 group-hover:-translate-y-0.5 motion-reduce:transition-none">{children}</span>
+      className={`group pixel-panel flex w-26 cursor-pointer flex-col items-center px-2 pt-1.5 font-pixel text-pixel transition-[filter] hover:brightness-130 focus-visible:outline-4 focus-visible:outline-offset-8 focus-visible:outline-zinc-100 active:brightness-90 ${open ? "text-px-gold" : "text-dl-text"}`}>
+      <span className="flex h-11 items-center transition-transform duration-150 group-hover:-translate-y-0.5 motion-reduce:transition-none">{children}</span>
       {label}
     </button>
   );
 }
+
+/** Botão pequeno só com ícone, embaixo das abas. O nome aparece no balão e para o leitor de tela. */
+export const IconTab = ({ label, onClick, disabled, children }: { label: string; onClick: () => void; disabled?: boolean; children: ReactNode }) => (
+  <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick}
+    className="pixel-panel flex size-11 cursor-pointer items-center justify-center transition-[filter] hover:brightness-130 focus-visible:outline-4 focus-visible:outline-offset-8 focus-visible:outline-zinc-100 active:brightness-90 disabled:cursor-not-allowed disabled:brightness-60">
+    {children}
+  </button>
+);
+export const Gear = () => <svg viewBox="0 0 11 11" aria-hidden className="size-5.5 shrink-0 fill-dl-text" shapeRendering="crispEdges"><path fillRule="evenodd" d="M4 0h3v1h1v1h1V1h1v1h0v1H9v1h1v0h1v3h-1v1H9v1h1v1H9v0H8V9H7v2H4V9H3v1H2V9H1V8h1V7H0V4h2V3H1V2h1V1h1v1h1zM4 4v3h3V4z" /></svg>;
+export const Flag = () => <svg viewBox="0 0 11 11" aria-hidden className="size-5.5 shrink-0" shapeRendering="crispEdges"><path className="fill-dl-text" d="M1 0h2v11H1z" /><path className="fill-px-apple" d="M3 1h3v1h4v1H9v2h1v1H6V5H3z" /></svg>;
 
 const PACK = [
   "....kkkk....",

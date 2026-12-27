@@ -12,7 +12,7 @@ export type HeroInfo = Omit<HeroBuild, "gear">;
 export type HeroState = { hp: number; maxHp: number; dead: boolean; /** Ondas vencidas que faltam para voltar. */ back: number };
 export type AwayReport = { seconds: number; items: number; souls: number; best: number };
 /** O que a run rendeu. `finds` são os melhores itens que caíram, do mais forte para o mais fraco. */
-export type Run = { to: number; items: number; souls: number; bossDown: number; record?: boolean; finds?: Item[] };
+export type Run = { to: number; items: number; souls: number; bossDown: number; record?: boolean; /** A pessoa desistiu, em vez de o time cair. */ quit?: boolean; finds?: Item[] };
 const FINDS = 4;
 const newRun = (): Run => ({ to: 1, items: 0, souls: 0, bossDown: 0, record: false, finds: [] });
 export type View = {
@@ -73,6 +73,17 @@ export class Game {
     this.sim = createSim(seed(), this.builds(), undefined, this.save.formation);
     this.run = newRun();
     this.debt = 0;
+    this.push();
+  }
+
+  /** Encerra a run com o time de pé. Itens, almas e recorde ficam, como quando ele cai. */
+  giveUp() {
+    if (!this.infos.length || this.over()) return;
+    this.run.quit = true;
+    this.sim.phase = "dead";
+    this.sim.events.push({ t: "wipe" });
+    this.loot = [];
+    this.collect();
     this.push();
   }
 

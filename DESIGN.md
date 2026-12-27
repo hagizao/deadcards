@@ -113,6 +113,9 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-27 — Jogo idle: a contagem de tentativas saiu. No palco ficam o recorde e as almas que a pessoa tem ao todo (número inteiro, sobe a cada abate); o que a run rendeu aparece só no resumo.
 - 2026-12-27 — Jogo idle: quando o time cai, abre o resumo da run: almas ganhas, itens, abates, tempo, dano, cura e dano recebido por herói (coroa no maior de cada) e os quatro melhores itens.
 - 2026-12-27 — Jogo idle: as abas Time e Formação são ícone grande com nome embaixo, na moldura dos painéis; a de formação mostra a forma atual.
+- 2026-12-27 — Jogo idle: botão de desistir (bandeira) com confirmação; a run encerra e itens, almas e recorde ficam. Engrenagem abre as configurações: tela cheia, som, volume, menos efeitos e recomeçar do zero. Time e Formação seguem abas próprias, para não ficarem a dois cliques.
+- 2026-12-27 — Jogo idle: sons sintetizados no estilo de console antigo, sem música. Só tocam depois do primeiro clique, e golpes repetidos têm intervalo mínimo.
+- 2026-12-27 — Jogo idle: a formação é desenhada com três silhuetas de herói, a da frente mais clara, em vez de quadradinhos.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.

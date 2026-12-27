@@ -4,20 +4,22 @@ import type { Stats } from "../types";
 import type { FoeSkill, RareKey } from "./foes";
 import type { BossKey, RelicKey, SetKey, Slot } from "./items";
 
+type Settings = { title: string; full: string; leaveFull: string; sound: string; volume: string; calm: string; calmHint: string; on: string; off: string };
+type GiveUp = { button: string; title: string; text: string; yes: string; no: string };
 type Report = { title: string; souls: string; items: string; kills: string; time: string; hero: string; dealt: string; healed: string; taken: string; top: string; finds: string; noFinds: string };
 
 /** Textos do jogo idle. As relíquias comuns ficam com o nome do Deadlock em inglês nas três línguas. */
 type Text = {
   title: string; prototype: string; intro: string; wave: (n: number) => string; best: string; souls: string; field: string; team: string;
   scenes: Record<SceneKey, string>; bosses: Record<BossKey, string>; omen: string; shield: string; skills: Record<FoeSkill, string>; exposed: string; cut: string; rares: Record<RareKey, string>; traits: Record<keyof Stats, string>; cardStats: string;
-  fell: (n: number) => string; back: string; bossDown: string; record: string; report: Report;
+  fell: (n: number) => string; quit: (n: number) => string; settings: Settings; giveUp: GiveUp; back: string; bossDown: string; record: string; report: Report;
   slots: Record<Slot, string>; sets: Record<SetKey, string>; setBonus: Record<SetKey, string>; pieces: Record<SetKey, Record<Exclude<Slot, "relic">, string>>;
   relics: Record<RelicKey, string>; relicText: Record<RelicKey, string>;
   power: string; swap: string; pickCard: (name: string) => string; close: string; special: string; fallen: string;
   bag: (n: number, max: number) => string; equipBest: string; scrapWeak: (n: number) => string; locked: string; equipped: string; empty: string; options: (slot: string) => string; none: string;
   equip: string; remove: string; upgrade: string; scrap: string; taken: string; foundAt: (n: number) => string; setCount: (n: number) => string; setOn: string;
   stats: { atk: string; hp: string; crit: string; haste: string; dodge: string };
-  away: (min: number) => string; awayText: (items: number, souls: string, best: number) => string; reset: string; resetLabel: string; tools: string; recruit: string;
+  away: (min: number) => string; awayText: (items: number, souls: string, best: number) => string; reset: string; resetLabel: string; recruit: string;
   returned: string; returnsIn: (n: number) => string; formation: string; formationHint: string; formations: Record<FormationKey, string>; lines: (at: number, of: number) => string; seat: (name: string, line: string) => string;
   /** Rótulos curtos dos botões em pixel. */
   waves: (n: number) => string; showCards: string; hideCards: string; seeAll: string; everything: string; onlySlot: (slot: string) => string; move: string; here: string; swapShort: string; wearing: (name: string, slot: string) => string;
@@ -36,6 +38,7 @@ export const IDLE = strings<Text>({
     skills: { sludge: "Lixo tóxico", laser: "Raio", boom: "Explosão", books: "Chuva de livros", rockets: "Fogos", mines: "Minas de esporos", thorns: "Espinhos", beam: "Raio do olho", slam: "Raízes", serenade: "Última canção", crows: "Bando de corvos" },
     exposed: "Exposto!", cut: "Cortou!", rares: { zombie: "Um zumbi entrou na luta", werewolf: "Um lobisomem está caçando" },
     traits: { MIR: "Dano e crítico do ataque comum", MAC: "O especial volta antes e rende mais almas", SUP: "Cura e escudo", MOV: "Ritmo dos ataques e esquiva", POL: "Força do especial", CON: "Vida" }, cardStats: "Atributos da carta. O que a vaga mais cobra está em destaque.",
+    quit: (n) => `Você desistiu na onda ${n}`, settings: { title: "Configurações", full: "Colocar em tela cheia", leaveFull: "Sair da tela cheia", sound: "Som", volume: "Volume", calm: "Menos efeitos", calmHint: "Tira o tremor da tela e as partículas.", on: "Ligado", off: "Desligado" }, giveUp: { button: "Desistir da run", title: "Desistir da run?", text: "A luta acaba agora. Os itens e as almas que você ganhou ficam com você, e a próxima run começa na onda 1.", yes: "Desistir", no: "Continuar lutando" },
     fell: (n) => `O time caiu na onda ${n}`, back: "Voltar à luta", bossDown: "Chefão derrotado", record: "Novo recorde", report: { title: "Resumo da luta", souls: "Almas ganhas", items: "Itens", kills: "Abates", time: "Tempo de luta", hero: "Herói", dealt: "Dano", healed: "Cura e escudo", taken: "Dano recebido", top: "o maior do time", finds: "Melhores itens encontrados", noFinds: "Nenhum item caiu desta vez." },
     slots: { weapon: "Arma", head: "Cabeça", chest: "Peito", boots: "Botas", relic: "Relíquia" },
     sets: { baxter: "Sociedade Baxter", rats: "Ratos de Túnel", coven: "Coven Municipal" },
@@ -44,11 +47,11 @@ export const IDLE = strings<Text>({
     relics: { ...RELIC_NAMES, crowFeather: "Pena de Corvo" },
     relicText: { cheatDeath: "Segura o golpe fatal e fica imortal por alguns segundos, uma vez por luta.", luckyShot: "Chance de causar o dobro do dano.", echoShard: "A cada duas habilidades, repete a segunda.", piano: "De tempos em tempos, um piano cai e atordoa os inimigos.", sacrifice: "Devora o inimigo mais fraco da onda e ganha dano.", goose: "O ovo dá mais dano a cada onda que o herói sobrevive.", rejuvenator: "Revive o primeiro herói que cair, uma vez por luta.", crowFeather: "Esquiva mais, e cada esquiva solta corvos nos inimigos." },
     power: "Poder", swap: "Trocar carta", pickCard: (n) => `Quem entra no lugar de ${n}`, close: "Pronto", special: "Carta especial", fallen: "Caiu",
-    bag: (n, m) => `Mochila ${n}/${m}`, equipBest: "Equipar os melhores", scrapWeak: (n) => `Desmanchar ${n} mais fracos`, locked: "O time está lutando. Dá para trocar quando ele cair.", equipped: "Equipado", empty: "Vazio", options: (s) => `Na mochila: ${s}`, none: "Nada para este espaço ainda. Os itens caem no fim das ondas.",
+    bag: (n, m) => `Mochila ${n}/${m}`, equipBest: "Equipar os melhores", scrapWeak: (n) => `Desmanchar ${n} mais fracos`, locked: "O time está lutando. Dá para trocar quando ele cair ou você desistir da run.", equipped: "Equipado", empty: "Vazio", options: (s) => `Na mochila: ${s}`, none: "Nada para este espaço ainda. Os itens caem no fim das ondas.",
     equip: "Equipar", remove: "Tirar", upgrade: "Melhorar", scrap: "Desmanchar", taken: "Outro herói já usa esta relíquia", foundAt: (n) => `Onda ${n}`, setCount: (n) => `${n}/3 peças`, setOn: "Conjunto ativo",
     stats: { atk: "dano", hp: "vida", crit: "crítico", haste: "velocidade", dodge: "esquiva" },
     away: (m) => `Você ficou ${m} min em outra aba`, awayText: (i, s, b) => `${i} ${i === 1 ? "item" : "itens"} e ${s} almas${b ? `. Recorde: +${b} ${b === 1 ? "onda" : "ondas"}` : ""}.`,
-    reset: "Recomeçar do zero", resetLabel: "Apagar o progresso do protótipo e recomeçar do zero", tools: "Ferramentas de teste", recruit: "Recruta",
+    reset: "Recomeçar do zero", resetLabel: "Apagar o progresso do protótipo e recomeçar do zero", recruit: "Recruta",
   },
   en: {
     waves: (n) => `${n} ${n === 1 ? "wave" : "waves"}`, showCards: "Edit team", hideCards: "Close", seeAll: "See all", everything: "Everything in the bag", onlySlot: (s) => `Only ${s.toLowerCase()}`, move: "Move", here: "Here", swapShort: "Change", wearing: (n, s) => `${n} is wearing: ${s}`,
@@ -60,6 +63,7 @@ export const IDLE = strings<Text>({
     skills: { sludge: "Toxic waste", laser: "Laser", boom: "Explosion", books: "Book barrage", rockets: "Fireworks", mines: "Spore mines", thorns: "Thorns", beam: "Eye beam", slam: "Roots", serenade: "Last song", crows: "Murder of crows" },
     exposed: "Exposed!", cut: "Interrupted!", rares: { zombie: "A zombie joined the fight", werewolf: "A werewolf is hunting" },
     traits: { MIR: "Basic attack damage and crit", MAC: "Special returns sooner and more souls", SUP: "Healing and shields", MOV: "Attack speed and dodge", POL: "Special power", CON: "Health" }, cardStats: "Card stats. The one this slot needs most is highlighted.",
+    quit: (n) => `You gave up on wave ${n}`, settings: { title: "Settings", full: "Go full screen", leaveFull: "Leave full screen", sound: "Sound", volume: "Volume", calm: "Fewer effects", calmHint: "Turns off screen shake and particles.", on: "On", off: "Off" }, giveUp: { button: "Give up the run", title: "Give up the run?", text: "The fight ends now. You keep the items and souls you earned, and the next run starts on wave 1.", yes: "Give up", no: "Keep fighting" },
     fell: (n) => `The team fell on wave ${n}`, back: "Back to the fight", bossDown: "Boss defeated", record: "New best", report: { title: "Fight summary", souls: "Souls earned", items: "Items", kills: "Kills", time: "Time fighting", hero: "Hero", dealt: "Damage", healed: "Healing and shields", taken: "Damage taken", top: "highest on the team", finds: "Best items found", noFinds: "No items dropped this time." },
     slots: { weapon: "Weapon", head: "Head", chest: "Chest", boots: "Boots", relic: "Relic" },
     sets: { baxter: "Baxter Society", rats: "Tunnel Rats", coven: "Municipal Coven" },
@@ -68,11 +72,11 @@ export const IDLE = strings<Text>({
     relics: { ...RELIC_NAMES, crowFeather: "Crow Feather" },
     relicText: { cheatDeath: "Stops a lethal blow and makes the hero immortal for a few seconds, once per fight.", luckyShot: "Chance to deal double damage.", echoShard: "Every second ability is cast twice.", piano: "Every so often a piano drops and stuns the enemies.", sacrifice: "Devours the weakest enemy of the wave and gains damage.", goose: "The egg gives more damage for every wave survived.", rejuvenator: "Revives the first hero to fall, once per fight.", crowFeather: "Dodges more, and each dodge sends crows at the enemies." },
     power: "Power", swap: "Change card", pickCard: (n) => `Who replaces ${n}`, close: "Done", special: "Special card", fallen: "Down",
-    bag: (n, m) => `Bag ${n}/${m}`, equipBest: "Equip best", scrapWeak: (n) => `Scrap ${n} weakest`, locked: "The team is fighting. You can change gear when it falls.", equipped: "Equipped", empty: "Empty", options: (s) => `In the bag: ${s}`, none: "Nothing for this slot yet. Items drop at the end of waves.",
+    bag: (n, m) => `Bag ${n}/${m}`, equipBest: "Equip best", scrapWeak: (n) => `Scrap ${n} weakest`, locked: "The team is fighting. You can change gear when it falls or you give up the run.", equipped: "Equipped", empty: "Empty", options: (s) => `In the bag: ${s}`, none: "Nothing for this slot yet. Items drop at the end of waves.",
     equip: "Equip", remove: "Remove", upgrade: "Upgrade", scrap: "Scrap", taken: "Another hero already has this relic", foundAt: (n) => `Wave ${n}`, setCount: (n) => `${n}/3 pieces`, setOn: "Set active",
     stats: { atk: "damage", hp: "health", crit: "crit", haste: "speed", dodge: "dodge" },
     away: (m) => `You spent ${m} min in another tab`, awayText: (i, s, b) => `${i} ${i === 1 ? "item" : "items"} and ${s} souls${b ? `. Best: +${b} ${b === 1 ? "wave" : "waves"}` : ""}.`,
-    reset: "Start over", resetLabel: "Erase the prototype progress and start over", tools: "Test tools", recruit: "Recruit",
+    reset: "Start over", resetLabel: "Erase the prototype progress and start over", recruit: "Recruit",
   },
   es: {
     waves: (n) => `${n} ${n === 1 ? "oleada" : "oleadas"}`, showCards: "Cambiar el equipo", hideCards: "Cerrar", seeAll: "Ver todo", everything: "Todo en la mochila", onlySlot: (s) => `Solo ${s.toLowerCase()}`, move: "Mover", here: "Aquí", swapShort: "Cambiar", wearing: (n, s) => `${n} usa: ${s}`,
@@ -84,6 +88,7 @@ export const IDLE = strings<Text>({
     skills: { sludge: "Basura tóxica", laser: "Rayo", boom: "Explosión", books: "Lluvia de libros", rockets: "Fuegos", mines: "Minas de esporas", thorns: "Espinas", beam: "Rayo del ojo", slam: "Raíces", serenade: "Última canción", crows: "Bandada de cuervos" },
     exposed: "¡Expuesto!", cut: "¡Cortado!", rares: { zombie: "Un zombi entró en la pelea", werewolf: "Un hombre lobo está cazando" },
     traits: { MIR: "Daño y crítico del ataque común", MAC: "El especial vuelve antes y da más almas", SUP: "Curación y escudo", MOV: "Ritmo de ataque y esquiva", POL: "Fuerza del especial", CON: "Vida" }, cardStats: "Atributos de la carta. El que más pide el puesto está destacado.",
+    quit: (n) => `Te rendiste en la oleada ${n}`, settings: { title: "Configuración", full: "Pantalla completa", leaveFull: "Salir de pantalla completa", sound: "Sonido", volume: "Volumen", calm: "Menos efectos", calmHint: "Quita el temblor de la pantalla y las partículas.", on: "Activado", off: "Desactivado" }, giveUp: { button: "Abandonar la run", title: "¿Abandonar la run?", text: "La pelea termina ahora. Te quedas con los objetos y las almas que ganaste, y la próxima run empieza en la oleada 1.", yes: "Abandonar", no: "Seguir peleando" },
     fell: (n) => `El equipo cayó en la oleada ${n}`, back: "Volver a la pelea", bossDown: "Jefe derrotado", record: "Nuevo récord", report: { title: "Resumen de la pelea", souls: "Almas ganadas", items: "Objetos", kills: "Bajas", time: "Tiempo de pelea", hero: "Héroe", dealt: "Daño", healed: "Curación y escudo", taken: "Daño recibido", top: "el mayor del equipo", finds: "Mejores objetos encontrados", noFinds: "Esta vez no cayó ningún objeto." },
     slots: { weapon: "Arma", head: "Cabeza", chest: "Pecho", boots: "Botas", relic: "Reliquia" },
     sets: { baxter: "Sociedad Baxter", rats: "Ratas de Túnel", coven: "Coven Municipal" },
@@ -92,10 +97,10 @@ export const IDLE = strings<Text>({
     relics: { ...RELIC_NAMES, crowFeather: "Pluma de Cuervo" },
     relicText: { cheatDeath: "Detiene el golpe mortal y vuelve inmortal al héroe unos segundos, una vez por pelea.", luckyShot: "Probabilidad de hacer el doble de daño.", echoShard: "Cada segunda habilidad se repite.", piano: "Cada cierto tiempo cae un piano y aturde a los enemigos.", sacrifice: "Devora al enemigo más débil de la oleada y gana daño.", goose: "El huevo da más daño por cada oleada sobrevivida.", rejuvenator: "Revive al primer héroe que caiga, una vez por intento.", crowFeather: "Esquiva más, y cada esquiva lanza cuervos a los enemigos." },
     power: "Poder", swap: "Cambiar carta", pickCard: (n) => `Quién entra en lugar de ${n}`, close: "Listo", special: "Carta especial", fallen: "Cayó",
-    bag: (n, m) => `Mochila ${n}/${m}`, equipBest: "Equipar lo mejor", scrapWeak: (n) => `Desarmar ${n} más débiles`, locked: "El equipo está peleando. Puedes cambiar cuando caiga.", equipped: "Equipado", empty: "Vacío", options: (s) => `En la mochila: ${s}`, none: "Nada para este espacio todavía. Los objetos caen al final de las oleadas.",
+    bag: (n, m) => `Mochila ${n}/${m}`, equipBest: "Equipar lo mejor", scrapWeak: (n) => `Desarmar ${n} más débiles`, locked: "El equipo está peleando. Puedes cambiar cuando caiga o abandones la run.", equipped: "Equipado", empty: "Vacío", options: (s) => `En la mochila: ${s}`, none: "Nada para este espacio todavía. Los objetos caen al final de las oleadas.",
     equip: "Equipar", remove: "Quitar", upgrade: "Mejorar", scrap: "Desarmar", taken: "Otro héroe ya usa esta reliquia", foundAt: (n) => `Oleada ${n}`, setCount: (n) => `${n}/3 piezas`, setOn: "Conjunto activo",
     stats: { atk: "daño", hp: "vida", crit: "crítico", haste: "velocidad", dodge: "esquiva" },
     away: (m) => `Estuviste ${m} min en otra pestaña`, awayText: (i, s, b) => `${i} ${i === 1 ? "objeto" : "objetos"} y ${s} almas${b ? `. Récord: +${b} ${b === 1 ? "oleada" : "oleadas"}` : ""}.`,
-    reset: "Empezar de cero", resetLabel: "Borrar el progreso del prototipo y empezar de cero", tools: "Herramientas de prueba", recruit: "Recluta",
+    reset: "Empezar de cero", resetLabel: "Borrar el progreso del prototipo y empezar de cero", recruit: "Recluta",
   },
 });
