@@ -1,0 +1,236 @@
+import { useReducedMotion } from "motion/react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useT } from "../../lib/i18n";
+import { createSim, heroPower, step as tick } from "../../lib/idle/engine";
+import type { HeroInfo } from "../../lib/idle/game";
+import { dealer, drawHideout } from "../../lib/idle/hideoutArt";
+import type { Item } from "../../lib/idle/items";
+import { usePrefs } from "../../lib/idle/prefs";
+import { createRenderer, short, type HeroSkin } from "../../lib/idle/render";
+import { playSound, soundOf } from "../../lib/idle/sound";
+import { IDLE } from "../../lib/idle/text";
+import { drawDesk, drawNight } from "../../lib/idle/trainingArt";
+import { TRAINING } from "../../lib/idle/trainingText";
+import { treeNode } from "../../lib/idle/tree";
+import { nodeArt } from "../../lib/idle/treeArt";
+import { rarityOf } from "../../lib/idle/view";
+import { Cart, ChestIcon, Podium, Scroll } from "./DrawerTab";
+import { ItemIcon, ItemName, PixelButton } from "./pixel";
+import { Stand } from "./TeamPanel";
+import { Texture } from "./Texture";
+import { canMini } from "./useMini";
+import { usePixelScene, type SceneBox } from "./usePixelScene";
+
+/**
+ * O treino da primeira visita: sete passos curtos em que a pessoa faz cada coisa do jogo uma vez. É um ensaio com o time de verdade,
+ * mas à parte: nada daqui entra no progresso nem no Baú de Aventura.
+ */
+const STEPS = ["team", "fight", "gear", "level", "leave", "chest", "rest"] as const;
+type Step = (typeof STEPS)[number];
+const GIFT: Item = { uid: 1, def: "baxter:weapon", rarity: "oracle", wave: 1, lvl: 0 };
+const ROOTS = [["atk", "MIR"], ["hp", "CON"], ["magic", "POL"]] as const;
+type Draw = (g: CanvasRenderingContext2D, box: SceneBox, t: number, calm: boolean) => void;
+
+export function Training({ heroes, skins, names, home, onClose, onStart }: { heroes: HeroInfo[]; skins: HeroSkin[]; names: string[]; /** No Esconderijo, o fim do treino já começa a primeira run. */ home: boolean; onClose: () => void; onStart: () => void }) {
+  const t = useT(TRAINING), idle = useT(IDLE), less = usePrefs().calm, calm = !!useReducedMotion() || less;
+  const [el, setEl] = useState<HTMLDialogElement | null>(null);
+  useEffect(() => { el?.showModal(); }, [el]);
+  const [step, setStep] = useState<Step>("team"), at = STEPS.indexOf(step);
+  const [dropped, setDropped] = useState(false), [taken, setTaken] = useState(false), [worn, setWorn] = useState(false), [node, setNode] = useState<string | null>(null);
+  const [away, setAway] = useState<"tab" | "mini" | null>(null), [tried, setTried] = useState<string[]>([]);
+  const [night, setNight] = useState<"before" | "running" | "full" | "open">("before"), [hours, setHours] = useState(0);
+  const [more, setMore] = useState<"shop" | "goals" | "rank" | null>(null);
+  const next = () => setStep(STEPS[at + 1]);
+  const go = useRef(false);
+  const finish = () => { go.current = home; el?.close(); };
+
+  // oito horas em quatro segundos
+  useEffect(() => {
+    if (night !== "running") return;
+    const from = performance.now(), timer = setInterval(() => {
+      const h = Math.min(8, ((performance.now() - from) / 4000) * 8);
+      setHours(h);
+      if (h >= 8) { setNight("full"); playSound("loot"); }
+    }, 50);
+    return () => clearInterval(timer);
+  }, [night]);
+  const items = Math.floor((hours + 0.001) / 0.8);
+
+  const power = useMemo(() => [{}, { weapon: GIFT }].map((gear) => heroPower({ ...heroes[1], gear })), [heroes]);
+  const wear = () => { setWorn(true); playSound("cosmetic"); };
+  const pick = () => { setTaken(true); playSound("loot"); };
+
+  const says: Record<Step, string> = {
+    team: t.team,
+    fight: taken ? t.doom : dropped ? t.drop : t.fight,
+    gear: worn ? t.stronger : t.fell,
+    level: node ? t.learned : t.level,
+    leave: away ? (away === "tab" ? t.tabSays : t.miniSays) : t.leave,
+    chest: { before: t.off, running: t.filling, full: t.full, open: t.opened }[night],
+    rest: more ? t.more[more] : t.rest,
+  };
+  // um botão só, sempre no mesmo lugar: ele é a próxima coisa a fazer
+  const act: Record<Step, [string, () => void, boolean?]> = {
+    team: [t.start, () => { next(); playSound("special"); }],
+    fight: [t.pick, pick, !dropped || taken],
+    gear: worn ? [t.next, next] : [t.equip, wear],
+    level: [t.next, next, !node],
+    leave: tried.length < 2 ? [t.both, () => {}, true] : [t.next, next],
+    chest: night === "before" ? [t.shut, () => { setNight("running"); playSound("down"); }] : night === "open" ? [t.next, next] : [t.open, () => { setNight("open"); playSound("cosmetic"); }, night === "running"],
+    rest: [home ? t.start : t.close, finish],
+  };
+  const [label, run, off] = act[step], speech = says[step];
+  const seated = useMemo(() => heroes.map(({ position }) => ({ position })), [heroes]);
+  const hideout = useCallback<Draw>((g, box, time, still) => drawHideout(g, box.w, box.h, time, { skins, names, roles: seated, sign: idle.shop.sign, calm: still, cover: 0 }), [skins, names, seated, idle]);
+  const desk = useCallback<Draw>((g, box, time, still) => drawDesk(g, box.w, box.h, still ? 0 : time, { mode: away, skins }), [away, skins]);
+  const sky = useCallback<Draw>((g, box, time, still) => drawNight(g, box.w, box.h, time, { hours, items, open: night === "open", calm: still }), [hours, items, night]);
+
+  return (
+    <dialog ref={setEl} onClose={() => { onClose(); if (go.current) onStart(); }} aria-label={t.title} className="pixel-panel m-auto hidden h-[min(42rem,94dvh)] max-h-none w-[min(56rem,calc(100vw-1.5rem))] max-w-none flex-col overflow-hidden bg-px-ink p-0 font-pixel text-pixel text-dl-text pixel-tan backdrop:bg-black/80 open:flex">
+      <header className="flex shrink-0 items-center gap-4 px-4 py-3">
+        <h2 className="font-pixel-display text-pixel-title text-px-gold max-sm:sr-only">{t.title}</h2>
+        <ol aria-label={t.step(at + 1, STEPS.length)} className="flex flex-1 gap-1.5">{STEPS.map((s, i) => <li key={s} className={`h-2 flex-1 ${i < at ? "bg-px-gold" : i === at ? "bg-dl-text" : "bg-px-rim/50"}`} />)}</ol>
+        <PixelButton onClick={() => el?.close()}>{at === STEPS.length - 1 ? t.close : t.skip}</PixelButton>
+      </header>
+
+      <div className="relative min-h-0 flex-1 overflow-hidden">
+        {step === "team" && <Scene tall={205} wide={212} draw={hideout} />}
+        {step === "fight" && <>
+          <Fight heroes={heroes} skins={skins} names={names} calm={calm} doomed={taken} onDrop={() => setDropped(true)} onFall={next} />
+          {dropped && !taken && (
+            <button type="button" onClick={pick} className="absolute top-1/4 left-1/2 flex -translate-x-1/2 cursor-pointer items-center gap-3 py-1 pr-4 pl-1 pixel-slot transition-[filter] hover:brightness-150 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 motion-safe:animate-bounce" style={tint(GIFT)}>
+              <ItemIcon item={GIFT} className="size-13.5" /><span style={{ color: rarityOf(GIFT.rarity).c }}><ItemName item={GIFT} /></span>
+            </button>
+          )}
+        </>}
+        {step === "gear" && (
+          <div className="flex size-full items-center justify-center gap-4 bg-radial from-px-leather to-px-ink p-4 sm:gap-12">
+            <div className="relative isolate h-full max-h-72 w-40 sm:w-52"><Stand skin={skins[1]} down={false} /></div>
+            <div className="flex w-36 flex-col items-center gap-5 text-center sm:w-44">
+              <span className="max-w-full truncate text-px-gold">{names[1]}</span>
+              <button type="button" disabled={worn} onClick={wear} aria-label={t.equip} className={`flex size-22 cursor-pointer items-center justify-center pixel-slot transition-[filter] hover:brightness-150 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 disabled:cursor-default disabled:hover:brightness-100 ${worn ? "" : "motion-safe:animate-pulse"}`} style={tint(GIFT)}><ItemIcon item={GIFT} className={`size-18 transition-opacity motion-reduce:transition-none ${worn ? "" : "opacity-40"}`} /></button>
+              <span className="text-px-dim">{idle.power} <span className={worn ? "text-px-soul" : "text-px-gold"}>{short(power[worn ? 1 : 0])}</span>{worn && <span className="text-px-soul"> (+{short(power[1] - power[0])})</span>}</span>
+            </div>
+          </div>
+        )}
+        {step === "level" && (
+          <div className="flex size-full items-center justify-center bg-radial from-px-leather to-px-ink p-4 sm:gap-x-14">
+            <div className="flex items-start gap-x-3 sm:gap-x-14">{ROOTS.map(([key, arm]) => { const root = treeNode(`${arm}-root`), on = node === key; return root && (
+              <button key={key} type="button" aria-pressed={on} disabled={!!node} onClick={() => { setNode(key); playSound("cosmetic"); }}
+                className={`flex w-24 cursor-pointer flex-col items-center gap-3 text-center transition-[filter,opacity] hover:brightness-125 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 disabled:cursor-default disabled:hover:brightness-100 motion-reduce:transition-none sm:w-36 ${node && !on ? "opacity-35" : ""}`}>
+                <img src={nodeArt(root, on ? "on" : "ready")} alt="" className="size-22.5 pixelated" />
+                <span className={on ? "text-px-gold" : ""}>{t.nodes[key]}</span>
+              </button>
+            ); })}</div>
+          </div>
+        )}
+        {step === "leave" && <div className="flex size-full flex-col">
+          <div className="relative min-h-0 flex-1"><Scene tall={130} wide={170} draw={desk} /></div>
+          <div className="flex min-h-34 shrink-0 flex-col items-center justify-between gap-3 bg-px-ink p-3 max-sm:min-h-46">
+            {!away ? <span /> : <Facts list={[[true, t.facts.fight], [true, t.facts.levels], [true, t.facts.site]]} note={away === "mini" && !canMini() ? t.miniOnly : undefined} />}
+            <div className="grid w-full max-w-md grid-cols-2 gap-4">
+              {(["tab", "mini"] as const).map((k) => <PixelButton key={k} pressed={away === k} className={`${tried.includes(k) || calm ? "" : "animate-pulse"}`} onClick={() => { setAway(k); setTried((v) => (v.includes(k) ? v : [...v, k])); playSound("coin"); }}>{t[k]}</PixelButton>)}
+            </div>
+          </div>
+        </div>}
+        {step === "chest" && <div className="flex size-full flex-col">
+          <div className="relative min-h-0 flex-1">
+            <Scene tall={120} wide={170} draw={sky} />
+            {night !== "before" && <p className="absolute inset-x-0 top-3 flex justify-center gap-6 text-shadow-pixel"><span>{t.hours(Math.floor(hours))}</span><span className="text-px-gold">{idle.chest.count(items, 10)}</span></p>}
+          </div>
+          <div className="flex min-h-16 shrink-0 items-center justify-center bg-px-ink p-3 max-sm:min-h-20">
+            <Facts list={[[false, t.facts.paused], [false, t.facts.noLevels], [true, t.facts.items]]} />
+          </div>
+        </div>}
+        {step === "rest" && (
+          <div className="flex size-full flex-col items-center justify-center gap-6 bg-radial from-px-leather to-px-ink p-4">
+            <div className="grid w-full max-w-xl grid-cols-3 gap-3 sm:gap-5">
+              {([["shop", idle.shop.tab, <Cart key="i" />], ["goals", idle.goals.tab, <Scroll key="i" />], ["rank", idle.rank.short, <Podium key="i" />]] as const).map(([k, name, icon]) => (
+                <PixelButton key={k} pressed={more === k} className="min-h-28 flex-col px-1! sm:min-h-36" onClick={() => { setMore(k); playSound("coin"); }}><span className="flex h-11 items-center">{icon}</span>{name}</PixelButton>
+              ))}
+            </div>
+            <p className="text-center text-pretty text-px-dim">{t.replay}</p>
+          </div>
+        )}
+      </div>
+
+      <footer className="grid shrink-0 grid-cols-[5.25rem_minmax(0,1fr)] items-center gap-x-4 gap-y-3 bg-px-panel p-4 sm:grid-cols-[5.25rem_minmax(0,1fr)_auto]">
+        {/* em celular baixinho o Mercador sai, para a cena caber */}
+        <div className="relative isolate h-33 w-21 overflow-hidden max-sm:[@media(max-height:44rem)]:hidden"><Guide key={speech} speech={speech} /></div>
+        <p role="status" className="relative flex min-h-38 items-center bg-dl-text px-4 py-2.5 text-pretty text-px-ink sm:min-h-24 max-sm:[@media(max-height:44rem)]:col-span-2 max-sm:[@media(max-height:44rem)]:min-h-26"><span aria-hidden className="absolute top-1/2 right-full h-4 w-2 bg-dl-text max-sm:[@media(max-height:44rem)]:hidden" />{speech}</p>
+        <PixelButton gold className="min-h-14 min-w-48 max-sm:col-span-2" disabled={off} onClick={run}>{step === "chest" && night === "full" && <ChestIcon />}{label}</PixelButton>
+      </footer>
+    </dialog>
+  );
+}
+
+const tint = (item: Item) => ({ "--px-edge": rarityOf(item.rarity).c, "--px-tint": rarityOf(item.rarity).c }) as React.CSSProperties;
+
+/** O que vale em cada jeito de sair, com sinal e palavra: não depende só da cor. */
+const Facts = ({ list, note }: { list: [boolean, string][]; note?: string }): ReactNode => (
+  <div className="flex flex-col items-center gap-1">
+    <ul className="flex flex-wrap justify-center gap-x-5">{list.map(([ok, text]) => (
+      <li key={text} className={`flex items-center gap-2 ${ok ? "text-px-soul" : "text-px-apple-light"}`}>
+        <svg viewBox="0 0 7 7" aria-hidden className="size-3.5 shrink-0 fill-current" shapeRendering="crispEdges"><path d={ok ? "M0 3h1v1h1v1h1V4h1V3h1V2h1V1h1v2H6v1H5v1H4v1H3v1H2V6H1V5H0z" : "M0 0h2v1h1v1h1V1h1V0h2v2H6v1H5v1h1v1h1v2H5V6H4V5H3v1H2v1H0V5h1V4h1V3H1V2H0z"} /></svg>{text}
+      </li>
+    ))}</ul>
+    {note && <p className="text-center text-balance text-px-gold">{note}</p>}
+  </div>
+);
+
+/** Cenário de pixel que toma a área toda. */
+function Scene({ tall, wide, draw }: { tall: number; wide: number; draw: Draw }) {
+  const ref = useRef<HTMLCanvasElement>(null), { box } = usePixelScene(ref, tall, wide, draw);
+  return <canvas ref={ref} aria-hidden width={box?.w} height={box?.h} className="absolute bottom-0 left-0 max-w-none pixelated" style={box ? { width: box.w * box.dot, height: box.h * box.dot } : undefined} />;
+}
+
+/** O Mercador, que conta tudo. Montado de novo a cada fala, para a boca mexer só enquanto ele diz. */
+function Guide({ speech }: { speech: string }) {
+  const draw = useCallback<Draw>((g, box, time, calm) => { g.clearRect(0, 0, box.w, box.h); dealer(g, Math.round(box.w / 2) + 1, box.h, calm ? 0 : time, !calm && time < Math.min(3, speech.length * 0.045), 1); }, [speech]);
+  return <Texture draw={draw} />;
+}
+
+/** Uma luta de verdade, só que ensaiada: a primeira onda é segura e solta o item; depois que ele é pego, o time cai. */
+function Fight({ heroes, skins, names, calm, doomed, onDrop, onFall }: { heroes: HeroInfo[]; skins: HeroSkin[]; names: string[]; calm: boolean; doomed: boolean; onDrop: () => void; onFall: () => void }) {
+  const idle = useT(IDLE), ref = useRef<HTMLCanvasElement>(null), live = useRef({ skins, names, doomed, onDrop, onFall });
+  useEffect(() => { live.current = { skins, names, doomed, onDrop, onFall }; }, [skins, names, doomed, onDrop, onFall]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const renderer = createRenderer(el, { calm, text: { bosses: idle.bosses, skills: idle.skills, exposed: idle.exposed, cut: idle.cut, returned: idle.returned, level: idle.level.up, omen: idle.omen, rares: idle.rares } });
+    const sim = createSim(7, heroes.map((h) => ({ ...h, gear: {} })));
+    sim.bossAt = 99;
+    let raf = 0, last = performance.now(), debt = 0, ticks = 0, doom = 0, ended = 0, dropped = false;
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)), { doomed, onDrop, onFall } = live.current;
+      last = now;
+      debt += dt * 13;
+      while (debt >= 1) {
+        debt--;
+        const ours = sim.units.filter((u) => u.side === "hero" && !u.dead), foes = sim.units.filter((u) => u.side === "enemy" && !u.dead);
+        ticks++;
+        // time forte ou fraco, o ritmo é o mesmo: o item cai em uns dez segundos e, pego ele, o time cai um por um em uns seis
+        if (!doomed) {
+          for (const u of ours) u.hp = Math.max(u.hp, u.maxHp * 0.45);
+          // na primeira onda vem só o primeiro grupo
+          if (!dropped && sim.fightTicks === 0 && foes.length) sim.units = sim.units.filter((u) => u.side === "hero" || u.line < 5);
+          if (!dropped && ticks > 85 && ticks % 4 === 0 && foes.length) foes.reduce((a, u) => (u.x < a.x ? u : a)).hp = 1;
+        } else if (sim.phase === "fight" && ++doom >= 40 && doom % 14 === 0 && ours.length) {
+          const u = ours.reduce((a, h) => (h.x > a.x ? h : a));
+          Object.assign(u, { dead: true, hp: 0, back: 5 });
+          sim.events.push({ t: "die", id: u.id });
+        }
+        tick(sim);
+      }
+      const events = sim.events.splice(0), mine = (id: number) => sim.units.some((u) => u.id === id && u.side === "hero");
+      for (const e of events) { const key = soundOf(e, mine); if (key) playSound(key); if (e.t === "loot" && !dropped) { dropped = true; onDrop(); } }
+      renderer.frame(sim, events, dt, live.current.skins, { best: 0, souls: 0, names: live.current.names, levels: [] });
+      if (sim.phase === "dead" && !ended) ended = now;
+      if (ended && now - ended > 1600) { cancelAnimationFrame(raf); onFall(); }
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [heroes, calm, idle]);
+  return <div className="flex size-full items-center justify-center bg-px-ink"><canvas ref={ref} role="img" aria-label={idle.field} className="aspect-225/180 max-h-full w-full sm:aspect-400/180" /></div>;
+}

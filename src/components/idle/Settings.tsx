@@ -3,6 +3,7 @@ import { useT } from "../../lib/i18n";
 import { setPrefs, usePrefs } from "../../lib/idle/prefs";
 import { playSound } from "../../lib/idle/sound";
 import { IDLE } from "../../lib/idle/text";
+import { TRAINING } from "../../lib/idle/trainingText";
 import { pixelBtn, PixelButton } from "./pixel";
 import { PixelDialog } from "./PixelDialog";
 import { canMini } from "./useMini";
@@ -30,8 +31,8 @@ function Volume({ label, value, disabled, onChange }: { label: string; value: nu
 }
 
 /** Ajustes do jogo: tela cheia, sons, música, efeitos e recomeçar. */
-export function Settings({ full, onFull, onReset, onClose }: { full: boolean; onFull: () => void; onReset: () => void; onClose: () => void }) {
-  const t = useT(IDLE), s = t.settings;
+export function Settings({ full, onFull, onReset, onTraining, onClose }: { full: boolean; onFull: () => void; onReset: () => void; /** Abre o treino da primeira visita de novo. */ onTraining: () => void; onClose: () => void }) {
+  const t = useT(IDLE), s = t.settings, { again } = useT(TRAINING);
   const { sound, volume, music, musicVolume, calm, alert } = usePrefs(), allowed = useNotifyPermission();
   return (
     <PixelDialog title={s.title} onClose={onClose}>
@@ -40,6 +41,7 @@ export function Settings({ full, onFull, onReset, onClose }: { full: boolean; on
           <h2 className="font-pixel-display text-pixel-title">{s.title}</h2>
           {/* a janela fecha antes: com ela aberta, o jogo em tela cheia ficaria travado atrás */}
           <PixelButton onClick={() => { close(); onFull(); }}>{full ? s.leaveFull : s.full}</PixelButton>
+          <PixelButton onClick={() => { close(); onTraining(); }}>{again}</PixelButton>
           <Switch label={s.sound} on={sound} text={sound ? s.on : s.off} onChange={(on) => { setPrefs({ sound: on }); playSound("coin"); }} />
           <Volume label={s.volume} value={volume} disabled={!sound} onChange={(v) => { setPrefs({ volume: v }); playSound("coin"); }} />
           <Switch label={s.music} on={music} text={music ? s.on : s.off} onChange={(on) => setPrefs({ music: on })} />

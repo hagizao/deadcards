@@ -23,6 +23,7 @@ import { Settings } from "../components/idle/Settings";
 import { ShopDialog } from "../components/idle/ShopDialog";
 import { Stage } from "../components/idle/Stage";
 import { TeamPanel, type Pick } from "../components/idle/TeamPanel";
+import { Training } from "../components/idle/Training";
 import { TreeDialog } from "../components/idle/TreeDialog";
 import { useFallAlert } from "../components/idle/useFallAlert";
 import { useMusic } from "../components/idle/useMusic";
@@ -89,6 +90,7 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
   // recolhido, sobra só a seta; com a gaveta aberta as abas voltam, porque são elas que a fecham
   const folded = prefs.folded && !drawer;
   const [open, setOpen] = useState<"settings" | "giveUp" | "tree" | "shop" | "goals" | "chest" | "rank" | null>(null);
+  const [training, setTraining] = useState(false);
 
   const [sheet, setSheet] = useState<number | null>(null);
 
@@ -144,6 +146,8 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
   const camp = view.phase === "dead", guest = cloud === "guest";
   // o ranking só é buscado onde ele aparece, e de novo depois de cada gravação na conta
   const rank = useRanking(view.home || open === "rank", cloud === "saved" ? String(save.week?.best ?? 0) : "");
+  // primeira visita: só depois que a conta respondeu, para não ensinar quem já joga em outro aparelho
+  const fresh = !prefs.taught && typeof cloud === "string" && cloud !== "loading" && cloud !== "elsewhere" && !save.best && !save.souls && !Object.keys(save.cards ?? {}).length;
   const now = useNow(), prizes = waiting(save, now), chest = chestItems(chestAt(save.chest, now, !camp));
   const names = useMemo(() => heroes.map((h) => h.name), [heroes]);
   const levels = useMemo(() => heroes.map((h) => (h.id.startsWith("recruit-") ? undefined : levelOf(trainedOf(save, h.id).xp))), [heroes, save]);
@@ -239,7 +243,8 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
         </div>
       </div>
 
-      {open === "settings" && <Settings full={!!full} onFull={full ? leaveFull : goFull} onReset={() => game.restart()} onClose={() => setOpen(null)} />}
+      {open === "settings" && <Settings full={!!full} onFull={full ? leaveFull : goFull} onReset={() => game.restart()} onTraining={() => setTraining(true)} onClose={() => setOpen(null)} />}
+      {(fresh || training) && <Training heroes={heroes} skins={skins} names={names} home={view.home && !mini.win} onStart={begin} onClose={() => { setPrefs({ taught: true }); setTraining(false); }} />}
       {open === "tree" && <TreeDialog game={game} view={view} heroes={heroes} skins={skins} hero={picked.hero} onHero={(hero) => setPicked((p) => ({ ...p, hero }))} onClose={() => setOpen(null)} />}
       {open === "shop" && <ShopDialog game={game} view={view} onClose={() => setOpen(null)} />}
       {open === "goals" && <GoalsDialog game={game} view={view} onClose={() => setOpen(null)} />}
