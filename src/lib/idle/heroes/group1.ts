@@ -14,7 +14,7 @@ function tornado(b: Brush, f: number) {
 }
 const pistol = sculpt([[-1, 0, -4, 4, 1.5, "#6b3d20"], [-1, -1, 7, -1, 1.7, "#8a5530"], [7, -0.4, 15, -0.4, 0.8, "#6b3d20"], [6, -1.8, 17, -1.8, 0.9, "#a8a4a0"], [3, -4, 4, -3, 0.6, "#e8c26a"], [1, -4, 0, -5, 0.5, "#e8c26a"], [9, -1, 9, 0, 0.9, "#e8c26a"], [2, 2, 4, 2, 0.4, "#e8c26a"], [16, -2, 17, -2, 1.1, "#e8c26a"]]);
 const mirageRig: Rig = {
-  hip: 15, sh: 25, w: 7, hw: 4.6, leg: 2.6, arm: 2.7, body: "#26232f", sleeve: "#2c2937", hand: "#b57a4e", pants: "#e9e4d8", shin: "#7a4a2a", shoe: "#5f3820",
+  hip: 14, sh: 24, w: 7, hw: 4.6, leg: 2.6, arm: 2.7, body: "#26232f", sleeve: "#2c2937", hand: "#b57a4e", pants: "#e9e4d8", shin: "#7a4a2a", shoe: "#5f3820",
   head: { y: -2, rows: ["..hhh.....", ".hhhh.....", "..hhhhhh..", ".hhHHhhhh.", ".hhhhhhsh.", ".hhhssssS.", ".hhsssssS.", ".hsskkskk.", ".ssswkswk.", "..hsssssS.", "..hhssSss.", "..hhhmmhh.", "...hhhhh..", "....hhh..."], bare: ["..........", "..........", "..hhhhhh..", ".hhHHhhhh.", ".hhhhhhsh.", ".hhhssssS.", ".hhsssssS.", ".hsskkskk.", ".ssswkswk.", "..hsssssS.", "..hhssSss.", "..hhhmmhh.", "...hhhhh..", "....hhh..."], colors: { h: "#1b1820", H: "#454052", s: "#b57a4e", S: "#d69a68", k: "#241510", w: "#fff6e0", m: "#7a3f34" } },
   near: [10, 6], far: [3, 12], aim: 0.14,
   back: (b, p) => { coat(b, p, { c: "#26232f", w: 6, len: 11, lining: "#7a1f2c" }); b.limb(-5 + p.x, p.hip, -15 + p.x + p.sway, p.hip + 8, 1.3, 0.8, "!#d8b050"); },
@@ -28,7 +28,7 @@ const mirageRig: Rig = {
   gun: pistol,
 };
 export const mirage: HeroArt = hero({
-  rig: mirageRig, tall: 37, wide: 10, muzzle: muzzleOf(mirageRig, 16, [12, 4]), ...fire(mirageRig, 2, 0.37, 0.5, 2),
+  rig: mirageRig, tall: 36, wide: 10, muzzle: muzzleOf(mirageRig, 16, [12, 4]), ...fire(mirageRig, 2, 0.37, 0.5, 2),
   cast: [{ dy: 2, near: [4, 2], far: [2, 4], aim: -1.4 }, { dy: 3, near: [6, 0], far: [-4, 2], aim: -1.4, flip: true }, tornado, tornado, tornado, tornado, tornado, tornado, tornado, { dy: 3, near: [6, 0], aim: -1.2, flip: true }, { dy: 1, near: [8, 4] }],
   special: { frames: 0, time: 1.75, hit: 1.05 }, travel: dash(0.3, 1.05, 1.2, 1.6, 10),
   shoot(fx, from, to) { bullet(fx, from, to, "#f2c25a", { n: 2, gap: 0.37, tail: 18, flash: 5 }); repeat(fx, 2, 0.37, () => fx.paint(0.5, (g, k) => { for (let i = 0; i < 4; i++) oval(g, from.x + 4 + i * 4, from.y - k * 9 - i, 2 + k * 3, 2 + k * 2, "#cfc7bb", 0.45 * (1 - k)); })); },
@@ -41,7 +41,7 @@ export const mirage: HeroArt = hero({
 /** Carabina de bronze: caixa larga, coronha vazada e cano grosso. */
 const carbine = sculpt([[-9, -1, -2, -1, 0.6, "#7a5a2a"], [-9, -1, -9, 4, 0.8, "#8f6c34"], [-9, 4, -2, 1, 0.6, "#7a5a2a"], [4, 2, 3, 6, 1.3, "#6b4a26"], [-2, -1, 8, -1, 2.5, "#8f6c34"], [8, -1, 18, -1, 2, "#a27c40"], [-1, -3, 17, -3, 0.5, "#d8b874"], [10, -1, 15, -1, 0.5, "#5a3a1c"], [1, -1, 4, -1, 0.8, "#7fdcff"], [19, -2, 19, 0, 0.8, "#4a3424"]]);
 const paradoxRig: Rig = {
-  hip: 16, sh: 25, w: 6.4, hw: 4.4, leg: 2.3, arm: 2.6, body: "#f0ece4", sleeve: "#c48a4e", hand: "#1d1922", pants: "#8b8792", shin: "#1d1922", shoe: "#15121a",
+  hip: 17, sh: 26, w: 6.4, hw: 4.4, leg: 2.3, arm: 2.6, body: "#f0ece4", sleeve: "#c48a4e", hand: "#1d1922", pants: "#8b8792", shin: "#1d1922", shoe: "#15121a",
   head: { x: -1, rows: ["...kkkkkk...", "..kkKkkkkkk.", ".kkKkkkkkkkk", ".kkkkkpppkkk", ".kkkkkpppkkk", ".kkkkkkpkkkk", ".kkkkkkpkkkk", ".kkkkkpppkkk", ".kkkkkpppkkk", "..kkkkkkkkk.", "...kkkkkkk..", "...rrddddr.."], colors: { k: "#17131f", K: "#5a5470", p: "#ff5f98", d: "#c48a4e", r: "#a8324e" } },
   near: [9, 5], far: [8, 6], grip: 9, aim: 0.1,
   pack: (b, p) => {
@@ -58,7 +58,7 @@ const paradoxRig: Rig = {
 };
 const clock = (g: CanvasRenderingContext2D, x: number, y: number, r: number, t: number, a: number) => { oval(g, x, y, r, r, "#7fdcff", a, 1); oval(g, x, y, r - 3, r - 3, "#3a8fd0", a * 0.6, 1); for (let i = 0; i < 12; i++) dot(g, x + Math.cos(i * 0.524) * (r - 2) - 0.5, y + Math.sin(i * 0.524) * (r - 2) - 0.5, 1, 1, "#ffffff", a); line(g, x, y, x + Math.cos(t) * r * 0.75, y + Math.sin(t) * r * 0.75, 1, "#ffffff", a); line(g, x, y, x + Math.cos(t / 6) * r * 0.45, y + Math.sin(t / 6) * r * 0.45, 1, "#ff8fc4", a); };
 export const paradox: HeroArt = hero({
-  rig: paradoxRig, tall: 36, wide: 10, muzzle: muzzleOf(paradoxRig, 19, [11, 3]), ...fire(paradoxRig, 5, 0.0735, 0.12, 1),
+  rig: paradoxRig, tall: 37, wide: 10, muzzle: muzzleOf(paradoxRig, 19, [11, 3]), ...fire(paradoxRig, 5, 0.0735, 0.12, 1),
   cast: [{ dy: 3, spread: 3 }, { dy: 5, spread: 4, near: [8, 3], aim: 0 }, { dy: 5, spread: 4, near: [8, 3], aim: 0 }, { dy: 5, spread: 4, near: [7, 3], aim: 0 }, { dy: 5, spread: 4, near: [7, 3], aim: 0 }, { dy: 5, spread: 4, near: [7, 3], aim: 0 }, { dy: 4, spread: 4, near: [2, 1], aim: -0.5, lean: -5, flare: 3 }, { dy: 4, spread: 4, near: [4, 2], aim: -0.3, lean: -4, flare: 2 }, { dy: 2, spread: 2, near: [7, 4] }, {}],
   special: { frames: 0, time: 1.75, hit: 1.08 },
   // rajada de cinco, como no jogo
@@ -77,7 +77,7 @@ export const paradox: HeroArt = hero({
 const shivGun = sculpt([[-7, 3, -1, 0, 1.7, "#8a3a26"], [1, 2.4, 4, 3.6, 0.5, "#8b8f9c"], [-1, -1, 6, -1, 2.3, "#9aa2b2"], [6, -2.2, 15, -2.2, 1, "#dfe6ee"], [6, 0.4, 15, 0.4, 1, "#8b93a4"], [0, -3, 5, -3, 0.5, "#eef4fa"], [14, -4.4, 14, -4.4, 0.7, "#6ff0ff"]]);
 const knife = blade({ len: 9, c: "#e4eaf2", hilt: "#5a321c", r: 0.7 });
 const shivRig: Rig = {
-  hip: 15, sh: 25, w: 6.8, hw: 4.4, leg: 2.6, arm: 2.7, body: "#ece4d4", sleeve: "#7a4a2a", hand: "#c9785c", pants: "#b3283a", shoe: "#c9ae86",
+  hip: 16, sh: 26, w: 6.8, hw: 4.4, leg: 2.6, arm: 2.7, body: "#ece4d4", sleeve: "#7a4a2a", hand: "#c9785c", pants: "#b3283a", shoe: "#c9ae86",
   head: { rows: ["......hhhhhh..", "...hhhHHhhhhh.", "..hhHHhhhhhhhh", ".hhHhhhhhhhhhh", "hhhhhhhhhhhhh.", "hhhhhhssss....", "hhhhsssssS....", ".hhskksskk....", ".hhsswkswk....", ".hhssssssS....", "..hhdssss.....", "..hhsmmms.....", "....dsss......"], bare: ["..............", "...hhhhhh.....", "..hhHHhhhh....", ".hhHhhhhhh....", "hhhhhhhhhh....", "hhhhhhssss....", "hhhhsssssS....", ".hhskksskk....", ".hhsswkswk....", ".hhssssssS....", "..hhdssss.....", "..hhsmmms.....", "....dsss......"], colors: { h: "#1c1822", H: "#5a5068", s: "#c9785c", S: "#e69a78", d: "#8c4638", k: "#2a1210", w: "#fff6e0", m: "#6a2420" } },
   near: [9, 6], far: [4, 11], aim: 0.12,
   chest: (b, p) => { b.poly([[-7 + p.x, p.sh], [-2 + p.x, p.sh - 1], [-2 + p.x, p.hip], [-6 + p.x, p.hip]], "#7a4a2a"); b.box(-3 + p.x, p.sh, 1, 9, "#e8d4a8"); b.box(2 + p.x, p.sh + 1, 3, 4, "#c9785c"); b.limb(1 + p.x, p.sh + 5, 6 + p.x, p.sh + 8, 1, 1, "!#4a2a18"); for (let i = 0; i < 3; i++) b.box(1 + i * 2 + p.x, p.sh + 4 + i, 1, 3, "#dfe6ee"); belt(b, p, 5, "#3a2018", "#c9cdd8"); },
@@ -87,7 +87,7 @@ const shivRig: Rig = {
 };
 const rage = (c: string) => mix(c, "#ff2a2a", 0.32);
 export const shiv: HeroArt = hero({
-  rig: shivRig, tall: 37, wide: 10, muzzle: muzzleOf(shivRig, 15, [11, 4]), ...fire(shivRig, 1, 0.42, 0.5, 3), close: swing({ tag: "k" }),
+  rig: shivRig, tall: 38, wide: 10, muzzle: muzzleOf(shivRig, 15, [11, 4]), ...fire(shivRig, 1, 0.42, 0.5, 3), close: swing({ tag: "k" }),
   cast: [{ dy: 3, near: [2, 6], tag: "k", aim: 0.4 }, { dy: 4, near: [-2, 5], tag: "k", aim: 0.6, tint: rage, lean: -2 }, { dy: 4, near: [-4, 4], tag: "k", aim: 0.4, tint: rage, lean: -3 }, { dy: 3, lean: 7, phase: 0.2, near: [-4, 5], tag: "k", aim: 2.8, tint: rage }, { dy: 3, lean: 7, phase: 0.55, near: [-4, 5], tag: "k", aim: 2.8, tint: rage }, { dy: 2, lean: 6, near: [13, -2], tag: "k", aim: 0, tint: rage, spread: 6 }, { dy: 3, lean: 5, near: [11, 6], tag: "k", aim: 0.7, tint: rage, spread: 6 }, { lean: 4, near: [8, 6], tag: "k", flip: true, tint: rage, spread: 4 }, { near: [8, 6], flip: true, phase: 0.3 }, { near: [8, 6], flip: true, phase: 0.8 }],
   special: { frames: 0, time: 1.65, hit: 0.86 }, travel: dash(0.5, 0.88, 1.15, 1.6, 26),
   shoot(fx, from, to) { pellets(fx, from, to, "#ffd0a0", { n: 6, spread: 12 }); },
@@ -106,7 +106,7 @@ function crossbow(b: Brush, x: number, y: number, a: number, loaded: boolean) {
   if (loaded) { l(4, -2, 20, -2, 0.6, "#fff0b0"); l(19, -2, 21, -2, 1, "#ffe07a"); }
 }
 const venatorRig: Rig = {
-  hip: 15, sh: 26, w: 7, hw: 5, leg: 2.6, arm: 2.8, body: "#24222b", sleeve: "#2a2832", fore: "#d59a7c", hand: "#3a3842", pants: "#211f28", shoe: "#1a1820",
+  hip: 16, sh: 27, w: 7, hw: 5, leg: 2.6, arm: 2.8, body: "#24222b", sleeve: "#2a2832", fore: "#d59a7c", hand: "#3a3842", pants: "#211f28", shoe: "#1a1820",
   head: { rows: ["...hGGhh..", "..hhGGGhh.", ".hhGGGhhh.", ".hhGhhssh.", ".hhhsssss.", ".ghskkskk.", ".ghsswkswk", ".hgssssSs.", "..hhhhhhh.", "..hhgmmgh.", "...hgggh.."], colors: { h: "#2c2428", G: "#b8b4bc", g: "#8b8590", s: "#d59a7c", S: "#f0bc9c", k: "#33201c", w: "#fff6e0", m: "#8c4a40" } },
   near: [9, 5], far: [8, 6], grip: 9, aim: 0.1,
   pack: (b, p) => { if (p.tag !== "bow") { b.limb(-12 + p.x, p.sh - 4, -5 + p.x, p.hip, 1.4, 1.2, "#8a5530", true); b.limb(-15 + p.x, p.sh + 3, -6 + p.x, p.sh - 5, 0.9, 0.9, "#d8b050", true); } },
@@ -116,7 +116,7 @@ const venatorRig: Rig = {
 };
 const kneel = (o: Pose): Pose => ({ dy: 5, spread: 5, tag: "bow", near: [8, 3], aim: 0, ...o });
 export const venator: HeroArt = hero({
-  rig: venatorRig, tall: 37, wide: 11, muzzle: muzzleOf(venatorRig, 18, [11, 3]), ...fire(venatorRig, 6, 0.126, 0.08, 1),
+  rig: venatorRig, tall: 38, wide: 11, muzzle: muzzleOf(venatorRig, 18, [11, 3]), ...fire(venatorRig, 6, 0.126, 0.08, 1),
   cast: [{ dy: 1, near: [2, -2], aim: -0.8, tag: "bow" }, { dy: 3, near: [6, 1], aim: -0.3, tag: "bow", spread: 3 }, kneel({}), kneel({}), kneel({}), kneel({ near: [6, 3], lean: -1 }), kneel({ near: [4, 2], aim: -0.2, lean: -3 }), kneel({}), kneel({ near: [4, 2], aim: -0.2, lean: -3 }), kneel({}), { dy: 2, spread: 2, tag: "bow" }],
   special: { frames: 0, time: 1.75, hit: 1 },
   shoot(fx, from, to) { bullet(fx, from, to, "#ffd27a", { n: 6, gap: 0.126, spread: 2, tail: 20 }); casings(fx, from, 6, 0.126, 18); },
@@ -137,7 +137,7 @@ function satchel(b: Brush, x: number, y: number, open: number) {
   if (open) { b.box(x - 8, y - 14 - open, 16, open + 2, "#12201c"); b.box(x - 5, y - 13 - open, 3, 3, "#eaffd0"); b.box(x + 2, y - 13 - open, 3, 3, "#eaffd0"); b.box(x - 4, y - 12 - open, 1, 2, "#12201c"); b.box(x + 3, y - 12 - open, 1, 2, "#12201c"); b.box(x - 10, y - 17 - open, 20, 4, "#8a5530"); }
 }
 const pocketRig: Rig = {
-  hip: 14, sh: 23, w: 6.6, hw: 4.6, leg: 2.4, arm: 2.7, body: "#4a6650", sleeve: "#4a6650", hand: "#e8bc98", pants: "#5a4030", shoe: "#3d2a20",
+  hip: 16, sh: 26, w: 6.6, hw: 4.6, leg: 2.4, arm: 2.7, body: "#4a6650", sleeve: "#4a6650", hand: "#e8bc98", pants: "#5a4030", shoe: "#3d2a20",
   head: { y: -1, rows: ["..hh.hhh..", ".hhhhhhhhh", "hhhhHhhhhh", "hhHhhhhhh.", "hhhhsshss.", ".hhsssssS.", ".hskksskk.", ".hsswkswk.", "..sssssSs.", "..dssssss.", "...dsmms.."], colors: { h: "#33241f", H: "#5e4438", s: "#e8bc98", S: "#ffd9b8", d: "#b07a5c", k: "#3a2018", w: "#fff6e0", m: "#a05a4c" } },
   near: [8, 6], far: [8, 6], grip: 8, aim: 0.14,
   pack: (b, p) => { if (p.tag !== "in") { b.box(-17 + p.x, p.sh + 1, 11, 14, "#1a100c"); b.box(-16 + p.x, p.sh + 2, 9, 12, "#8a5530"); b.box(-16 + p.x, p.sh + 2, 9, 1, "#c48a52"); b.box(-16 + p.x, p.sh + 7, 9, 1, "#5a321c"); b.box(-13 + p.x, p.sh + 6, 3, 3, "#e0b04a"); if (p.f % 4 === 2) { b.box(-15 + p.x, p.sh, 2, 2, "#c9ffd0"); b.box(-11 + p.x, p.sh, 2, 2, "#c9ffd0"); } } },
@@ -148,7 +148,7 @@ const pocketRig: Rig = {
   gun: pocketGun,
 };
 export const pocket: HeroArt = hero({
-  rig: pocketRig, tall: 34, wide: 10, muzzle: muzzleOf(pocketRig, 17, [10, 4]), ...fire(pocketRig, 1, 0.42, 0.5, 3),
+  rig: pocketRig, tall: 37, wide: 10, muzzle: muzzleOf(pocketRig, 17, [10, 4]), ...fire(pocketRig, 1, 0.42, 0.5, 3),
   // corre até o inimigo com a mala na mão, só lá entra nela, e ela estoura ali mesmo
   cast: [{ dy: 3, lean: 2 }, { lean: 4, phase: 0.15, flare: 4 }, { lean: 5, phase: 0.6, flare: 5 }, (b) => { satchel(b, 0, 0, 6); figure2(b, { dy: -6 }); }, (b) => { satchel(b, 0, 0, 6); figure2(b, { dy: 6 }); }, (b) => satchel(b, 0, 0, 0), (b) => satchel(b, 0, 0, 2), (b) => satchel(b, 0, 0, 1), (b) => satchel(b, 0, 0, 7), (b) => satchel(b, 0, 0, 7), { dy: 2, flare: 3, tag: "in", spread: 3 }, { flip: true, phase: 0.3 }, { flip: true, phase: 0.8 }],
   special: { frames: 0, time: 1.8, hit: 1.1 }, travel: dash(0.1, 0.42, 1.5, 1.8, -20),
@@ -171,7 +171,7 @@ function bat(b: Brush, x: number, y: number, a: number) {
   const p = turned(x, y, a); b.limb(...p(-3, 0), ...p(20, 0), 1.7, 3.2, "!#140d18"); b.limb(...p(-3, 0), ...p(19, 0), 0.8, 2.2, "#8f452c"); b.limb(...p(-3, 0), ...p(2, 0), 0.9, 1, "!#d8cfc0"); for (const [u, v] of [[11, -3], [15, -4], [19, -4], [11, 3], [15, 4], [19, 4], [23, 0]]) b.limb(...p(u, v), ...p(u, v), 0.7, 0.7, "!#e4eaf2");
 }
 const billyRig: Rig = {
-  hip: 15, sh: 26, w: 7.4, hw: 4.8, leg: 2.4, arm: 2.8, body: "#f0b828", sleeve: "#2b2a38", fore: "#f0c8a8", hand: "#f0c8a8", pants: "#4a4552", shin: "#4a4552", shoe: "#8a4e2a", shoeW: 6,
+  hip: 17, sh: 28, w: 7.4, hw: 4.8, leg: 2.4, arm: 2.8, body: "#f0b828", sleeve: "#2b2a38", fore: "#f0c8a8", hand: "#f0c8a8", pants: "#4a4552", shin: "#4a4552", shoe: "#8a4e2a", shoeW: 6,
   head: { x: 1, y: 1, rows: ["....hhhhh...", "..hhhhhhhh..", ".hhhhkkkkk..", "hhhkkkkkkkk.", "hhkyekkyekkk", "hhkyekkyebbb", ".hkkkkkkbbbbn", ".hhkkkkbbbbn", ".hwwkkkbbbb.", "..wwwwwwmm..", "..wwwwwww...", "...www.w...."], colors: { h: "#17141c", k: "#4a3832", b: "#7e6256", y: "#ffd23a", e: "#1a1010", n: "#1a1010", w: "#efe9de", m: "#8c3a34" } },
   // dois chifres compridos de bode, com anéis, que sobem e viram para trás
   cap: (b, p) => { for (const far of [true, false]) { const x = p.x + (far ? 6 : -1), y = p.sh - 11, pts: [number, number, number][] = [[0, 0, 1.3], [1, -4, 1.2], [0, -8, 1.1], [-4, -11, 0.8], [-9, -10, 0.4]]; for (let i = 0; i < 4; i++) b.limb(x + pts[i][0], y + pts[i][1], x + pts[i + 1][0], y + pts[i + 1][1], pts[i][2], pts[i + 1][2], far ? "#7c6a50" : "#d9c9a4", true); if (!far) for (const [u, v, w] of [[0, -2, 2], [0, -5, 2], [-1, -8, 1]]) b.box(x + u, y + v, w, 1, "#8a7450"); } },
@@ -187,7 +187,7 @@ const billyRig: Rig = {
 };
 const chain = (g: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, a: number) => { const n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / 3)); for (let i = 0; i <= n; i++) dot(g, x0 + ((x1 - x0) * i) / n - 1, y0 + ((y1 - y0) * i) / n + Math.sin((i / n) * Math.PI) * 4 - 1, i % 2 ? 4 : 3, i % 2 ? 1 : 3, i % 2 ? "#aab2c2" : "#eef2f8", a); };
 export const billy: HeroArt = hero({
-  rig: billyRig, tall: 43, wide: 11, muzzle: muzzleOf(billyRig, 17, [10, 6]),
+  rig: billyRig, tall: 45, wide: 11, muzzle: muzzleOf(billyRig, 17, [10, 6]),
   idle: [{ near: [7, 9], aim: 0.6 }, { near: [7, 9], aim: 0.65, head: [0, 1] }, { near: [7, 9], aim: 0.6, dy: 1 }, { near: [7, 9], aim: 0.65, head: [1, 1], dy: 1 }], run: () => ({ near: [7, 9], aim: 0.6 }),
   ...fire(billyRig, 8, 0.0945, 0.12, 1, { tag: "g" }), close: swing(),
   cast: [{ dy: 2, near: [-3, 3], far: [2, 4], tag: "c", lean: -2 }, { near: [-5, -6], far: [0, -4], tag: "c", lean: -3 }, { near: [-5, -9], far: [0, -8], tag: "c", lean: -3 }, { near: [12, 0], far: [11, 1], tag: "c", lean: 4, spread: 4 }, { near: [12, 1], far: [11, 2], tag: "c", lean: 4, spread: 4 }, { near: [10, 3], far: [9, 4], tag: "c", lean: 2, spread: 4 }, { near: [-2, 5], far: [0, 6], tag: "c", lean: -6, dy: 3, spread: 6 }, { near: [-4, 6], far: [-1, 7], tag: "c", lean: -7, dy: 4, spread: 6 }, { near: [-2, 6], far: [0, 7], tag: "c", lean: -4, dy: 2, spread: 4 }, {}],
@@ -208,7 +208,7 @@ export const billy: HeroArt = hero({
 const geistGun = sculpt([[-1, 0, -3, 4, 1.7, "#f0e4d0"], [-1, 1, -2, 3, 0.4, "#c8b89c"], [0, -1, 3, -1, 1.7, "#4c505e"], [2, 2, 4, 2, 0.4, "#363944"], [6, -2, 11, -2, 1.2, "#5e6372"], [6, -0.2, 9, -0.2, 0.5, "#363944"], [4, -1, 5, -1, 2.6, "#585c6a"], [3, -2.4, 6, -2.4, 0.4, "#b0b6c4"], [3, -0.8, 6, -0.8, 0.4, "#2a2c36"], [3, 0.8, 6, 0.8, 0.4, "#363944"], [7, -2.9, 11, -2.9, 0.3, "#b0b6c4"], [11, -4, 11, -4, 0.3, "#eef2f8"], [-1, -3, -2, -4, 0.6, "#363944"]]);
 const NEON = "#4dff7a";
 const geistRig: Rig = {
-  hip: 16, sh: 25, w: 6, hw: 4.6, leg: 2.2, arm: 2.2, body: "#0f6a5a", sleeve: "#eec8ae", hand: "#eec8ae", pants: "#2a2230", shoe: "#1a1420",
+  hip: 18, sh: 27, w: 6, hw: 4.6, leg: 2.2, arm: 2.2, body: "#0f6a5a", sleeve: "#eec8ae", hand: "#eec8ae", pants: "#2a2230", shoe: "#1a1420",
   head: { x: -1, rows: ["g...hhhhh...", "gg.hhHHhhhh.", ".gghHhhhhhhh", ".ghhhhhhhhhh", ".hhhhhhhssh.", ".hhhhhsssss.", "hhhhhksskkk.", "hhhhsswkswk.", "hhhhsssssS..", ".hhhdsssrr..", ".hh..dsss..."], bare: ["....hhhhh...", "...hhHHhhhh.", "...hHhhhhhhh", "..hhhhhhhhhh", ".hhhhhhhssh.", ".hhhhhsssss.", "hhhhhksskkk.", "hhhhsswkswk.", "hhhhsssssS..", ".hhhdsssrr..", ".hh..dsss..."], colors: { h: "#e4e0ea", H: "#ffffff", g: "#2fae5a", s: "#f0d8cc", S: "#fff0e6", d: "#c0a090", k: "#2a1a24", w: "#8affb0", r: "#c22a48" } },
   near: [10, 5], far: [7, 8], aim: 0.08,
   // cabelo comprido e ondulado, caindo atrás da estola
@@ -222,7 +222,7 @@ const geistRig: Rig = {
 };
 geistRig.back = (b, p) => { if (p.far[0] < 12 + p.x) b.limb(4 + p.x, p.sh + 3, p.far[0], p.far[1], 2.4, 2, NEON); };
 export const ladyGeist: HeroArt = hero({
-  rig: { ...geistRig, sleeve: "#eec8ae" }, tall: 36, wide: 10, muzzle: muzzleOf(geistRig, 12, [12, 3]), ...fire(geistRig, 2, 0.47, 0.4, 2, { head: [-1, 0] }),
+  rig: { ...geistRig, sleeve: "#eec8ae" }, tall: 38, wide: 10, muzzle: muzzleOf(geistRig, 12, [12, 3]), ...fire(geistRig, 2, 0.47, 0.4, 2, { head: [-1, 0] }),
   // junta a essência na mão do espírito, leva para trás e arremessa
   cast: [{ tag: "bomb", far: [10, 2], near: [-2, 9], aim: 1 }, { tag: "bomb", far: [9, 0], near: [-3, 9], aim: 1, head: [1, 0] }, { tag: "bomb", lean: -4, far: [-9, -8], near: [2, 9], aim: 1, spread: 2 }, { lean: 5, far: [15, -4], near: [-4, 9], aim: 1, spread: 5, flare: 3 }, { lean: 5, far: [14, 2], near: [-4, 9], aim: 1, spread: 5, flare: 2 }, { lean: 3, far: [11, 5], near: [-2, 9], aim: 1, spread: 3 }, { lean: 1, near: [4, 8], aim: 0.6 }, { near: [8, 6], aim: 0.2 }, {}, {}],
   special: { frames: 0, time: 1.7, hit: 1 },
@@ -254,7 +254,7 @@ const revolver = sculpt([[-1, 0, -2, 3.6, 1.3, "#33303a"], [0, -1.2, 7, -1.2, 1.
 const keg = (b: Brush, x: number, y: number) => { b.ball(x, y, 4.2, 5.2, "#8a5530", true); b.box(x - 1, y - 4, 1, 9, "#6b3f22"); b.box(x + 2, y - 4, 1, 8, "#6b3f22"); b.box(x - 3, y - 3, 8, 1, "#8f8c9a"); b.box(x - 3, y + 3, 8, 1, "#8f8c9a"); };
 const kegAt = (g: CanvasRenderingContext2D, x: number, y: number, k: number) => { oval(g, x, y, 7, 7, "#1a100c"); oval(g, x, y, 6, 6, "#9a5f30"); const a = k * 9; line(g, x - Math.cos(a) * 6, y - Math.sin(a) * 6, x + Math.cos(a) * 6, y + Math.sin(a) * 6, 1, "#4a4650"); dot(g, x - 1, y - 1, 3, 3, "#c8323a"); dot(g, x + Math.sin(a) * 7, y - Math.cos(a) * 8, 2, 2, "#ffe27a"); };
 const hollidayRig: Rig = {
-  hip: 14, sh: 22, w: 6, hw: 4.6, leg: 2.4, arm: 2.4, body: "#2f6a72", sleeve: "#8f3038", hand: "#eec09c", pants: "#d8c29a", shin: "#7a4a2a", shoe: "#5f3820",
+  hip: 17, sh: 26, w: 6, hw: 4.6, leg: 2.4, arm: 2.4, body: "#2f6a72", sleeve: "#8f3038", hand: "#eec09c", pants: "#d8c29a", shin: "#7a4a2a", shoe: "#5f3820",
   head: { x: -2, y: -1, rows: [".....CCcCCc....", "....cCccccccc..", "....ccccccccc..", "....ooooooooo..", "cc..ooooooooo.c", ".cccccccccccccc", "..CCCCCCCCCCCC.", "....hhhsssss...", "...hhhkksskk...", "...hhhsswkswk..", "...hhhssssssS..", "....hhdssssr...", "......dsss....."], bare: ["...............", "...............", "...............", "....hhhhhhh....", "...hhhhhhhhh...", "...hhhhhhhhh...", "...hhhhhhhss...", "....hhhsssss...", "...hhhkksskk...", "...hhhsswkswk..", "...hhhssssssS..", "....hhdssssr...", "......dsss....."], colors: { c: "#5e5c50", C: "#8a8672", o: "#f0862a", h: "#4a2e20", s: "#eec09c", S: "#ffdcc0", d: "#b88468", k: "#3a2018", w: "#fff6e0", r: "#c25a4c" } },
   near: [9, 6], far: [4, 10], aim: 0.1,
   pack: (b, p) => { if (p.tag !== "k") keg(b, -9 + p.x, p.sh + 9); },
@@ -263,7 +263,7 @@ const hollidayRig: Rig = {
   gun: revolver,
 };
 export const holliday: HeroArt = hero({
-  rig: hollidayRig, tall: 33, wide: 10, muzzle: muzzleOf(hollidayRig, 8, [11, 4]), ...fire(hollidayRig, 2, 0.47, 0.7, 2),
+  rig: hollidayRig, tall: 37, wide: 10, muzzle: muzzleOf(hollidayRig, 8, [11, 4]), ...fire(hollidayRig, 2, 0.47, 0.7, 2),
   cast: [{ dy: 2, far: [-6, 4], lean: -1 }, { far: [-3, -5], lean: -3, tag: "k" }, { far: [2, -9], lean: -3, tag: "k" }, { far: [11, -4], lean: 4, tag: "k", spread: 4 }, { far: [8, 3], lean: 2, tag: "k", near: [2, 8], aim: 0.8, spread: 3 }, { tag: "k", near: [9, 4], aim: 0, spread: 3 }, { tag: "k", near: [6, 1], aim: -0.7, lean: -3, spread: 3 }, { tag: "k", near: [7, 2], aim: -0.6, lean: -2, spread: 2 }, { tag: "k", near: [5, -2], aim: -1.2 }, { near: [8, 5] }],
   special: { frames: 0, time: 1.7, hit: 1.05 },
   shoot(fx, from, to) { bullet(fx, from, to, "#ffd98a", { n: 2, gap: 0.47, tail: 34, w: 2, time: 0.08, flash: 7 }); repeat(fx, 2, 0.47, () => later(fx, 0.12, 0.45, (g, k) => { for (let i = 0; i < 3; i++) dot(g, from.x - 3 + Math.sin(k * 6 + i) * 2, from.y - 4 - k * 14 - i * 3, 2, 2, "#d8d2c8", 0.6 * (1 - k)); })); },

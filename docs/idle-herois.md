@@ -16,7 +16,7 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **O que o especial faz:** é do herói, não da função da carta; os números ficam em `src/lib/idle/specials.ts`. Os 44 estão na tabela de [equilíbrio](#equilíbrio-dos-especiais).
 - **Suporte de verdade:** Kelvin, Dynamo, McGinnis, Nurse Harrow, Paige e Ivy curam; Celeste e Baba ferem os inimigos e curam um pouco; Viscous protege com escudo; Rem adormece e enfraquece os inimigos. Quem só cura espera alguém se ferir.
 - **Controle:** Vyper petrifica, Haze adormece e Sinclair transforma em coelho. O inimigo muda de desenho e fica parado, ou pulando, de verdade.
-- **Tamanho no palco:** Abrams, Victor e Rat King são 12% maiores que os outros.
+- **Tamanho no palco:** todos têm mais ou menos a mesma altura, contada até o topo da cabeça, sem chapéu. Só Abrams, Mo & Krill, Rat King e Billy são um pouco mais altos, e só o Rem é mais baixo. A altura em metros de cada ficha é a do Deadlock, não a do palco.
 - **Carta especial:** o mesmo boneco, com luz e fagulhas nas cores da arte, sem vulto atrás de quem corre.
 - **Movimento reduzido:** sem tremor de tela e com menos partículas.
 
@@ -63,7 +63,7 @@ Quando a carta veste um chapéu ou uma peça de costas, a do herói sai. O traç
 | Pocket | mala | — |
 | Rat King | manto vermelho | coroa |
 | Rem | — | gorro de dormir |
-| Seven | mochila elétrica | chapéu de metal |
+| Seven | – | chapéu de metal |
 | Shiv | — | topete |
 | Silver | — | — |
 | Sinclair | — | cartola |
@@ -114,7 +114,7 @@ Quando a carta veste um chapéu ou uma peça de costas, a do herói sai. O traç
 - **Quem é:** herdeiro arrogante de Ixia, esgrimista de colégio de elite.
 - **Corpo e rosto:** esguio, postura reta, pele vermelha, chifres pequenos curvos e escuros. Cabelo loiro-platinado curto com laterais raspadas escuras. Cauda longa preta com faixas bege e ponta de flecha.
 - **Roupa:** blazer vermelho de colégio com lapela cinza, brasões e botões dourados; camisa branca; calça de esgrima branca acolchoada com faixa vermelha e o número 1; meias cinza, tênis branco e vermelho, uma luva branca.
-- **Arma e objetos:** florete ornamentado, guarda escura em espiral e pomo vermelho. Máscara branca com chifres vermelhos.
+- **Arma e objetos:** florete ornamentado, guarda escura em espiral e pomo vermelho. No jogo ele nunca usa a máscara de esgrima.
 - **Cores:** vermelho, branco, platinado, preto, dourado.
 - **Não pode faltar:** florete fino, blazer vermelho com calça branca e a cauda listrada.
 - **Parado:** guarda de esgrima, mão livre nas costas, a cauda balança e ele gira o pulso com desdém.
@@ -125,11 +125,11 @@ Quando a carta veste um chapéu ou uma peça de costas, a do herói sai. O traç
 ## 3. Baba
 **1,93 m no banco · 37 px, 55 px com as pernas esticadas · média distância**
 - **Quem é:** a velha ranzinza dos pombos do Central Park, uma bruxa que nunca sai do banco.
-- **Corpo e rosto:** idosa baixinha e bem gordinha: o corpo é uma bola que transborda do banco. Bochechas cheias, óculos redondos, pele pálida, olhos pretos com o branco amarelado, cabelo branco.
+- **Corpo e rosto:** idosa baixinha e gordinha, com ombros, barriga e pernas curtas penduradas no banco; nunca uma bola. Bochechas cheias, óculos redondos, pele pálida, olhos pretos com o branco amarelado, cabelo branco.
 - **Roupa:** lenço vermelho na cabeça, xale roxo com gola felpuda cinza, saia marrom esfarrapada com raízes e fios. Botões dourados no xale.
 - **Arma e objetos:** sentada em um banco verde de praça cujos pés de ferro são pernas de ave com garras. Bule, xícara, bengala, novelos e pombos. Arma curta de tiro rápido.
 - **Cores:** verde do banco, vermelho do lenço, roxo, cinza dos pombos.
-- **Não pode faltar:** a barriga redonda, o banco andando com pernas de galinha e o lenço vermelho.
+- **Não pode faltar:** a barriga cheia, o banco andando com pernas de galinha e o lenço vermelho.
 - **Parado:** o banco cisca o chão, ela toma chá e um pombo fica sempre no encosto, também na corrida e no especial.
 - **Ataque básico:** arremessa o chá da xícara: três jatos âmbar em leque, duas vezes, com o pires na outra mão.
 - **Especial (Granny Long Legs):** as pernas do banco esticam até o alto da tela e ela pisa e chuta os inimigos lá de cima. O time se cura um pouco.
@@ -477,7 +477,7 @@ Quando a carta veste um chapéu ou uma peça de costas, a do herói sai. O traç
 ## 30. Rem
 **1,02 m · 19 px · média distância, apoio**
 - **Quem é:** criança do mundo dos sonhos perdida na cidade que nunca dorme, sempre com sono.
-- **Corpo e rosto:** bichinho preto, focinho pontudo, olhos brancos grandes, orelhas enormes azuis por dentro e cauda longa com tufo.
+- **Corpo e rosto:** bichinho preto, focinho pontudo, olhos brancos grandes, orelhas enormes azuis por dentro e cauda longa e fina com um tufo de pelo em ponta.
 - **Roupa:** gorro de dormir azul listrado e pijama azul aberto com remendos coloridos e gola clara.
 - **Arma e objetos:** travesseiro azul com estrela, vela verde em pratinho, relógio de bolso dourado. **Lil Helpers**, bolinhas pretas de gorro.
 - **Cores:** azul-pijama, preto, branco dos olhos, verde da vela.
@@ -492,7 +492,7 @@ Quando a carta veste um chapéu ou uma peça de costas, a do herói sai. O traç
 - **Quem é:** cientista megalomaníaco que matou os guardas e escapou da própria execução.
 - **Corpo e rosto:** capuz escuro cobre o rosto, com olhos e boca acesos em amarelo.
 - **Roupa:** chapéu redondo e achatado de metal com isoladores em pé, como um disco; camiseta listrada de preso, ombreiras redondas de metal, placa no peito com número, tubos vermelhos, calça laranja de presidiário, grilhões com correntes quebradas.
-- **Arma e objetos:** fuzil com bobinas e mochila elétrica nas costas.
+- **Arma e objetos:** rifle comprido com coronha, punho e apoio de madeira, pente reto e prato de bobina em cima. Nada nas costas além dos cabos vermelhos.
 - **Cores:** laranja, metal-esverdeado, vermelho dos tubos, azul-elétrico.
 - **Não pode faltar:** chapéu-disco com isoladores, calça laranja e o rosto aceso.
 - **Parado:** arcos elétricos pulam entre os isoladores; a corrente arrasta.

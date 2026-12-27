@@ -1,5 +1,5 @@
 import { mix, turned, type Brush, type Pt } from "../brush";
-import { ahead, at, boom, casings, dot, grown, pellets, repeat, sculpt, volley, bullet, fist as hitFist, line, ring, slam, smooth, type Fx, type HeroArt, type Spot } from "./kit";
+import { ahead, at, boom, casings, dot, pellets, repeat, sculpt, volley, bullet, fist as hitFist, line, ring, slam, smooth, type Fx, type HeroArt, type Spot } from "./kit";
 import { dressed } from "../dye";
 import { onBack, onHead } from "./gear";
 
@@ -110,7 +110,7 @@ function abramsBody(b: Brush, o: AbramsPose) {
   b.box(hx - 5, hy - 3, 2, 6, mix(C.coat, "#ffffff", 0.25)); b.ball(hx, hy, 2.8, 2.8, "#a9a6ec", true);
 }
 
-export const abrams: HeroArt = grown({
+export const abrams: HeroArt = ({
   tall: 45, wide: 15, muzzle: [18, -22],
   attack: { frames: 6, time: 0.6, hit: 0.2 }, near: { frames: 6, time: 0.55, hit: 0.24 }, special: { frames: 12, time: 1.5, hit: 0.8 },
   draw(b, pose, f) {
@@ -136,7 +136,7 @@ export const abrams: HeroArt = grown({
   // o livro acende e deixa um rastro de letras enquanto sobe
   begin(fx, { self }) { const last = { x: 0, y: 0 }; fx.paint(0.8, (g, k) => { const s = self(), down = k > 0.86; last.x = s.x + (down ? 18 : 10); last.y = s.y + (down ? 14 : -45); fx.glow(g, last.x, last.y, 34, "#ff5a3c", 0.75 * Math.min(1, k * 4)); for (let i = 0; i < 8; i++) { const q = (k * 3 + i / 8) % 1; dot(g, last.x + Math.sin(i * 2.6 + k * 9) * (5 + q * 10), last.y + 6 + q * 34, i % 3 ? 1 : 2, 2, i % 2 ? "#ffd23a" : "#ff7a4a", (1 - q) * Math.min(1, k * 4)); } }); },
   strike(fx, self) { const x = self.x + 18; slam(fx, x, self.ground, 70); boom(fx, x, self.ground - 6, 22, "#ff7a3c", "#fff0b0"); ring(fx, x, self.ground, 54, "#ffd23a", 0.5, 0.06); fx.paint(0.7, (g, k) => { for (let i = 0; i < 10; i++) { const a = i * 0.63; dot(g, x + Math.cos(a) * (20 + k * 34), self.ground - 3 + Math.sin(a) * (5 + k * 8) - Math.sin(k * 3) * 12, 2, 2, i % 2 ? "#ffd23a" : "#ff7a4a", 1 - k); } }); },
-}, 1.12);
+});
 
 // ---------- Grey Talon ----------
 
@@ -178,14 +178,14 @@ function owl(b: Brush, x: number, y: number, look: number) {
 type TalonPose = { dy?: number; lean?: number; aim?: number; pull?: number; arrows?: number; hand?: "string" | "quiver" | "free" | "rest"; phase?: number | null; spread?: number; air?: number; look?: number; sway?: number };
 function talonBody(b: Brush, o: TalonPose) {
   const C = dressed(GT, { tunic: "top", teal: "sleeves", pants: "legs", shoe: "shoes", cloth: "detail", apron: "detail", hair: "hair", skin: "skin" }, b.outfit);
-  const dy = o.dy ?? 0, x = o.lean ?? 0, sway = o.sway ?? 0, air = o.air ?? 0;
+  const dy = (o.dy ?? 0) - 5, x = o.lean ?? 0, sway = o.sway ?? 0, air = o.air ?? 0;
   if (b.outfit) onBack(b, b.outfit.wear, { x: x - 2, sh: -23 + dy, hip: -11 + dy, w: 9, sway, flare: air });
   // aljava nas costas, com a coruja pousada nela: saem quando a carta veste outra peça ali
   if (!b.outfit?.wear.back) {
-    b.poly([[-15 + x, -29 + dy], [-6 + x, -31 + dy], [-3 + x, -11 + dy], [-12 + x, -9 + dy]], C.quiver);
-    for (let i = 0; i < 3; i++) b.limb(-12 + i * 3 + x, -27 + dy, -9.5 + i * 3 + x, -12 + dy, 0.8, 0.8, i === 1 ? "!#6fe0ab" : `!${C.jade}`);
-    for (let i = 0; i < 3; i++) { b.box(-14 + i * 3 + x, -34 + dy + (i % 2), 2, 4, "#fff9ea"); b.box(-14 + i * 3 + x, -32 + dy + (i % 2), 1, 2, "#cfc4aa"); }
-    owl(b, -11 + x, -35 + dy, o.look ?? 0);
+    b.poly([[-15 + x, -25 + dy], [-6 + x, -27 + dy], [-3 + x, -11 + dy], [-12 + x, -9 + dy]], C.quiver);
+    for (let i = 0; i < 3; i++) b.limb(-12 + i * 3 + x, -23 + dy, -9.5 + i * 3 + x, -12 + dy, 0.8, 0.8, i === 1 ? "!#6fe0ab" : `!${C.jade}`);
+    for (let i = 0; i < 3; i++) { b.box(-14 + i * 3 + x, -29 + dy + (i % 2), 2, 4, "#fff9ea"); b.box(-14 + i * 3 + x, -27 + dy + (i % 2), 1, 2, "#cfc4aa"); }
+    owl(b, -12 + x, -28 + dy, o.look ?? 0);
   }
   legs(b, { far: 4, near: -4, hip: -11 + dy, r: 4, pants: C.pants, shoe: C.shoe, stride: 5 }, o.phase ?? null, o.spread ?? 0);
   // braço do arco, atrás do corpo
@@ -222,7 +222,7 @@ function flyingArrow(fx: Fx, from: Spot, to: { x: number; y: number }, time: num
 }
 
 export const greyTalon: HeroArt = {
-  tall: 32, wide: 12, muzzle: [26, -17],
+  tall: 37, wide: 12, muzzle: [26, -22],
   attack: { frames: 7, time: 0.72, hit: 0.42 }, near: { frames: 5, time: 0.45, hit: 0.2 }, special: { frames: 12, time: 1.7, hit: 0.95 },
   draw(b, pose, f) {
     if (pose === "run") return talonBody(b, { phase: f / 6, dy: -at([0, 1, 1, 0, 1, 1], f), sway: at([0, -1, -1, 0, 1, 1], f), aim: 0.35, hand: "rest" });
