@@ -18,7 +18,7 @@ import { ARM_KEYS, BIGS, FINALS, TALENT_WORTH, TREE, TREE_COST, barrier, resetPr
 import { JEWELS, JEWEL_SLOTS, type Worn } from "../src/lib/idle/jewels";
 import { PRICE, dayOf, nextStock, stockOf, type Offer } from "../src/lib/idle/shop";
 import { cleanSave, unfair } from "../src/lib/idle/fair";
-import { unlockAll, buy, refusal, shelf, wearJewel, BAG_MAX, forget, learn, trainedOf, addLook, addLoot, equip, equipBest, newSave, parseSave, scrap, unequip, upgrade, wearLook, type Save } from "../src/lib/idle/save";
+import { unlockAll, buy, refusal, shelf, wearJewel, bagRoom, growPack, packCost, forget, learn, trainedOf, addLook, addLoot, equip, equipBest, newSave, parseSave, scrap, unequip, upgrade, wearLook, type Save } from "../src/lib/idle/save";
 
 const stats = { MIR: 85, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 };
 const team = (gear: Gear[] = [{}, {}, {}]): HeroBuild[] =>
@@ -231,21 +231,35 @@ describe("jogo idle: itens", () => {
 
   it("mochila cheia desmancha o mais fraco; melhorar gasta almas", () => {
     let s = newSave();
-    for (let i = 0; i < BAG_MAX; i++) s = addLoot(s, item(0, "rats:head", 10));
+    for (let i = 0; i < bagRoom(s); i++) s = addLoot(s, item(0, "rats:head", 10));
     s = addLoot(s, item(0, "rats:head", 2));
-    expect(s.bag).toHaveLength(BAG_MAX);
+    expect(s.bag).toHaveLength(10);
     expect(s.bag.every((i) => i.wave === 10)).toBe(true);
     expect(s.souls).toBeGreaterThan(0);
     expect(upgrade({ ...s, souls: 0 }, s.bag[0].uid).bag[0].lvl).toBe(0);
     const rich = upgrade({ ...s, souls: 9999 }, s.bag[0].uid);
     expect(rich.bag[0].lvl).toBe(1);
     expect(rich.souls).toBeLessThan(9999);
-    expect(scrap(s, [s.bag[0].uid]).bag).toHaveLength(BAG_MAX - 1);
+    expect(scrap(s, [s.bag[0].uid]).bag).toHaveLength(9);
+  });
+
+  it("a mochila cresce de 10 em 10 até 100, paga com almas, e save antigo não perde item", () => {
+    let s: Save = { ...newSave(), souls: 1e9 };
+    const from = s, prices: number[] = [];
+    while (packCost(s) !== null) { prices.push(packCost(s)!); s = growPack(s); }
+    expect(bagRoom(newSave())).toBe(10); expect(bagRoom(s)).toBe(100); expect(prices).toEqual([...prices].sort((a, b) => a - b));
+    expect(s.souls).toBe(1e9 - prices.reduce((a, b) => a + b, 0)); expect(growPack(s)).toBe(s); expect(growPack(newSave())).toEqual(newSave());
+    // antes dos níveis cabiam 40: quem tinha 33 fica com espaço para 40, e o seguinte entra sem tirar nenhum
+    const old: Save = { ...newSave(), pack: undefined, uid: 50, bag: Array.from({ length: 33 }, (_, i) => item(i + 1, "rats:chest")) }, back = parseSave(JSON.stringify(old));
+    expect(back.bag).toHaveLength(33); expect(bagRoom(back)).toBe(40); expect(addLoot(back, item(0, "rats:head")).bag).toHaveLength(34);
+    expect(parseSave(JSON.stringify({ ...newSave(), pack: 99 })).pack).toBe(10);
+    // o servidor aceita a mochila paga e recusa a de graça
+    expect(unfair(from, s, 1)).toBeNull(); expect(cleanSave(s)?.pack).toBe(10); expect(unfair(from, { ...s, souls: from.souls }, 1)).toBe("souls");
   });
 
   it("equipar os melhores não perde nem duplica item e nunca piora o time", () => {
     const r = { s: 99 };
-    let s = newSave();
+    let s: Save = { ...newSave(), pack: 4 };
     for (let i = 0; i < 30; i++) s = addLoot(s, rollBossLoot(r, i % 2 ? "midboss" : "troubadour", 1 + (i % 9))[0]);
     s = addLoot(addLoot(s, item(0, "relic:goose")), item(0, "relic:goose", 8));
     const uids = (x: Save) => [...x.bag, ...x.gear.flatMap((g) => Object.values(g) as Item[])].map((i) => i.uid).sort((a, b) => a - b);
@@ -649,7 +663,7 @@ describe("jogo idle: joias e loja", () => {
     expect(buy(rich(gem.price - 1), gem.id, NOW).jewels).toBeUndefined();
     expect(buy(rich(), gem.id, NOW + 86_400_000).jewels).toBeUndefined();
     expect(buy(rich(), gear.id, NOW).bag[0]).toMatchObject({ wave: 40, uid: 1 });
-    const full = { ...rich(), uid: 99, bag: Array.from({ length: BAG_MAX }, (_, i) => item(i + 1, "rats:chest")) };
+    const full = { ...rich(), uid: 99, bag: Array.from({ length: 10 }, (_, i) => item(i + 1, "rats:chest")) };
     expect(buy(full, gear.id, NOW)).toBe(full);
     // no dia seguinte o balcão volta a vender
     expect(refusal({ ...one, jewels: undefined }, shelf(one, NOW + 86_400_000)[0])).toBeNull();
@@ -674,7 +688,7 @@ describe("jogo idle: joias e loja", () => {
     const all = unlockAll(before);
     expect(unfair(before, all, 1, NOW, true)).toBeNull();
     expect(unfair(before, all, 1, NOW)).not.toBeNull();
-    expect(all.bag.length).toBeLessThanOrEqual(BAG_MAX);
+    expect(all.bag.length).toBeLessThanOrEqual(bagRoom(all));
     expect(all.bag.slice(0, before.bag.length)).toEqual(before.bag);
     expect(parseSave(JSON.stringify(all)).looks).toHaveLength(COSMETICS.length);
     expect(unfair({ ...before, souls: 0 }, { ...before, souls: 0, jewels: [sold.key] }, 1, NOW)).toBe(sold.price > 4000 ? "souls" : null);

@@ -57,7 +57,7 @@ export function HeroSheet({ game, view, slot, name, skin, level, xp, onClose }: 
           <Page title={s.attack} seal="#c04a34" big={num(attack.dps)} what={s.dps} notes={[s.mean, attack.area && s.area]}
             facts={[[s.hit, num(attack.hit)], [s.rate, num(attack.rate)], [s.crit, pct(attack.crit)], [s.critHit, num(attack.critHit)]]} />
           <Page title={s.special} seal="#7a5ac8" big={num(main[0])} what={main[1]} notes={[special.one && s.canCrit, special.stun && s.stunBoss]} facts={facts.filter(([k]) => k !== main[1] || special.times > 1)} />
-          <Page title={s.body} seal="#3f8f62" big={num(body.maxHp)} what={s.hp} facts={[[s.holds, num(body.holds)], [s.cut, pct(body.cut)], [s.dodge, pct(body.dodge)], [s.shield, num(body.shield)]]} />
+          <Page title={s.body} seal="#3f8f62" big={num(body.maxHp)} what={s.hp} facts={[[s.now, u.dead ? undefined : num(Math.max(0, u.hp))], [s.holds, num(body.holds)], [s.cut, pct(body.cut)], [s.dodge, pct(body.dodge)], [s.shield, num(body.shield)]]} />
           <Page title={s.run} seal="#d9a040" big={num(tally?.dealt ?? 0)} what={t.report.dealt} facts={[[t.report.healed, num(tally?.healed ?? 0)], [t.report.taken, num(tally?.taken ?? 0)], [s.kills, num(tally?.kills ?? 0)]]} />
         </div>
         <Paper quiet seal="#4a78c8">

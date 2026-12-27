@@ -12,6 +12,9 @@ import { IDLE } from "../../lib/idle/text";
 import { lookTier, rarityOf } from "../../lib/idle/view";
 import { cosmetic } from "../../lib/idle/cosmetics";
 import { lookIcon } from "../../lib/idle/sprites";
+import { bagRoom } from "../../lib/idle/save";
+import { Backpack } from "./DrawerTab";
+import { PackDialog } from "./PackDialog";
 import { ItemIcon, ItemName, PixelButton } from "./pixel";
 
 /**
@@ -73,7 +76,7 @@ export function Stage({ game, view, skins, names, levels, shares, aside, full, m
   }, []);
   const whole = VIEW_H + (wide ? WIDE_H : HUD_H);
 
-  const { boss, save, run } = view, camp = view.phase === "dead";
+  const { boss, save, run } = view, camp = view.phase === "dead", [pack, setPack] = useState(false), room = bagRoom(save), last = view.loot.at(-1)?.uid;
   return (
     <section aria-label={t.field} className={mini ? "relative size-full" : `pixel-panel relative aspect-225/253 w-full sm:aspect-320/253 xl:aspect-auto xl:max-h-none ${full ? "max-h-[calc(100dvh-6.5rem)] xl:h-[calc(100dvh-1rem)]" : "max-h-[max(20rem,calc(100dvh-9rem))] xl:h-[clamp(36.75rem,calc(100dvh-12.5rem),46rem)]"}`} style={{ "--px-frame": "var(--color-px-gold)" } as React.CSSProperties}>
       <canvas ref={ref} role="img" aria-label={t.field} className="absolute inset-0 size-full" />
@@ -112,6 +115,16 @@ export function Stage({ game, view, skins, names, levels, shares, aside, full, m
           ))}
         </ul>
       )}
+
+      {/* a mochila recolhe tudo sozinha; aberta, a luta segue atrás. A cada item que entra, ela dá um pulo */}
+      {(!camp || mini) && (
+        <button type="button" aria-haspopup="dialog" aria-label={t.pack.open(save.bag.length, room)} title={t.pack.open(save.bag.length, room)} onClick={() => setPack(true)} style={{ bottom: `calc(${(1 - VIEW_H / whole) * 100}% + 0.5rem)` }}
+          className="group absolute left-2 flex min-h-11 cursor-pointer items-center gap-2 bg-px-ink/75 py-1 pr-3 pl-1.5 font-pixel text-pixel text-dl-text transition-[filter] hover:brightness-150 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90">
+          <span key={last} className="transition-transform duration-300 group-hover:-translate-y-0.5 motion-safe:starting:-translate-y-3 motion-safe:starting:scale-125"><Backpack /></span>
+          <span className={save.bag.length >= room ? "text-amber-200" : ""}>{save.bag.length}/{room}</span>
+        </button>
+      )}
+      {pack && <PackDialog game={game} view={view} onClose={() => setPack(false)} />}
 
       {/* no celular o palco é baixo: aqui fica só o aviso, e o resumo vem logo embaixo */}
       {camp && (

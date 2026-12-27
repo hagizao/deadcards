@@ -18,7 +18,7 @@ export type AwayReport = { seconds: number; items: number; souls: number; best: 
 /** Cosmético que acabou de cair; `souls` é o que ele virou quando era repetido. */
 export type Found = { id: number; key: LookKey; souls: number };
 /** O que a run rendeu. `finds` são os melhores itens que caíram, do mais forte para o mais fraco. */
-export type Run = { to: number; /** Recorde de quando ela começou. */ best?: number; items: number; souls: number; bossDown: number; record?: boolean; /** A pessoa desistiu, em vez de o time cair. */ quit?: boolean; /** Almas que ficaram para trás na desistência. */ lost?: number; finds?: Item[]; /** Experiência que cada carta ganhou, em minutos. */ xp?: number; /** Nível de cada vaga quando a run começou e o de agora. */ from?: number[]; now?: number[]; looks?: Omit<Found, "id">[]; /** Itens que a regra da mochila desmanchou. */ scrapped?: number; /** Trocas preparadas que foram feitas quando ela acabou. */ swapped?: number };
+export type Run = { to: number; /** Itens com `uid` daqui para cima caíram nesta run. */ uid?: number; /** Recorde de quando ela começou. */ best?: number; items: number; souls: number; bossDown: number; record?: boolean; /** A pessoa desistiu, em vez de o time cair. */ quit?: boolean; /** Almas que ficaram para trás na desistência. */ lost?: number; finds?: Item[]; /** Experiência que cada carta ganhou, em minutos. */ xp?: number; /** Nível de cada vaga quando a run começou e o de agora. */ from?: number[]; now?: number[]; looks?: Omit<Found, "id">[]; /** Itens que a regra da mochila desmanchou. */ scrapped?: number; /** Trocas preparadas que foram feitas quando ela acabou. */ swapped?: number };
 const FINDS = 4;
 /** Desistir custa metade das almas da run. O que a pessoa já tinha antes, os itens e o recorde não mudam. */
 export const quitCost = (run: Run) => Math.floor(run.souls / 2);
@@ -110,7 +110,7 @@ export class Game {
     this.save = settle(this.save, Date.now(), false);
     this.home = false;
     this.sim = createSim(seed(), this.builds(), undefined, this.save.formation);
-    this.run = { ...newRun(), from: this.levels(), best: this.save.best };
+    this.run = { ...newRun(), from: this.levels(), best: this.save.best, uid: this.save.uid };
     this.debt = 0;
     this.push();
   }

@@ -110,6 +110,7 @@ export function RunReport({ view, skins, names, onHome, onAgain }: { view: View;
         {alert && allowed === "default" && <PixelButton className="px-5" onClick={askNotify}>{t.alert.ask}</PixelButton>}
         {alert && allowed === "granted" && <span className="self-center text-px-dim">{t.alert.asked}</span>}
       </div>
+      {alert && allowed === "default" && <p className="text-pretty text-px-dim">{t.alert.hint}</p>}
     </section>
   );
 }

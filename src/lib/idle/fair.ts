@@ -2,7 +2,7 @@ import { itemPower, scrapValue, upgradeCost, type Item } from "./items";
 import { dayOf, jewelPrice, stockOf } from "./shop";
 import { LIFE, MARKS, MARK_STEPS, chestAt, chestItems, chestSouls, contractPay, contractsOf, hourly, markPay, markReached } from "./goals";
 import { levelOf } from "./level";
-import { newSave, parseSave, type Save } from "./save";
+import { newSave, packPaid, parseSave, type Save } from "./save";
 import { resetPrice } from "./tree";
 
 /** Conferências do servidor: o save chega do navegador da pessoa, então só vale o que cabe no tempo que passou. */
@@ -32,14 +32,14 @@ export function cleanSave(raw: unknown): Save | null {
   const whole = (n: number) => Number.isInteger(n) && n >= 0;
   if (!whole(s.best) || !whole(s.uid) || !(s.souls >= 0) || s.team.length > 3 || !s.team.every((id) => typeof id === "string" && id.length <= 80)) return null;
   const all = items(s);
-  if (all.length > 80 || new Set(all.map((i) => i.uid)).size !== all.length || !all.every((i) => whole(i.uid) && whole(i.lvl) && whole(i.wave) && i.uid < s.uid && i.wave <= Math.max(1, s.best) + 1)) return null;
+  if (all.length > 130 || new Set(all.map((i) => i.uid)).size !== all.length || !all.every((i) => whole(i.uid) && whole(i.lvl) && whole(i.wave) && i.uid < s.uid && i.wave <= Math.max(1, s.best) + 1)) return null;
   if (Object.keys(s.cards ?? {}).some((id) => id.length > 80)) return null;
   const slim = ({ uid, def, rarity, wave, lvl, lock }: Item): Item => ({ uid, def, rarity, wave, lvl, ...(lock && { lock: true }) });
   return {
     team: s.team, souls: s.souls, best: s.best, uid: s.uid, bag: s.bag.map(slim), ...(s.cards && { cards: s.cards }),
     gear: s.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, slim(i)]))),
     ...(s.formation && { formation: { key: s.formation.key, ...(s.formation.order && { order: s.formation.order }) } }), ...(s.looks && { looks: [...new Set(s.looks)], worn: s.worn }),
-    ...(s.jewels && { jewels: s.jewels, adorn: s.adorn }), ...(s.shop && { shop: s.shop }), ...(s.plan && { plan: s.plan }), ...(s.rule && { rule: s.rule }), ...(s.resets && { resets: s.resets }),
+    ...(s.jewels && { jewels: s.jewels, adorn: s.adorn }), ...(s.shop && { shop: s.shop }), ...(s.plan && { plan: s.plan }), ...(s.rule && { rule: s.rule }), ...(s.resets && { resets: s.resets }), pack: s.pack,
     ...(s.chest && { chest: s.chest }), ...(s.daily && { daily: s.daily }), ...(s.life && { life: s.life }), ...(s.marks && { marks: s.marks }), ...(s.week && { week: s.week }),
   };
 }
@@ -47,8 +47,8 @@ export function cleanSave(raw: unknown): Save | null {
 /** Tetos por minuto de relógio, com boa folga sobre o time mais forte medido nas simulações. */
 export const MAX = { xp: 3, souls: 4000, items: 6, looks: 1, waves: 30 };
 const LIFE_MAX = { kills: 200, bosses: 8, items: 8, chests: 1, contracts: 1 };
-/** Tudo o que a pessoa juntou, em almas: as que tem, o que pôs nos itens, o que eles valem desmanchados e o que pagou nas joias e nos resets. */
-const wealth = (s: Save) => s.souls + items(s).reduce((n, i) => {
+/** Tudo o que a pessoa juntou, em almas: as que tem, o que pôs nos itens, o que eles valem desmanchados e o que pagou nas joias, nos resets e na mochila. */
+const wealth = (s: Save) => s.souls + packPaid(s) + items(s).reduce((n, i) => {
   let put = scrapValue({ ...i, lvl: 0 });
   for (let l = 0; l < Math.min(i.lvl, 500); l++) put += upgradeCost({ ...i, lvl: l });
   return n + put;

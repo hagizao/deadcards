@@ -52,6 +52,7 @@ export function Settings({ full, onFull, onReset, onTraining, onClose }: { full:
           </div>
           <div className="flex flex-col gap-1">
             <Switch label={t.alert.setting} on={alert} text={alert ? s.on : s.off} onChange={(on) => { setPrefs({ alert: on }); if (on) askNotify(); }} />
+            <p className="text-pretty text-px-dim">{t.alert.hint}</p>
             {alert && allowed === "denied" && <p className="text-pretty text-amber-200">{t.alert.blocked}</p>}
           </div>
           {!canMini() && <p className="text-pretty text-px-dim">{t.mini.unsupported}</p>}

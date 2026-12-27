@@ -9,7 +9,22 @@ import { RELICS, SET_KEYS, SLOTS, itemPower, rarityRank, relicOf, scrapValue, se
 
 /** Progresso do jogo. Fica sempre neste navegador e, com login, também na conta (sync.ts e src/idle.ts). */
 export const TEAM_SIZE = 3;
-export const BAG_MAX = 40;
+/** A mochila guarda dez itens por nível, até o nível dez. */
+export const PACK_MAX = 10;
+export const packRoom = (level: number) => level * 10;
+/** Almas para ir de cada nível ao seguinte. */
+const PACK_COST = [1000, 2500, 5000, 10_000, 20_000, 40_000, 75_000, 130_000, 200_000];
+export const packLevel = (s: Save) => s.pack ?? 1;
+/** Quantos itens cabem. */
+export const bagRoom = (s: Save) => packRoom(packLevel(s));
+/** Preço do próximo nível, ou `null` no último. */
+export const packCost = (s: Save): number | null => PACK_COST[packLevel(s) - 1] ?? null;
+/** Tudo o que já foi pago para chegar neste nível. */
+export const packPaid = (s: Save) => PACK_COST.slice(0, packLevel(s) - 1).reduce((a, b) => a + b, 0);
+export function growPack(s: Save): Save {
+  const cost = packCost(s);
+  return cost === null || cost > s.souls ? s : { ...s, souls: s.souls - cost, pack: packLevel(s) + 1 };
+}
 const KEY = "cardslock-idle-1";
 
 /** Builds que cada carta guarda. */
@@ -37,10 +52,12 @@ export type Save = {
   rule?: number;
   /** Resets de árvore já pagos, somando todas as cartas: cada um encarece o próximo. */
   resets?: number;
+  /** Nível da mochila. */
+  pack?: number;
   chest?: Chest; daily?: Daily; life?: Life; /** Degraus já recebidos de cada conquista. */ marks?: Partial<Record<Mark, number>>; /** Melhor onda da semana, para o ranking. */ week?: Week;
 };
 
-export const newSave = (): Save => ({ team: [], gear: [{}, {}, {}], bag: [], souls: 0, best: 0, uid: 1 });
+export const newSave = (): Save => ({ team: [], gear: [{}, {}, {}], bag: [], souls: 0, best: 0, uid: 1, pack: 1 });
 
 /** Cartas com nível guardado: folga sobre o total que o site tem. */
 const CARDS_MAX = 2000;
@@ -71,7 +88,9 @@ export function parseSave(raw: string | null): Save {
     const plan = s.gear.map((_, i): Plan => Object.fromEntries(SLOTS.map((k) => [k, s.plan?.[i]?.[k]] as const).filter(([k, uid]) => items.some((x) => x.uid === uid && slotOf(x) === k))));
     const rule = Number.isInteger(s.rule) && s.rule! > 0 && s.rule! < RULE_MAX + 1 ? s.rule : undefined;
     const resets = Number.isInteger(s.resets) && s.resets! > 0 && s.resets! <= RESETS_MAX ? s.resets : undefined;
-    return { ...s, ...cleanGoals(s), plan: tidyPlan(plan), rule, resets, jewels: jewels.length ? jewels : undefined, adorn: jewels.length ? adorn : undefined, shop, ...(s.cards && { cards: Object.fromEntries(cards) }), formation: fine ? f : undefined, ...(looks.length > 0 && { looks, worn }) };
+    // save de antes dos níveis de mochila: começa no nível em que cabe tudo o que a pessoa já tinha
+    const pack = Number.isInteger(s.pack) ? Math.min(PACK_MAX, Math.max(1, s.pack!)) : Math.min(PACK_MAX, Math.max(1, Math.ceil(s.bag.length / 10)));
+    return { ...s, ...cleanGoals(s), pack, plan: tidyPlan(plan), rule, resets, jewels: jewels.length ? jewels : undefined, adorn: jewels.length ? adorn : undefined, shop, ...(s.cards && { cards: Object.fromEntries(cards) }), formation: fine ? f : undefined, ...(looks.length > 0 && { looks, worn }) };
   } catch { return newSave(); }
 }
 export const loadSave = () => { try { return parseSave(localStorage.getItem(KEY)); } catch { return newSave(); } };
@@ -97,7 +116,7 @@ export function addLoot(s: Save, drop: Omit<Item, "uid">): Save {
   if (ruled(s, item)) return { ...s, souls: s.souls + scrapValue(item), uid: s.uid + 1 };
   const bag = [...s.bag, { ...drop, uid: s.uid }];
   let souls = s.souls;
-  if (bag.length > BAG_MAX) {
+  if (bag.length > bagRoom(s)) {
     // o que acabou de cair nunca está trancado: sempre sobra um para sair
     const worst = bag.filter((i) => !i.lock && !planned(s, i.uid)).reduce((a, b) => (itemPower(b) < itemPower(a) ? b : a));
     bag.splice(bag.indexOf(worst), 1);
@@ -136,7 +155,7 @@ export const shelf = (s: Save, now: number): Offer[] => { const day = dayOf(now)
 export function refusal(s: Save, o: Offer): "bought" | "owned" | "full" | "poor" | null {
   if (s.shop?.bought.includes(o.id)) return "bought";
   if (o.kind === "jewel" ? s.jewels?.includes(o.key) : o.kind === "look" && s.looks?.includes(o.key)) return "owned";
-  if (o.kind === "gear" && s.bag.length >= BAG_MAX) return "full";
+  if (o.kind === "gear" && s.bag.length >= bagRoom(s)) return "full";
   return s.souls < o.price ? "poor" : null;
 }
 /** Compra uma oferta de hoje. Oferta de ontem, repetida ou sem almas não muda nada. */
@@ -147,11 +166,11 @@ export function buy(s: Save, id: string, now: number): Save {
   return o.kind === "jewel" ? { ...paid, jewels: [...(s.jewels ?? []), o.key] } : o.kind === "look" ? addLook(paid, o.key) : addLoot(paid, gearOf(o, s.best));
 }
 /** Botão de teste: outro estoque para o mesmo dia. */
-/** Botão de teste: todos os cosméticos e joias, e um Eternus de cada equipamento até a mochila encher. Nada do que a pessoa tem sai. */
+/** Botão de teste: todos os cosméticos e joias, a mochila no último nível e um Eternus de cada equipamento até a mochila encher. Nada do que a pessoa tem sai. */
 export function unlockAll(s: Save): Save {
   const have = new Set([...s.bag, ...s.gear.flatMap((g) => Object.values(g) as Item[])].filter((i) => i.rarity === "eternus").map((i) => i.def));
-  const more = [...DEFS].filter((def) => !have.has(def)).slice(0, Math.max(0, BAG_MAX - s.bag.length)).map((def, i): Item => ({ uid: s.uid + i, def, rarity: "eternus", wave: Math.max(1, s.best), lvl: 0 }));
-  return { ...s, looks: COSMETICS.map((c) => c.key), jewels: JEWELS.map((j) => j.key), bag: [...s.bag, ...more], uid: s.uid + more.length };
+  const more = [...DEFS].filter((def) => !have.has(def)).slice(0, Math.max(0, packRoom(PACK_MAX) - s.bag.length)).map((def, i): Item => ({ uid: s.uid + i, def, rarity: "eternus", wave: Math.max(1, s.best), lvl: 0 }));
+  return { ...s, pack: PACK_MAX, looks: COSMETICS.map((c) => c.key), jewels: JEWELS.map((j) => j.key), bag: [...s.bag, ...more], uid: s.uid + more.length };
 }
 export const restock = (s: Save, now: number): Save => { const day = dayOf(now); return { ...s, shop: { day, salt: (s.shop?.day === day ? s.shop.salt ?? 0 : 0) + 1, bought: [] } }; };
 
