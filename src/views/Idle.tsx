@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Picker } from "../components/CardPicker";
 import { Bag } from "../components/idle/Bag";
-import { Backpack, DrawerTab, Flag, Gear, IconTab } from "../components/idle/DrawerTab";
+import { Arrow, Backpack, DrawerTab, Flag, Gear, IconTab } from "../components/idle/DrawerTab";
 import { FormationPanel, Marks } from "../components/idle/FormationPanel";
 import { PixelButton } from "../components/idle/pixel";
 import { PixelDialog } from "../components/idle/PixelDialog";
@@ -9,11 +9,13 @@ import { RunReport } from "../components/idle/RunReport";
 import { Settings } from "../components/idle/Settings";
 import { Stage } from "../components/idle/Stage";
 import { TeamPanel } from "../components/idle/TeamPanel";
+import { useMusic } from "../components/idle/useMusic";
 import { getPlayerOvr, isMainCard, isRetired } from "../lib/cards";
 import { useData } from "../lib/data";
-import { useT } from "../lib/i18n";
-import { Game, type HeroInfo } from "../lib/idle/game";
+import { useLocale, useT } from "../lib/i18n";
+import { Game, quitCost, type HeroInfo } from "../lib/idle/game";
 import { SLOTS, setOf, type Slot } from "../lib/idle/items";
+import { setPrefs, usePrefs } from "../lib/idle/prefs";
 import { short, type HeroSkin } from "../lib/idle/render";
 import { loadSave } from "../lib/idle/save";
 import { shade } from "../lib/idle/sprites";
@@ -46,7 +48,9 @@ function firstTeam(players: Player[]): string[] {
 
 export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
   const t = useT(IDLE);
+  const locale = useLocale();
   const { players } = useData();
+  useMusic();
   const [game] = useState(() => new Game(loadSave()));
   const view = useSyncExternalStore(game.subscribe, game.getView);
   const { save } = view;
@@ -54,6 +58,8 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
   const [swapping, setSwapping] = useState<number | null>(null);
 
   const [drawer, setDrawer] = useState<"team" | "formation" | null>(null);
+  // recolhido, sobra só a seta; com a gaveta aberta as abas voltam, porque são elas que a fecham
+  const folded = usePrefs().folded && !drawer;
   const [open, setOpen] = useState<"settings" | "giveUp" | null>(null);
 
   const board = useRef<HTMLDivElement>(null);
@@ -136,12 +142,15 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
             <div className="w-full xl:max-w-160"><RunReport view={view} skins={skins} names={names} onBack={() => game.start()} onTeam={drawer ? undefined : () => setDrawer("team")} /></div>
           </div>
         )}
-        <div className={`absolute top-4 z-20 hidden flex-col gap-4 xl:flex ${drawer ? "right-126" : "right-4"}`}>
+        <div className={`absolute top-4 z-20 hidden items-start gap-4 xl:flex ${drawer ? "right-126" : "right-4"}`}>
+          <IconTab label={folded ? t.menu.unfold : t.menu.fold} expanded={!folded} onClick={() => { setPrefs({ folded: !folded }); setDrawer(null); }}><Arrow left={folded} /></IconTab>
+          <div className={`flex flex-col gap-4 ${folded ? "hidden" : ""}`}>
           <DrawerTab label={t.team} open={drawer === "team"} onClick={() => setDrawer(drawer === "team" ? null : "team")}><Backpack /></DrawerTab>
           <DrawerTab label={t.formation} open={drawer === "formation"} onClick={() => setDrawer(drawer === "formation" ? null : "formation")}><Marks shape={save.formation?.key ?? "1-1-1"} /></DrawerTab>
           <div className="flex justify-between">
             <IconTab label={t.settings.title} onClick={() => setOpen("settings")}><Gear /></IconTab>
             <IconTab label={t.giveUp.button} disabled={camp} onClick={() => setOpen("giveUp")}><Flag /></IconTab>
+          </div>
           </div>
         </div>
         <div className={`flex min-w-0 flex-col gap-6 motion-reduce:transition-none xl:absolute xl:inset-y-0 xl:right-0 xl:z-10 xl:w-124 xl:overflow-y-auto xl:overscroll-contain xl:bg-px-ink/80 xl:p-4 xl:transition-[translate,opacity] xl:duration-200 xl:starting:translate-x-8 xl:starting:opacity-0 ${drawer ? "" : "xl:hidden"}`}>
@@ -159,7 +168,7 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
           {(close) => (
             <div className="flex flex-col gap-5">
               <h2 className="font-pixel-display text-pixel-title">{t.giveUp.title}</h2>
-              <p className="text-pretty">{t.giveUp.text}</p>
+              <p className="text-pretty">{t.giveUp.text(quitCost(view.run).toLocaleString(locale))}</p>
               <div className="flex flex-wrap gap-4">
                 <PixelButton gold onClick={close}>{t.giveUp.no}</PixelButton>
                 <PixelButton onClick={() => { game.giveUp(); close(); }}><Flag />{t.giveUp.yes}</PixelButton>

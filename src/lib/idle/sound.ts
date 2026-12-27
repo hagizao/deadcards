@@ -63,17 +63,23 @@ export function soundOf(e: SimEvent, isHero: (id: number) => boolean): SoundKey 
 }
 
 let ctx: AudioContext | undefined, master: GainNode | undefined;
+/** O alto-falante do jogo, o mesmo para sons e música. O navegador só deixa tocar depois do primeiro clique na página. */
+export function getAudio(): AudioContext | undefined {
+  if (typeof AudioContext === "undefined" || !navigator.userActivation?.hasBeenActive) return undefined;
+  ctx ??= new AudioContext();
+  if (ctx.state === "suspended") void ctx.resume();
+  return ctx;
+}
 const last = new Map<SoundKey, number>();
 
 export function playSound(key: SoundKey) {
   const { sound, volume } = getPrefs();
-  // o navegador só deixa tocar depois do primeiro clique na página
-  if (!sound || !volume || typeof AudioContext === "undefined" || !navigator.userActivation?.hasBeenActive) return;
-  if (!ctx || !master) { ctx = new AudioContext(); master = ctx.createGain(); master.connect(ctx.destination); }
-  if (ctx.state === "suspended") void ctx.resume();
-  if (ctx.currentTime - (last.get(key) ?? -9) < SOUNDS[key].gap) return;
-  last.set(key, ctx.currentTime);
+  const a = sound && volume ? getAudio() : undefined;
+  if (!a) return;
+  if (!master) { master = a.createGain(); master.connect(a.destination); }
+  if (a.currentTime - (last.get(key) ?? -9) < SOUNDS[key].gap) return;
+  last.set(key, a.currentTime);
   // o ouvido percebe volume em curva: ao quadrado, cada passo parece igual
   master.gain.value = (volume / 10) ** 2 * 1.6;
-  SOUNDS[key].play({ a: ctx, to: master });
+  SOUNDS[key].play({ a, to: master });
 }

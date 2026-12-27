@@ -19,7 +19,7 @@ export function RunReport({ view, skins, names, onBack, onTeam }: { view: View; 
   const tally = names.map((_, i): Tally => view.tally[i] ?? { dealt: 0, healed: 0, taken: 0, kills: 0 });
   const most = { dealt: Math.max(...tally.map((h) => h.dealt)), healed: Math.max(...tally.map((h) => h.healed)), taken: Math.max(...tally.map((h) => h.taken)) };
   const facts = [
-    [r.souls, `+${run.souls.toLocaleString(locale)}`, "text-px-soul"], [r.items, run.items.toLocaleString(locale), "text-dl-text"],
+    [r.souls, `+${(run.souls - (run.lost ?? 0)).toLocaleString(locale)}`, "text-px-soul"], [r.items, run.items.toLocaleString(locale), "text-dl-text"],
     [r.kills, tally.reduce((a, h) => a + h.kills, 0).toLocaleString(locale), "text-dl-text"], [r.time, clock(seconds), "text-dl-text"],
   ] as const;
   return (
@@ -34,6 +34,7 @@ export function RunReport({ view, skins, names, onBack, onTeam }: { view: View; 
           <div key={name} className="flex flex-col">
             <dt className="text-px-dim">{name}</dt>
             <dd className={`flex items-center gap-1.5 ${color}`}>{i === 0 && <Soul />}{value}</dd>
+            {i === 0 && !!run.lost && <dd className="text-px-apple-light">{r.lost(run.lost.toLocaleString(locale))}</dd>}
           </div>
         ))}
       </dl>

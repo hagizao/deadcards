@@ -15,10 +15,22 @@ function Switch({ label, on, text, onChange }: { label: string; on: boolean; tex
   );
 }
 
-/** Ajustes do jogo: tela cheia, som, efeitos e recomeçar. */
+function Volume({ label, value, disabled, onChange }: { label: string; value: number; disabled: boolean; onChange: (v: number) => void }) {
+  return (
+    <label className={`flex flex-wrap items-center justify-between gap-x-4 ${disabled ? "opacity-50" : ""}`}>
+      {label}
+      <span className="relative flex h-11 items-center gap-1 has-focus-visible:outline-4 has-focus-visible:outline-offset-4 has-focus-visible:outline-zinc-100">
+        {Array.from({ length: 10 }, (_, i) => <span key={i} aria-hidden className={`h-6 w-3 sm:w-4 ${i < value ? "bg-px-gold" : "bg-px-well"}`} />)}
+        <input type="range" min={0} max={10} step={1} value={value} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))} className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed" />
+      </span>
+    </label>
+  );
+}
+
+/** Ajustes do jogo: tela cheia, sons, música, efeitos e recomeçar. */
 export function Settings({ full, onFull, onReset, onClose }: { full: boolean; onFull: () => void; onReset: () => void; onClose: () => void }) {
   const t = useT(IDLE), s = t.settings;
-  const { sound, volume, calm } = usePrefs();
+  const { sound, volume, music, musicVolume, calm } = usePrefs();
   return (
     <PixelDialog title={s.title} onClose={onClose}>
       {(close) => (
@@ -27,13 +39,9 @@ export function Settings({ full, onFull, onReset, onClose }: { full: boolean; on
           {/* a janela fecha antes: com ela aberta, o jogo em tela cheia ficaria travado atrás */}
           <PixelButton onClick={() => { close(); onFull(); }}>{full ? s.leaveFull : s.full}</PixelButton>
           <Switch label={s.sound} on={sound} text={sound ? s.on : s.off} onChange={(on) => { setPrefs({ sound: on }); playSound("coin"); }} />
-          <label className={`flex items-center justify-between gap-4 ${sound ? "" : "opacity-50"}`}>
-            {s.volume}
-            <span className="relative flex h-11 items-center gap-1 has-focus-visible:outline-4 has-focus-visible:outline-offset-4 has-focus-visible:outline-zinc-100">
-              {Array.from({ length: 10 }, (_, i) => <span key={i} aria-hidden className={`h-6 w-3 sm:w-4 ${i < volume ? "bg-px-gold" : "bg-px-well"}`} />)}
-              <input type="range" min={0} max={10} step={1} value={volume} disabled={!sound} onChange={(e) => { setPrefs({ volume: Number(e.target.value) }); playSound("coin"); }} className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed" />
-            </span>
-          </label>
+          <Volume label={s.volume} value={volume} disabled={!sound} onChange={(v) => { setPrefs({ volume: v }); playSound("coin"); }} />
+          <Switch label={s.music} on={music} text={music ? s.on : s.off} onChange={(on) => setPrefs({ music: on })} />
+          <Volume label={s.musicVolume} value={musicVolume} disabled={!music} onChange={(v) => setPrefs({ musicVolume: v })} />
           <div className="flex flex-col gap-1">
             <Switch label={s.calm} on={calm} text={calm ? s.on : s.off} onChange={(on) => setPrefs({ calm: on })} />
             <p className="text-px-dim">{s.calmHint}</p>

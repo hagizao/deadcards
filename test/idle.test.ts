@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SEATS, createSim, focus, vanguard, heroPower, heroUnit, sceneOf, step, type HeroBuild, type Sim, type SimEvent } from "../src/lib/idle/engine";
 import { FAMILIES, SCENES, camp } from "../src/lib/idle/foes";
+import { FORM, readTune, SCORE, TUNES } from "../src/lib/idle/music";
 import { parsePrefs } from "../src/lib/idle/prefs";
 import { itemPower, activeSet, rand, rollBossLoot, rollRarity, rarityRank, type Gear, type Item } from "../src/lib/idle/items";
 import { Game } from "../src/lib/idle/game";
@@ -428,27 +429,38 @@ describe("jogo idle: relógio", () => {
     expect(game.getView().run.finds).toEqual([]);
   });
 
-  it("desistir encerra a run com tudo o que a pessoa ganhou, e só vale durante a luta", () => {
-    const game = new Game(newSave());
+  it("desistir custa metade das almas da run, guarda o resto, e só vale durante a luta", () => {
+    const game = new Game({ ...newSave(), souls: 1000 });
     game.setHeroes(team());
     for (let i = 0; i < 400; i++) game.advance(0.5);
-    const { souls, bag, best } = game.save;
-    expect(souls).toBeGreaterThan(0);
+    const { souls, bag, best } = game.save, earned = souls - 1000;
+    expect(earned).toBeGreaterThan(1);
     game.giveUp();
-    expect(game.getView()).toMatchObject({ phase: "dead", run: { quit: true } });
-    expect(game.save).toMatchObject({ souls, best });
+    expect(game.getView()).toMatchObject({ phase: "dead", run: { quit: true, souls: earned, lost: Math.floor(earned / 2) } });
+    // o que já era da pessoa antes da run não entra na conta
+    expect(game.save).toMatchObject({ souls: 1000 + Math.ceil(earned / 2), best });
     expect(game.save.bag).toEqual(bag);
     game.start();
     expect(game.getView().run.quit).toBeUndefined();
     const lost = down();
     lost.giveUp();
     expect(lost.getView().run.quit).toBeUndefined();
+    expect(lost.getView().run.lost).toBeUndefined();
+  });
+
+  it("a música fecha os compassos certos e repete sem emenda", () => {
+    const bars = FORM.reduce((n, p) => n + p.bars.split(" ").length, 0);
+    expect(SCORE.length).toBeCloseTo(bars * 4 * (60 / 96));
+    expect(SCORE.length).toBeGreaterThan(150);
+    expect(SCORE.notes.every((n) => Number.isFinite(n.at + n.midi) && n.len > 0 && n.at < SCORE.length)).toBe(true);
+    for (const text of Object.values(TUNES)) for (const bar of text.split("|")) expect(readTune(bar).reduce((n, [, , len]) => n + len, 0)).toBe(4);
   });
 
   it("ajustes estragados voltam ao padrão, e o volume fica entre 0 e 10", () => {
-    expect(parsePrefs(null)).toEqual({ sound: true, volume: 5, calm: false });
-    expect(parsePrefs("null")).toEqual({ sound: true, volume: 5, calm: false });
-    expect(parsePrefs('{"sound":false,"volume":99,"calm":true}')).toEqual({ sound: false, volume: 10, calm: true });
+    const base = { sound: true, volume: 5, music: true, musicVolume: 5, calm: false, folded: false };
+    expect(parsePrefs(null)).toEqual(base);
+    expect(parsePrefs("null")).toEqual(base);
+    expect(parsePrefs('{"sound":false,"volume":99,"musicVolume":-3,"calm":true}')).toEqual({ ...base, sound: false, volume: 10, musicVolume: 0, calm: true });
     expect(parsePrefs('{"volume":"x"}').volume).toBe(5);
   });
 
