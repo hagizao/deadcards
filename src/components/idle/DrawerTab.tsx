@@ -10,9 +10,9 @@ export function DrawerTab({ label, kind, open, onClick, badge, children }: { lab
   const draw = useCallback((g: CanvasRenderingContext2D, box: SceneBox) => drawSign(g, box.w, box.h, open, kind), [open, kind]);
   return (
     <button type="button" aria-expanded={open} onClick={onClick}
-      className={`group relative isolate flex w-30 cursor-pointer flex-col items-center gap-1.5 px-2 pt-2.5 pb-2 font-pixel text-pixel leading-none! transition-[filter] text-shadow-pixel hover:brightness-125 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 ${open ? "text-px-gold" : "text-dl-text"}`}>
+      className={`group relative isolate flex w-30 cursor-pointer flex-col items-center gap-1 px-2 pt-2 pb-1.5 font-pixel text-pixel leading-none! transition-[filter] text-shadow-pixel hover:brightness-125 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 ${open ? "text-px-gold" : "text-dl-text"}`}>
       <Texture still draw={draw} />
-      <span className="flex h-9 items-center transition-[translate,filter] duration-200 group-hover:-translate-y-0.5 group-hover:drop-shadow-[0_0_7px_var(--color-px-gold)] motion-reduce:transition-none">{children}</span>
+      <span className="flex h-8 items-center transition-[translate,filter] duration-200 group-hover:-translate-y-0.5 group-hover:drop-shadow-[0_0_7px_var(--color-px-gold)] motion-reduce:transition-none">{children}</span>
       {label}
       {!!badge && <span aria-hidden className="absolute -top-2 -left-2 min-w-7 bg-px-gold px-1 text-center text-px-ink text-shadow-none">{badge}</span>}
     </button>
@@ -23,7 +23,7 @@ export function DrawerTab({ label, kind, open, onClick, badge, children }: { lab
 export function SignPost({ pair, className = "", children }: { pair: boolean; className?: string; children: ReactNode }) {
   const draw = useCallback((g: CanvasRenderingContext2D, box: SceneBox) => drawChains(g, box.w, box.h, pair ? box.h : box.h - Math.round(44 / GRAIN)), [pair]);
   return (
-    <div className={`relative isolate flex-col gap-1.5 ${className}`}>
+    <div className={`relative isolate flex-col gap-1.5 [@media(max-height:49rem)]:gap-0.5 ${className}`}>
       <span className="absolute inset-x-0 -top-4 bottom-4 -z-10"><Texture still draw={draw} /></span>
       {children}
     </div>
@@ -53,6 +53,13 @@ export const Branch = ({ big }: { big?: boolean }) => (
     <path className="fill-px-ink" d="M4 0h4v1h2v1h1v1h1v4h-1v1h-2v1H8v2h1v1H3v-1h1V9H3V8H1V7H0V3h1V2h1V1h2z" />
     <path className="fill-[#3f8f62]" d="M4 1h4v1h2v1h1v3h-1v1H8V6H4v1H2V6H1V3h1V2h2z" /><path className="fill-[#8fe8a8]" d="M4 2h2v1H4zM2 4h1v1H2zM8 3h1v1H8z" />
     <path className="fill-[#94664c]" d="M5 6h2v5H5z" /><path className="fill-px-apple" d="M6 3h2v2H6zM3 5h1v1H3zM9 5h1v1H9z" />
+  </svg>
+);
+
+/** Bigorna com o martelo: a forja. */
+export const Anvil = () => (
+  <svg viewBox="0 0 12 12" aria-hidden className="size-9 shrink-0" shapeRendering="crispEdges">
+    <path className="fill-px-ink" d="M6 0h5v4H9v1h3v3h-2v1H8v1h2v2H2v-2h2V9H3V8H1V7H0V5h7V4H6z" /><path className="fill-[#c4ced6]" d="M7 1h3v2H7zM1 6h10v1H1z" /><path className="fill-[#7c8894]" d="M3 7h7v1H3zM5 8h2v2H5zM3 10h6v1H3z" /><path className="fill-[#b98046]" d="M8 3h1v2H8z" /><path className="fill-[#ffb84a]" d="M3 4h1v1H3zM4 2h1v1H4zM2 2h1v1H2z" />
   </svg>
 );
 

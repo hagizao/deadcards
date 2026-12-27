@@ -12,7 +12,7 @@ import { IDLE } from "../../lib/idle/text";
 import { lookTier, rarityOf } from "../../lib/idle/view";
 import { cosmetic } from "../../lib/idle/cosmetics";
 import { lookIcon } from "../../lib/idle/sprites";
-import { bagRoom } from "../../lib/idle/save";
+import { bagRoom, copiesOf } from "../../lib/idle/save";
 import { Backpack } from "./DrawerTab";
 import { PackDialog } from "./PackDialog";
 import { ItemIcon, ItemName, PixelButton } from "./pixel";
@@ -78,7 +78,7 @@ export function Stage({ game, view, skins, names, levels, shares, aside, full, m
 
   const { boss, save, run } = view, camp = view.phase === "dead", [pack, setPack] = useState(false), room = bagRoom(save), last = view.loot.at(-1)?.uid;
   return (
-    <section aria-label={t.field} className={mini ? "relative size-full" : `pixel-panel relative aspect-225/253 w-full sm:aspect-320/253 xl:aspect-auto xl:max-h-none ${full ? "max-h-[calc(100dvh-6.5rem)] xl:h-[calc(100dvh-1rem)]" : "max-h-[max(20rem,calc(100dvh-9rem))] xl:h-[clamp(36.75rem,calc(100dvh-12.5rem),46rem)]"}`} style={{ "--px-frame": "var(--color-px-gold)" } as React.CSSProperties}>
+    <section data-stage={mini ? undefined : ""} aria-label={t.field} className={mini ? "relative size-full" : `pixel-panel relative aspect-225/253 w-full sm:aspect-320/253 xl:aspect-auto xl:max-h-none ${full ? "max-h-[calc(100dvh-6.5rem)] xl:h-[calc(100dvh-1rem)]" : "max-h-[max(20rem,calc(100dvh-9rem))] xl:h-[clamp(36.75rem,calc(100dvh-12.5rem),46rem)]"}`} style={{ "--px-frame": "var(--color-px-gold)" } as React.CSSProperties}>
       <canvas ref={ref} role="img" aria-label={t.field} className="absolute inset-0 size-full" />
 
       <dl className="sr-only">
@@ -110,7 +110,7 @@ export function Stage({ game, view, skins, names, levels, shares, aside, full, m
           {view.loot.map((item) => (
             <li key={item.uid} className="flex items-center gap-2 py-1 pr-3 pl-1 pixel-slot" style={{ "--px-edge": rarityOf(item.rarity).c, "--px-tint": rarityOf(item.rarity).c } as React.CSSProperties}>
               <ItemIcon item={item} className="size-9" />
-              <span className="font-pixel text-pixel" style={{ color: rarityOf(item.rarity).c }}><ItemName item={item} /></span>
+              <span className="flex flex-col font-pixel text-pixel"><span style={{ color: rarityOf(item.rarity).c }}><ItemName item={item} /></span><span className="text-dl-text">{t.store.have(copiesOf(save, item.def).all)}</span></span>
             </li>
           ))}
         </ul>

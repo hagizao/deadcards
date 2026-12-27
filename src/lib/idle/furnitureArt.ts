@@ -68,7 +68,7 @@ export function drawPlaque(g: G, w: number, h: number, tint: string, on: boolean
   for (let x = 0; x < W; x++) { const fold = Math.sin(x * 0.55) * 0.5 + Math.sin(x * 0.21 + 1) * 0.5; g.globalAlpha = 1 - (x / W) ** 2; box(g, 3 + x, 3, 1, h - 6, shade(cloth, fold * 0.14)); }
   g.globalAlpha = 1; mist(g, 3, h - 12, w - 6, 9, INK, 0, 0.5);
 }
-export type SignKind = "team" | "formation" | "tree" | "shop" | "mini" | "goals";
+export type SignKind = "team" | "formation" | "tree" | "shop" | "mini" | "goals" | "forge";
 /** Altura da janelinha da placa, em pontos. */
 const PANE = 13;
 /** Placa do menu: tábua com moldura e, quando abre uma tela, uma janelinha com o material dela. Sem `kind` é a placa pequena, só com um ícone. */
@@ -85,6 +85,11 @@ export function drawSign(g: G, w: number, h: number, on: boolean, kind?: SignKin
     box(g, x, y, W, PANE, "#c9a86e"); mist(g, x, y, W, PANE, "#eedcae", 0.9, 0.1);
     for (const px of [4, W - 6]) { box(g, x + px, y + 2, 2, 2, "#7d1f28"); box(g, x + px, y + 2, 1, 1, "#ff9c86"); }
     for (let r = 0; r < 3; r++) { box(g, x + 3, y + 5 + r * 3, 5 + noise(r + 3) * 3, 1, "#8a6638"); box(g, x + W - 10, y + 5 + r * 3, 5 + noise(r) * 2, 1, "#8a6638"); }
+  } else if (kind === "forge") {
+    // boca da fornalha
+    box(g, x, y, W, PANE, "#2a1a1c"); for (let r = 0; r < 4; r++) for (let i = -1; i < W / 9; i++) box(g, x + i * 9 + (r % 2) * 4, y + r * 4, 8, 3, "#3d2626");
+    mist(g, x, y + 3, W, PANE - 3, "#e0602a", 0, 0.85);
+    for (let i = 0; i < 12; i++) box(g, x + noise(i * 7) * W, y + 2 + noise(i * 11 + 3) * (PANE - 4), 1, 1, i % 3 ? "#ffb84a" : "#fff3c4");
   } else if (kind === "tree") {
     box(g, x, y, W, PANE, "#171233"); mist(g, x, y, W, PANE, "#3d2a68", 0, 0.8);
     for (let i = 0; i < 14; i++) box(g, x + noise(i * 7) * W, y + noise(i * 11 + 3) * (PANE - 2), 1, 1, i % 4 ? "#8f86c9" : "#fff3cf");
@@ -120,6 +125,35 @@ export function drawChest(g: G, x: number, y: number, t: number, o: { items: num
   }
   if (o.open || full) for (let i = 0; i < 7; i++) { const gx = l + 4 + i * 4, gy = y - 15 - (i % 3 ? 2 : 0) - (o.open ? 1 : 11); if (!o.open && i % 2) continue; if (o.open) { box(g, gx, gy, 5, 4, "#c0923c"); box(g, gx, gy, 5, 1, "#fff0b0"); } }
   if (some && t > 0) for (let i = 0; i < (full ? 5 : 3); i++) { const k = (t * 0.45 + noise(i * 5)) % 1; g.globalAlpha = 1 - k; box(g, l + 4 + noise(i * 3 + 1) * 26, y - 22 - k * 16, 1, 1, "#ffe9a8"); g.globalAlpha = 1; }
+}
+
+/** A forja: fornalha de tijolo acesa, a bigorna no meio e, em cima dela, os estilhaços já juntados. `hot`: há minério para uma peça. */
+export function drawForge(g: G, w: number, h: number, t: number, shards: number, hot: boolean) {
+  const cx = Math.round(w / 2), floor = h - 9, beat = 0.8 + Math.sin(t * 3) * 0.08 + Math.sin(t * 7.3) * 0.05;
+  box(g, 0, 0, w, h, INK); box(g, 1, 1, w - 2, h - 2, "#2a1a1c");
+  for (let r = 0; r * 6 < h; r++) for (let i = -1; i * 14 < w; i++) { const x = i * 14 + (r % 2) * 7, c = shade("#4a2c28", noise(r * 31 + i) * 0.3 - 0.15); box(g, Math.max(1, x), 1 + r * 6, Math.min(13, w - 1 - x), 5, c); }
+  mist(g, 1, 1, w - 2, h - 2, INK, 0.75, 0);
+  // duas bocas de fogo, uma de cada lado
+  for (const fx of [Math.round(w * 0.17), Math.round(w * 0.83)]) {
+    glow(g, fx, floor - 8, 46, "#ff7a2e", 0.6 * beat);
+    disc(g, fx, floor - 14, 17, 14, "#6b4426"); box(g, fx - 17, floor - 14, 35, 14, "#6b4426"); disc(g, fx, floor - 13, 14, 11, INK); box(g, fx - 14, floor - 13, 29, 13, INK);
+    for (let i = -12; i <= 12; i += 2) { const tall = (1 - Math.abs(i) / 15) * 15 * (0.65 + 0.35 * Math.sin(t * 5 + i * 1.7)); box(g, fx + i, floor - tall, 2, tall, "#d9481c"); box(g, fx + i, floor - tall * 0.65, 2, tall * 0.65, "#ff9a2e"); box(g, fx + i, floor - tall * 0.3, 2, tall * 0.3, "#fff0a0"); }
+  }
+  box(g, 1, floor, w - 2, h - floor - 1, "#33201c"); box(g, 1, floor, w - 2, 1, "#8a5a30"); pool(g, cx, floor + 2, 40, 4, "#ff9a4a", 0.4 * beat);
+  // bigorna
+  const y = floor - 1;
+  box(g, cx - 13, y - 4, 27, 5, INK); box(g, cx - 12, y - 3, 25, 3, "#4a525c"); box(g, cx - 7, y - 9, 15, 6, INK); box(g, cx - 6, y - 9, 13, 6, "#39414a");
+  box(g, cx - 24, y - 17, 46, 9, INK); box(g, cx - 16, y - 16, 37, 7, "#5a646f"); box(g, cx - 23, y - 16, 8, 3, "#5a646f"); box(g, cx - 23, y - 16, 44, 1, "#b8c4cc"); box(g, cx - 16, y - 10, 37, 1, "#343b44");
+  glow(g, cx, y - 20, hot ? 40 : 20, hot ? "#a88aff" : "#ff9a4a", (hot ? 0.75 : 0.25) * beat);
+  // um lugar por estilhaço: vazio é só o contorno
+  for (let i = 0; i < 3; i++) {
+    const on = i < shards, x = cx + (i - 1) * 13, up = y - 31 - (on ? Math.round(Math.sin(t * 1.8 + i) * 1.4) : 0);
+    if (on) glow(g, x, up + 4, 12, "#7af0ff", 0.5);
+    box(g, x - 1, up - 1, 3, 11, on ? INK : "#5c4a48"); box(g, x - 3, up + 2, 7, 5, on ? INK : "#5c4a48"); box(g, x - 1, up, 3, 9, on ? "#7a4ae0" : "#1d1416"); box(g, x - 2, up + 3, 5, 3, on ? "#7a4ae0" : "#1d1416");
+    if (on) { box(g, x - 1, up + 2, 1, 5, "#7af0ff"); box(g, x - 1, up + 3, 1, 1, "#ffffff"); box(g, x + 1, up + 5, 1, 2, "#ff9ad0"); }
+  }
+  for (let i = 0; i < (hot ? 22 : 10); i++) { const k = (t * 0.4 + noise(i * 5)) % 1; g.globalAlpha = 1 - k; box(g, noise(i * 9 + 1) * w, floor - k * (h - 14), 1, 1, i % 3 ? "#ffb84a" : "#fff3c4"); }
+  g.globalAlpha = 1;
 }
 
 /** Correntes que seguram as placas: a da esquerda vai até o fim, a da direita até `right`. */
