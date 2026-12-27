@@ -27,6 +27,9 @@ export class Sync {
   private again = false;
   private stopped = false;
   private cloudRev: string | null = null;
+  /** Conversa entre as abas deste navegador: a última aberta joga e as outras param, senão uma gravaria um progresso velho por cima do novo. */
+  private tabs: BroadcastChannel | undefined;
+  private taken = false;
   private game: Game;
   constructor(game: Game) { this.game = game; }
 
@@ -38,6 +41,11 @@ export class Sync {
     this.stopped = false;
     this.game.onStore = (_, now) => this.plan(now ? SOON : EVERY);
     addEventListener("pagehide", this.leave);
+    if (typeof BroadcastChannel !== "undefined") {
+      this.tabs = new BroadcastChannel(TAG);
+      this.tabs.onmessage = () => { this.taken = true; clearTimeout(this.timer); this.due = Infinity; this.game.pause(true); this.set("elsewhere"); };
+      this.tabs.postMessage("here");
+    }
     // a luta espera a resposta da conta, para não começar com um progresso e trocar no meio
     this.game.pause(true);
     void this.open();
@@ -45,6 +53,7 @@ export class Sync {
   stop() {
     this.leave();
     this.stopped = true;
+    this.tabs?.close();
     this.game.onStore = undefined;
     clearTimeout(this.timer);
     removeEventListener("pagehide", this.leave);
@@ -58,14 +67,14 @@ export class Sync {
       if (!res.ok) throw new Error(String(res.status));
       got = (await res.json()) as IdleGet;
     } catch {
-      if (this.stopped) return;
+      if (this.stopped || this.taken) return;
       // sem servidor o jogo segue, guardado só aqui
       if (!take) this.game.pause(false);
       this.set(take ? "elsewhere" : "failed");
       if (!take) this.wait(RETRY, () => void this.open());
       return;
     }
-    if (this.stopped) return;
+    if (this.stopped || this.taken) return;
     const { user, save, rev } = got, tag = readTag(), local = this.game.save;
     if (!user) { this.game.pause(false); this.set("guest"); return; }
     this.cloudRev = rev;
@@ -89,7 +98,8 @@ export class Sync {
     this.tag = { ...this.tag!, rev: this.cloudRev };
     if (which === "cloud") this.adopt(cloud); else this.keep(true);
   }
-  playHere() { this.set("loading"); void this.open(true); }
+  /** Tomado por outra aba, recarrega: o progresso e a luta de lá estão neste navegador. */
+  playHere() { if (this.taken) { location.reload(); return; } this.set("loading"); void this.open(true); }
 
   private wait(ms: number, run: () => void) { clearTimeout(this.timer); this.due = Date.now() + ms; this.timer = setTimeout(() => { this.due = Infinity; run(); }, ms); }
   private plan(ms: number) {
@@ -113,7 +123,7 @@ export class Sync {
     let status = 0;
     try { status = (await fetch(IDLE_PATH, { method: "PUT", body, headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(15_000) })).status; } catch { /* sem rede: tenta de novo */ }
     this.busy = false;
-    if (this.stopped) return;
+    if (this.stopped || this.taken) return;
     if (status === 200) {
       this.tag = { user: this.tag.user, rev: sent };
       writeTag(this.tag);
@@ -128,7 +138,7 @@ export class Sync {
   /** Alguém gravou por cima. Se fomos nós mesmos, antes de recarregar a página, segue daí; senão o jogo está em outro lugar. */
   private async lost() {
     const rev = this.prior && await fetch(IDLE_PATH).then(async (r) => ((await r.json()) as IdleGet).rev, () => null);
-    if (this.stopped) return;
+    if (this.stopped || this.taken) return;
     if (rev && rev === this.prior) { this.prior = undefined; this.tag = { ...this.tag!, rev }; void this.push(); return; }
     this.game.pause(true);
     this.set("elsewhere");

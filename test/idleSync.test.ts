@@ -15,6 +15,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   cloud = { user: "u1", save: null, rev: null }; puts = []; disk = new Map(); down = false;
   vi.stubGlobal("localStorage", { getItem: (k: string) => disk.get(k) ?? null, setItem: (k: string, v: string) => void disk.set(k, v), removeItem: (k: string) => void disk.delete(k) });
+  vi.stubGlobal("BroadcastChannel", undefined);
   vi.stubGlobal("fetch", async (_: string, init?: RequestInit) => {
     if (down) throw new Error("sem rede");
     if (init?.method !== "PUT") return Response.json({ ...cloud } satisfies IdleGet);
@@ -29,6 +30,16 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe("Cards Game: jogo e conta", () => {
+  it("a última aba aberta joga, e a anterior para sem gravar por cima", async () => {
+    const rooms = new Set<{ onmessage?: () => void }>();
+    vi.stubGlobal("BroadcastChannel", class { onmessage?: () => void; constructor() { rooms.add(this); } postMessage() { for (const r of rooms) if (r !== this) r.onmessage?.(); } close() { rooms.delete(this); } });
+    cloud.user = null;
+    const a = await open(played(50)), b = await open(played(60));
+    expect(a.sync.getState()).toBe("elsewhere"); expect(a.game.paused).toBe(true); expect(b.game.paused).toBe(false);
+    a.game.edit((s) => ({ ...s, souls: 999 }));
+    expect(a.game.save.souls).toBe(0);
+    a.sync.stop(); b.sync.stop();
+  });
   it("visitante joga só no navegador", async () => {
     cloud.user = null;
     const { game, sync } = await open(played(50));

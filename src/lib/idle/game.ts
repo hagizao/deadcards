@@ -90,7 +90,7 @@ export class Game {
   }
 
   /** Vai para o Esconderijo. Com o time lutando, não sai de lá. */
-  goHome() { if (this.over()) { storeRun(null); this.rest(); this.push(); } }
+  goHome() { if (this.over() && !this.paused) { storeRun(null); this.rest(); this.push(); } }
   /** Time parado, pronto para a próxima run. */
   private rest() {
     this.home = true;
@@ -100,6 +100,7 @@ export class Game {
   }
 
   start() {
+    if (this.paused) return;
     this.home = false;
     this.sim = createSim(seed(), this.builds(), undefined, this.save.formation);
     this.run = { ...newRun(), from: this.levels() };
@@ -109,7 +110,7 @@ export class Game {
 
   /** Encerra a run com o time de pé, ao custo de parte das almas dela. */
   giveUp() {
-    if (!this.infos.length || this.over()) return;
+    if (!this.infos.length || this.over() || this.paused) return;
     this.run.quit = true;
     this.sim.phase = "dead";
     this.sim.events.push({ t: "wipe" });
@@ -125,6 +126,7 @@ export class Game {
 
   /** Aprende na hora, mesmo no meio da luta: só soma, então não muda o que já aconteceu. */
   teach(card: string, id: string) {
+    if (this.paused) return;
     const next = learn(this.save, card, id);
     if (next === this.save) return;
     this.save = next;
@@ -147,13 +149,15 @@ export class Game {
 
   /** Equipamento, cartas e formação só mudam com o time no acampamento. */
   edit(change: (s: Save) => Save) {
-    if (this.sim.phase !== "dead") return;
+    // parado aqui, o jogo está em outro lugar: mexer neste progresso apagaria o de lá
+    if (this.sim.phase !== "dead" || this.paused) return;
     this.save = change(this.save);
     this.store(true);
     this.push();
   }
   /** Compra na loja, também com o time lutando: o estoque vira e a run pode durar horas. */
   buy(id: string) {
+    if (this.paused) return false;
     const next = buy(this.save, id, Date.now());
     if (next === this.save) return false;
     this.save = next;
