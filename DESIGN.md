@@ -116,6 +116,9 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-27 — Jogo idle: botão de desistir (bandeira) com confirmação; a run encerra e itens, almas e recorde ficam. Engrenagem abre as configurações: tela cheia, som, volume, menos efeitos e recomeçar do zero. Time e Formação seguem abas próprias, para não ficarem a dois cliques.
 - 2026-12-27 — Jogo idle: sons sintetizados no estilo de console antigo, sem música. Só tocam depois do primeiro clique, e golpes repetidos têm intervalo mínimo.
 - 2026-12-27 — Jogo idle: a formação é desenhada com três silhuetas de herói, a da frente mais clara, em vez de quadradinhos.
+- 2026-12-27 — Jogo idle: desistir custa metade das almas ganhas na run; itens e recorde ficam. O menu de abas recolhe numa seta, e a música (composta em código, 170 s em laço) tem volume próprio.
+- 2026-12-27 — Jogo idle: a aura de cada carta vem do personagem, nunca da borda ou da arte dela (fogo só no Infernus). Em carta comum ela é discreta; em especial, inteira.
+- 2026-12-27 — Editor: o Armário do Cards Game, no formulário da carta, troca cores de roupa, cabelo e pele, chapéu, rosto, costas e aura, com prévia animada. A escolha fica na própria carta.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.
