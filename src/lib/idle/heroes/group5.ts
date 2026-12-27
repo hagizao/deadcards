@@ -147,7 +147,7 @@ export const danny: HeroArt = hero({
 // ---------- Dynamo ----------
 
 /** Pistola azul com uma ampola amarela acesa deitada em cima e cabos coloridos. */
-const dynGun = sculpt([[-1, 1, -3, 5, 1.5, "#2a4a78"], [-2, -1, 7, -1, 1.9, "#4a80c0"], [7, -1, 14, -1, 1.4, "#7aa8d8"], [0, -5, 9, -5, 1.9, "#ffd23a"], [1, -5.8, 8, -5.8, 0.5, "#fff8c8"], [-1, -5, -1, -5, 1.6, "#8a92a0"], [10, -5, 10, -5, 1.6, "#8a92a0"], [-2, -4, -4, 1, 0.5, "#e04a3a"], [11, -4, 12, -2, 0.5, "#e04a3a"], [14, -1, 15, -1, 1.8, "#c8f0ff"]]);
+const dynGun = sculpt([[-0.7, 0.7, -2, 3.4, 1, "#2a4a78"], [-1.4, -0.7, 4.8, -0.7, 1.3, "#4a80c0"], [4.8, -0.7, 9.5, -0.7, 1, "#7aa8d8"], [0, -3.4, 6.1, -3.4, 1.3, "#ffd23a"], [0.7, -3.9, 5.4, -3.9, 0.5, "#fff8c8"], [-0.7, -3.4, -0.7, -3.4, 1.1, "#8a92a0"], [6.8, -3.4, 6.8, -3.4, 1.1, "#8a92a0"], [-1.4, -2.7, -2.7, 0.7, 0.5, "#e04a3a"], [7.5, -2.7, 8.2, -1.4, 0.5, "#e04a3a"], [9.5, -0.7, 10.2, -0.7, 1.2, "#c8f0ff"]]);
 const dynamoRig: Rig = {
   hip: 11, sh: 26, w: 9.4, hw: 5.6, leg: 2.8, arm: 2.4, body: "#4a70ac", sleeve: "#5a80b8", hand: "#3a5a90", pants: "#c89a3a", shoe: "#6b4024",
   head: { x: -1, rows: ["....bbbbbb....", "...bdddddBb...", "..bdddoddddb..", "..bddoOddodb..", "PPbwwwdwwwdbPP", "PPbWWWdWWWdbPP", "PPbWWWdWWWdbPP", "..bwwwdwwwdb..", "..bddoddddob..", ".BBBBBBBBBBBB.", ".bbbbbbbbbbbb."], colors: { b: "#5a80b8", B: "#a8ccf0", P: "#3a5a90", d: "#141020", o: "#d8903a", O: "#ffe0a0", w: "#f09a3a", W: "#fffbe8" } },
@@ -159,7 +159,7 @@ const dynamoRig: Rig = {
   gun: (b, x, y, a, p) => { if (p.tag !== "hole") dynGun(b, x, y, a); },
 };
 export const dynamo: HeroArt = hero({
-  rig: dynamoRig, tall: 35, wide: 13, muzzle: muzzleOf(dynamoRig, 15, [14, 14]), ...fire(dynamoRig, 3, 0.26, 0.24, 2), idle: [{ lean: -1 }, { lean: 0 }, { lean: 1 }, { lean: 0 }],
+  rig: dynamoRig, tall: 35, wide: 13, muzzle: muzzleOf(dynamoRig, 10, [14, 14]), ...fire(dynamoRig, 3, 0.26, 0.24, 2), idle: [{ lean: -1 }, { lean: 0 }, { lean: 1 }, { lean: 0 }],
   // abre os braços e solta uma aurora em volta dele, que alcança o time
   cast: [{ tag: "hole", near: [6, 5], far: [5, 5], dy: 2 }, { tag: "hole", near: [4, 4], far: [5, 3], dy: 3, lean: 1 }, ...[0, 1, 2, 3, 4, 5, 6].map((i): Pose => ({ tag: "hole", near: [-8, -4 - (i % 2) * 2], far: [11, -6 + (i % 2) * 2], spread: 3, flare: 3, sway: i % 2, head: [0, -1] })), { tag: "hole", near: [4, 8], far: [6, 8], dy: 1 }, {}],
   special: { frames: 0, time: 1.9, hit: 0.85 },
