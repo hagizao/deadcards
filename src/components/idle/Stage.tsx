@@ -1,9 +1,12 @@
 import { useReducedMotion } from "motion/react";
-import { Fragment, useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useT } from "../../lib/i18n";
+import { lineup } from "../../lib/idle/engine";
 import type { Game, View } from "../../lib/idle/game";
+import { HUD_H, TEAM_H, WIDE_H } from "../../lib/idle/hud";
 import { createRenderer, short, type HeroSkin } from "../../lib/idle/render";
 import { usePrefs } from "../../lib/idle/prefs";
+import { VIEW_H } from "../../lib/idle/scenes";
 import { playSound, soundOf } from "../../lib/idle/sound";
 import { IDLE } from "../../lib/idle/text";
 import { lookTier, rarityOf } from "../../lib/idle/view";
@@ -15,19 +18,19 @@ import { ItemIcon, ItemName, PixelButton } from "./pixel";
  * O palco, numa moldura de pixel. Onda, vida, carga do especial, almas e recorde são desenhados
  * nele, em pixels (lib/idle/hud.ts); aqui ficam a versão para leitor de tela e o acampamento, que tem botão.
  */
-export function Stage({ game, view, skins, names, powers, levels, aside, full, mini }: { game: Game; view: View; skins: HeroSkin[]; names: string[]; /** Poder de cada vaga, já escrito. */ powers: string[]; aside: boolean; /** Nível da carta de cada vaga; recruta não tem. */ levels: (number | undefined)[]; /** Em tela cheia, o palco toma a altura toda. */ full: boolean; /** Na janelinha por cima dos outros programas: toma ela inteira, com o teto rasgado. */ mini?: boolean }) {
+export function Stage({ game, view, skins, names, levels, aside, full, mini, onHero }: { game: Game; view: View; skins: HeroSkin[]; names: string[]; aside: boolean; /** Nível da carta de cada vaga; recruta não tem. */ levels: (number | undefined)[]; /** Em tela cheia, o palco toma a altura toda. */ full: boolean; /** Na janelinha por cima dos outros programas: toma ela inteira, com o teto rasgado. */ mini?: boolean; /** Clicou num herói da barra: abre a ficha da vaga dele. */ onHero?: (slot: number) => void }) {
   const t = useT(IDLE);
   const less = usePrefs().calm, calm = !!useReducedMotion() || less;
   const ref = useRef<HTMLCanvasElement>(null);
-  const live = useRef({ skins, names, powers, levels, aside });
-  useEffect(() => { live.current = { skins, names, powers, levels, aside }; }, [skins, names, powers, levels, aside]);
+  const live = useRef({ skins, names, levels, aside });
+  useEffect(() => { live.current = { skins, names, levels, aside }; }, [skins, names, levels, aside]);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     // na janelinha, os quadros, o relógio e a visibilidade são os dela: a página pode estar escondida atrás
     const doc = el.ownerDocument, win = doc.defaultView!;
-    const renderer = createRenderer(el, { calm, torn: mini, text: { bosses: t.bosses, skills: t.skills, exposed: t.exposed, cut: t.cut, returned: t.returned, level: t.level.up, omen: t.omen, rares: t.rares, hud: { wave: t.wave, scenes: t.scenes, best: t.best, souls: t.souls, waves: t.waves } } });
+    const renderer = createRenderer(el, { calm, torn: mini, text: { bosses: t.bosses, skills: t.skills, exposed: t.exposed, cut: t.cut, returned: t.returned, level: t.level.up, omen: t.omen, rares: t.rares, hud: { wave: t.wave, scenes: t.scenes, best: t.best, souls: t.souls, waves: t.waves, level: t.level.name, lv: t.sheet.short } } });
     let raf = 0, last = win.performance.now(), sim = game.getSim();
     const loop = (now: number) => {
       // o horário do primeiro quadro pode ser um pouco antes do início: nunca anda para trás
@@ -40,7 +43,7 @@ export function Stage({ game, view, skins, names, powers, levels, aside, full, m
       const heroes = sim.units;
       for (const e of events) { const key = soundOf(e, (id) => heroes.some((u) => u.id === id && u.side === "hero")); if (key) playSound(key); }
       const { best, souls } = game.save;
-      renderer.frame(sim, events, dt, live.current.skins, { best, souls, names: live.current.names, powers: live.current.powers, levels: live.current.levels, covered: live.current.aside && win.matchMedia("(min-width: 80rem)").matches ? 496 / el.clientWidth : 0 });
+      renderer.frame(sim, events, dt, live.current.skins, { best, souls, names: live.current.names, levels: live.current.levels, covered: live.current.aside && win.matchMedia("(min-width: 80rem)").matches ? 496 / el.clientWidth : 0 });
       raf = win.requestAnimationFrame(loop);
     };
     raf = win.requestAnimationFrame(loop);
@@ -58,6 +61,17 @@ export function Stage({ game, view, skins, names, powers, levels, aside, full, m
     return () => { win.cancelAnimationFrame(raf); win.clearInterval(timer); doc.removeEventListener("visibilitychange", onVisible); };
   }, [game, calm, t, mini]);
 
+  // os heróis são desenhados no palco; por cima de cada placa fica um botão de verdade. A forma da barra segue a mesma regra de render.ts
+  const [wide, setWide] = useState(true);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const eye = new ResizeObserver(([e]) => { if (e.contentRect.height) setWide(e.contentRect.width / e.contentRect.height > 1.5); });
+    eye.observe(el);
+    return () => eye.disconnect();
+  }, []);
+  const whole = VIEW_H + (wide ? WIDE_H : HUD_H);
+
   const { boss, save, run } = view, camp = view.phase === "dead";
   return (
     <section aria-label={t.field} className={mini ? "relative size-full" : `pixel-panel relative aspect-225/253 w-full sm:aspect-320/253 xl:aspect-auto ${full ? "xl:h-[calc(100dvh-1rem)]" : "xl:h-[clamp(36.75rem,calc(100dvh-12.5rem),46rem)]"}`} style={{ "--px-frame": "var(--color-px-gold)" } as React.CSSProperties}>
@@ -67,10 +81,19 @@ export function Stage({ game, view, skins, names, powers, levels, aside, full, m
         <dt>{t.wave(view.wave)}</dt><dd>{t.scenes[view.scene]}</dd>
         <dt>{t.best}</dt><dd>{save.best}</dd>
         <dt>{t.souls}</dt><dd>{save.souls}</dd>
-        {names.map((name, i) => <Fragment key={i}><dt>{name}, {t.power}</dt><dd>{powers[i]}</dd></Fragment>)}
+        {names.map((name, i) => levels[i] && <Fragment key={i}><dt>{name}</dt><dd>{t.level.name(levels[i])}</dd></Fragment>)}
         {boss && <><dt>{t.bosses[boss.key]}</dt><dd>{Math.round((boss.hp / boss.maxHp) * 100)}%{boss.maxShield > 0 && `, ${t.shield} ${Math.round((boss.shield / boss.maxShield) * 100)}%`}</dd></>}
       </dl>
       <p role="status" className="sr-only">{camp ? "" : view.omen && !boss ? t.omen : view.rare && !boss ? t.rares[view.rare] : ""}</p>
+
+      {onHero && !(camp && wide) && (
+        <div className="absolute inset-x-1 grid grid-cols-3 gap-1" style={{ top: `${(VIEW_H / whole) * 100}%`, height: `${((wide ? WIDE_H : TEAM_H) / whole) * 100}%` }}>
+          {lineup(game.getSim()).map((u) => (
+            <button key={u.slot} type="button" aria-haspopup="dialog" aria-label={t.sheet.open(names[u.slot] ?? "")} title={t.sheet.open(names[u.slot] ?? "")} onClick={() => onHero(u.slot)}
+              className="cursor-pointer transition-colors hover:bg-px-gold/15 focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-zinc-100 active:bg-px-gold/30" />
+          ))}
+        </div>
+      )}
 
       {!camp && (
         <ul className="absolute top-1/3 left-3 flex flex-col gap-3" aria-live="polite">

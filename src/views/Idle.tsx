@@ -5,6 +5,7 @@ import { Closet } from "../components/idle/Closet";
 import { AccountGate, AccountNote } from "../components/idle/Account";
 import { Arrow, Backpack, Branch, Cart, DrawerTab, Flag, Gear, IconTab, MiniIcon, SignPost, Speaker } from "../components/idle/DrawerTab";
 import { FormationPanel, Marks } from "../components/idle/FormationPanel";
+import { HeroSheet } from "../components/idle/HeroSheet";
 import { Hideout, StartButton } from "../components/idle/Hideout";
 import { JewelBox } from "../components/idle/JewelBox";
 import { Mini } from "../components/idle/MiniWindow";
@@ -27,11 +28,10 @@ import { SLOTS, setOf } from "../lib/idle/items";
 import { setPrefs, usePrefs } from "../lib/idle/prefs";
 import { isLookSlot } from "../lib/idle/cosmetics";
 import { isJewelSlot } from "../lib/idle/jewels";
-import { heroPower } from "../lib/idle/engine";
 import { short, type HeroSkin } from "../lib/idle/render";
 import { auraOf } from "../lib/idle/aura";
 import { levelColor, levelOf, pointsAt } from "../lib/idle/level";
-import { buildOf, loadSave, trainedOf } from "../lib/idle/save";
+import { loadSave, trainedOf } from "../lib/idle/save";
 import { Sync } from "../lib/idle/sync";
 import { spent } from "../lib/idle/tree";
 import { shade } from "../lib/idle/sprites";
@@ -84,6 +84,8 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
   const folded = prefs.folded && !drawer;
   const [open, setOpen] = useState<"settings" | "giveUp" | "tree" | "shop" | null>(null);
 
+  const [sheet, setSheet] = useState<number | null>(null);
+
   const board = useRef<HTMLDivElement>(null);
   // tela cheia do navegador ou, onde ele não deixa (iPhone, página embutida), o jogo por cima da janela toda
   const [full, setFull] = useState<"screen" | "window" | null>(null);
@@ -135,7 +137,6 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
 
   const camp = view.phase === "dead";
   const names = useMemo(() => heroes.map((h) => h.name), [heroes]);
-  const powers = useMemo(() => heroes.map((h, i) => short(heroPower(buildOf(save, h, i)))), [heroes, save]);
   const levels = useMemo(() => heroes.map((h) => (h.id.startsWith("recruit-") ? undefined : levelOf(trainedOf(save, h.id).xp))), [heroes, save]);
   const free = heroes.reduce((n, h, i) => n + (levels[i] ? pointsAt(levels[i]) - spent(trainedOf(save, h.id).tree) : 0), 0);
   const openTree = (hero = picked.hero) => { setPicked((p) => ({ ...p, hero })); setOpen("tree"); };
@@ -174,13 +175,13 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
             </section>
             <Mini win={mini.win}>
               <main className="relative h-dvh w-full bg-px-ink">
-                <Stage game={game} view={view} skins={skins} names={names} powers={powers} levels={levels} aside={false} full={false} mini />
+                <Stage game={game} view={view} skins={skins} names={names} levels={levels} aside={false} full={false} mini />
                 <div className="absolute right-2 bottom-2 z-10 opacity-0 transition-opacity focus-within:opacity-100 hover:opacity-100 [main:hover>&]:opacity-100"><IconTab label={loud ? t.mini.mute : t.mini.sound} onClick={() => setPrefs({ sound: !loud, music: !loud })}><Speaker on={loud} /></IconTab></div>
               </main>
             </Mini>
           </>
         ) : view.home ? <Hideout view={view} skins={skins} names={names} heroes={heroes} free={free} aside={!!drawer} full={!!full} onStart={begin} onTree={() => openTree()} onTeam={toTeam} onShop={() => setOpen("shop")} />
-          : <Stage game={game} view={view} skins={skins} names={names} powers={powers} levels={levels} aside={!!drawer} full={!!full} />}
+          : <Stage game={game} view={view} skins={skins} names={names} levels={levels} aside={!!drawer} full={!!full} onHero={setSheet} />}
         <AccountGate state={cloud} sync={sync} />
         <div className="flex flex-wrap gap-4 pixel-tan xl:hidden">
           {view.home && !mini.win && <StartButton className="w-full" label={t.home.start} onClick={begin} />}
@@ -222,6 +223,7 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
       {open === "settings" && <Settings full={!!full} onFull={full ? leaveFull : goFull} onReset={() => game.restart()} onClose={() => setOpen(null)} />}
       {open === "tree" && <TreeDialog game={game} view={view} heroes={heroes} skins={skins} hero={picked.hero} onHero={(hero) => setPicked((p) => ({ ...p, hero }))} onClose={() => setOpen(null)} />}
       {open === "shop" && <ShopDialog game={game} view={view} onClose={() => setOpen(null)} />}
+      {sheet !== null && <HeroSheet game={game} view={view} slot={sheet} name={names[sheet]} skin={skins[sheet]} level={levels[sheet]} xp={trainedOf(save, heroes[sheet].id).xp} onClose={() => setSheet(null)} />}
       {open === "giveUp" && (
         <PixelDialog title={t.giveUp.title} onClose={() => setOpen(null)}>
           {(close) => (

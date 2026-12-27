@@ -1,4 +1,4 @@
-import { FIELD, SCENES, charged, focus, omenNow, sceneOf, type SceneKey, type Sim, type SimEvent, type Unit } from "./engine";
+import { FIELD, SCENES, charged, focus, lineup, omenNow, sceneOf, type SceneKey, type Sim, type SimEvent, type Unit } from "./engine";
 import { artOf } from "./heroes";
 import { FOE_FRAMES, foeArt, type FoePose } from "./foeArt";
 import { claws, release, warn } from "./foeFx";
@@ -513,10 +513,9 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
       if (!chief && sim.phase !== "dead") wavePlate(g, clear, wave, scene, hud, pop);
       const guest = sim.units.find((u) => !u.dead && isRare(u.kind));
       if (!chief && sim.phase !== "dead") { if (omenNow(sim)) notice(g, clear, opts.text.omen, "#ff8a7a", time); else if (guest && isRare(guest.kind)) notice(g, clear, opts.text.rares[guest.kind], "#ffcf7a", time); }
-      // na ordem do palco: quem está atrás à esquerda, a frente à direita
-      const team = sim.units.filter((u) => u.side === "hero").sort((a, b) => b.line - a.line || a.lane - b.lane).map((u): HudHero => {
+      const team = lineup(sim).map((u): HudHero => {
         const art = artFor(u), skin = skins[u.slot];
-        return { name: stats.names[u.slot] ?? "", power: stats.powers?.[u.slot] ?? "", level: stats.levels?.[u.slot], face: art && skin?.hero ? artSprite(skin.hero, "idle", 0, skin.wear) : heroSprite(skin.look, "idle", 0), tall: art?.tall ?? 30, ring: skin.ring, hp: u.hp / u.maxHp, shield: u.shield / u.maxHp, charge: charged(u), dead: u.dead, back: u.back };
+        return { name: stats.names[u.slot] ?? "", level: stats.levels?.[u.slot], face: art && skin?.hero ? artSprite(skin.hero, "idle", 0, skin.wear) : heroSprite(skin.look, "idle", 0), tall: art?.tall ?? 30, ring: skin.ring, hp: u.hp / u.maxHp, shield: u.shield / u.maxHp, charge: charged(u), dead: u.dead, back: u.back };
       });
       // no palco largo o resumo da run cobre a faixa dos heróis: ela fica vazia
       consolePanel(g, vw, wide && sim.phase === "dead" ? [] : team, wide ? null : stats, hud, whole, time);

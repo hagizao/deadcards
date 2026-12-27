@@ -115,7 +115,7 @@ function HeroRow({ info, skin, special, view, hero, picked, onPick, onTree }: { 
 const slotBtn = "flex h-11 min-w-0 cursor-pointer items-center justify-center overflow-hidden pixel-slot transition-[filter] hover:brightness-150 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90";
 
 /** O herói de corpo inteiro na vitrine, do jeito que está vestido. A arma passa da moldura e é cortada por ela. */
-function Stand({ skin, down }: { skin: HeroSkin; down: boolean }) {
+export function Stand({ skin, down }: { skin: HeroSkin; down: boolean }) {
   const { hero, wear, look, aura, ring } = skin;
   const draw = useCallback((g: CanvasRenderingContext2D, box: SceneBox, t: number, calm: boolean) => {
     const at = drawStand(g, box.w, box.h, ring), art = artOf(hero), f = calm || down ? 0 : Math.floor(t * 4) % 4, s = art && hero ? artSprite(hero, "idle", f, wear) : heroSprite(look, "idle", f);

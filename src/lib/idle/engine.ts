@@ -148,7 +148,7 @@ const ROLES: Record<string, RoleMod> = {
   Suporte: { hp: 1, atk: 0.6, every: 11, range: 210 },
 };
 /** De quanto em quanto tempo sai o especial, em décimos. */
-const cooldown = (h: { hero: string; tempo?: number }) => Math.round((SPECIALS[h.hero]?.every ?? SPECIAL_TICKS) / (h.tempo || 1));
+export const cooldown = (h: { hero: string; tempo?: number }) => Math.round((SPECIALS[h.hero]?.every ?? SPECIAL_TICKS) / (h.tempo || 1));
 /** Quanto do especial já carregou, de 0 a 1. */
 export const charged = (h: Unit) => Math.max(0, Math.min(1, 1 - Math.max(0, h.ability - CAST_TICKS) / Math.max(1, cooldown(h) - CAST_TICKS)));
 /** Preparo do especial: nesse tempo o herói não dá ataque comum e ninguém mais começa o seu. */
@@ -451,7 +451,7 @@ function lose(sim: Sim, u: Unit, n: number, crit: boolean, by?: Unit) {
 }
 
 /** Força do golpe com os bônus que mudam durante a run. */
-const power = (u: Unit) => u.atk * (1 + (u.boon ?? 0)) * (1 + u.stack * (u.relic === "sacrifice" ? 0.04 + 0.01 * u.relicRank : u.relic === "goose" ? 0.02 + 0.006 * u.relicRank : 0));
+export const power = (u: Unit) => u.atk * (1 + (u.boon ?? 0)) * (1 + u.stack * (u.relic === "sacrifice" ? 0.04 + 0.01 * u.relicRank : u.relic === "goose" ? 0.02 + 0.006 * u.relicRank : 0));
 
 function strike(sim: Sim, u: Unit, target: Unit, mult = 1, close = u.melee, sure = false) {
   let dmg = power(u) * mult * (0.9 + rand(sim.rng) * 0.2);
@@ -494,9 +494,9 @@ function dodged(sim: Sim, u: Unit) {
 /** Bônus de relíquia que cresce na run. */
 const grown = (u: Unit) => power(u) / u.atk;
 /** Cura de um especial: vem do Suporte da carta, e quem está na vaga de suporte cura mais. */
-const mend = (u: Unit, h: Unit) => (u.soft ?? 1) * u.care * grown(u) * 2.7 * (u.role === "Suporte" ? 1 : 0.7) + (u.soft ?? 1) * h.maxHp * 0.05;
+export const mend = (u: Unit, h: Unit) => (u.soft ?? 1) * u.care * grown(u) * 2.7 * (u.role === "Suporte" ? 1 : 0.7) + (u.soft ?? 1) * h.maxHp * 0.05;
 /** Força do especial: vem do Pool de heróis da carta, não da Mira. */
-const spell = (u: Unit) => (u.soft ?? 1) * u.magic * grown(u) * (EDGE[u.role] ?? 1);
+export const spell = (u: Unit) => (u.soft ?? 1) * u.magic * grown(u) * (EDGE[u.role] ?? 1);
 /** Quanto a função da carta muda a força do especial. É menos que no ataque comum: o golpe é do herói, não da vaga. */
 const EDGE: Record<string, number> = { Carry: 1.15, OffCarry: 1, Flex: 1, Frontline: 0.9, Suporte: 0.85 };
 const edge = (u: Unit) => spell(u) / power(u);
@@ -522,21 +522,14 @@ export function focus(u: Unit, foes: Unit[]): Unit | undefined {
   return duel(u, foes.filter((e) => e.line === head.line));
 }
 
+/** Especial de quem não tem herói do Deadlock: vem da função da carta. */
+export const PLAIN: Record<string, Special> = { Suporte: { heal: 1 }, Frontline: { all: 1.1, stun: 12 }, OffCarry: { all: 1.45 }, Flex: { one: 3.3 }, Carry: { one: 4.3 } };
+
 function ability(sim: Sim, u: Unit, foes: Unit[]) {
-  const own = SPECIALS[u.hero], reach = u.melee && !own?.wide ? foes.filter((e) => Math.abs(e.x - u.x) < 60) : foes;
+  const own = SPECIALS[u.hero] ?? PLAIN[u.role] ?? PLAIN.Flex, reach = u.melee && !own.wide ? foes.filter((e) => Math.abs(e.x - u.x) < 60) : foes;
   const main = focus(u, foes)!;
   sim.events.push({ t: "ability", id: u.id, to: main.id });
-  if (own) return heroSpecial(sim, u, own, reach, main);
-  if (u.role === "Suporte") {
-    for (const h of heroes(sim)) heal(sim, h, mend(u, h), u);
-    return;
-  }
-  if (u.role === "Frontline") {
-    for (const e of reach) { hurt(sim, e, spell(u) * 1.1, false, u); e.stun = Math.max(e.stun, e.boss ? 4 : 12); }
-    return;
-  }
-  if (u.role === "OffCarry") for (const e of foes) hurt(sim, e, spell(u) * 1.45, false, u);
-  else strike(sim, u, main, edge(u) * (u.role === "Flex" ? 3.3 : 4.3));
+  heroSpecial(sim, u, own, reach, main);
 }
 
 /** Especial que só cura espera alguém se ferir, em vez de sair à toa. */
@@ -898,4 +891,6 @@ export function step(sim: Sim): void {
   sim.timer = WALK_TICKS;
 }
 
+/** Os três heróis na ordem do palco: quem está atrás à esquerda, a frente à direita. */
+export const lineup = (sim: Sim) => sim.units.filter((u) => u.side === "hero").sort((a, b) => b.line - a.line || a.lane - b.lane);
 export const omenNow = (sim: Sim) => sim.phase !== "dead" && ((sim.phase === "walk" && sim.wave + 1 === sim.bossAt) || (sim.phase === "fight" && sim.wave === sim.bossAt));

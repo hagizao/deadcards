@@ -89,6 +89,14 @@ export function drawSign(g: G, w: number, h: number, on: boolean, kind?: SignKin
 export function drawChains(g: G, w: number, h: number, right: number) {
   for (const [x, end] of [[7, h], [w - 8, right]] as const) for (let y = 0; y < end; y += 4) { box(g, x - 1, y, 3, 4, INK); box(g, x, y, 1, 3, "#a88046"); box(g, x, y, 1, 1, "#ffe6a8"); }
 }
+/** Painel embaixo do palco: uma viga de madeira com uma placa por herói e, no palco estreito, a faixa dos números depois delas. */
+export function drawConsole(g: G, w: number, h: number, team: number, seats: { x: number; w: number; tint: string }[]) {
+  box(g, 0, 0, w, h, INK); planks(g, 0, 1, w, h - 1, "#2c1b16", 23); box(g, 0, 1, w, 1, "#8a5a30");
+  for (const s of seats) { g.save(); g.translate(s.x, 1); drawPlaque(g, s.w, team - 1, s.tint, false); g.restore(); }
+  if (h <= team) return;
+  box(g, 0, team + 1, w, h - team - 1, "#4a1f1a"); mist(g, 0, team + 1, w, h - team - 1, "#7a3220", 0.6, 0);
+  box(g, 0, team + 1, w, 1, INK); box(g, 0, team + 2, w, 1, BRASS); box(g, 0, team + 3, w, 1, "#8a5c26"); box(g, 0, team + 4, w, 1, INK);
+}
 /** Vitrine do herói escolhido: cortina na cor do time, lâmpada em cima e o tablado onde ele pisa. Devolve onde fica o pé. */
 export function drawStand(g: G, w: number, h: number, tint: string): { x: number; y: number } {
   const cx = Math.round(w * 0.43), floor = h - 8, cloth = mix("#2a1216", tint, 0.34), lamp = mix(tint, "#ffd9a0", 0.55);
