@@ -1,6 +1,8 @@
 import { FORMATIONS, heroPower, type Formation, type HeroBuild } from "./engine";
 import { LOOK_SLOTS, cosmetic, lookPrice, type Look, type LookKey, type LookSlot } from "./cosmetics";
+import { JEWEL_SLOTS, jewel, type JewelKey, type JewelSlot, type Worn } from "./jewels";
 import { levelOf, pointsAt } from "./level";
+import { dayOf, gearOf, stockOf, type Offer } from "./shop";
 import { barrier, resetCost, treeNode, validTree } from "./tree";
 import { RELICS, SET_KEYS, SLOTS, itemPower, relicOf, scrapValue, setOf, slotOf, upgradeCost, type Gear, type Item, type SetKey, type Slot } from "./items";
 
@@ -20,6 +22,10 @@ export type Save = {
   looks?: LookKey[]; worn?: Look[];
   /** Nível e árvore de cada carta que já lutou, pelo id dela. */
   cards?: Record<string, Trained>;
+  /** Colares e anéis comprados, um de cada, e os que cada vaga usa. Também ficam fora da mochila. */
+  jewels?: JewelKey[]; adorn?: Worn[];
+  /** O que já foi comprado na loja de hoje. `salt` é o botão de teste, que só existe no servidor local. */
+  shop?: { day: number; salt?: number; bought: string[] };
 };
 
 export const newSave = (): Save => ({ team: [], gear: [{}, {}, {}], bag: [], souls: 0, best: 0, uid: 1 });
@@ -42,7 +48,10 @@ export function parseSave(raw: string | null): Save {
     // árvore que não fecha mais (o mapa mudou) devolve os pontos; a experiência fica
     const cards = Object.entries(s.cards ?? {}).slice(0, CARDS_MAX).filter(([, c]) => Number.isFinite(c?.xp) && c.xp >= 0)
       .map(([id, c]) => [id, { xp: c.xp, tree: validTree(c.tree, pointsAt(levelOf(c.xp))) ? c.tree : [] }] as const);
-    return { ...s, ...(s.cards && { cards: Object.fromEntries(cards) }), formation: fine ? f : undefined, ...(looks.length > 0 && { looks, worn }) };
+    const jewels = Array.isArray(s.jewels) ? [...new Set(s.jewels.filter((k) => jewel(k)))] : [], used = new Set<string>();
+    const adorn = s.gear.map((_, i): Worn => Object.fromEntries(JEWEL_SLOTS.map((k) => [k, s.adorn?.[i]?.[k]] as const).filter(([k, v]) => v && jewels.includes(v) && jewel(v)!.slot === k && !used.has(v) && used.add(v))));
+    const shop = s.shop && Number.isInteger(s.shop.day) && Array.isArray(s.shop.bought) ? { day: s.shop.day, ...(Number.isInteger(s.shop.salt) && { salt: s.shop.salt }), bought: s.shop.bought.filter((id) => typeof id === "string" && id.length < 32).slice(0, 8) } : undefined;
+    return { ...s, jewels: jewels.length ? jewels : undefined, adorn: jewels.length ? adorn : undefined, shop, ...(s.cards && { cards: Object.fromEntries(cards) }), formation: fine ? f : undefined, ...(looks.length > 0 && { looks, worn }) };
   } catch { return newSave(); }
 }
 export const loadSave = () => { try { return parseSave(localStorage.getItem(KEY)); } catch { return newSave(); } };
@@ -79,6 +88,35 @@ export function wearLook(s: Save, hero: number, slot: LookSlot, key?: LookKey): 
   }) };
 }
 
+/** Põe o colar ou anel em um herói (se outro estava com ele, sai de lá) ou, sem peça, esvazia o lugar. */
+export function wearJewel(s: Save, hero: number, slot: JewelSlot, key?: JewelKey): Save {
+  if (key && (!s.jewels?.includes(key) || jewel(key)!.slot !== slot)) return s;
+  return { ...s, adorn: s.gear.map((_, i): Worn => {
+    const now = { ...s.adorn?.[i] };
+    if (i === hero || (key && now[slot] === key)) delete now[slot];
+    return i === hero && key ? { ...now, [slot]: key } : now;
+  }) };
+}
+
+/** O balcão de hoje para esta pessoa. */
+export const shelf = (s: Save, now: number): Offer[] => { const day = dayOf(now); return stockOf(day, s.shop?.day === day ? s.shop.salt : 0); };
+/** Por que não dá para levar: já comprou hoje, já tem a peça, mochila cheia ou faltam almas. */
+export function refusal(s: Save, o: Offer): "bought" | "owned" | "full" | "poor" | null {
+  if (s.shop?.bought.includes(o.id)) return "bought";
+  if (o.kind === "jewel" ? s.jewels?.includes(o.key) : o.kind === "look" && s.looks?.includes(o.key)) return "owned";
+  if (o.kind === "gear" && s.bag.length >= BAG_MAX) return "full";
+  return s.souls < o.price ? "poor" : null;
+}
+/** Compra uma oferta de hoje. Oferta de ontem, repetida ou sem almas não muda nada. */
+export function buy(s: Save, id: string, now: number): Save {
+  const o = shelf(s, now).find((x) => x.id === id), day = dayOf(now);
+  if (!o || refusal(s, o)) return s;
+  const today = s.shop?.day === day ? s.shop : { day, bought: [] }, paid: Save = { ...s, souls: s.souls - o.price, shop: { ...today, bought: [...today.bought, id] } };
+  return o.kind === "jewel" ? { ...paid, jewels: [...(s.jewels ?? []), o.key] } : o.kind === "look" ? addLook(paid, o.key) : addLoot(paid, gearOf(o, s.best));
+}
+/** Botão de teste: outro estoque para o mesmo dia. */
+export const restock = (s: Save, now: number): Save => { const day = dayOf(now); return { ...s, shop: { day, salt: (s.shop?.day === day ? s.shop.salt ?? 0 : 0) + 1, bought: [] } }; };
+
 export const trainedOf = (s: Save, card: string): Trained => s.cards?.[card] ?? { xp: 0, tree: [] };
 /** Experiência igual para todas as cartas do time, de pé ou caídas. */
 export function addXp(s: Save, ids: string[], n: number): Save {
@@ -87,9 +125,9 @@ export function addXp(s: Save, ids: string[], n: number): Save {
   return { ...s, cards };
 }
 /** Uma vaga pronta para lutar: a carta com o equipamento, os cosméticos, o nível e a árvore dela. */
-export const buildOf = (s: Save, info: Omit<HeroBuild, "gear" | "look" | "level" | "tree">, i: number): HeroBuild => {
+export const buildOf = (s: Save, info: Omit<HeroBuild, "gear" | "look" | "jewels" | "level" | "tree">, i: number): HeroBuild => {
   const { xp, tree } = trainedOf(s, info.id);
-  return { ...info, gear: s.gear[i], look: s.worn?.[i], level: levelOf(xp), tree };
+  return { ...info, gear: s.gear[i], look: s.worn?.[i], jewels: s.adorn?.[i], level: levelOf(xp), tree };
 };
 export function learn(s: Save, card: string, id: string): Save {
   const now = trainedOf(s, card), node = treeNode(id);
@@ -144,7 +182,7 @@ export function upgrade(s: Save, uid: number): Save {
  * Melhor equipamento que cabe: por herói, compara "o mais forte em cada espaço" com cada conjunto de 3 peças fechado
  * (o bônus de conjunto entra na conta do poder) e fica com o que der mais poder.
  */
-export function equipBest(s: Save, heroes: Omit<HeroBuild, "gear" | "look" | "level" | "tree">[]): Save {
+export function equipBest(s: Save, heroes: Omit<HeroBuild, "gear" | "look" | "jewels" | "level" | "tree">[]): Save {
   const builds = heroes.map((h, i) => buildOf(s, h, i));
   let pool = [...s.bag, ...s.gear.flatMap((g) => Object.values(g) as Item[])];
   const taken = new Set<string>();

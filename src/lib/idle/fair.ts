@@ -1,4 +1,5 @@
 import { itemPower, scrapValue, upgradeCost, type Item } from "./items";
+import { dayOf, jewelPrice, stockOf } from "./shop";
 import { newSave, parseSave, type Save } from "./save";
 
 /** Conferências do servidor: o save chega do navegador da pessoa, então só vale o que cabe no tempo que passou. */
@@ -29,20 +30,21 @@ export function cleanSave(raw: unknown): Save | null {
     team: s.team, souls: s.souls, best: s.best, uid: s.uid, bag: s.bag.map(slim), ...(s.cards && { cards: s.cards }),
     gear: s.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, slim(i)]))),
     ...(s.formation && { formation: { key: s.formation.key, ...(s.formation.order && { order: s.formation.order }) } }), ...(s.looks && { looks: [...new Set(s.looks)], worn: s.worn }),
+    ...(s.jewels && { jewels: s.jewels, adorn: s.adorn }), ...(s.shop && { shop: s.shop }),
   };
 }
 
 /** Tetos por minuto de relógio, com boa folga sobre o time mais forte medido nas simulações. */
 const MAX = { xp: 3, souls: 4000, items: 6, looks: 1, waves: 30 };
-/** Tudo o que a pessoa juntou, em almas: as que tem, o que pôs nos itens e o que eles valem desmanchados. */
+/** Tudo o que a pessoa juntou, em almas: as que tem, o que pôs nos itens, o que eles valem desmanchados e o que pagou nas joias. */
 const wealth = (s: Save) => s.souls + items(s).reduce((n, i) => {
   let put = scrapValue({ ...i, lvl: 0 });
   for (let l = 0; l < Math.min(i.lvl, 500); l++) put += upgradeCost({ ...i, lvl: l });
   return n + put;
-}, 0);
+}, 0) + (s.jewels ?? []).reduce((n, k) => n + jewelPrice(k), 0);
 
 /** O que não fecha entre o save guardado e o novo, ou `null`. Recusado não se perde: o tempo passa e o mesmo save cabe. */
-export function unfair(before: Save, next: Save, minutes: number): string | null {
+export function unfair(before: Save, next: Save, minutes: number, now = Date.now(), /** Servidor local: o botão de teste da loja troca o estoque e dá almas, então os dois passam. */ testing = false): string | null {
   // recomeçar do zero volta a contagem de itens: compara com o começo
   const old = next.uid < before.uid ? newSave() : before, had = new Map(items(old).map((i) => [i.uid, i]));
   let xp = 0;
@@ -52,10 +54,17 @@ export function unfair(before: Save, next: Save, minutes: number): string | null
   if (next.best - old.best > minutes * MAX.waves) return "best";
   const looks = (next.looks ?? []).filter((k) => !old.looks?.includes(k)).length;
   if (looks > minutes * MAX.looks) return "looks";
+  // joia só vem da loja: tem que ter estado à venda em algum dia desde a última gravação (um dia de folga para relógio torto)
+  const bought = (next.jewels ?? []).filter((k) => !before.jewels?.includes(k));
+  if (bought.length && !testing) {
+    const sold = new Set<string>();
+    for (let day = dayOf(now - minutes * 60_000) - 1; day <= dayOf(now) + 1; day++) for (const o of stockOf(day)) if (o.kind === "jewel") sold.add(o.key);
+    if (bought.some((k) => !sold.has(k))) return "shop";
+  }
   for (const i of items(next)) {
     const was = had.get(i.uid);
     if (was ? was.def !== i.def || was.rarity !== i.rarity || was.wave !== i.wave || i.lvl < was.lvl : i.uid < old.uid) return "item";
     if (!Number.isFinite(itemPower(i)) || i.lvl > 500) return "item";
   }
-  return wealth(next) - wealth(old) > minutes * MAX.souls ? "souls" : null;
+  return !testing && wealth(next) - wealth(old) > minutes * MAX.souls ? "souls" : null;
 }

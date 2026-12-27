@@ -3,14 +3,14 @@ import { cosmetic, lookPrice, type LookKey } from "./cosmetics";
 import { isRare, type RareKey } from "./foes";
 import { itemPower, type BossKey, type Item } from "./items";
 import { levelOf } from "./level";
-import { addLook, addLoot, addXp, buildOf, learn, trainedOf, loadRun, newSave, storeRun, storeSave, type Save } from "./save";
+import { addLook, addLoot, addXp, buildOf, buy, learn, restock, trainedOf, loadRun, newSave, storeRun, storeSave, type Save } from "./save";
 
 /** Liga o motor ao progresso guardado: relógio, runs, itens que caem e o que a tela precisa saber. */
 
 /** Com a aba escondida o jogo continua até o time cair, por no máximo oito horas. Com o site fechado, isso vai ser papel do Baú de Aventura. */
 export const AWAY_MAX = 8 * 3600;
 
-export type HeroInfo = Omit<HeroBuild, "gear" | "look" | "level" | "tree">;
+export type HeroInfo = Omit<HeroBuild, "gear" | "look" | "jewels" | "level" | "tree">;
 export type HeroState = { hp: number; maxHp: number; dead: boolean; /** Ondas vencidas que faltam para voltar. */ back: number };
 export type AwayReport = { seconds: number; items: number; souls: number; best: number; looks?: LookKey[]; /** Níveis que as três cartas subiram, somados. */ levels?: number };
 /** Cosmético que acabou de cair; `souls` é o que ele virou quando era repetido. */
@@ -25,7 +25,7 @@ export type View = {
   save: Save; phase: Sim["phase"]; wave: number; scene: SceneKey; heroes: HeroState[]; omen: boolean; /** Visita rara viva no palco. */ rare: RareKey | null;
   boss: { key: BossKey; hp: number; maxHp: number; shield: number; maxShield: number } | null;
   loot: Item[]; found: Found[]; run: Run; /** Segundos de luta e o placar de cada vaga nesta run. */ seconds: number; tally: Tally[];
-  away: AwayReport | null; paused: boolean;
+  away: AwayReport | null; paused: boolean; /** No Esconderijo, entre uma run e outra. */ home: boolean;
 };
 
 const seed = () => (Math.random() * 2 ** 31) | 0;
@@ -47,6 +47,8 @@ export class Game {
   private view: View;
   /** Outro lugar assumiu este progresso: aqui o jogo para. */
   paused = false;
+  /** O jogo abre no Esconderijo, e cada run começa por escolha da pessoa. */
+  private home = true;
   /** Avisa quem salva na conta. `now` pede para não esperar: a run acabou ou a pessoa mudou algo. */
   onStore?: (save: Save, now: boolean) => void;
   save: Save;
@@ -61,11 +63,12 @@ export class Game {
   getView = () => this.view;
   getSim = () => this.sim;
 
-  /** Os heróis das três vagas; a primeira vez já começa a lutar. */
+  /** Os heróis das três vagas. Na primeira vez, volta para a run que ficou no meio ou abre no Esconderijo. */
   setHeroes(infos: HeroInfo[]) {
     const first = !this.infos.length;
     this.infos = infos;
-    if (first && infos.length && !this.resume()) this.start();
+    if (first && infos.length) { if (this.resume()) this.home = false; else this.rest(); }
+    this.push();
   }
   builds = (): HeroBuild[] => this.infos.map((h, i) => buildOf(this.save, h, i));
   private levels = () => this.infos.map((h) => levelOf(trainedOf(this.save, h.id).xp));
@@ -86,7 +89,18 @@ export class Game {
     return true;
   }
 
+  /** Vai para o Esconderijo. Com o time lutando, não sai de lá. */
+  goHome() { if (this.over()) { storeRun(null); this.rest(); this.push(); } }
+  /** Time parado, pronto para a próxima run. */
+  private rest() {
+    this.home = true;
+    this.sim = createSim(seed(), this.builds(), undefined, this.save.formation);
+    this.sim.phase = "dead";
+    this.run = newRun();
+  }
+
   start() {
+    this.home = false;
     this.sim = createSim(seed(), this.builds(), undefined, this.save.formation);
     this.run = { ...newRun(), from: this.levels() };
     this.debt = 0;
@@ -119,14 +133,15 @@ export class Game {
     this.push();
   }
 
-  /** Troca o progresso inteiro pelo que veio da conta e recomeça a luta com ele. */
+  /** Troca o progresso inteiro pelo que veio da conta e volta para o Esconderijo. */
   adopt(save: Save) {
     this.save = save;
     this.paused = false;
     this.away = null;
     storeSave(save);
     storeRun(null);
-    if (this.infos.length) this.start(); else this.push();
+    if (this.infos.length) this.rest();
+    this.push();
   }
   pause(on: boolean) { this.paused = on; this.push(); }
 
@@ -137,8 +152,19 @@ export class Game {
     this.store(true);
     this.push();
   }
+  /** Compra na loja, também com o time lutando: o estoque vira e a run pode durar horas. */
+  buy(id: string) {
+    const next = buy(this.save, id, Date.now());
+    if (next === this.save) return false;
+    this.save = next;
+    this.store(true);
+    this.push();
+    return true;
+  }
+  /** Botão de teste: troca o estoque da loja, e `souls` enche o bolso. */
+  devShop(souls = 0) { this.save = restock({ ...this.save, souls: this.save.souls + souls }, Date.now()); this.store(true); this.push(); }
   closeAway() { this.away = null; this.push(); }
-  restart() { this.save = { ...newSave(), team: this.save.team }; this.store(true); this.start(); }
+  restart() { this.save = { ...newSave(), team: this.save.team }; this.store(true); storeRun(null); this.rest(); this.push(); }
 
   /** Um quadro da tela: avança o motor o tanto certo e devolve o que aconteceu, para desenhar. */
   advance(dt: number): SimEvent[] {
@@ -232,7 +258,7 @@ export class Game {
       save: this.save, phase: sim.phase, wave: Math.max(1, sim.wave + (sim.phase === "walk" ? 1 : 0)), scene: sceneOf(sim.beaten), omen: omenNow(sim), rare: rare && isRare(rare.kind) ? rare.kind : null,
       heroes: team.map((u) => ({ hp: Math.max(0, u.hp), maxHp: u.maxHp, dead: u.dead, back: u.back })),
       boss: foe ? { key: bossOf(sim.beaten), hp: foe.hp, maxHp: foe.maxHp, shield: foe.shield, maxShield: foe.maxShield } : null,
-      loot: this.loot.map((l) => l.item), found: this.found, run: { ...this.run }, seconds: sim.tick / TICKS_PER_SECOND, tally: sim.tally ?? [], paused: this.paused, away: this.away && this.away.seconds >= 60 ? this.away : null,
+      loot: this.loot.map((l) => l.item), found: this.found, run: { ...this.run }, seconds: sim.tick / TICKS_PER_SECOND, tally: sim.tally ?? [], paused: this.paused, home: this.home, away: this.away && this.away.seconds >= 60 ? this.away : null,
     };
   }
   private push() { this.pushed = 0; this.view = this.snapshot(); for (const fn of this.listeners) fn(); }

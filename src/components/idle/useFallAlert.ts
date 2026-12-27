@@ -37,7 +37,7 @@ export function useFallAlert(game: Game, t: GrowthText["alert"]) {
     let title: string | null = null, live = game.getView().phase !== "dead", note: Notification | undefined;
     const restore = () => { if (title !== null) { document.title = title; title = null; icon.href = calmIcon; } note?.close(); note = undefined; };
     const off = game.subscribe(() => {
-      const { phase, run } = game.getView(), fell = live && phase === "dead";
+      const { phase, run, home } = game.getView(), fell = live && phase === "dead" && !home;
       live = phase !== "dead";
       if (live) { restore(); return; }
       if (!fell || run.quit || !getPrefs().alert || (!document.hidden && document.hasFocus())) return;

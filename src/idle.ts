@@ -33,7 +33,7 @@ export async function idle(env: Env, request: Request): Promise<Response> {
   if (row?.rev === rev) return json({ ok: true });
   if ((row?.rev ?? null) !== base) return bad("o jogo foi salvo em outro lugar", 409, "stale");
   const start = !row || fresh === true;
-  const why = unfair(start ? newSave() : parseSave(row.save_json), save, (now - (start ? BORN : row.updated_at)) / 60_000);
+  const why = unfair(start ? newSave() : parseSave(row.save_json), save, (now - (start ? BORN : row.updated_at)) / 60_000, now, import.meta.env.MODE === "development");
   if (why) return bad("ganho maior que o tempo jogado", 422, why);
 
   // só grava se ninguém gravou desde a leitura

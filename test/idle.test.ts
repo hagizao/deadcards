@@ -15,7 +15,10 @@ import { FRAME_PRESETS } from "../src/lib/rarity";
 import { SPECIALS } from "../src/lib/idle/specials";
 import { levelCost, levelOf, pointsAt, strength, waveXp, xpAt } from "../src/lib/idle/level";
 import { ARM_KEYS, BIGS, FINALS, TALENT_WORTH, TREE, TREE_COST, barrier, spent, talentsOf, treeNode, treePerks, validTree, type TreeNode } from "../src/lib/idle/tree";
-import { BAG_MAX, forget, learn, trainedOf, addLook, addLoot, equip, equipBest, newSave, parseSave, scrap, unequip, upgrade, wearLook, type Save } from "../src/lib/idle/save";
+import { JEWELS, JEWEL_SLOTS, type Worn } from "../src/lib/idle/jewels";
+import { PRICE, dayOf, nextStock, stockOf, type Offer } from "../src/lib/idle/shop";
+import { cleanSave, unfair } from "../src/lib/idle/fair";
+import { buy, refusal, shelf, wearJewel, BAG_MAX, forget, learn, trainedOf, addLook, addLoot, equip, equipBest, newSave, parseSave, scrap, unequip, upgrade, wearLook, type Save } from "../src/lib/idle/save";
 
 const stats = { MIR: 85, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 };
 const team = (gear: Gear[] = [{}, {}, {}]): HeroBuild[] =>
@@ -403,7 +406,7 @@ describe("jogo idle: formações e volta de quem caiu", () => {
 describe("jogo idle: relógio", () => {
   const down = () => {
     const game = new Game(newSave());
-    game.setHeroes(team());
+    game.setHeroes(team()); game.start();
     // horas de luta com a aba escondida: joga até o time cair
     for (let i = 0; i < 6 && game.getSim().phase !== "dead"; i++) game.catchUp(8 * 3600);
     return game;
@@ -439,7 +442,7 @@ describe("jogo idle: relógio", () => {
 
   it("desistir custa metade das almas da run, guarda o resto, e só vale durante a luta", () => {
     const game = new Game({ ...newSave(), souls: 1000 });
-    game.setHeroes(team());
+    game.setHeroes(team()); game.start();
     for (let i = 0; i < 400; i++) game.advance(0.5);
     const { souls, bag, best } = game.save, earned = souls - 1000;
     expect(earned).toBeGreaterThan(1);
@@ -597,13 +600,85 @@ describe("jogo idle: níveis", () => {
   });
   it("as três cartas ganham igual, e a do nível alto vence a de OVR maior", () => {
     const game = new Game(newSave());
-    game.setHeroes(["a", "b", "c"].map((id, i) => ({ id, name: id, position: ["Frontline", "Carry", "Suporte"][i], stats: { MIR: 80, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 } })));
+    game.setHeroes(["a", "b", "c"].map((id, i) => ({ id, name: id, position: ["Frontline", "Carry", "Suporte"][i], stats: { MIR: 80, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 } }))); game.start();
     for (let i = 0; i < 400; i++) game.advance(5);
     const xp = ["a", "b", "c"].map((id) => trainedOf(game.save, id).xp);
     expect(xp[0]).toBeGreaterThan(5); expect(new Set(xp).size).toBe(1);
     const some = TREE.filter((n) => ["MIR", "CON"].includes(n.arm) && !n.talent).map((n) => n.id);
     const at = (v: number, level: number, tree: string[] = []) => heroPower({ id: "x", name: "x", position: "Carry", gear: {}, level, tree, stats: { MIR: v, MAC: v, SUP: v, MOV: v, POL: v, CON: v } });
     expect(at(80, 50, some)).toBeGreaterThan(at(90, 1));
+  });
+});
+
+describe("jogo idle: joias e loja", () => {
+  const NOW = Date.UTC(2026, 11, 28, 12), rich = (souls = 1e9): Save => ({ ...newSave(), souls, best: 40 });
+  const team3 = (jewels?: Worn) => ["Abrams", "Haze", "Kelvin"].map((hero, i): HeroBuild => ({ id: hero, name: hero, hero, jewels, gear: {}, position: ["Frontline", "Carry", "Suporte"][i], stats: { MIR: 80, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 } }));
+  it("28 colares e 28 anéis, cada um com uma habilidade só dele e nome nas três línguas", () => {
+    for (const slot of JEWEL_SLOTS) expect(JEWELS.filter((j) => j.slot === slot)).toHaveLength(28);
+    expect(new Set(JEWELS.map((j) => `${j.on}:${j.does.map((d) => d.what).sort().join("+")}`)).size).toBe(JEWELS.length);
+    for (const l of ["pt", "en", "es"] as const) expect(new Set(JEWELS.map((j) => IDLE[l].jewels[j.key])).size).toBe(JEWELS.length);
+    for (const j of JEWELS) for (const { n } of j.does) expect(n, j.key).toBeGreaterThan(0);
+  });
+  it("toda joia muda a luta, e o poder na tela sobe com a raridade", () => {
+    const tale = (jewels?: Worn) => { const sim = createSim(9, team3(jewels)); let sum = 0; while (sim.phase !== "dead" && sim.tick < 90000) { step(sim); for (const e of sim.events.splice(0)) sum += e.t === "damage" || e.t === "souls" ? e.n : 1; } return `${sim.tick}:${sum}`; };
+    const plain = tale();
+    for (const j of JEWELS) { expect(tale({ [j.slot]: j.key }), j.key).not.toBe(plain); expect(heroPower(team3({ [j.slot]: j.key })[0])).toBeGreaterThan(heroPower(team3()[0])); }
+  }, 60_000);
+  it("o estoque é o mesmo para todos no dia, sem repetir peça, e vira à meia-noite de Brasília", () => {
+    expect(stockOf(dayOf(NOW))).toEqual(stockOf(dayOf(NOW)));
+    expect(dayOf(Date.UTC(2026, 11, 28, 2, 59))).toBe(dayOf(Date.UTC(2026, 11, 28, 3)) - 1);
+    expect(nextStock(NOW)).toBe(Date.UTC(2026, 11, 29, 3));
+    for (let d = 0; d < 300; d++) { const s = stockOf(20000 + d), keys = s.flatMap((o) => (o.kind === "gear" ? [] : [o.key])); expect(s).toHaveLength(8); expect(new Set(keys).size).toBe(6); }
+  });
+  it("quanto mais rara, menos aparece: Eternus fica perto de 1 em 20 dias", () => {
+    const seen = [0, 0, 0, 0, 0, 0], days = 20_000;
+    for (let d = 0; d < days; d++) for (const o of stockOf(d)) if (o.kind !== "gear") seen[o.rank]++;
+    for (let i = 1; i < 6; i++) expect(seen[i]).toBeLessThan(seen[i - 1]);
+    expect(seen[5] / days).toBeGreaterThan(0.035); expect(seen[5] / days).toBeLessThan(0.065);
+    for (let i = 1; i < 6; i++) expect(PRICE[i]).toBeGreaterThan(PRICE[i - 1] * 2);
+  });
+  it("comprar cobra uma vez, guarda a peça e recusa o que não vale", () => {
+    const stock = shelf(rich(), NOW), gem = stock.find((o) => o.kind === "jewel")!, gear = stock.find((o) => o.kind === "gear")!;
+    const one = buy(rich(), gem.id, NOW);
+    expect(one.souls).toBe(1e9 - gem.price); expect(one.jewels).toEqual([(gem as { key: string }).key]);
+    expect(buy(one, gem.id, NOW)).toBe(one);
+    expect(buy(rich(gem.price - 1), gem.id, NOW).jewels).toBeUndefined();
+    expect(buy(rich(), gem.id, NOW + 86_400_000).jewels).toBeUndefined();
+    expect(buy(rich(), gear.id, NOW).bag[0]).toMatchObject({ wave: 40, uid: 1 });
+    const full = { ...rich(), uid: 99, bag: Array.from({ length: BAG_MAX }, (_, i) => item(i + 1, "rats:chest")) };
+    expect(buy(full, gear.id, NOW)).toBe(full);
+    // no dia seguinte o balcão volta a vender
+    expect(refusal({ ...one, jewels: undefined }, shelf(one, NOW + 86_400_000)[0])).toBeNull();
+  });
+  it("uma joia fica com um herói só, e o save estragado perde só ela", () => {
+    const s: Save = { ...newSave(), jewels: ["patron", "eclipse"] };
+    const a = wearJewel(wearJewel(s, 0, "neck", "patron"), 2, "neck", "patron");
+    expect(a.adorn).toEqual([{}, {}, { neck: "patron" }]);
+    expect(wearJewel(s, 0, "ring", "patron")).toBe(s); expect(wearJewel(s, 0, "neck", "moon")).toBe(s);
+    expect(wearJewel(a, 2, "neck").adorn![2]).toEqual({});
+    const back = parseSave(JSON.stringify({ ...a, souls: 7, jewels: ["patron", "nada"], adorn: [{ neck: "patron" }, { neck: "patron", ring: "nada" }, {}] }));
+    expect(back).toMatchObject({ souls: 7, jewels: ["patron"], adorn: [{ neck: "patron" }, {}, {}] });
+  });
+  it("o servidor só aceita joia que esteve à venda e foi paga", () => {
+    const day = dayOf(NOW), sold = stockOf(day).find((o) => o.kind === "jewel" && o.rank < 3) as Offer & { kind: "jewel" }, before = { ...newSave(), souls: 2_000_000, uid: 5, best: 30 };
+    const ok = buy(before, sold.id, NOW), near = new Set([-1, 0, 1].flatMap((d) => stockOf(day + d).map((o) => (o.kind === "jewel" ? o.key : "")))), other = JEWELS.find((j) => !near.has(j.key))!.key;
+    expect(unfair(before, ok, 1, NOW)).toBeNull();
+    expect(cleanSave(ok)).toMatchObject({ jewels: [sold.key], shop: { bought: [sold.id] } });
+    expect(unfair(before, { ...ok, jewels: [other] }, 1, NOW)).toBe("shop");
+    expect(unfair(before, { ...ok, jewels: [other] }, 1, NOW, true)).toBeNull();
+    expect(unfair({ ...before, souls: 0 }, { ...before, souls: 0, jewels: [sold.key] }, 1, NOW)).toBe(sold.price > 4000 ? "souls" : null);
+  });
+  it("o jogo abre no Esconderijo, e só luta quando a pessoa manda", () => {
+    const game = new Game(rich());
+    game.setHeroes(team3());
+    expect(game.getView()).toMatchObject({ home: true, phase: "dead" });
+    for (let i = 0; i < 50; i++) game.advance(1);
+    expect(game.getView().home).toBe(true);
+    game.start();
+    expect(game.getView()).toMatchObject({ home: false, phase: "walk" });
+    game.goHome(); expect(game.getView().home).toBe(false);
+    game.giveUp(); expect(game.getView().home).toBe(false);
+    game.goHome(); expect(game.getView()).toMatchObject({ home: true, run: { souls: 0 } });
   });
 });
 
@@ -669,7 +744,7 @@ describe("jogo idle: árvore", () => {
   });
   it("a ausência em pedaços soma tudo e para em 8 horas", () => {
     const game = new Game(newSave());
-    game.setHeroes(["a", "b", "c"].map((id) => ({ id, name: id, position: "Frontline", stats: { MIR: 80, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 } })));
+    game.setHeroes(["a", "b", "c"].map((id) => ({ id, name: id, position: "Frontline", stats: { MIR: 80, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 } }))); game.start();
     game.leave(); for (let i = 0; i < 90; i++) game.catchUp(1);
     expect(Math.round(game.getView().away!.seconds)).toBe(90);
     game.pause(true); const xp = JSON.stringify(game.save); game.catchUp(600); expect(JSON.stringify(game.save)).toBe(xp);
