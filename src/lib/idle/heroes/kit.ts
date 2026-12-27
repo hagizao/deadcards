@@ -71,10 +71,17 @@ export type Rig = {
   /** Alturas do quadril e do ombro a partir do chão, meia largura do ombro e do quadril. */
   hip: number; sh: number; w: number; hw: number; leg: number; arm: number; reach?: number;
   body: string; sleeve: string; fore?: string; hand: string; pants: string; shin?: string; shoe: string; shoeW?: number;
-  head: { rows: string[]; colors: Record<string, string>; x?: number; y?: number };
+  head: { rows: string[]; colors: Record<string, string>; x?: number; y?: number; /** A mesma cabeça sem o chapéu, o chifre ou o coque dela: entra quando a carta veste outro chapéu. */ bare?: string[] };
   /** Onde ficam as mãos paradas. */
   near: Pt; far: Pt; aim?: number;
+  /** `back` é corpo, cabelo, rabo e aba de casaco: fica sempre. */
   back?: Part; low?: Part; chest?: Part; hat?: Part; front?: Part;
+  /** O que o herói carrega nas costas: sai quando a carta veste outra peça ali. `packOver` desenha por cima de `back`. */
+  pack?: Part; packOver?: boolean;
+  /** Parte do chapéu que passa do desenho da cabeça: sai junto com ele. */
+  cap?: Part;
+  /** Cachecol: sai só quando a carta veste outro. */
+  neck?: Part;
   /** Arma na mão da frente. `grip` leva a outra mão até ela. */
   gun?: (b: Brush, x: number, y: number, a: number, p: Placed) => void; grip?: number;
   farItem?: (b: Brush, x: number, y: number, p: Placed) => void;
@@ -118,23 +125,25 @@ export function figure(b: Brush, rig: Rig, o: Pose) {
     b.limb(...fs, ...e, r.arm, r.arm * 0.86, shade); b.limb(...e, ...far, r.arm * 0.86, r.arm * 0.66, fore, forward && !grip);
     b.ball(far[0], far[1], r.arm * 0.72, r.arm * 0.72, mix(r.hand, "#170d2b", 0.12)); r.farItem?.(b, far[0], far[1], p);
   };
-  if (b.outfit) onBack(b, b.outfit.wear, { x: p.x, sh: p.sh, hip: p.hip, w: r.w, sway: p.sway, flare: p.flare });
-  on(true); r.back?.(b, p); off();
+  const worn = b.outfit?.wear, pack = worn?.back ? undefined : r.pack;
+  on(true); if (!r.packOver) pack?.(b, p); r.back?.(b, p); if (r.packOver) pack?.(b, p); off();
+  // por cima do cabelo, do rabo e do casaco: senão a peça some atrás de quem tem trança ou manto
+  if (worn) onBack(b, worn, { x: p.x, sh: p.sh, hip: p.hip, w: r.w, sway: p.sway, flare: p.flare });
   if (!forward) farArm();
   if (!r.noLegs) legs(b, r, p, o.phase ?? null, o.spread ?? 0, o.kick);
   b.poly([[-r.w + x, sh + 1], [-r.w * 0.5 + x, sh - 1], [r.w * 0.6 + x, sh - 1], [r.w + x, sh + 1], [r.hw + 1 + x * 0.7, hip + 2], [-r.hw - 1 + x * 0.7, hip + 2]], r.body);
   on(true); r.low?.(b, p); r.chest?.(b, p); off();
-  const [hx, hy] = o.head ?? [0, 0], h = r.head;
+  const [hx, hy] = o.head ?? [0, 0], h = r.head, rows = (worn?.hat && h.bare) || h.rows;
   const top = { ...p, x: x + hx + (h.x ?? 0), sh: sh + hy + (h.y ?? 0) };
-  on(false); b.map(top.x - 4, top.sh + 1 - h.rows.length, h.rows, h.colors);
-  on(true); r.hat?.(b, top); off();
-  if (b.outfit) onHead(b, b.outfit.wear, top.x - 4, top.sh + 1 - h.rows.length, h.rows, p.sway);
+  on(false); b.map(top.x - 4, top.sh + 1 - rows.length, rows, h.colors);
+  on(true); if (!worn?.hat) r.cap?.(b, top); r.hat?.(b, top); off();
+  if (worn) onHead(b, worn, top.x - 4, top.sh + 1 - rows.length, rows, p.sway, h.rows);
   if (forward) farArm();
   r.gun?.(b, near[0], near[1], aim, p);
   const e = elbow(ns[0], ns[1], near[0], near[1], len, 1);
   b.limb(...ns, ...e, r.arm, r.arm * 0.88, r.sleeve, true); b.limb(...e, ...near, r.arm * 0.88, r.arm * 0.68, r.fore ?? r.sleeve);
   b.ball(near[0], near[1], r.arm * 0.74, r.arm * 0.74, r.hand);
-  on(true); r.front?.(b, p); off();
+  on(true); if (worn?.back !== "scarf") r.neck?.(b, p); r.front?.(b, p); off();
   b.flip = false; b.tint = null; b.upside = 0; b.lift = 0;
 }
 

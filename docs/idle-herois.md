@@ -20,6 +20,64 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **Carta especial:** o mesmo boneco, com luz e fagulhas nas cores da arte, sem vulto atrás de quem corre.
 - **Movimento reduzido:** sem tremor de tela e com menos partículas.
 
+## Cabeça e costas de cada um
+
+Quando a carta veste um chapéu ou uma peça de costas, a do herói sai. O traço quer dizer que ele não tem nada próprio ali, então nada sai. O teste `test/idleGear.test.ts` confere os 44.
+
+- **Sai:** o que ele carrega (`pack` no desenho), o chapéu e o que sobe da cabeça, como chifre e coque (`bare` e `cap`).
+- **Fica:** corpo, cabelo, rabo, casaco, capacete que faz as vezes do rosto (Paradox, Viscous, Dynamo) e o que está no quadril ou no ombro.
+- **Peça nova por cima:** ela é desenhada na frente de trança, rabo e manto, senão sumiria.
+- **Mo & Krill:** o chapéu vai no Krill e a peça das costas, no Mo.
+- **Cachecol:** o do Pocket e o da Holliday só saem quando a carta veste outro cachecol.
+- **No ataque:** quem usa o objeto no golpe continua usando (o barril da Holliday, o guarda-chuva da Mina).
+
+| Herói | Costas | Cabeça |
+|---|---|---|
+| Abrams | — | chifres |
+| Apollo | — | chifres |
+| Baba | — | lenço vermelho |
+| Bebop | bolsa verde | antenas |
+| Billy | — | chifres de bode |
+| Calico | — | coque |
+| Celeste | — | chifre de unicórnio |
+| Deadman Danny | os dois foguetes | capuz de aviador |
+| The Doorman | — | quepe |
+| Drifter | — | boina |
+| Dynamo | bolsa de papéis | — |
+| Graves | mochila preta | os dois coques |
+| Grey Talon | aljava, flechas e a coruja | — |
+| Haze | — | — |
+| Holliday | barril de pólvora | chapéu de caubói |
+| Infernus | — | fedora |
+| Ivy | asas | boina |
+| Kelvin | criatura do mar | — |
+| Lady Geist | — | enfeite de folhas |
+| Lash | carretel de cabo | moicano |
+| McGinnis | mochila-tambor | faixa vermelha |
+| Mina | guarda-chuva | — |
+| Mirage | — | — |
+| Mo & Krill | — | — |
+| Nurse Harrow | capa de gola alta | touca |
+| Paige | — | — |
+| Paradox | ampulheta | — |
+| Pocket | mala | — |
+| Rat King | manto vermelho | coroa |
+| Rem | — | gorro de dormir |
+| Seven | mochila elétrica | chapéu de metal |
+| Shiv | — | topete |
+| Silver | — | — |
+| Sinclair | — | cartola |
+| Solomon | — | — |
+| Venator | besta de madeira | — |
+| Victor | — | — |
+| Vindicta | — | — |
+| Violet | — | boina |
+| Viscous | cilindro de ar | — |
+| Vyper | — | — |
+| Warden | — | capacete |
+| Wraith | paletó nos ombros | chapéu com faixa |
+| Yamato | — | — |
+
 ## Índice
 
 | | | | |

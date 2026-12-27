@@ -36,6 +36,8 @@ const AB_HEAD = [
   "...hhhhhh..",
   "....hhhh...",
 ];
+/** Sem os chifres, para o chapéu assentar. */
+const AB_BARE = ["...........", "..hhhhhh...", ".hHHhhhhhs.", "hHhhhhsssss", ...AB_HEAD.slice(4)];
 
 function tome(b: Brush, x: number, y: number) {
   b.box(x - 1, y - 1, 11, 12, "#1f0f0b"); b.box(x + 2, y + 2, 7, 8, "#f0e2ba"); b.box(x + 2, y + 9, 7, 1, "#b39b6c");
@@ -62,7 +64,7 @@ type AbramsPose = { /** Livro solto: escapando, puxando para cima ou cravado no 
 function abramsBody(b: Brush, o: AbramsPose) {
   const C = dressed(AB, { coat: "top", coatIn: "top", pants: "legs", shoe: "shoes", shirt: "detail", tie: "detail", hair: "hair", skin: "skin" }, b.outfit);
   const dy = o.dy ?? 0, x = o.lean ?? 0, fl = o.flare ?? 0, sway = o.sway ?? 0;
-  if (b.outfit) onBack(b, b.outfit.wear, { x: x - 3, sh: -33 + (o.dy ?? 0), hip: -17 + (o.dy ?? 0), w: 11, sway: o.sway ?? 0, flare: o.flare ?? 0 });
+  if (b.outfit) onBack(b, b.outfit.wear, { x: x - 6, sh: -33 + (o.dy ?? 0), hip: -17 + (o.dy ?? 0), w: 16, sway: o.sway ?? 0, flare: o.flare ?? 0 });
   // cauda
   b.limb(-7, -13 + dy, -16, -7 + dy - fl, 1.4, 1.2, "#6d4a9c"); b.limb(-16, -7 + dy - fl, -20, -12 + dy - fl + sway, 1.2, 0.7, "#6d4a9c");
   // avesso do sobretudo atrás das pernas
@@ -81,10 +83,11 @@ function abramsBody(b: Brush, o: AbramsPose) {
   b.box(-10 + x, -20 + dy, 21, 2, "#5e3519"); b.box(4 + x, -20 + dy, 3, 2, C.gold);
   // gola alta e cabeça
   b.poly([[-7 + x, -40 + dy], [-1 + x, -37 + dy], [0 + x, -30 + dy], [-9 + x, -31 + dy]], C.coat);
-  b.map(-2 + x, -43 + dy, AB_HEAD, { h: C.hair, H: "#3b3a58", s: C.skin, S: "#a9caf7", d: "#4f74bd", k: "#141021", w: "#ffffff", o: C.horn });
+  const head = b.outfit?.wear.hat ? AB_BARE : AB_HEAD;
+  b.map(-2 + x, -43 + dy, head, { h: C.hair, H: "#3b3a58", s: C.skin, S: "#a9caf7", d: "#4f74bd", k: "#141021", w: "#ffffff", o: C.horn });
   b.poly([[-2 + x, -34 + dy], [3 + x, -31 + dy], [1 + x, -27 + dy], [-5 + x, -31 + dy]], mix(C.coat, "#ffffff", 0.14));
   b.poly([[10 + x, -36 + dy], [12 + x, -33 + dy], [9 + x, -28 + dy], [8 + x, -32 + dy]], C.coat);
-  if (b.outfit) onHead(b, b.outfit.wear, -2 + x, -43 + dy, AB_HEAD, sway);
+  if (b.outfit) onHead(b, b.outfit.wear, -2 + x, -43 + dy, head, sway, AB_HEAD);
 
   // livro no quadril, preso por uma corrente curta ao cinto
   const bx = -17 + x + sway, by = -15 + dy;
@@ -177,11 +180,13 @@ function talonBody(b: Brush, o: TalonPose) {
   const C = dressed(GT, { tunic: "top", teal: "sleeves", pants: "legs", shoe: "shoes", cloth: "detail", apron: "detail", hair: "hair", skin: "skin" }, b.outfit);
   const dy = o.dy ?? 0, x = o.lean ?? 0, sway = o.sway ?? 0, air = o.air ?? 0;
   if (b.outfit) onBack(b, b.outfit.wear, { x: x - 2, sh: -23 + dy, hip: -11 + dy, w: 9, sway, flare: air });
-  // trança e aljava nas costas
-  b.poly([[-15 + x, -29 + dy], [-6 + x, -31 + dy], [-3 + x, -11 + dy], [-12 + x, -9 + dy]], C.quiver);
-  for (let i = 0; i < 3; i++) b.limb(-12 + i * 3 + x, -27 + dy, -9.5 + i * 3 + x, -12 + dy, 0.8, 0.8, i === 1 ? "!#6fe0ab" : `!${C.jade}`);
-  for (let i = 0; i < 3; i++) { b.box(-14 + i * 3 + x, -34 + dy + (i % 2), 2, 4, "#fff9ea"); b.box(-14 + i * 3 + x, -32 + dy + (i % 2), 1, 2, "#cfc4aa"); }
-  owl(b, -11 + x, -35 + dy, o.look ?? 0);
+  // aljava nas costas, com a coruja pousada nela: saem quando a carta veste outra peça ali
+  if (!b.outfit?.wear.back) {
+    b.poly([[-15 + x, -29 + dy], [-6 + x, -31 + dy], [-3 + x, -11 + dy], [-12 + x, -9 + dy]], C.quiver);
+    for (let i = 0; i < 3; i++) b.limb(-12 + i * 3 + x, -27 + dy, -9.5 + i * 3 + x, -12 + dy, 0.8, 0.8, i === 1 ? "!#6fe0ab" : `!${C.jade}`);
+    for (let i = 0; i < 3; i++) { b.box(-14 + i * 3 + x, -34 + dy + (i % 2), 2, 4, "#fff9ea"); b.box(-14 + i * 3 + x, -32 + dy + (i % 2), 1, 2, "#cfc4aa"); }
+    owl(b, -11 + x, -35 + dy, o.look ?? 0);
+  }
   legs(b, { far: 4, near: -4, hip: -11 + dy, r: 4, pants: C.pants, shoe: C.shoe, stride: 5 }, o.phase ?? null, o.spread ?? 0);
   // braço do arco, atrás do corpo
   const a = o.aim ?? 0.25, hx = 12 + x + (o.pull ? 1 : 0), hy = -17 + dy + a * 9;
@@ -277,7 +282,7 @@ function moBody(b: Brush, o: MoPose) {
   const C = dressed(MK, { top: "top", pants: "legs", leather: "hat", krill: "detail", hair: "hair", fur: "skin" }, b.outfit);
   const dy = o.dy ?? 0, x = o.lean ?? 0, hd = o.head ?? 0;
   if (dy < 40) {
-    if (b.outfit) onBack(b, b.outfit.wear, { x: x - 6, sh: -27 + dy, hip: -9 + dy, w: 10, sway: hd, flare: 0 });
+    if (b.outfit) onBack(b, b.outfit.wear, { x: x - 8, sh: -29 + dy, hip: -9 + dy, w: 18, sway: hd, flare: 0 });
     legs(b, { far: 7, near: -7, hip: -9 + dy, r: 5, pants: C.pants, shoe: "#5b5058", stride: 4, shoeW: 9 }, o.phase ?? null);
     // braço de trás
     const [fex, fey, fhx, fhy] = o.far ?? [17, -15, 15, -5];
@@ -388,11 +393,11 @@ type VindictaPose = { up?: number; lean?: number; aim?: number; wave: number; ba
 function vindictaBody(b: Brush, o: VindictaPose) {
   const C = dressed(VI, { coat: "top", collar: "detail", skirt: "legs", hair: "hair", hairIn: "hair", skin: "skin" }, b.outfit);
   const low = -4 - (o.up ?? 0), dy = low + 4, x = o.lean ?? 0, w = (i: number) => Math.sin(o.wave * Math.PI * 2 + i * 0.75) * (0.6 + i * 0.28), back = o.back ?? 0;
-  if (b.outfit) onBack(b, b.outfit.wear, { x, sh: -29 + dy, hip: -18 + dy, w: 7, sway: w(3), flare: back });
   // trança enorme, ondulando como na água
   const node = (i: number): Pt => [-8 - i * (1.15 + back * 0.55) + x + w(i) * 0.4, -31 + i * (2.9 - back * 0.3) + dy + w(i) * 0.7];
   for (let i = 9; i >= 0; i--) { const [nx, ny] = node(i), r = i < 7 ? 3.7 - i * 0.1 : 2.8 - (i - 7) * 0.5; b.ball(nx, ny, r, r * 0.86, i % 2 ? C.hairIn : C.hair); }
   const [kx, ky] = node(7); b.ball(kx - 3, ky, 2.6, 1.8, C.bow); b.ball(kx + 3, ky, 2.6, 1.8, C.bow); b.box(kx - 1, ky - 1, 2, 3, "#8c1626");
+  if (b.outfit) onBack(b, b.outfit.wear, { x, sh: -29 + dy, hip: -18 + dy, w: 7, sway: w(3), flare: back });
   // pés descalços que se apagam
   for (const [lx, s] of [[3, 0.6], [-2, 1]]) { b.limb(lx + x, -7 + low, lx - 1 + x - back + w(3) * 0.3, 0 + low + (s < 1 ? -1 : 0), 1.8, 1.3, mix("#2a4a78", C.skin, s * 0.7)); b.box(lx - 2 + x - back + w(3) * 0.3, 1 + low + (s < 1 ? -1 : 0), 4, 2, mix("#24365e", C.skin, s * 0.35)); }
   // saia rasgada e queimada na barra

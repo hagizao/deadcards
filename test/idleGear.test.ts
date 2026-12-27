@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+import { Brush } from "../src/lib/idle/brush";
+import { ART_HEROES, artOf } from "../src/lib/idle/heroes";
+import type { Wardrobe } from "../src/lib/idle/wardrobe";
+
+/** Quem carrega algo nas costas e quem tem algo na cabeça: é a tabela de docs/idle-herois.md. O resto não tem peça própria ali. */
+const BACK = ["Grey Talon", "Paradox", "Venator", "Pocket", "Holliday", "Ivy", "Bebop", "Mina", "Wraith", "Lash", "Viscous", "Kelvin", "Nurse Harrow", "Seven", "McGinnis", "Deadman Danny", "Dynamo", "Rat King", "Graves"];
+const HEAD = ["Abrams", "Shiv", "Billy", "Lady Geist", "Holliday", "Ivy", "Bebop", "Celeste", "Rem", "Apollo", "Calico", "Wraith", "Lash", "Warden", "Infernus", "Drifter", "Baba", "The Doorman", "Nurse Harrow", "Seven", "Violet", "Sinclair", "McGinnis", "Deadman Danny", "Rat King", "Graves"];
+
+/** Tudo o que o pincel pinta, com a posição e a cor. */
+function strokes(hero: string, wear: Wardrobe, pose: "idle" | "run" = "idle") {
+  const out: string[] = [], art = artOf(hero)!;
+  const g = { fillStyle: "", fillRect(...at: number[]) { out.push(`${at.join()}${this.fillStyle}`); }, clearRect() {} };
+  const b = new Brush(g as unknown as CanvasRenderingContext2D, 0, 0);
+  b.outfit = { wear };
+  art.draw(b, pose, 0);
+  return out;
+}
+/** Quanto do desenho original deixou de ser pintado. */
+const gone = (hero: string, wear: Wardrobe, pose?: "idle" | "run") => { const now = new Set(strokes(hero, wear, pose)); return strokes(hero, {}, pose).filter((s) => !now.has(s)).length; };
+
+describe("peça do herói sai quando a carta veste outra", () => {
+  it.each(ART_HEROES)("%s", (hero) => {
+    for (const pose of ["idle", "run"] as const) {
+      expect(gone(hero, { back: "katana" }, pose) > 0, `costas, ${pose}`).toBe(BACK.includes(hero));
+      expect(gone(hero, { hat: "witch" }, pose) > 0, `cabeça, ${pose}`).toBe(HEAD.includes(hero));
+      expect(gone(hero, { face: "specs" }, pose), `rosto não tira nada, ${pose}`).toBe(0);
+    }
+  });
+});

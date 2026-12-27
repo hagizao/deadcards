@@ -67,8 +67,8 @@ export function onBack(b: Brush, wear: Wardrobe, o: Body) {
 }
 
 /** Onde ficam a testa e os olhos num rosto desenhado ponto a ponto. */
-function features(rows: string[]) {
-  const top = Math.max(0, rows.findIndex((r) => r.replaceAll(".", "").length >= 4)), eyes = rows.findIndex((r, i) => i > 2 && /k.*w|w.*k|k.*k/.test(r));
+function features(rows: string[], full = rows) {
+  const top = Math.max(0, rows.findIndex((r) => r.replaceAll(".", "").length >= 4)), eyes = full.findIndex((r, i) => i > 2 && /k.*w|w.*k|k.*k/.test(r));
   const mid = rows[Math.min(rows.length - 1, top + 3)], left = mid.search(/[^.]/), right = mid.length - 1 - [...mid].reverse().findIndex((c) => c !== ".");
   return { top, eye: eyes < 0 ? Math.min(rows.length - 3, top + 4) : eyes, left, right };
 }
@@ -136,10 +136,10 @@ const HATS: Record<Hat, (b: Brush, c: string, h: Head) => void> = {
   },
 };
 
-/** O que vai na cabeça, por cima do chapéu e do cabelo do herói. (x, y) é o canto do desenho do rosto. */
-export function onHead(b: Brush, wear: Wardrobe, x: number, y: number, rows: string[], s: number) {
+/** O que vai na cabeça, já sem o chapéu do herói. (x, y) é o canto do desenho do rosto; `full` é a cabeça de sempre, que diz onde ficam os olhos. */
+export function onHead(b: Brush, wear: Wardrobe, x: number, y: number, rows: string[], s: number, full = rows) {
   if (!wear.hat && !wear.face && wear.back !== "scarf") return;
-  const f = features(rows), l = x + f.left, r = x + f.right + 1, cx = (l + r) / 2, h: Head = { l, r, w: r - l, cx, t: y + f.top, e: y + f.eye, n: y + rows.length, f: cx - 1, s };
+  const f = features(rows, full), l = x + f.left, r = x + f.right + 1, cx = (l + r) / 2, h: Head = { l, r, w: r - l, cx, t: y + f.top, e: y + f.eye, n: y + rows.length, f: cx - 1, s };
   if (wear.back === "scarf") { const c = wear.backColor ?? base("scarf"), n = h.n + 1; b.limb(l + 1, n - 1, r - 2, n, 1.3, 1.3, c, true); b.box(cx + 1, n + 1, 3, 4, c); b.box(cx + 1, n + 4, 3, 1, light(c)); }
   if (wear.face) FACES[wear.face](b, wear.faceColor ?? base(wear.face), h);
   if (wear.hat) HATS[wear.hat](b, wear.hatColor ?? base(wear.hat), h);
