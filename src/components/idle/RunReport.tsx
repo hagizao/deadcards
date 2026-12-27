@@ -6,6 +6,8 @@ import { IDLE } from "../../lib/idle/text";
 import { cosmetic } from "../../lib/idle/cosmetics";
 import { lookIcon } from "../../lib/idle/sprites";
 import { lookTier, rarityOf } from "../../lib/idle/view";
+import { usePrefs } from "../../lib/idle/prefs";
+import { askNotify, useNotifyPermission } from "./useFallAlert";
 import { ItemIcon, ItemName, PixelButton, Soul } from "./pixel";
 
 const COLUMNS = [["dealt", "bg-px-apple"], ["healed", "bg-emerald-500"], ["taken", "bg-px-rim"]] as const;
@@ -24,6 +26,8 @@ export function RunReport({ view, skins, names, onBack, onTeam }: { view: View; 
     [r.souls, `+${(run.souls - (run.lost ?? 0)).toLocaleString(locale)}`, "text-px-soul"], [r.items, run.items.toLocaleString(locale), "text-dl-text"],
     [r.kills, tally.reduce((a, h) => a + h.kills, 0).toLocaleString(locale), "text-dl-text"], [r.time, clock(seconds), "text-dl-text"],
   ] as const;
+  const ups = names.map((_, i) => { const from = run.from?.[i], to = run.now?.[i]; return from && to && to > from ? ([from, to] as const) : null; });
+  const allowed = useNotifyPermission(), { alert } = usePrefs();
   return (
     <section aria-label={r.title} className="pixel-panel flex w-full flex-col gap-4 p-4 font-pixel text-pixel sm:p-5">
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
@@ -50,7 +54,7 @@ export function RunReport({ view, skins, names, onBack, onTeam }: { view: View; 
             {tally.map((h, i) => (
               <tr key={i}>
                 <th scope="row" className="pt-2 font-normal">
-                  <span className="flex items-center gap-3"><span className="shrink-0 pixel-slot" style={{ backgroundColor: `color-mix(in oklab, ${skins[i].ring} 55%, var(--color-px-well))` }}><img src={heroFace(skins[i])} alt="" className="h-12 w-10.5 pixelated" /></span><span className="truncate text-dl-text max-sm:sr-only">{names[i]}</span></span>
+                  <span className="flex items-center gap-3"><span className="shrink-0 pixel-slot" style={{ backgroundColor: `color-mix(in oklab, ${skins[i].ring} 55%, var(--color-px-well))` }}><img src={heroFace(skins[i])} alt="" className="h-12 w-10.5 pixelated" /></span><span className="flex min-w-0 flex-col max-sm:sr-only"><span className="truncate text-dl-text">{names[i]}</span>{ups[i] && <span className="text-px-gold" title={t.level.ups(ups[i][0], ups[i][1])}>{t.level.up(ups[i][1])}</span>}</span></span>
                 </th>
                 {COLUMNS.map(([key, bar]) => {
                   const top = h[key] > 0 && h[key] === most[key];
@@ -97,7 +101,9 @@ export function RunReport({ view, skins, names, onBack, onTeam }: { view: View; 
 
       <div className="flex flex-wrap gap-4">
         <PixelButton gold className="px-5" onClick={onBack}>{t.back}</PixelButton>
+        {alert && allowed === "default" && <PixelButton className="px-5" onClick={askNotify}>{t.alert.ask}</PixelButton>}
         {onTeam && <PixelButton className="px-5 max-xl:hidden" onClick={onTeam}>{t.showCards}</PixelButton>}
+        {alert && allowed === "granted" && <span className="self-center text-px-dim">{t.alert.asked}</span>}
       </div>
     </section>
   );

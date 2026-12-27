@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 
 /** Aba da gaveta: um ícone grande com o nome embaixo, na mesma moldura dos painéis. Aberta, fica dourada. */
-export function DrawerTab({ label, open, onClick, children }: { label: string; open: boolean; onClick: () => void; children: ReactNode }) {
+export function DrawerTab({ label, open, onClick, badge, children }: { label: string; open: boolean; onClick: () => void; /** Número no canto: algo esperando a pessoa. */ badge?: number; children: ReactNode }) {
   return (
     <button type="button" aria-expanded={open} onClick={onClick} style={{ "--px-frame": open ? "var(--color-px-gold)" : undefined } as React.CSSProperties}
-      className={`group pixel-panel flex w-26 cursor-pointer flex-col items-center px-2 pt-1.5 font-pixel text-pixel transition-[filter] hover:brightness-130 focus-visible:outline-4 focus-visible:outline-offset-8 focus-visible:outline-zinc-100 active:brightness-90 ${open ? "text-px-gold" : "text-dl-text"}`}>
+      className={`group pixel-panel relative flex w-26 cursor-pointer flex-col items-center px-2 pt-1.5 font-pixel text-pixel transition-[filter] hover:brightness-130 focus-visible:outline-4 focus-visible:outline-offset-8 focus-visible:outline-zinc-100 active:brightness-90 ${open ? "text-px-gold" : "text-dl-text"}`}>
       <span className="flex h-11 items-center transition-transform duration-150 group-hover:-translate-y-0.5 motion-reduce:transition-none">{children}</span>
       {label}
+      {!!badge && <span aria-hidden className="absolute -top-2 -left-2 min-w-7 bg-px-gold px-1 text-center text-px-ink">{badge}</span>}
     </button>
   );
 }
@@ -22,6 +23,19 @@ export const Gear = () => <svg viewBox="0 0 11 11" aria-hidden className="size-5
 export const Flag = () => <svg viewBox="0 0 11 11" aria-hidden className="size-5.5 shrink-0" shapeRendering="crispEdges"><path className="fill-dl-text" d="M1 0h2v11H1z" /><path className="fill-px-apple" d="M3 1h3v1h4v1H9v2h1v1H6V5H3z" /></svg>;
 /** Seta do menu: para a direita recolhe, para a esquerda abre. */
 export const Arrow = ({ left }: { left?: boolean }) => <svg viewBox="0 0 11 11" aria-hidden className={`size-5.5 shrink-0 fill-dl-text ${left ? "-scale-x-100" : ""}`} shapeRendering="crispEdges"><path d="M3 0h2v1h1v1h1v1h1v1h1v3h-1v1h-1v1h-1v1h-1v1h-2v-2h1v-1h1v-1h1v-3h-1v-1h-1v-1h-1z" /></svg>;
+
+/** Janelinha: um quadro menor no canto do outro. */
+export const MiniIcon = () => <svg viewBox="0 0 11 11" aria-hidden className="size-8.25 shrink-0" shapeRendering="crispEdges"><path className="fill-dl-text" fillRule="evenodd" d="M0 1h11v4H9V3H2v5h2v2H0z" /><path className="fill-px-gold" d="M5 6h6v4H5z" /></svg>;
+/** Som ligado ou cortado. */
+export const Speaker = ({ on }: { on: boolean }) => <svg viewBox="0 0 11 11" aria-hidden className="size-5.5 shrink-0 fill-dl-text" shapeRendering="crispEdges"><path d="M0 4h2V3h1V2h1V1h1v9H4V9H3V8H2V7H0z" />{on ? <path d="M7 4h1v3H7zM9 2h1v7H9z" /> : <path className="fill-px-apple-light" d="M6 3h1v1h1v1h1V4h1V3h1v1h-1v1H9v1h1v1h1v1h-1V7H9V6H8v1H7v1H6V7h1V6h1V5H7V4H6z" />}</svg>;
+/** Galho com a maçã: a árvore de habilidades. `big` é o tamanho das abas. */
+export const Branch = ({ big }: { big?: boolean }) => (
+  <svg viewBox="0 0 12 12" aria-hidden className={`${big ? "size-9" : "size-5.5"} shrink-0`} shapeRendering="crispEdges">
+    <path className="fill-px-ink" d="M4 0h4v1h2v1h1v1h1v4h-1v1h-2v1H8v2h1v1H3v-1h1V9H3V8H1V7H0V3h1V2h1V1h2z" />
+    <path className="fill-[#3f8f62]" d="M4 1h4v1h2v1h1v3h-1v1H8V6H4v1H2V6H1V3h1V2h2z" /><path className="fill-[#8fe8a8]" d="M4 2h2v1H4zM2 4h1v1H2zM8 3h1v1H8z" />
+    <path className="fill-[#94664c]" d="M5 6h2v5H5z" /><path className="fill-px-apple" d="M6 3h2v2H6zM3 5h1v1H3zM9 5h1v1H9z" />
+  </svg>
+);
 
 const PACK = [
   "....kkkk....",

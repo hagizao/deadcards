@@ -10,25 +10,31 @@ import { lookIcon } from "../../lib/idle/sprites";
 import { IDLE } from "../../lib/idle/text";
 import { lookTier, rarityOf } from "../../lib/idle/view";
 import { STAT_NAMES } from "../../lib/statNames";
-import { ItemIcon } from "./pixel";
+import { Branch } from "./DrawerTab";
+import { ItemIcon, PixelButton } from "./pixel";
+import { LevelBar } from "./TreeDialog";
+import { levelColor, levelOf, pointsAt } from "../../lib/idle/level";
+import { buildOf, trainedOf } from "../../lib/idle/save";
+import { spent } from "../../lib/idle/tree";
 
 export type Pick = { hero: number; slot: Slot | LookSlot };
 
 /** Os três heróis juntos, um por linha: rosto, poder e os cinco espaços. Os atributos aparecem só no escolhido; a vida já está no palco. */
-export function TeamPanel({ heroes, skins, specials, view, picked, onPick }: { heroes: HeroInfo[]; skins: HeroSkin[]; specials: boolean[]; view: View; picked: Pick; onPick: (p: Pick) => void }) {
+export function TeamPanel({ heroes, skins, specials, view, picked, onPick, onTree }: { heroes: HeroInfo[]; skins: HeroSkin[]; specials: boolean[]; view: View; picked: Pick; onPick: (p: Pick) => void; onTree: (hero: number) => void }) {
   const t = useT(IDLE);
   return (
     <section className="pixel-panel flex min-w-0 flex-col" aria-label={t.team}>
-      {heroes.map((info, i) => <HeroRow key={i} info={info} skin={skins[i]} special={specials[i]} view={view} hero={i} picked={picked.hero === i ? picked.slot : null} onPick={(slot) => onPick({ hero: i, slot: slot ?? picked.slot })} />)}
+      {heroes.map((info, i) => <HeroRow key={i} info={info} skin={skins[i]} special={specials[i]} view={view} hero={i} picked={picked.hero === i ? picked.slot : null} onPick={(slot) => onPick({ hero: i, slot: slot ?? picked.slot })} onTree={() => onTree(i)} />)}
     </section>
   );
 }
 
-function HeroRow({ info, skin, special, view, hero, picked, onPick }: { info: HeroInfo; skin: HeroSkin; special: boolean; view: View; hero: number; picked: Pick["slot"] | null; onPick: (s?: Pick["slot"]) => void }) {
+function HeroRow({ info, skin, special, view, hero, picked, onPick, onTree }: { info: HeroInfo; skin: HeroSkin; special: boolean; view: View; hero: number; picked: Pick["slot"] | null; onPick: (s?: Pick["slot"]) => void; onTree: () => void }) {
   const t = useT(IDLE);
   const role = useLabel();
   const names = useT(STAT_NAMES);
   const { name, position, stats } = info, gear = view.save.gear[hero], look = view.save.worn?.[hero], state = view.heroes[hero], down = state?.dead && view.phase !== "dead";
+  const { xp, tree } = trainedOf(view.save, info.id), level = levelOf(xp), free = pointsAt(level) - spent(tree), recruit = info.id.startsWith("recruit-");
   const set = activeSet(gear);
   const sets = Object.values(gear).map((i) => i && setOf(i)).filter((s) => !!s);
   const lead = set ?? sets.sort((a, b) => sets.filter((s) => s === b).length - sets.filter((s) => s === a).length)[0];
@@ -40,8 +46,9 @@ function HeroRow({ info, skin, special, view, hero, picked, onPick }: { info: He
           <span className="shrink-0 pixel-slot" style={{ backgroundColor: `color-mix(in oklab, ${skin.ring} 55%, var(--color-px-well))` }}><img src={heroFace(skin)} alt="" className={`h-12 w-10.5 pixelated ${down ? "opacity-40 grayscale" : ""}`} /></span>
           <span className="flex min-w-0 flex-col font-pixel text-pixel">
             <span className="truncate text-dl-text" title={name}>{name}</span>
+            {!recruit && <span className="flex flex-col gap-1"><span style={{ color: levelColor(level) }}>{t.level.name(level)}</span><LevelBar xp={xp} thin /></span>}
             {down ? <span className="text-amber-200">{t.returnsIn(state.back)}</span>
-              : <span className="text-px-dim">{t.power} <span className="text-px-gold">{short(heroPower({ ...info, gear, look }))}</span></span>}
+              : <span className="text-px-dim">{t.power} <span className="text-px-gold">{short(heroPower(buildOf(view.save, info, hero)))}</span></span>}
           </span>
         </button>
         <div className="grid w-full grid-cols-5 gap-2 sm:w-auto">
@@ -68,6 +75,7 @@ function HeroRow({ info, skin, special, view, hero, picked, onPick }: { info: He
               </div>
             ))}
           </dl>
+          {!recruit && <PixelButton gold={free > 0} className="mt-2 w-full" onClick={onTree}><Branch />{free > 0 ? t.tree.free(free) : t.tree.open}</PixelButton>}
           <div role="group" aria-label={t.look.title} className="mt-2 grid grid-cols-3 gap-2">
             {LOOK_SLOTS.map((slot) => {
               const worn = cosmetic(look?.[slot] ?? ""), on = picked === slot, tier = worn && lookTier(worn).c;

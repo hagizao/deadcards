@@ -5,6 +5,8 @@ import { playSound } from "../../lib/idle/sound";
 import { IDLE } from "../../lib/idle/text";
 import { pixelBtn, PixelButton } from "./pixel";
 import { PixelDialog } from "./PixelDialog";
+import { canMini } from "./useMini";
+import { askNotify, useNotifyPermission } from "./useFallAlert";
 
 function Switch({ label, on, text, onChange }: { label: string; on: boolean; text: string; onChange: (on: boolean) => void }) {
   return (
@@ -30,7 +32,7 @@ function Volume({ label, value, disabled, onChange }: { label: string; value: nu
 /** Ajustes do jogo: tela cheia, sons, música, efeitos e recomeçar. */
 export function Settings({ full, onFull, onReset, onClose }: { full: boolean; onFull: () => void; onReset: () => void; onClose: () => void }) {
   const t = useT(IDLE), s = t.settings;
-  const { sound, volume, music, musicVolume, calm } = usePrefs();
+  const { sound, volume, music, musicVolume, calm, alert } = usePrefs(), allowed = useNotifyPermission();
   return (
     <PixelDialog title={s.title} onClose={onClose}>
       {(close) => (
@@ -46,6 +48,11 @@ export function Settings({ full, onFull, onReset, onClose }: { full: boolean; on
             <Switch label={s.calm} on={calm} text={calm ? s.on : s.off} onChange={(on) => setPrefs({ calm: on })} />
             <p className="text-px-dim">{s.calmHint}</p>
           </div>
+          <div className="flex flex-col gap-1">
+            <Switch label={t.alert.setting} on={alert} text={alert ? s.on : s.off} onChange={(on) => { setPrefs({ alert: on }); if (on) askNotify(); }} />
+            {alert && allowed === "denied" && <p className="text-pretty text-amber-200">{t.alert.blocked}</p>}
+          </div>
+          {!canMini() && <p className="text-pretty text-px-dim">{t.mini.unsupported}</p>}
           <div className="flex flex-wrap items-center justify-between gap-4 border-t-2 border-px-rim pt-5">
             <HoldButton label={t.resetLabel} className={`${pixelBtn} text-px-apple-light`} onConfirm={() => { onReset(); close(); }}>{t.reset}</HoldButton>
             <PixelButton gold onClick={close}>{t.close}</PixelButton>

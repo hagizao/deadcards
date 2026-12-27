@@ -15,46 +15,52 @@ import { ItemIcon, ItemName, PixelButton } from "./pixel";
  * O palco, numa moldura de pixel. Onda, vida, carga do especial, almas e recorde são desenhados
  * nele, em pixels (lib/idle/hud.ts); aqui ficam a versão para leitor de tela e o acampamento, que tem botão.
  */
-export function Stage({ game, view, skins, names, powers, aside, full }: { game: Game; view: View; skins: HeroSkin[]; names: string[]; /** Poder de cada vaga, já escrito. */ powers: string[]; aside: boolean; /** Em tela cheia, o palco toma a altura toda. */ full: boolean }) {
+export function Stage({ game, view, skins, names, powers, levels, aside, full, mini }: { game: Game; view: View; skins: HeroSkin[]; names: string[]; /** Poder de cada vaga, já escrito. */ powers: string[]; aside: boolean; /** Nível da carta de cada vaga; recruta não tem. */ levels: (number | undefined)[]; /** Em tela cheia, o palco toma a altura toda. */ full: boolean; /** Na janelinha por cima dos outros programas: toma ela inteira, com o teto rasgado. */ mini?: boolean }) {
   const t = useT(IDLE);
   const less = usePrefs().calm, calm = !!useReducedMotion() || less;
   const ref = useRef<HTMLCanvasElement>(null);
-  const live = useRef({ skins, names, powers, aside });
-  useEffect(() => { live.current = { skins, names, powers, aside }; }, [skins, names, powers, aside]);
+  const live = useRef({ skins, names, powers, levels, aside });
+  useEffect(() => { live.current = { skins, names, powers, levels, aside }; }, [skins, names, powers, levels, aside]);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const renderer = createRenderer(el, { calm, text: { bosses: t.bosses, skills: t.skills, exposed: t.exposed, cut: t.cut, returned: t.returned, omen: t.omen, rares: t.rares, hud: { wave: t.wave, scenes: t.scenes, best: t.best, souls: t.souls, waves: t.waves } } });
-    let raf = 0, last = performance.now(), sim = game.getSim();
+    // na janelinha, os quadros, o relógio e a visibilidade são os dela: a página pode estar escondida atrás
+    const doc = el.ownerDocument, win = doc.defaultView!;
+    const renderer = createRenderer(el, { calm, torn: mini, text: { bosses: t.bosses, skills: t.skills, exposed: t.exposed, cut: t.cut, returned: t.returned, level: t.level.up, omen: t.omen, rares: t.rares, hud: { wave: t.wave, scenes: t.scenes, best: t.best, souls: t.souls, waves: t.waves } } });
+    let raf = 0, last = win.performance.now(), sim = game.getSim();
     const loop = (now: number) => {
       // o horário do primeiro quadro pode ser um pouco antes do início: nunca anda para trás
       const gap = Math.max(0, (now - last) / 1000), dt = Math.min(0.1, gap);
       last = now;
       // navegador lento ou janela coberta: a luta segue o relógio de verdade, só o desenho perde quadros
-      if (gap >= 5) game.catchUp(gap);
+      if (gap >= 5) { game.leave(); game.catchUp(gap); }
       const events = game.advance(gap >= 5 ? 0 : gap);
       if (sim !== game.getSim()) { sim = game.getSim(); renderer.reset(); }
       const heroes = sim.units;
       for (const e of events) { const key = soundOf(e, (id) => heroes.some((u) => u.id === id && u.side === "hero")); if (key) playSound(key); }
       const { best, souls } = game.save;
-      renderer.frame(sim, events, dt, live.current.skins, { best, souls, names: live.current.names, powers: live.current.powers, covered: live.current.aside && matchMedia("(min-width: 80rem)").matches ? 496 / el.clientWidth : 0 });
-      raf = requestAnimationFrame(loop);
+      renderer.frame(sim, events, dt, live.current.skins, { best, souls, names: live.current.names, powers: live.current.powers, levels: live.current.levels, covered: live.current.aside && win.matchMedia("(min-width: 80rem)").matches ? 496 / el.clientWidth : 0 });
+      raf = win.requestAnimationFrame(loop);
     };
-    raf = requestAnimationFrame(loop);
-    // aba escondida não desenha: na volta, o tempo que passou é jogado de uma vez
-    let hiddenAt = document.hidden ? Date.now() : 0;
+    raf = win.requestAnimationFrame(loop);
+    // aba escondida não desenha, mas a luta segue: um relógio joga o que passou (o navegador o deixa correr a cada segundo e, depois de um tempo, a cada minuto)
+    let hiddenAt = doc.hidden ? Date.now() : 0;
+    const play = () => { if (hiddenAt) { const now = Date.now(); game.catchUp((now - hiddenAt) / 1000); hiddenAt = now; } };
+    const timer = win.setInterval(play, 1000);
     const onVisible = () => {
-      if (document.hidden) { hiddenAt = Date.now(); return; }
-      if (hiddenAt) { game.catchUp((Date.now() - hiddenAt) / 1000); hiddenAt = 0; last = performance.now(); }
+      if (doc.hidden) { game.leave(); hiddenAt = Date.now(); return; }
+      play();
+      hiddenAt = 0;
+      last = win.performance.now();
     };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => { cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", onVisible); };
-  }, [game, calm, t]);
+    doc.addEventListener("visibilitychange", onVisible);
+    return () => { win.cancelAnimationFrame(raf); win.clearInterval(timer); doc.removeEventListener("visibilitychange", onVisible); };
+  }, [game, calm, t, mini]);
 
   const { boss, save, run } = view, camp = view.phase === "dead";
   return (
-    <section aria-label={t.field} className={`pixel-panel relative aspect-225/253 w-full sm:aspect-320/253 xl:aspect-auto ${full ? "xl:h-[calc(100dvh-1rem)]" : "xl:h-[clamp(36.75rem,calc(100dvh-12.5rem),46rem)]"}`} style={{ "--px-frame": "var(--color-px-gold)" } as React.CSSProperties}>
+    <section aria-label={t.field} className={mini ? "relative size-full" : `pixel-panel relative aspect-225/253 w-full sm:aspect-320/253 xl:aspect-auto ${full ? "xl:h-[calc(100dvh-1rem)]" : "xl:h-[clamp(36.75rem,calc(100dvh-12.5rem),46rem)]"}`} style={{ "--px-frame": "var(--color-px-gold)" } as React.CSSProperties}>
       <canvas ref={ref} role="img" aria-label={t.field} className="absolute inset-0 size-full" />
 
       <dl className="sr-only">
