@@ -18,6 +18,7 @@ import { Lab } from "./views/Lab";
 import { LANGS, LANG_LABEL, LangProvider, type Lang, strings, useLang, useT } from "./lib/i18n";
 import { Feedback } from "./views/Feedback";
 import { areaStyle, areaTier, type AreaKey } from "./lib/areas";
+import { PixelApple } from "./components/PixelApple";
 import { RitualBackground } from "./components/RitualBackground";
 import { Icon } from "./components/Icon";
 import { Profile } from "./views/Profile";
@@ -26,6 +27,7 @@ import { Settings } from "./views/Settings";
 import { ArtSubmit } from "./views/ArtSubmit";
 import { parseRoute, routePath, teamByKey, teamKey } from "./lib/route";
 
+const PixelBackdrop = lazy(() => import("./components/idle/PixelBackdrop"));
 const Idle = lazy(() => import("./views/Idle").then((m) => ({ default: m.Idle })));
 
 const REPO = "https://github.com/hagizao/deadcards";
@@ -40,7 +42,7 @@ function GitHubIcon() {
 
 type Tab = "home" | "teams" | "tierlist" | "collection" | "redeem" | "compare" | "editor" | "privacy" | "terms" | "feedback" | "profile" | "art" | "settings" | "idle";
 // ordem da navegação: a tela nova entra pelo lado de quem está à frente ou atrás no menu
-const TAB_ORDER: Tab[] = ["home", "teams", "tierlist", "collection", "redeem", "compare", "profile", "art", "settings", "editor", "feedback", "privacy", "terms", "idle"];
+const TAB_ORDER: Tab[] = ["home", "idle", "teams", "tierlist", "collection", "redeem", "compare", "profile", "art", "settings", "editor", "feedback", "privacy", "terms"];
 const TABS = ["teams", "tierlist", "collection", "redeem", "compare"] as const;
 // aba -> área de cor (o perfil mostra a coleção da pessoa)
 const TAB_AREA: Partial<Record<Tab, AreaKey>> = { teams: "teams", tierlist: "tierlist", collection: "collection", redeem: "redeem", compare: "compare", profile: "collection" };
@@ -49,7 +51,7 @@ const NAV_ICON = { teams: "shield", tierlist: "bars", collection: "cards", redee
 
 const S = strings({
   pt: {
-    tabs: { teams: "Times", tierlist: "Tier List", collection: "Coleção", redeem: "Resgatar", compare: "Lab" },
+    game: "Cards Game", tabs: { teams: "Times", tierlist: "Tier List", collection: "Coleção", redeem: "Resgatar", compare: "Lab" },
     mainNav: "Navegação principal",
     projectLinks: "Links do projeto",
     language: "Idioma",
@@ -71,7 +73,7 @@ const S = strings({
     gpuAfter: ", então o site abriu no modo leve, sem animações. Para ver tudo, ative \"Usar aceleração gráfica quando disponível\" nas configurações do navegador e reabra-o.",
   },
   en: {
-    tabs: { teams: "Teams", tierlist: "Tier List", collection: "Collection", redeem: "Redeem", compare: "Lab" },
+    game: "Cards Game", tabs: { teams: "Teams", tierlist: "Tier List", collection: "Collection", redeem: "Redeem", compare: "Lab" },
     mainNav: "Main navigation",
     projectLinks: "Project links",
     language: "Language",
@@ -93,7 +95,7 @@ const S = strings({
     gpuAfter: ", so the site opened in light mode, without animations. To see everything, turn on \"Use graphics acceleration when available\" in your browser settings and restart it.",
   },
   es: {
-    tabs: { teams: "Equipos", tierlist: "Tier List", collection: "Colección", redeem: "Canjear", compare: "Lab" },
+    game: "Cards Game", tabs: { teams: "Equipos", tierlist: "Tier List", collection: "Colección", redeem: "Canjear", compare: "Lab" },
     mainNav: "Navegación principal",
     projectLinks: "Enlaces del proyecto",
     language: "Idioma",
@@ -310,7 +312,8 @@ function Shell() {
   return (
     <>
       {/* luz do fundo: a Home pega o azul de Times e Times fica no bege do site; as outras abas, a cor da área */}
-      <RitualBackground color={tab === "idle" ? "#3fc4c4" : tab === "home" ? areaTier("teams").c : tab === "teams" ? undefined : TAB_AREA[tab] && areaTier(TAB_AREA[tab]).c} artist={tab === "profile" && artistProfile} />
+      {/* o jogo troca o ritual pela noite em pixel art */}
+      {tab === "idle" ? <Suspense><PixelBackdrop /></Suspense> : <RitualBackground color={tab === "home" ? areaTier("teams").c : tab === "teams" ? undefined : TAB_AREA[tab] && areaTier(TAB_AREA[tab]).c} artist={tab === "profile" && artistProfile} />}
       {/* cabeçalho sem caixa: no topo é transparente; rolando, uma sombra escura desce atrás dele para o menu seguir legível */}
       <header className="sticky top-0 z-40">
         <ScrollShade />
@@ -322,6 +325,13 @@ function Shell() {
             <span className="font-display text-xl font-black tracking-[0.2em] text-white uppercase title-depth sm:text-[2rem]">Cards<span className="text-dl-text">lock</span></span>
           </button>
           <nav className="hidden flex-1 items-center justify-center gap-1 xl:flex" aria-label={t.mainNav}>
+            {/* o jogo é a única entrada em pixel art do menu */}
+            <button type="button" data-nav="idle" onClick={() => go("idle")} aria-current={tab === "idle" ? "page" : undefined}
+              className={`group relative mr-2 flex min-h-11 shrink-0 pixel-btn cursor-pointer items-center gap-2 pr-4 pb-1 pl-3 font-pixel text-pixel whitespace-nowrap transition-[filter] hover:brightness-115 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 ${tab === "idle" ? "pixel-btn-gold text-px-ink" : "text-dl-text pixel-btn-apple text-shadow-pixel"}`}>
+              <span aria-hidden className="absolute inset-0 overflow-hidden"><span className="absolute inset-y-0 -left-8 w-4 pixel-glint bg-white/35" /></span>
+              <PixelApple className="relative size-6.5 shrink-0 transition-transform duration-150 group-hover:-translate-y-0.5 motion-reduce:transition-none" />
+              <span className="relative">{t.game}</span>
+            </button>
             {TABS.map((id) => (
               <button
                 key={id}
@@ -329,7 +339,7 @@ function Shell() {
                 data-nav={id}
                 onClick={() => go(id)}
                 aria-current={tab === id ? "page" : undefined}
-                className={`relative flex min-h-10 cursor-pointer items-center rounded-lg px-3 text-xl font-bold tracking-widest whitespace-nowrap uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-100 xl:px-4 ${tab === id ? "text-dl-black" : "text-zinc-300 hover:bg-zinc-100/10 hover:text-white"}`}
+                className={`relative flex min-h-10 cursor-pointer items-center rounded-lg px-2.5 text-lg font-bold tracking-wider whitespace-nowrap uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-100 ${tab === id ? "text-dl-black" : "text-zinc-300 hover:bg-zinc-100/10 hover:text-white"}`}
               >
                 {tab === id && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-lg bg-dl-text shadow-[0_0_18px_rgba(255,239,215,0.35)]" transition={{ type: "spring", stiffness: 380, damping: 30 }} />}
                 <span className="relative">{t.tabs[id]}</span>
@@ -399,6 +409,11 @@ function Shell() {
       </footer>
 
       <nav className="noir-glass-strong fixed inset-x-0 bottom-0 z-40 flex border-t border-zinc-200/15 pb-[env(safe-area-inset-bottom)] xl:hidden" aria-label={t.mainNav}>
+        <button type="button" data-nav="idle" onClick={() => go("idle")} aria-current={tab === "idle" ? "page" : undefined} aria-label={t.game}
+          className={`flex min-h-16 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-1 text-[10px] font-bold tracking-wider uppercase focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-zinc-100 ${tab === "idle" ? "text-dl-text" : "text-px-gold hover:text-dl-text"}`}>
+          <span className={`flex h-7 w-9 pixel-btn items-center justify-center ${tab === "idle" ? "pixel-btn-gold" : "pixel-btn-apple"}`}><PixelApple className="size-6.5 -translate-y-px" /></span>
+          <span className="max-w-full truncate px-0.5">Game</span>
+        </button>
         {TABS.map((id) => (
           <button
             key={id}

@@ -20,10 +20,10 @@ export function HeroPanel({ info, skin, special, view, hero, picked, onPick }: {
   const sets = Object.values(gear).map((i) => i && setOf(i)).filter((s) => !!s);
   const lead = set ?? sets.sort((a, b) => sets.filter((s) => s === b).length - sets.filter((s) => s === a).length)[0];
   return (
-    <article className="flex min-w-0 flex-col pixel-panel" style={{ "--px-frame": picked ? "var(--color-px-gold)" : `color-mix(in oklab, ${skin.ring} 45%, var(--color-px-rim))` } as React.CSSProperties}>
+    <article className="flex min-w-0 flex-col pixel-panel" style={{ "--px-frame": picked ? "var(--color-px-gold)" : undefined } as React.CSSProperties}>
       {/* o topo da ficha na cor da carta: cada herói se acha de relance */}
-      <div className="flex items-center gap-4 p-4" style={{ backgroundColor: `color-mix(in oklab, ${skin.ring} 38%, var(--color-px-panel))` }}>
-        <span className="shrink-0 pixel-slot" style={{ backgroundColor: skin.ring }}><img src={heroFace(skin)} alt="" className={`h-24 w-21 pixelated ${down ? "opacity-40 grayscale" : ""}`} /></span>
+      <div className="flex items-center gap-4 p-4" style={{ backgroundColor: `color-mix(in oklab, ${skin.ring} 16%, var(--color-px-panel))` }}>
+        <span className="shrink-0 pixel-slot" style={{ backgroundColor: `color-mix(in oklab, ${skin.ring} 55%, var(--color-px-well))` }}><img src={heroFace(skin)} alt="" className={`h-24 w-21 pixelated ${down ? "opacity-40 grayscale" : ""}`} /></span>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h2 className="truncate font-pixel-display text-pixel-title text-dl-text">{name}</h2>
           <p className="truncate font-pixel text-pixel text-dl-text">{special ? t.special : role(position)}</p>

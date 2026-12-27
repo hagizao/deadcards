@@ -53,14 +53,13 @@
   --color-px-face: #2f5a66;
   --color-px-face-light: #6ea3ae;
   --color-px-face-shade: #1a3740;
-  --color-px-gold: #f2bd57;
-  --color-px-gold-dark: #96601f;
-  --color-px-gold-light: #ffe6a8;
+  --color-px-gold: #dfb15e;
+  --color-px-gold-dark: #8a5c26;
   --color-px-apple: #cf3a34;
   --color-px-apple-dark: #7d1f28;
   --color-px-apple-light: #ff9c86;
   --color-px-soul: #8fffe0;
-  --color-px-leather: #7a3f24;
+  --color-px-leather: #4b3129;
   --color-dl-text: #ffefd7;
   /* cor da área atual (lib/areas.ts troca por aba); fora de uma área, o bege do site */
   --color-area: #ffefd7;
@@ -108,7 +107,7 @@
     inset 0 -4px 0 rgb(0 0 0 / 0.35);
 }
 @utility pixel-slot {
-  background: color-mix(in oklab, var(--px-tint, var(--color-px-well)) 26%, var(--color-px-well));
+  background: color-mix(in oklab, var(--px-tint, var(--color-px-well)) 14%, var(--color-px-well));
   box-shadow:
     -2px 0 0 var(--px-edge, var(--color-px-rim)),
     2px 0 0 var(--px-edge, var(--color-px-rim)),
@@ -116,9 +115,9 @@
     0 2px 0 var(--px-edge, var(--color-px-rim)),
     inset 0 2px 0 rgb(0 0 0 / 0.6);
 }
-/* viga da moldura do palco; --beam é a direção de fora para dentro */
+/* filete da moldura do palco: tinta, latão, tinta */
 @utility pixel-beam {
-  background: linear-gradient(var(--beam), var(--color-px-ink) 0 2px, var(--color-px-gold-light) 0 4px, var(--color-px-gold) 0 6px, var(--color-px-gold-dark) 0 10px, var(--color-px-ink) 0);
+  background: linear-gradient(var(--beam, to bottom), var(--color-px-ink) 0 2px, var(--color-px-gold) 0 4px, var(--color-px-ink) 0);
 }
 @utility pixel-btn {
   --px-face: var(--color-px-face);
@@ -126,18 +125,18 @@
   --px-shade: var(--color-px-face-shade);
   background: var(--px-face);
   box-shadow:
-    -2px 0 0 var(--color-px-ink),
-    2px 0 0 var(--color-px-ink),
-    0 -2px 0 var(--color-px-ink),
-    0 2px 0 var(--color-px-ink),
+    -2px 0 0 var(--px-line, var(--px-line, var(--color-px-ink))),
+    2px 0 0 var(--px-line, var(--px-line, var(--color-px-ink))),
+    0 -2px 0 var(--px-line, var(--px-line, var(--color-px-ink))),
+    0 2px 0 var(--px-line, var(--px-line, var(--color-px-ink))),
     inset 0 2px 0 var(--px-light),
     inset 0 -4px 0 var(--px-shade);
   &:active:not(:disabled) {
     box-shadow:
-      -2px 0 0 var(--color-px-ink),
-      2px 0 0 var(--color-px-ink),
-      0 -2px 0 var(--color-px-ink),
-      0 2px 0 var(--color-px-ink),
+      -2px 0 0 var(--px-line, var(--px-line, var(--color-px-ink))),
+      2px 0 0 var(--px-line, var(--px-line, var(--color-px-ink))),
+      0 -2px 0 var(--px-line, var(--px-line, var(--color-px-ink))),
+      0 2px 0 var(--px-line, var(--px-line, var(--color-px-ink))),
       inset 0 4px 0 var(--px-shade);
     translate: 0 2px;
   }
@@ -161,15 +160,43 @@
     color: var(--color-dl-text);
   }
 }
+/* entrada do jogo no menu: vermelho da maçã com brilho dourado */
+@utility pixel-btn-apple {
+  --px-line: var(--color-px-gold);
+  --px-face: #a82a2c;
+  --px-light: #e2574c;
+  --px-shade: #5e161e;
+}
+/* um reflexo curto que passa pelo botão de tempos em tempos */
+@utility pixel-glint {
+  animation: pixel-glint 6s steps(24) infinite;
+}
+@keyframes pixel-glint {
+  0%, 82% { transform: translateX(0) skewX(-24deg); }
+  100% { transform: translateX(260px) skewX(-24deg); }
+}
+/* fundo do jogo: nuvens passando e estrelas piscando */
+@utility pixel-drift {
+  animation: pixel-drift 260s linear infinite;
+}
+@keyframes pixel-drift { to { transform: translateX(var(--drift)); } }
+@utility pixel-twinkle {
+  animation: pixel-twinkle 3.2s steps(3) infinite alternate;
+}
+@keyframes pixel-twinkle { from { opacity: 0.15; } }
+@layer utilities {
+  :root[data-fx="2"] :is(.pixel-glint, .pixel-drift, .pixel-twinkle) { animation: none; }
+  @media (prefers-reduced-motion: reduce) { .pixel-glint, .pixel-drift, .pixel-twinkle { animation: none; } }
+}
 /* mochila: as mesmas peças, em couro */
 @utility pixel-tan {
-  --color-px-panel: #38211b;
-  --color-px-well: #1a0f0d;
-  --color-px-rim: #8f5a3c;
-  --color-px-dim: #d9b79d;
-  --color-px-face: #74452f;
-  --color-px-face-light: #b9805a;
-  --color-px-face-shade: #46271a;
+  --color-px-panel: #271d1b;
+  --color-px-well: #14100f;
+  --color-px-rim: #6b5045;
+  --color-px-dim: #cdb8aa;
+  --color-px-face: #574035;
+  --color-px-face-light: #8f7263;
+  --color-px-face-shade: #35261f;
 }
 /* aba da mochila: couro com pesponto */
 @utility pixel-leather {

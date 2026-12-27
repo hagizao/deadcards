@@ -99,6 +99,10 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-26 — Jogo idle: o time caído espera a pessoa clicar em "Voltar à luta"; a volta automática em 20 s saiu — quem decide a hora de voltar é a pessoa.
 - 2026-12-26 — Jogo idle: as cores da página saem do cinza: petróleo com latão nos painéis, couro na mochila, topo de cada ficha na cor da carta e fundo do item na cor da raridade — cada área se acha de relance e o equipamento não some no escuro. Botão travado troca de cor em vez de ficar transparente, para continuar legível.
 - 2026-12-26 — Jogo idle: o palco tem moldura de latão em pixel, com uma pedra de alma em cada canto e a maçã amaldiçoada no alto — é a peça principal da página e o único painel com enfeite. Recorde, almas e tentativa ficam em placas com ícone e número grande, alinhadas com os heróis.
+- 2026-12-26 — Jogo idle: a moldura trabalhada e as placas do palco saíram; ficou um filete de latão, e onda, heróis e números soltos sobre uma faixa lisa — com enfeite demais a tela ficava poluída. A luta é o único lugar cheio de cor.
+- 2026-12-26 — Jogo idle: petróleo é a base de tudo; dourado só no que está escolhido, no poder e no botão principal; verde-alma só nas almas; couro da mochila, cor das cartas e raridades em tom baixo — as cores vivas competiam entre si.
+- 2026-12-26 — O jogo entra no menu como "Cards Game", o primeiro item, num botão em pixel art vermelho e dourado com a maçã (dourado quando aberto); no celular é o primeiro da barra, com o nome curto "Game" — pedido do dono: tem que chamar mais atenção que as outras áreas.
+- 2026-12-26 — Na página do jogo o ritual dá lugar a uma Nova York de noite em pixel art, com a maçã mordida como lua, a torre com o feixe de almas, nuvens e estrelas, tudo sob um véu escuro; parado com movimento reduzido e no efeito mínimo.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.

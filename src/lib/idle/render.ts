@@ -540,7 +540,7 @@ function bossBar(g: CanvasRenderingContext2D, vw: number, u: Unit, ghost: number
   BOSS_PLAN[key].marks.forEach((m, i) => { const mx = x + Math.round(w * m), past = u.stage > i; box(mx, y, 1, 9, "#0e0c14"); box(mx - 2, y - 4, 5, 1, "#0e0c14"); box(mx - 2, y - 3, 5, 2, past ? "#6a5238" : "#ffe6a8"); box(mx - 1, y - 1, 3, 1, past ? "#6a5238" : "#ffe6a8"); });
   // ponta direita e medalhão com o olho
   box(x + w + 1, y + 1, 3, 7, "#0e0c14"); box(x + w + 1, y + 2, 2, 5, "#c89a4e"); box(x + w + 3, y + 3, 3, 3, "#0e0c14"); box(x + w + 3, y + 4, 2, 1, "#ffe6a8");
-  const mx = x - 8, my = y + 4; oval(g, mx, my, 11, 11, "#0e0c14", fade); oval(g, mx, my, 10, 10, "#b07a30", fade); oval(g, mx - 0.5, my - 0.5, 9, 9, "#f2bd57", fade); oval(g, mx, my, 7.5, 7.5, "#150d1c", fade);
+  const mx = x - 8, my = y + 4; oval(g, mx, my, 11, 11, "#0e0c14", fade); oval(g, mx, my, 10, 10, "#b07a30", fade); oval(g, mx - 0.5, my - 0.5, 9, 9, "#dfb15e", fade); oval(g, mx, my, 7.5, 7.5, "#150d1c", fade);
   const look = Math.round(Math.sin(time * 1.3) * 2), blink = time % 4 < 0.12; if (!blink) { oval(g, mx + look * 0.5, my, 5.5, u.cast ? 5.5 : 4.5, iris, fade); oval(g, mx + look, my, 2, 3, "#150d1c", fade); box(mx + look - 2, my - 3, 1, 1, "#ffffff"); } else box(mx - 5, my, 11, 1, iris);
   // escudo por baixo da vida, em gomos; exposto pisca
   let below = y + 13;

@@ -49,7 +49,7 @@ export function Stage({ game, view, skins, names }: { game: Game; view: View; sk
 
   const { boss, save, run } = view, camp = view.phase === "dead";
   return (
-    <section aria-label={t.field} className="relative aspect-225/246 w-full bg-px-ink sm:aspect-320/246">
+    <section aria-label={t.field} className="relative aspect-225/242 w-full bg-px-ink sm:aspect-320/242">
       <canvas ref={ref} role="img" aria-label={t.field} className="absolute inset-0 size-full" />
       <StageFrame />
 
@@ -74,7 +74,7 @@ export function Stage({ game, view, skins, names }: { game: Game; view: View; sk
       )}
 
       {camp && (
-        <div className="absolute inset-x-0 top-0 flex h-[73%] flex-col items-center justify-center gap-3 px-4 text-center sm:gap-4">
+        <div className="absolute inset-x-0 top-0 flex h-[74%] flex-col items-center justify-center gap-3 px-4 text-center sm:gap-4">
           <p className="font-pixel-display text-pixel-title text-balance text-dl-text text-shadow-pixel sm:text-pixel-hero">{t.fell(run.to)}</p>
           <p className="font-pixel text-pixel text-balance text-dl-text text-shadow-pixel">{run.bossDown > 0 && <strong className="font-normal text-px-gold">{t.bossDown}. </strong>}{t.summary(run.items, short(run.souls))}</p>
           <PixelButton gold className="px-5" onClick={() => game.start()}>{t.back}</PixelButton>

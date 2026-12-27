@@ -7,7 +7,7 @@ import { profileUrl } from "./profile";
 export const TAB_PATHS = {
   home: "/", teams: "/teams", tierlist: "/tierlist", collection: "/collection", redeem: "/redeem", compare: "/lab",
   profile: "/profile", art: "/art", settings: "/settings", editor: "/editor", feedback: "/feedback", privacy: "/privacy", terms: "/terms",
-  // protótipo do jogo idle: só abre digitando o endereço, sem link no site
+  // o jogo (Cards Game no menu)
   idle: "/idle",
 } as const;
 export type RouteTab = keyof typeof TAB_PATHS;

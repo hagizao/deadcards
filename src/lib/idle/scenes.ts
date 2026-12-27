@@ -14,27 +14,27 @@ export type Layer = { img: HTMLCanvasElement; speed: number };
 export type Scene = { layers: Layer[]; glow: string; dust: string };
 
 /** Sorteio fixo: o mesmo desenho em toda visita. */
-const noise = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+export const noise = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
 const bayer = (x: number, y: number) => BAYER[(y & 3) * 4 + (x & 3)];
 
 // ---------- traços ----------
 
-const box = (g: G, x: number, y: number, w: number, h: number, c: string) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+export const box = (g: G, x: number, y: number, w: number, h: number, c: string) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
 /** Elipse cheia, linha por linha, sem borda borrada. */
-function disc(g: G, cx: number, cy: number, rx: number, ry: number, c: string, from = -1, to = 1) {
+export function disc(g: G, cx: number, cy: number, rx: number, ry: number, c: string, from = -1, to = 1) {
   g.fillStyle = c;
   for (let y = Math.round(from * ry); y <= Math.round(to * ry); y++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y / (ry + 0.5)) ** 2))); if (w > 0) g.fillRect(Math.round(cx - w), Math.round(cy + y), w * 2, 1); }
 }
 /** Trapézio em pé: telhado, torre, cone de luz. */
-function taper(g: G, cx: number, y: number, top: number, bottom: number, h: number, c: string) { g.fillStyle = c; for (let i = 0; i < h; i++) { const w = Math.round(top + ((bottom - top) * i) / Math.max(1, h - 1)); if (w > 0) g.fillRect(Math.round(cx - w / 2), y + i, w, 1); } }
+export function taper(g: G, cx: number, y: number, top: number, bottom: number, h: number, c: string) { g.fillStyle = c; for (let i = 0; i < h; i++) { const w = Math.round(top + ((bottom - top) * i) / Math.max(1, h - 1)); if (w > 0) g.fillRect(Math.round(cx - w / 2), y + i, w, 1); } }
 function stroke(g: G, x0: number, y0: number, x1: number, y1: number, w: number, c: string) { const n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1)); g.fillStyle = c; for (let i = 0; i <= n; i++) g.fillRect(Math.round(x0 + ((x1 - x0) * i) / n - w / 2), Math.round(y0 + ((y1 - y0) * i) / n - w / 2), w, w); }
 /** Degradê em pontos: some de `a` para `b` ao longo da altura. */
-function mist(g: G, x: number, y: number, w: number, h: number, c: string, a: number, b: number) { g.fillStyle = c; for (let j = 0; j < h; j++) { const k = a + ((b - a) * j) / h; for (let i = 0; i < w; i++) if (bayer(x + i, y + j) < k) g.fillRect(x + i, y + j, 1, 1); } }
+export function mist(g: G, x: number, y: number, w: number, h: number, c: string, a: number, b: number) { g.fillStyle = c; for (let j = 0; j < h; j++) { const k = a + ((b - a) * j) / h; for (let i = 0; i < w; i++) if (bayer(x + i, y + j) < k) g.fillRect(x + i, y + j, 1, 1); } }
 /** Facho de luz em pontos, abrindo para baixo. */
-function beam(g: G, cx: number, y: number, top: number, bottom: number, h: number, c: string, a: number, b = 0) { g.fillStyle = c; for (let j = 0; j < h; j++) { const k = j / h, w = top + (bottom - top) * k, x0 = Math.round(cx - w / 2); for (let i = 0; i < w; i++) if (bayer(x0 + i, y + j) < a + (b - a) * k) g.fillRect(x0 + i, y + j, 1, 1); } }
+export function beam(g: G, cx: number, y: number, top: number, bottom: number, h: number, c: string, a: number, b = 0) { g.fillStyle = c; for (let j = 0; j < h; j++) { const k = j / h, w = top + (bottom - top) * k, x0 = Math.round(cx - w / 2); for (let i = 0; i < w; i++) if (bayer(x0 + i, y + j) < a + (b - a) * k) g.fillRect(x0 + i, y + j, 1, 1); } }
 /** Luz deitada no chão: uma elipse que se desfaz para a borda. */
-function pool(g: G, cx: number, cy: number, rx: number, ry: number, c: string, a: number) { g.fillStyle = c; for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) { const d = (x / rx) ** 2 + (y / ry) ** 2; if (d < 1 && bayer(cx + x, cy + y) < a * (1 - d)) g.fillRect(cx + x, cy + y, 1, 1); } }
+export function pool(g: G, cx: number, cy: number, rx: number, ry: number, c: string, a: number) { g.fillStyle = c; for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) { const d = (x / rx) ** 2 + (y / ry) ** 2; if (d < 1 && bayer(cx + x, cy + y) < a * (1 - d)) g.fillRect(cx + x, cy + y, 1, 1); } }
 function glow(g: G, x: number, y: number, r: number, color: string, a: number) {
   const grad = g.createRadialGradient(x, y, 0, x, y, r);
   grad.addColorStop(0, color + Math.round(a * 255).toString(16).padStart(2, "0"));
@@ -52,7 +52,7 @@ function bricks(g: G, x: number, y: number, w: number, h: number, base: string) 
   }
 }
 /** Prédio com janelas acesas em sorteio; `cap` põe topo em degraus e agulha. */
-function tower(g: G, x: number, w: number, h: number, wall: string, lit: string, seed: number, o: { cap?: boolean; on?: number; foot?: number } = {}) {
+export function tower(g: G, x: number, w: number, h: number, wall: string, lit: string, seed: number, o: { cap?: boolean; on?: number; foot?: number } = {}) {
   const foot = o.foot ?? GROUND, top = foot - h, on = o.on ?? 0.4;
   box(g, x, top, w, h, wall); box(g, x, top, 1, h, shade(wall, 0.18)); box(g, x + w - 2, top, 2, h, shade(wall, -0.25)); box(g, x - 1, top, w + 2, 2, shade(wall, 0.12));
   if (o.cap) { box(g, x + w * 0.18, top - 8, w * 0.64, 8, wall); box(g, x + w * 0.32, top - 15, w * 0.36, 7, wall); taper(g, x + w / 2, top - 30, 1, w * 0.26, 15, shade(wall, 0.08)); box(g, x + w / 2 - 0.5, top - 38, 1, 9, shade(wall, 0.2)); }
