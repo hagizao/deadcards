@@ -2,12 +2,12 @@ import { useMemo, useRef, useState } from "react";
 import { useLocale, useT } from "../../lib/i18n";
 import { heroPower } from "../../lib/idle/engine";
 import type { Game, HeroInfo, View } from "../../lib/idle/game";
-import { SLOTS, itemBonus, itemPower, relicOf, scrapValue, setOf, slotOf, upgradeCost, type Bonus, type Item, type Slot } from "../../lib/idle/items";
+import { SLOTS, itemPower, relicOf, scrapValue, setOf, slotOf, upgradeCost, type Item, type Slot } from "../../lib/idle/items";
 import { short } from "../../lib/idle/render";
 import { BAG_MAX, buildOf, equip, equipBest, relicTaken, scrap, unequip, upgrade } from "../../lib/idle/save";
 import { IDLE } from "../../lib/idle/text";
 import { rarityOf } from "../../lib/idle/view";
-import { ItemIcon, ItemName, PixelButton, Soul } from "./pixel";
+import { ItemBonus, ItemIcon, ItemName, PixelButton, Soul } from "./pixel";
 
 /** Mochila ao lado do time: mostra o que serve no espaço escolhido, e tudo se a pessoa pedir. A seta marca o que deixa o herói escolhido mais forte. */
 export function Bag({ game, view, heroes, picked, onPick }: { game: Game; view: View; heroes: HeroInfo[]; picked: { hero: number; slot: Slot }; onPick: (p: { hero: number; slot: Slot }) => void }) {
@@ -89,11 +89,7 @@ export function Bag({ game, view, heroes, picked, onPick }: { game: Game; view: 
 function ItemSheet({ item, delta, sameSet, souls, camp, note, onUpgrade, children }: { item: Item; delta?: number; sameSet?: boolean; souls: number; camp: boolean; note?: string; onUpgrade: () => void; children: React.ReactNode }) {
   const t = useT(IDLE);
   const locale = useLocale();
-  const tier = rarityOf(item.rarity), bonus = itemBonus(item), relic = relicOf(item), set = setOf(item), cost = upgradeCost(item);
-  const line = (Object.keys(bonus) as (keyof Bonus)[]).map((k) => {
-    const v = bonus[k] ?? 0;
-    return `+${v < 1 ? v.toLocaleString(locale, { style: "percent", maximumFractionDigits: 1 }) : short(v)} ${t.stats[k]}`;
-  });
+  const tier = rarityOf(item.rarity), relic = relicOf(item), set = setOf(item), cost = upgradeCost(item);
   return (
     <div className="flex flex-col gap-3 font-pixel text-pixel">
       <div className="flex items-start gap-4">
@@ -101,7 +97,7 @@ function ItemSheet({ item, delta, sameSet, souls, camp, note, onUpgrade, childre
         <div className="flex min-w-0 flex-col">
           <p className="text-pretty" style={{ color: tier.c }}><ItemName item={item} /></p>
           <p className="flex flex-wrap gap-x-3 text-px-dim">{tier.name}, {t.foundAt(item.wave).toLocaleLowerCase(locale)}{delta !== undefined && delta !== 0 && <span className={delta > 0 ? "text-emerald-300" : "text-red-300"}>{delta > 0 ? "+" : "−"}{short(Math.abs(delta))} {t.power.toLowerCase()}</span>}</p>
-          {line.length > 0 && <p className="flex flex-wrap gap-x-3 text-dl-text">{line.map((l) => <span key={l}>{l}</span>)}</p>}
+          <p className="flex flex-wrap gap-x-3 text-dl-text empty:hidden"><ItemBonus item={item} /></p>
         </div>
       </div>
       {(relic || set) && !sameSet && <p className="text-pretty text-px-dim">{relic ? t.relicText[relic] : set && `${t.sets[set]}, ${t.setCount(3)}: ${t.setBonus[set]}`}</p>}

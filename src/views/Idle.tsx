@@ -3,14 +3,17 @@ import { Picker } from "../components/CardPicker";
 import { Bag } from "../components/idle/Bag";
 import { Closet } from "../components/idle/Closet";
 import { AccountGate, AccountNote } from "../components/idle/Account";
-import { Arrow, Backpack, Branch, DrawerTab, Flag, Gear, IconTab, MiniIcon, Speaker } from "../components/idle/DrawerTab";
+import { Arrow, Backpack, Branch, Cart, DrawerTab, Flag, Gear, IconTab, MiniIcon, Speaker } from "../components/idle/DrawerTab";
 import { FormationPanel, Marks } from "../components/idle/FormationPanel";
+import { Hideout, StartButton } from "../components/idle/Hideout";
+import { JewelBox } from "../components/idle/JewelBox";
 import { Mini } from "../components/idle/MiniWindow";
 import { canMini, useMini } from "../components/idle/useMini";
 import { PixelButton } from "../components/idle/pixel";
 import { PixelDialog } from "../components/idle/PixelDialog";
 import { RunReport } from "../components/idle/RunReport";
 import { Settings } from "../components/idle/Settings";
+import { ShopDialog } from "../components/idle/ShopDialog";
 import { Stage } from "../components/idle/Stage";
 import { TeamPanel, type Pick } from "../components/idle/TeamPanel";
 import { TreeDialog } from "../components/idle/TreeDialog";
@@ -23,6 +26,7 @@ import { Game, quitCost, type HeroInfo } from "../lib/idle/game";
 import { SLOTS, setOf } from "../lib/idle/items";
 import { setPrefs, usePrefs } from "../lib/idle/prefs";
 import { isLookSlot } from "../lib/idle/cosmetics";
+import { isJewelSlot } from "../lib/idle/jewels";
 import { heroPower } from "../lib/idle/engine";
 import { short, type HeroSkin } from "../lib/idle/render";
 import { auraOf } from "../lib/idle/aura";
@@ -78,7 +82,7 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
   const [drawer, setDrawer] = useState<"team" | "formation" | null>(null);
   // recolhido, sobra só a seta; com a gaveta aberta as abas voltam, porque são elas que a fecham
   const folded = prefs.folded && !drawer;
-  const [open, setOpen] = useState<"settings" | "giveUp" | "tree" | null>(null);
+  const [open, setOpen] = useState<"settings" | "giveUp" | "tree" | "shop" | null>(null);
 
   const board = useRef<HTMLDivElement>(null);
   // tela cheia do navegador ou, onde ele não deixa (iPhone, página embutida), o jogo por cima da janela toda
@@ -135,6 +139,9 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
   const levels = useMemo(() => heroes.map((h) => (h.id.startsWith("recruit-") ? undefined : levelOf(trainedOf(save, h.id).xp))), [heroes, save]);
   const free = heroes.reduce((n, h, i) => n + (levels[i] ? pointsAt(levels[i]) - spent(trainedOf(save, h.id).tree) : 0), 0);
   const openTree = (hero = picked.hero) => { setPicked((p) => ({ ...p, hero })); setOpen("tree"); };
+  const begin = () => { setDrawer(null); game.start(); };
+  // no desktop o time abre na gaveta; no celular ele já está embaixo do cenário
+  const toTeam = () => { if (matchMedia("(min-width: 80rem)").matches) setDrawer(drawer === "team" ? null : "team"); else document.getElementById("idle-team")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
   const trained = useMemo(() => Object.entries(save.cards ?? {}).map(([id, c]) => ({ card: players.find((p) => p.id === id), level: levelOf(c.xp) })).filter((c): c is TrainedCard => !!c.card && c.level > 1).sort((a, b) => b.level - a.level).slice(0, 12), [save.cards, players]);
   const leader = swapping !== null ? cards[swapping] : undefined;
 
@@ -172,16 +179,19 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
               </main>
             </Mini>
           </>
-        ) : <Stage game={game} view={view} skins={skins} names={names} powers={powers} levels={levels} aside={!!drawer} full={!!full} />}
+        ) : view.home ? <Hideout view={view} skins={skins} names={names} heroes={heroes} free={free} aside={!!drawer} full={!!full} onStart={begin} onTree={() => openTree()} onTeam={toTeam} onShop={() => setOpen("shop")} />
+          : <Stage game={game} view={view} skins={skins} names={names} powers={powers} levels={levels} aside={!!drawer} full={!!full} />}
         <AccountGate state={cloud} sync={sync} />
         <div className="flex flex-wrap gap-4 xl:hidden">
+          {view.home && !mini.win && <StartButton className="w-full" label={t.home.start} onClick={begin} />}
           <PixelButton className="w-full" gold={free > 0} onClick={() => openTree()}><Branch />{t.tree.title}{free > 0 && `: ${t.tree.points(free)}`}</PixelButton>
+          <PixelButton className="w-full" onClick={() => setOpen("shop")}><Cart />{t.shop.title}</PixelButton>
           <PixelButton className="flex-1" onClick={() => setOpen("settings")}><Gear />{t.settings.title}</PixelButton>
-          <PixelButton className="flex-1" disabled={camp} onClick={() => setOpen("giveUp")}><Flag />{t.giveUp.yes}</PixelButton>
+          {!view.home && <PixelButton className="flex-1" disabled={camp} onClick={() => setOpen("giveUp")}><Flag />{t.giveUp.yes}</PixelButton>}
         </div>
-        {camp && !mini.win && (
+        {camp && !view.home && !mini.win && (
           <div className={`flex xl:absolute xl:inset-y-0 xl:left-0 xl:z-10 xl:items-center xl:justify-center xl:p-4 ${drawer ? "xl:right-156" : "xl:right-0"}`}>
-            <div className="w-full xl:max-w-160"><RunReport view={view} skins={skins} names={names} onBack={() => game.start()} onTeam={drawer ? undefined : () => setDrawer("team")} /></div>
+            <div className="w-full xl:max-w-160"><RunReport view={view} skins={skins} names={names} onHome={() => game.goHome()} onAgain={begin} /></div>
           </div>
         )}
         <div className={`absolute top-4 z-20 hidden items-start gap-4 xl:flex ${drawer ? "right-126" : "right-4"}`}>
@@ -190,18 +200,20 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
           <DrawerTab label={t.team} open={drawer === "team"} onClick={() => setDrawer(drawer === "team" ? null : "team")}><Backpack /></DrawerTab>
           <DrawerTab label={t.formation} open={drawer === "formation"} onClick={() => setDrawer(drawer === "formation" ? null : "formation")}><Marks shape={save.formation?.key ?? "1-1-1"} /></DrawerTab>
           <DrawerTab label={t.tree.title} open={open === "tree"} badge={free} onClick={() => openTree()}><Branch big /></DrawerTab>
-          {canMini() && <DrawerTab label={t.mini.open} open={!!mini.win} onClick={() => { if (mini.win) { mini.close(); return; } leaveFull(); setDrawer(null); void mini.open(); }}><MiniIcon /></DrawerTab>}
+          <DrawerTab label={t.shop.tab} open={open === "shop"} onClick={() => setOpen("shop")}><Cart /></DrawerTab>
+          {canMini() && (!view.home || mini.win) && <DrawerTab label={t.mini.open} open={!!mini.win} onClick={() => { if (mini.win) { mini.close(); return; } leaveFull(); setDrawer(null); void mini.open(); }}><MiniIcon /></DrawerTab>}
           <div className="flex justify-between">
             <IconTab label={t.settings.title} onClick={() => setOpen("settings")}><Gear /></IconTab>
-            <IconTab label={t.giveUp.button} disabled={camp} onClick={() => setOpen("giveUp")}><Flag /></IconTab>
+            {!view.home && <IconTab label={t.giveUp.button} disabled={camp} onClick={() => setOpen("giveUp")}><Flag /></IconTab>}
           </div>
           </div>
         </div>
         <div className={`flex min-w-0 flex-col gap-6 motion-reduce:transition-none xl:absolute xl:inset-y-0 xl:right-0 xl:z-10 xl:w-124 xl:overflow-y-auto xl:overscroll-contain xl:bg-px-ink/80 xl:p-4 xl:transition-[translate,opacity] xl:duration-200 xl:starting:translate-x-8 xl:starting:opacity-0 ${drawer ? "" : "xl:hidden"}`}>
-          <div className={drawer === "team" ? "xl:hidden" : ""}><FormationPanel game={game} view={view} cards={cards} heroes={heroes} onOpenCard={openCard} onSwap={setSwapping} /></div>
+          <div id="idle-team" className={`scroll-mt-20 ${drawer === "team" ? "xl:hidden" : ""}`}><FormationPanel game={game} view={view} cards={cards} heroes={heroes} onOpenCard={openCard} onSwap={setSwapping} /></div>
           <div className={`flex min-w-0 flex-col gap-6 xl:gap-4 ${drawer === "formation" ? "xl:hidden" : ""}`}>
             <TeamPanel heroes={heroes} skins={skins} specials={cards.map((c) => !!c?.special)} view={view} picked={picked} onPick={setPicked} onTree={openTree} />
             {isLookSlot(picked.slot) ? <Closet key={`${picked.hero}${picked.slot}`} game={game} view={view} heroes={heroes} hero={picked.hero} slot={picked.slot} />
+              : isJewelSlot(picked.slot) ? <JewelBox key={`${picked.hero}${picked.slot}`} game={game} view={view} heroes={heroes} hero={picked.hero} slot={picked.slot} onShop={() => setOpen("shop")} />
               : <Bag game={game} view={view} heroes={heroes} picked={{ hero: picked.hero, slot: picked.slot }} onPick={setPicked} />}
           </div>
         </div>
@@ -209,6 +221,7 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
 
       {open === "settings" && <Settings full={!!full} onFull={full ? leaveFull : goFull} onReset={() => game.restart()} onClose={() => setOpen(null)} />}
       {open === "tree" && <TreeDialog game={game} view={view} heroes={heroes} skins={skins} hero={picked.hero} onHero={(hero) => setPicked((p) => ({ ...p, hero }))} onClose={() => setOpen(null)} />}
+      {open === "shop" && <ShopDialog game={game} view={view} onClose={() => setOpen(null)} />}
       {open === "giveUp" && (
         <PixelDialog title={t.giveUp.title} onClose={() => setOpen(null)}>
           {(close) => (

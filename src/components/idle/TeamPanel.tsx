@@ -8,7 +8,9 @@ import { SLOTS, activeSet, setOf, type Slot } from "../../lib/idle/items";
 import { heroFace, short, type HeroSkin } from "../../lib/idle/render";
 import { lookIcon } from "../../lib/idle/sprites";
 import { IDLE } from "../../lib/idle/text";
-import { lookTier, rarityOf } from "../../lib/idle/view";
+import { jewelIcon } from "../../lib/idle/jewelArt";
+import { JEWEL_SLOTS, jewel, type JewelSlot } from "../../lib/idle/jewels";
+import { lookTier, rankTier, rarityOf } from "../../lib/idle/view";
 import { STAT_NAMES } from "../../lib/statNames";
 import { Branch } from "./DrawerTab";
 import { ItemIcon, PixelButton } from "./pixel";
@@ -17,7 +19,7 @@ import { levelColor, levelOf, pointsAt } from "../../lib/idle/level";
 import { buildOf, trainedOf } from "../../lib/idle/save";
 import { spent } from "../../lib/idle/tree";
 
-export type Pick = { hero: number; slot: Slot | LookSlot };
+export type Pick = { hero: number; slot: Slot | LookSlot | JewelSlot };
 
 /** Os três heróis juntos, um por linha: rosto, poder e os cinco espaços. Os atributos aparecem só no escolhido; a vida já está no palco. */
 export function TeamPanel({ heroes, skins, specials, view, picked, onPick, onTree }: { heroes: HeroInfo[]; skins: HeroSkin[]; specials: boolean[]; view: View; picked: Pick; onPick: (p: Pick) => void; onTree: (hero: number) => void }) {
@@ -33,7 +35,7 @@ function HeroRow({ info, skin, special, view, hero, picked, onPick, onTree }: { 
   const t = useT(IDLE);
   const role = useLabel();
   const names = useT(STAT_NAMES);
-  const { name, position, stats } = info, gear = view.save.gear[hero], look = view.save.worn?.[hero], state = view.heroes[hero], down = state?.dead && view.phase !== "dead";
+  const { name, position, stats } = info, gear = view.save.gear[hero], look = view.save.worn?.[hero], adorn = view.save.adorn?.[hero], state = view.heroes[hero], down = state?.dead && view.phase !== "dead";
   const { xp, tree } = trainedOf(view.save, info.id), level = levelOf(xp), free = pointsAt(level) - spent(tree), recruit = info.id.startsWith("recruit-");
   const set = activeSet(gear);
   const sets = Object.values(gear).map((i) => i && setOf(i)).filter((s) => !!s);
@@ -76,18 +78,9 @@ function HeroRow({ info, skin, special, view, hero, picked, onPick, onTree }: { 
             ))}
           </dl>
           {!recruit && <PixelButton gold={free > 0} className="mt-2 w-full" onClick={onTree}><Branch />{free > 0 ? t.tree.free(free) : t.tree.open}</PixelButton>}
-          <div role="group" aria-label={t.look.title} className="mt-2 grid grid-cols-3 gap-2">
-            {LOOK_SLOTS.map((slot) => {
-              const worn = cosmetic(look?.[slot] ?? ""), on = picked === slot, tier = worn && lookTier(worn).c;
-              return (
-                <button key={slot} type="button" aria-pressed={on} aria-label={`${name}, ${t.lookSlots[slot]}: ${worn ? t.looks[worn.key] : t.empty}`} title={worn && t.looks[worn.key]} onClick={() => onPick(slot)}
-                  className={`flex min-h-11 min-w-0 cursor-pointer flex-col items-center gap-x-2 overflow-hidden pr-2 pixel-slot transition-[filter] hover:brightness-150 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 max-sm:pb-1 max-sm:pl-2 sm:flex-row ${on ? "bg-px-face" : ""}`}
-                  style={{ "--px-edge": on ? "var(--color-dl-text)" : tier, "--px-tint": tier } as React.CSSProperties}>
-                  <span className="flex size-11 shrink-0 items-center justify-center">{worn ? <img src={lookIcon(worn)} alt="" className="size-11 pixelated" /> : <svg viewBox="0 0 12 12" aria-hidden className="size-7 fill-px-rim" shapeRendering="crispEdges"><path d={LOOK_SHAPES[slot]} /></svg>}</span>
-                  <span className={`max-w-full truncate ${worn ? "text-dl-text" : "text-px-dim"}`}>{t.lookSlots[slot]}</span>
-                </button>
-              );
-            })}
+          <div role="group" aria-label={`${t.jewel.title}, ${t.look.title}`} className="mt-2 grid grid-cols-6 gap-2">
+            {JEWEL_SLOTS.map((slot) => { const j = jewel(adorn?.[slot]); return <Adorn key={slot} wide on={picked === slot} place={t.jewelSlots[slot]} who={name} name={j && t.jewels[j.key]} tier={j && rankTier(j.rank).c} icon={j && jewelIcon(j)} shape={JEWEL_SHAPES[slot]} onClick={() => onPick(slot)} />; })}
+            {LOOK_SLOTS.map((slot) => { const worn = cosmetic(look?.[slot] ?? ""); return <Adorn key={slot} on={picked === slot} place={t.lookSlots[slot]} who={name} name={worn && t.looks[worn.key]} tier={worn && lookTier(worn).c} icon={worn && lookIcon(worn)} shape={LOOK_SHAPES[slot]} onClick={() => onPick(slot)} />; })}
           </div>
         </div>
       )}
@@ -95,6 +88,22 @@ function HeroRow({ info, skin, special, view, hero, picked, onPick, onTree }: { 
   );
 }
 
+/** Lugar de joia ou cosmético, com o nome do lugar ao lado. Vazio, mostra a sombra do que vai ali. */
+function Adorn({ wide, on, place, who, name, tier, icon, shape, onClick }: { wide?: boolean; on: boolean; place: string; who: string; name?: string; tier?: string; icon?: string; shape: string; onClick: () => void }) {
+  const t = useT(IDLE);
+  return (
+    <button type="button" aria-pressed={on} aria-label={`${who}, ${place}: ${name ?? t.empty}`} title={name} onClick={onClick}
+      className={`flex min-h-11 min-w-0 cursor-pointer items-center gap-x-2 overflow-hidden pr-2 pixel-slot transition-[filter] hover:brightness-150 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 ${wide ? "col-span-3" : "col-span-2 max-sm:flex-col max-sm:pb-1 max-sm:pl-2"} ${on ? "bg-px-face" : ""}`}
+      style={{ "--px-edge": on ? "var(--color-dl-text)" : tier, "--px-tint": tier } as React.CSSProperties}>
+      <span className="flex size-11 shrink-0 items-center justify-center">{icon ? <img src={icon} alt="" className="size-11 pixelated" /> : <svg viewBox="0 0 12 12" aria-hidden className="size-7 fill-px-rim" shapeRendering="crispEdges"><path d={shape} /></svg>}</span>
+      <span className={`max-w-full truncate ${name ? "text-dl-text" : "text-px-dim"}`}>{wide && name ? name : place}</span>
+    </button>
+  );
+}
+
+const JEWEL_SHAPES: Record<JewelSlot, string> = {
+  neck: "M1 1h2v3h1v2h1v1h2V6h1V4h1V1h2v4h-1v2H9v1H8v3H7v1H5v-1H4V8H3V7H2V5H1z", ring: "M4 0h4v1h1v2H8v1h1v1h1v5H9v1H8v1H4v-1H3v-1H2V5h1V4h1V3H3V1h1zM5 6v1H4v2h1v1h2V9h1V7H7V6z",
+};
 const SHAPES: Record<Slot, string> = {
   weapon: "M9 1h2v2h-1v1H9v1H8v1H7v1H6v1H5v1h1v1H5v-1H4v1H3v1H1V9h1V8h1V7H2V6h1v1h1V6h1V5h1V4h1V3h1V2h1z", head: "M3 2h6v1h1v4h1v2H1V7h1V3h1z", chest: "M2 1h2v1h4V1h2v1h1v3h-1v6H2V5H1V2h1z", boots: "M3 1h4v6h2v1h1v3H3z", relic: "M5 1h2v1h1v1h1v1h1v3H9v1H8v1H7v2H5V9H4V8H3V7H2V4h1V3h1V2h1z",
 };

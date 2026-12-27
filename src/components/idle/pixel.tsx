@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { useLocale, useT } from "../../lib/i18n";
 import type { Cosmetic, Perk, Perks as PerkSet } from "../../lib/idle/cosmetics";
-import { relicOf, setOf, slotOf, type Item } from "../../lib/idle/items";
+import { short } from "../../lib/idle/render";
+import { itemBonus, relicOf, setOf, slotOf, type Bonus, type Item } from "../../lib/idle/items";
 import { itemIcon } from "../../lib/idle/sprites";
 import { IDLE } from "../../lib/idle/text";
 import { rarityOf } from "../../lib/idle/view";
@@ -22,6 +23,12 @@ export function ItemName({ item }: { item: Item }) {
   const t = useT(IDLE);
   const relic = relicOf(item), set = setOf(item), slot = slotOf(item);
   return <>{relic ? t.relics[relic] : set && slot !== "relic" ? t.pieces[set][slot] : ""}{item.lvl > 0 && ` +${item.lvl}`}</>;
+}
+
+/** O que um equipamento soma, um número por atributo. */
+export function ItemBonus({ item }: { item: Item }) {
+  const t = useT(IDLE), locale = useLocale(), bonus = itemBonus(item);
+  return <>{(Object.keys(bonus) as (keyof Bonus)[]).map((k) => { const v = bonus[k] ?? 0; return <span key={k}>+{v < 1 ? v.toLocaleString(locale, { style: "percent", maximumFractionDigits: 1 }) : short(v)} {t.stats[k]}</span>; })}</>;
 }
 
 /** O que um conjunto de efeitos faz, com os números dele. */

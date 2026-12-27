@@ -37,6 +37,14 @@ export const Branch = ({ big }: { big?: boolean }) => (
   </svg>
 );
 
+/** Carrinho do Mercador: toldo azul, balcão e rodas. */
+export const Cart = () => (
+  <svg viewBox="0 0 12 12" aria-hidden className="size-9 shrink-0" shapeRendering="crispEdges">
+    <path className="fill-px-ink" d="M1 0h10v1h1v4h-1v5h-1v2H7v-1H5v1H2v-2H1V5H0V1h1z" /><path className="fill-[#7a2f22]" d="M2 1h8v1H2z" /><path className="fill-px-gold" d="M3 1h1v1H3zM5 1h2v1H5zM8 1h1v1H8z" />
+    <path className="fill-[#4a78c8]" d="M1 3h10v1H1z" /><path className="fill-[#ffb347]" d="M2 5h8v2H2z" /><path className="fill-[#b04a5e]" d="M5 5h2v1H5z" /><path className="fill-[#b98046]" d="M2 7h8v1H2z" /><path className="fill-[#8a5a30]" d="M2 8h8v2H2z" /><path className="fill-px-dim" d="M3 10h1v1H3zM8 10h1v1H8z" />
+  </svg>
+);
+
 const PACK = [
   "....kkkk....",
   "...kbkkbk...",

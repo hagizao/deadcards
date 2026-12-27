@@ -92,8 +92,8 @@ export function Stage({ game, view, skins, names, powers, levels, aside, full, m
       {/* no celular o palco é baixo: aqui fica só o aviso, e o resumo vem logo embaixo */}
       {camp && (
         <div className="absolute inset-x-0 top-0 flex h-[71%] flex-col items-center justify-center gap-4 px-4 text-center xl:hidden">
-          <p className="font-pixel-display text-pixel-title text-balance text-dl-text text-shadow-pixel sm:text-pixel-hero">{run.quit ? t.quit(run.to) : t.fell(run.to)}</p>
-          <PixelButton gold className="px-5" onClick={() => game.start()}>{t.back}</PixelButton>
+          <p className="font-pixel-display text-pixel-title text-balance text-dl-text text-shadow-pixel sm:text-pixel-hero">{view.home ? t.home.title : run.quit ? t.quit(run.to) : t.fell(run.to)}</p>
+          <PixelButton gold className="px-5" onClick={() => (mini ? game.start() : game.goHome())}>{!mini ? t.home.go : view.home ? t.home.start : t.home.again}</PixelButton>
         </div>
       )}
     </section>

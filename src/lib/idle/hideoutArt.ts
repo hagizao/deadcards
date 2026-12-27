@@ -1,0 +1,208 @@
+import { drawAura } from "./aura";
+import { night } from "./backdrop";
+import { mix } from "./brush";
+import { SEATS, orderOf, type Formation } from "./engine";
+import { artOf } from "./heroes";
+import { labelWidth, pixelLabel } from "./pixelLabel";
+import { glow, type HeroSkin } from "./render";
+import { box, disc, mist, noise, pool, taper } from "./scenes";
+import { artSprite, canvas, heroSprite, shade } from "./sprites";
+
+/**
+ * O Esconderijo, onde o time fica entre uma run e outra: um telhado à noite com a macieira das habilidades, o time em formação e o
+ * carrinho do Mercador. O carrinho segue a Curiosity Shop do Deadlock: vagão com letreiro de lâmpadas, seta de neon verde, caldeira
+ * acesa e o busto de turbante, bigode e cigarro atrás do balcão. Tudo em código, como os cenários.
+ */
+type G = CanvasRenderingContext2D;
+export type Sign = readonly [string, string];
+
+/** Largura do vagão e altura até o topo do letreiro, sem a seta. */
+export const STALL = { w: 150, h: 142 };
+const still = new Map<string, HTMLCanvasElement>();
+/** O desenho parado é feito uma vez por tamanho; por cima dele só anda o que se mexe. */
+function kept(key: string, w: number, h: number, draw: (g: G) => void): HTMLCanvasElement {
+  let c = still.get(key);
+  if (!c) { const made = canvas(w, h); draw(made.g); c = made.c; if (still.size > 12) still.clear(); still.set(key, c); }
+  return c;
+}
+
+// ---------- carrinho ----------
+
+const WOOD = "#8a5a30", PINE = "#b98046", TIN = "#4a4438", BLUE = "#2b4a86", TRIM = "#d9a040";
+
+function wagon(g: G) {
+  const x = 20, y = STALL.h;
+  // sombra e rodas
+  box(g, x - 4, y - 3, STALL.w + 6, 3, "#05090c");
+  for (const wx of [x + 22, x + 74, x + 124]) { disc(g, wx, y - 9, 9, 8, "#17120f"); disc(g, wx, y - 9, 7, 6, "#5c5046"); disc(g, wx, y - 9, 5, 4, "#2a221d"); disc(g, wx, y - 9, 2, 1, TRIM); }
+  box(g, x, y - 16, STALL.w - 2, 4, "#3a2a20"); box(g, x, y - 16, STALL.w - 2, 1, "#6b4e36");
+  // fundo: tijolo escuro, com a luz quente da caldeira
+  box(g, x + 4, y - 96, STALL.w - 10, 50, "#3b1f1e");
+  for (let r = 0; r < 9; r++) for (let c = 0; c < 15; c++) { const bx = x + 4 + c * 10 + (r % 2) * 5; if (bx < x + STALL.w - 14) box(g, bx, y - 96 + r * 6, 9, 5, shade("#5a2c26", noise(r * 9 + c) * 0.2 - 0.12)); }
+  mist(g, x + 4, y - 96, STALL.w - 10, 18, "#1a0e12", 0.9, 0);
+  // estante de frascos, pintada de verde pelo neon
+  box(g, x + 4, y - 96, 26, 50, "#1f4a3c"); box(g, x + 4, y - 96, 2, 50, "#3c8a68"); box(g, x + 28, y - 96, 4, 50, "#7a6a48"); box(g, x + 29, y - 96, 1, 50, "#a8966a");
+  for (const sy of [80, 64]) box(g, x + 6, y - sy, 22, 2, "#123026");
+  [[8, 80, 6, "#5a8a3a"], [14, 80, 10, "#8a5a3a"], [20, 80, 7, "#3a7a8a"], [9, 64, 9, "#a8843a"], [15, 64, 6, "#7a3a5a"], [21, 64, 11, "#c89a4a"], [8, 48, 7, "#3a8a6a"], [14, 48, 10, "#8a3a3a"], [21, 48, 8, "#6a7a9a"]].forEach(([bx, by, h, c]) => {
+    const X = x + (bx as number), Y = y - (by as number), H = h as number, C = c as string; box(g, X, Y - H, 5, H, C); box(g, X + 1, Y - H, 1, H, shade(C, 0.45)); box(g, X + 1, Y - H - 3, 3, 3, shade(C, -0.25)); box(g, X + 1, Y - H - 4, 3, 1, "#d8b27a");
+  });
+  // caldeira
+  const bx = x + 56;
+  box(g, bx - 17, y - 92, 34, 46, TIN); box(g, bx - 15, y - 95, 30, 3, shade(TIN, -0.2)); box(g, bx - 17, y - 92, 3, 46, shade(TIN, 0.28)); box(g, bx + 11, y - 92, 6, 46, shade(TIN, -0.35)); box(g, bx - 18, y - 84, 36, 2, shade(TIN, 0.2)); box(g, bx - 18, y - 52, 36, 2, shade(TIN, 0.12));
+  box(g, bx - 11, y - 90, 20, 5, shade(TIN, -0.25)); box(g, bx - 13, y - 76, 26, 19, "#2c261f"); box(g, bx - 13, y - 76, 26, 1, shade(TIN, 0.35));
+  for (let i = 0; i < 4; i++) { box(g, bx - 10 + i * 6, y - 73, 3, 13, "#ff8a2c"); box(g, bx - 9 + i * 6, y - 71, 1, 9, "#ffe08a"); }
+  box(g, bx - 25, y - 70, 6, 24, shade(TIN, -0.1)); box(g, bx - 25, y - 70, 1, 24, shade(TIN, 0.3)); box(g, bx - 24, y - 75, 8, 5, shade(TIN, -0.1)); box(g, bx + 20, y - 96, 3, 50, "#8a6a34"); box(g, bx + 20, y - 96, 1, 50, TRIM);
+  // balcão
+  box(g, x - 3, y - 48, STALL.w + 4, 4, PINE); box(g, x - 3, y - 48, STALL.w + 4, 1, "#f0c07a"); box(g, x - 3, y - 45, STALL.w + 4, 1, "#5a3a20");
+  box(g, x, y - 44, STALL.w - 2, 28, WOOD); mist(g, x, y - 44, STALL.w - 2, 12, "#c07a38", 0.7, 0);
+  for (const [px, pw] of [[4, 40], [48, 52], [104, 40]]) { box(g, x + px, y - 40, pw, 20, "#5e3a1e"); box(g, x + px + 1, y - 39, pw - 1, 19, "#7c4e28"); box(g, x + px + 2, y - 37, pw - 5, 15, "#94602f"); box(g, x + px + 2, y - 37, pw - 5, 1, "#b87c40"); }
+  // mercadoria em cima do balcão
+  box(g, x + 118, y - 60, 12, 12, "#c9b58a"); box(g, x + 118, y - 60, 12, 1, "#efe0b8"); box(g, x + 122, y - 57, 4, 1, "#3a2a20"); box(g, x + 121, y - 55, 6, 3, "#3a2a20"); box(g, x + 123, y - 54, 2, 1, "#c9b58a"); box(g, x + 123, y - 52, 1, 3, "#3a2a20");
+  disc(g, x + 137, y - 53, 5, 5, "#5a8ab8"); disc(g, x + 136, y - 55, 2, 2, "#cfe8ff"); box(g, x + 133, y - 49, 9, 2, TRIM);
+  // colunas e toldo
+  for (const cx of [x, x + STALL.w - 7]) { box(g, cx, y - 98, 5, 50, "#6b4426"); box(g, cx, y - 98, 1, 50, "#a8703e"); }
+  for (let i = 0; i < 11; i++) { const w = STALL.w + 12 - Math.round((i * i) / 9), X = x + STALL.w / 2 - w / 2 - 1; box(g, X, y - 97 - i, w, 1, i > 8 ? shade(BLUE, 0.35) : i < 2 ? shade(BLUE, -0.35) : BLUE); }
+  for (let i = 0; i < 7; i++) box(g, x - 2 + i * 25, y - 106, 1, 9, shade(BLUE, -0.3));
+  box(g, x - 7, y - 98, STALL.w + 12, 3, "#9a5a28"); box(g, x - 7, y - 98, STALL.w + 12, 1, TRIM);
+}
+
+const EDGE = "#c8662a";
+/** Letreiro inclinado, mais largo em cima. As lâmpadas são postas por cima, porque piscam. */
+function sign(g: G, words: Sign) {
+  const x = 20, y = STALL.h, cx = x + STALL.w / 2 - 1;
+  for (const bx of [-40, 38]) box(g, cx + bx, y - 110, 3, 6, "#3a2a20");
+  taper(g, cx, y - 142, 138, 122, 35, EDGE); taper(g, cx, y - 140, 134, 119, 31, "#6e2f1c"); taper(g, cx, y - 137, 126, 113, 25, "#3d1a18");
+  words.forEach((w, i) => pixelLabel(g, w, cx, y - 130 + i * 12, labelWidth(w, "display") > 118 ? "text" : "display", i ? "#ffb347" : "#ffd98a"));
+}
+
+/** O carrinho inteiro. `x` é a esquerda da caixa do desenho e `y`, o chão. `look` é para onde ele olha: -1, 0 ou 1. */
+export function stall(g: G, x: number, y: number, t: number, words: Sign, o: { calm: boolean; talk?: boolean; look?: number }) {
+  const W = STALL.w + 26, H = STALL.h;
+  const X = Math.round(x), Y = Math.round(y), at = (u: number, v: number): [number, number] => [X + 20 + u, Y + v], beat = o.calm ? 0 : t;
+  g.drawImage(kept("wagon", W, H, wagon), X, Y - H);
+  // brasa e lâmpada pendurada
+  const [bx, by] = at(56, -66); glow(g, bx, by, 26, "#ff7a2c", 0.42 + Math.sin(beat * 3.1) * 0.07 + Math.sin(beat * 7.7) * 0.04);
+  const sway = Math.round(Math.sin(beat * 1.3) * 1.4), [lx, ly] = at(108 + sway, -84);
+  box(g, lx - sway, ly - 11, 1, 6, "#2a1c18"); box(g, lx - 2, ly - 6, 5, 4, "#e8dcc0"); disc(g, lx, ly, 2, 3, "#fff6d0"); glow(g, lx, ly, 34, "#ffd27a", 0.42);
+  dealer(g, ...at(90, -48), beat, !!o.talk, o.look ?? 0);
+  // neon: a seta aponta para o balcão, e falha de vez em quando
+  const flick = !o.calm && noise(Math.floor(t * 9)) > 0.955 ? 0.35 : 1, [ax, ay] = at(-20, -92);
+  const N = [[0, 0, 10, 2], [0, 0, 2, 38], [8, 0, 2, 28], [0, 36, 20, 2], [8, 26, 12, 2], [18, 20, 2, 8], [18, 36, 2, 8]] as const;
+  box(g, ax + 1, ay + 1, 8, 36, "#12352c"); box(g, ax + 1, ay + 28, 20, 8, "#12352c");
+  g.globalAlpha = flick;
+  for (const [u, v, w, h] of N) box(g, ax + u, ay + v, w, h, "#35e08c");
+  for (let i = 0; i < 12; i++) { box(g, ax + 20 + i, ay + 20 + i, 2, 1, "#35e08c"); box(g, ax + 20 + i, ay + 43 - i, 2, 1, "#35e08c"); }
+  for (const [u, v, w, h] of N) if (w > h) box(g, ax + u + 1, ay + v, w - 2, 1, "#c8ffe2"); else box(g, ax + u, ay + v + 1, 1, h - 2, "#c8ffe2");
+  g.globalAlpha = 1;
+  glow(g, ax + 10, ay + 26, 34, "#2fe08c", 0.36 * flick);
+  // letreiro e lâmpadas, que correm em volta dele
+  // o texto entra na chave: a fonte pode chegar depois do primeiro desenho
+  g.drawImage(kept(`sign|${words.join("|")}|${labelWidth(words[1], "display")}`, W, H, (s) => sign(s, words)), X, Y - H);
+  const cx = X + 20 + STALL.w / 2 - 1, n = 14, on = (i: number) => o.calm || (Math.floor(t * 3) + i) % 3 !== 0;
+  for (let i = 0; i <= n; i++) { const px = Math.round(cx - 67 + (i / n) * 134), lit = on(i); box(g, px - 1, Y - 141, 2, 2, lit ? "#fff0b8" : "#a85a24"); if (lit && i % 2 === 0) glow(g, px, Y - 140, 6, "#ffb84a", 0.4); }
+  glow(g, cx, Y - 124, 60, "#ff9a3c", 0.16);
+}
+
+/** O Mercador: um busto falante num pedestal de latão. (x, y) é o balcão embaixo dele. */
+function dealer(g: G, x: number, y: number, t: number, talk: boolean, look: number) {
+  const bob = Math.round(Math.sin(t * 1.6) * 0.8 + (talk ? Math.sin(t * 14) * 0.7 : 0)), Y = y - bob, skin = "#e8a888", cloth = "#b04a5e";
+  // pedestal
+  box(g, x - 8, y - 3, 17, 3, "#8a6426"); box(g, x - 8, y - 3, 17, 1, "#e0b050"); box(g, x - 5, y - 9, 11, 6, "#a87c30"); box(g, x - 4, y - 9, 2, 6, "#f0c868"); box(g, x + 4, y - 9, 2, 6, "#6b4a1c");
+  // pescoço e cabeça
+  box(g, x - 3, Y - 14, 7, 6, shade(skin, -0.22)); box(g, x - 5, Y - 10, 11, 2, shade(skin, -0.1));
+  disc(g, x, Y - 20, 8, 8, skin); box(g, x - 5, Y - 15, 11, 3, skin); box(g, x + 5, Y - 24, 3, 9, shade(skin, -0.18)); box(g, x - 7, Y - 24, 2, 7, shade(skin, 0.25));
+  // orelha, nariz, olhos que brilham
+  box(g, x + 7, Y - 21, 2, 4, shade(skin, -0.12)); box(g, x - 2 + look, Y - 21, 2, 4, shade(skin, 0.22)); box(g, x - 2 + look, Y - 18, 3, 1, shade(skin, -0.3));
+  const shut = t > 0 && t % 4.3 < 0.14;
+  for (const ex of [-6, 2]) { box(g, x + ex + look, Y - 24, 4, 1, "#f4ecdc"); box(g, x + ex + look, Y - 22, 4, shut ? 1 : 2, shut ? shade(skin, -0.35) : "#ffd84a"); if (!shut) { box(g, x + ex + 1 + look * 2, Y - 22, 1, 2, "#fffbe0"); glow(g, x + ex + 2, Y - 21, 6, "#ffc23a", 0.4); } }
+  // bigode de pontas viradas e boca
+  if (talk && Math.sin(t * 16) > 0) box(g, x - 2, Y - 14, 4, 2, "#4a1c20");
+  box(g, x - 6 + look, Y - 16, 6, 2, "#fbf4e4"); box(g, x + look, Y - 16, 6, 2, "#e6dcc8"); box(g, x - 8 + look, Y - 18, 2, 2, "#fbf4e4"); box(g, x + 6 + look, Y - 18, 2, 2, "#e6dcc8");
+  // cigarro e fumaça
+  box(g, x - 9, Y - 13, 6, 1, "#fff6e8"); box(g, x - 10, Y - 13, 1, 1, "#ff6a2c");
+  if (t > 0) for (let i = 0; i < 5; i++) { const k = (t * 0.35 + i / 5) % 1; g.globalAlpha = (1 - k) * 0.55; box(g, x - 11 - Math.sin(k * 7 + i) * 2.5, Y - 15 - k * 26, 1 + Math.round(k), 1 + Math.round(k), "#d8dce0"); g.globalAlpha = 1; }
+  // turbante: três voltas de pano e a joia
+  disc(g, x + 1, Y - 30, 10, 7, shade(cloth, -0.25)); disc(g, x, Y - 31, 9, 6, cloth);
+  for (const [u, v, w] of [[-9, -28, 9], [-7, -31, 12], [-3, -34, 10]]) { box(g, x + u, Y + v, w, 1, shade(cloth, 0.32)); box(g, x + u + 3, Y + v + 1, w, 1, shade(cloth, -0.2)); }
+  box(g, x - 8, Y - 26, 17, 2, shade(cloth, -0.12)); disc(g, x - 2, Y - 29, 2, 2, TRIM); box(g, x - 3, Y - 30, 2, 2, "#5affd0");
+}
+
+// ---------- telhado ----------
+
+/** Onde cada coisa fica, em pontos do desenho. Em tela estreita sobra o carrinho, com o time na frente dele. */
+export function spots(width: number, vh: number, /** Faixa da direita coberta por abas ou gaveta. */ cover = 0) {
+  const vw = width - cover, floor = vh - 38, wide = vw >= 350, mid = vw >= 250;
+  const shop = Math.min(Math.round(vw * 0.62), vw - STALL.w - 24), tree = Math.max(56, Math.round(vw * 0.13));
+  return wide ? { floor, tree, team: Math.round((tree + 40 + shop) / 2) + 4, shop }
+    : mid ? { floor, tree: null, team: Math.round(vw * 0.2), shop: vw - STALL.w - 26 } : { floor, tree: null, team: Math.round(vw * 0.36), shop: Math.round((vw - STALL.w - 22) / 2) };
+}
+
+function rooftop(g: G, vw: number, vh: number, floor: number) {
+  const top = floor - 16;
+  g.drawImage(night(vw, vh), 0, 0);
+  mist(g, 0, top - 50, vw, 50, "#0a161c", 0, 0.8);
+  // mureta e chão de laje
+  box(g, 0, top - 14, vw, 16, "#2a2430"); box(g, 0, top - 16, vw, 3, "#4a4150"); box(g, 0, top - 16, vw, 1, "#6a5e70");
+  for (let c = 0; c * 14 < vw; c++) for (let r = 0; r < 2; r++) box(g, c * 14 + r * 7, top - 12 + r * 6, 12, 5, shade("#332b38", noise(c * 5 + r) * 0.16 - 0.06));
+  box(g, 0, top + 2, vw, vh, "#231f29"); mist(g, 0, top + 2, vw, 10, "#0e0c12", 0.8, 0);
+  for (let i = 0; i < vw / 16; i++) { const x = noise(i * 3 + 5) * vw, y = top + 6 + noise(i * 7 + 2) * (vh - top - 8); box(g, x, y, 5 + noise(i) * 14, 1, "#2f2936"); if (i % 3 === 0) box(g, x + 3, y + 2, 4, 1, "#1a171f"); }
+  // chaminé e antena no fundo
+  for (let i = 0, x = 12; x < vw; i++, x += 120 + noise(i) * 60) { box(g, x, top - 30, 12, 15, "#2e2430"); box(g, x - 1, top - 32, 14, 3, "#4a3c48"); box(g, x + 60, top - 44, 1, 28, "#1a2a30"); for (const v of [42, 37, 32]) box(g, x + 55, top - v, 11, 1, "#1a2a30"); }
+}
+
+/** A macieira, num vaso de tábuas. */
+function appleTree(g: G) {
+  const x = 62, y = 128, bark = "#6b4a38", limb = (x0: number, y0: number, x1: number, y1: number, w0: number, w1: number) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0)); for (let i = 0; i <= n; i++) { const k = i / n, w = w0 + (w1 - w0) * k, px = x0 + (x1 - x0) * k + Math.sin(k * 5) * 1.5, py = y0 + (y1 - y0) * k; box(g, px - w / 2, py, w, 2, bark); box(g, px - w / 2, py, Math.max(1, w / 4), 2, "#94664c"); box(g, px + w / 2 - w / 4, py, Math.max(1, w / 4), 2, "#3f2a24"); } };
+  // copa em três massas, a de trás mais escura
+  for (const [dx, dy, rx, ry, c] of [[-26, -84, 24, 17, "#17342f"], [26, -86, 25, 18, "#17342f"], [0, -100, 30, 20, "#17342f"], [-24, -87, 20, 13, "#22534a"], [24, -90, 21, 14, "#22534a"], [0, -104, 25, 15, "#22534a"], [-27, -91, 13, 7, "#33786a"], [20, -95, 14, 7, "#33786a"], [-3, -110, 17, 7, "#33786a"]] as const) disc(g, x + dx, y + dy, rx, ry, c);
+  for (let i = 0; i < 70; i++) { const a = noise(i) * 6.28, r = Math.sqrt(noise(i + 90)), px = x + Math.cos(a) * r * 46, py = y - 95 + Math.sin(a) * r * 24; box(g, px, py, 3, 1, i % 3 ? "#1b3f38" : "#4a9a80"); }
+  limb(x, y - 16, x - 1, y - 62, 13, 8); limb(x - 1, y - 58, x - 24, y - 84, 6, 2); limb(x, y - 60, x + 25, y - 86, 6, 2); limb(x, y - 62, x + 3, y - 100, 6, 2); limb(x - 12, y - 72, x - 30, y - 74, 3, 1);
+  for (const [dx, w] of [[-9, 5], [7, 6]]) box(g, x + dx, y - 20, w, 4, bark);
+  for (const [dx, dy] of [[-32, -76], [-15, -92], [10, -82], [33, -82], [2, -112], [24, -101], [-26, -100]]) { disc(g, x + dx, y + dy, 4, 4, "#7d1f28"); disc(g, x + dx, y + dy, 3, 3, "#cf3a34"); box(g, x + dx - 2, y + dy - 2, 2, 2, "#ff9c86"); box(g, x + dx, y + dy - 6, 1, 3, "#94664c"); }
+  // vaso
+  taper(g, x, y - 17, 46, 40, 17, "#5a3a24"); for (let i = 0; i < 6; i++) box(g, x - 20 + i * 7, y - 15, 1, 14, "#3a2418"); box(g, x - 25, y - 19, 50, 4, "#7c5232"); box(g, x - 25, y - 19, 50, 1, "#b07c4a"); box(g, x - 21, y - 9, 42, 2, "#8a8a90");
+}
+
+export type HideoutView = { skins: HeroSkin[]; names: string[]; formation?: Formation; roles: { position: string }[]; sign: Sign; calm: boolean; cover: number };
+
+/** Um quadro do Esconderijo. */
+export function drawHideout(g: G, vw: number, vh: number, t: number, v: HideoutView) {
+  const s = spots(vw, vh, v.cover), beat = v.calm ? 0 : t;
+  g.drawImage(kept(`roof|${vw}x${vh}`, vw, vh, (c) => rooftop(c, vw, vh, s.floor)), 0, 0);
+  // varal de lâmpadas de ponta a ponta
+  const n = Math.ceil(vw / 22);
+  for (let x = 0; x < vw; x++) box(g, x, s.floor - 150 + Math.sin(((x % 88) / 88) * Math.PI) * 9, 1, 1, "#1a1418");
+  for (let i = 0; i <= n; i++) { const x = i * 22 + 11, y = s.floor - 148 + Math.sin(((x % 88) / 88) * Math.PI) * 9, on = v.calm || noise(i + Math.floor(t * 0.7)) > 0.06; box(g, x - 1, y, 3, 3, on ? "#ffe2a0" : "#6b4a2c"); if (on) glow(g, x, y + 1, 12, "#ffb347", 0.32); }
+
+  if (s.tree !== null) {
+    glow(g, s.tree, s.floor - 74, 74, "#cf3a34", 0.15 + Math.sin(beat * 1.4) * 0.03);
+    g.drawImage(kept("tree", 124, 130, appleTree), s.tree - 62, s.floor - 126);
+    // a maçã de cima brilha
+    glow(g, s.tree + 2, s.floor - 110, 14, "#ff5a4a", 0.5 + Math.sin(beat * 2.2) * 0.15);
+  }
+  stall(g, s.shop, s.floor + 2, t, v.sign, { calm: v.calm, look: -1 });
+
+  // tapete e o time, na formação em que ele vai lutar
+  const seats = SEATS[v.formation?.key ?? "1-1-1"], middle = (Math.min(...seats.map((q) => q.x)) + Math.max(...seats.map((q) => q.x))) / 2, order = orderOf(v.roles, v.formation), rowY = [s.floor + 1, s.floor + 8, s.floor + 15];
+  pool(g, s.team, s.floor + 10, 70, 13, "#ffb347", 0.42);
+  order.map((slot, i) => ({ slot, ...seats[i] })).sort((a, b) => a.row - b.row).forEach(({ slot, x: at, row }) => {
+    const skin = v.skins[slot], x = Math.round(s.team + (at - middle) * (s.tree === null ? 1.15 : 1.4)), y = rowY[row], art = artOf(skin.hero), wide = art?.wide ?? 10, tall = art?.tall ?? 36;
+    g.globalAlpha = 0.45; box(g, x - wide, y - 1, wide * 2, 3, "#000"); box(g, x - wide + 3, y - 2, wide * 2 - 6, 5, "#000"); g.globalAlpha = 1;
+    const halo = (front: boolean) => { if (skin.aura) drawAura(g, glow, skin.aura, x, y, tall, wide, beat + slot * 3, front); };
+    halo(false);
+    const spr = art && skin.hero ? artSprite(skin.hero, "idle", Math.floor(beat * 4 + slot * 1.3) % 4, skin.wear) : heroSprite(skin.look, "idle", Math.floor(beat * 2.4 + slot * 0.5));
+    g.drawImage(spr.img, x - spr.fx, y - spr.fy);
+    halo(true);
+    pixelLabel(g, v.names[slot], x, y - tall - 9 - (row === 1 ? 0 : row === 0 ? 7 : -2), "text", mix(skin.ring, "#ffffff", 0.55));
+  });
+}
+
+/** Chão embaixo do carrinho, na tela da loja. */
+export const FRONT = 22;
+/** O carrinho de perto, para a tela da loja: cabe a frente toda, com um pedaço do telhado. */
+export function drawShopfront(g: G, vw: number, vh: number, t: number, o: { sign: Sign; calm: boolean; talk: boolean }) {
+  const floor = vh - FRONT;
+  g.drawImage(kept(`front|${vw}x${vh}`, vw, vh, (c) => rooftop(c, vw, vh, floor)), 0, 0);
+  pool(g, vw / 2, floor + 6, Math.round(vw * 0.45), 14, "#ffb347", 0.35);
+  stall(g, Math.round((vw - STALL.w - 22) / 2), floor + 4, t, o.sign, { calm: o.calm, talk: o.talk });
+}

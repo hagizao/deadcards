@@ -16,7 +16,7 @@ const clock = (s: number) => { const m = Math.floor(s / 60), h = Math.floor(m / 
 const Crown = () => <svg viewBox="0 0 9 7" aria-hidden className="h-3.5 w-4.5 shrink-0 fill-px-gold" shapeRendering="crispEdges"><path d="M0 1h1v1h1v1h1V2h1V0h1v2h1v1h1V2h1V1h1v6H0z" /></svg>;
 
 /** O que aconteceu na run, quando o time cai: quanto rendeu, o que cada herói fez e os melhores achados. */
-export function RunReport({ view, skins, names, onBack, onTeam }: { view: View; skins: HeroSkin[]; names: string[]; onBack: () => void; onTeam?: () => void }) {
+export function RunReport({ view, skins, names, onHome, onAgain }: { view: View; skins: HeroSkin[]; names: string[]; onHome: () => void; onAgain: () => void }) {
   const t = useT(IDLE), r = t.report;
   const locale = useLocale();
   const { run, seconds } = view, finds = run.finds ?? [];
@@ -100,9 +100,9 @@ export function RunReport({ view, skins, names, onBack, onTeam }: { view: View; 
       </div>
 
       <div className="flex flex-wrap gap-4">
-        <PixelButton gold className="px-5" onClick={onBack}>{t.back}</PixelButton>
+        <PixelButton gold className="px-5" onClick={onHome}>{t.home.go}</PixelButton>
+        <PixelButton className="px-5" onClick={onAgain}>{t.home.again}</PixelButton>
         {alert && allowed === "default" && <PixelButton className="px-5" onClick={askNotify}>{t.alert.ask}</PixelButton>}
-        {onTeam && <PixelButton className="px-5 max-xl:hidden" onClick={onTeam}>{t.showCards}</PixelButton>}
         {alert && allowed === "granted" && <span className="self-center text-px-dim">{t.alert.asked}</span>}
       </div>
     </section>
