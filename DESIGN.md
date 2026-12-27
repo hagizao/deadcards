@@ -127,6 +127,11 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-27: Cards Game, Miniatura: a janela por cima dos outros programas usa o teto rasgado, que é só dela; a página continua retangular. Um palco por vez: com a miniatura aberta, a página mostra um aviso no lugar.
 - 2026-12-27: Cards Game, time caído: título e ícone da aba, um som curto e, com permissão pedida só por botão, um aviso do computador por queda. Nada recomeça sozinho.
 - 2026-12-27: Cards Game, progresso na conta: com login, uma linha discreta diz que está salvo. Dois progressos diferentes ou o jogo aberto em outro lugar param a luta e pedem uma escolha.
+- 2026-12-27: Cards Game, Esconderijo: o jogo abre num telhado que é o menu entre uma run e outra. A macieira abre as habilidades, o time abre equipamento e formação, o carrinho abre a loja, e o único botão dourado começa a run. Uma run no meio continua de onde parou. Pedido do dono: um menu completo antes de lutar.
+- 2026-12-27: Cards Game, Loja de Curiosidades: segue a Curiosity Shop do Deadlock (vagão com letreiro de lâmpadas, neon verde, caldeira e o busto de turbante), desenhada em código e com falas próprias. Oito ofertas por dia, iguais para todos, que trocam à meia-noite de Brasília. Só almas do jogo, sem dinheiro nem sorteio pago: é vitrine com preço, nunca cassino.
+- 2026-12-27: Cards Game, preços: a peça Eternus custa 3,5 milhões de almas, de 165 a 195 horas de quem só junta, e cada oferta de joia ou cosmético tem 0,8% de chance de ser uma (perto de um dia em cada vinte).
+- 2026-12-27: Cards Game, joias: 28 colares e 28 anéis, um de cada por herói, vendidos só na loja. Cada um é uma frase "quando isto, faz aquilo", para dar vontade de combinar com o herói; a silhueta mostra os que faltam.
+- 2026-12-27: Cards Game, árvore: saíram as bolinhas azuis em volta dos nós. Cada bifurcação tem dois lados com efeitos diferentes e o mesmo valor em pontos, e não há duas habilidades iguais em seguida.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.
