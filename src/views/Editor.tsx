@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useAnimate } from "motion/react";
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { api, useData } from "../lib/data";
 import { DEFAULT_TIER_CONFIG, POSITIONS, REGIONS, STAT_KEYS, calculateOVR, cardVersions, getPlayerHistory, getPlayerOvr, isAltHero, isMainCard, isRetired, ALT_HERO_DROP } from "../lib/cards";
 import { asPlayedHero, playedStats } from "../lib/cardKinds";
@@ -24,6 +24,9 @@ import { FINISH_LOOKS, FINISH_PRESETS, STAMP_MAX, resolveFinish, type PackFinish
 import { downloadBlob } from "../lib/cardImage";
 import { PACK_SOUNDS, hasPackFile, previewPackSound, renderPackSoundWav, type PackSoundId, type SoundHandle } from "../lib/packSounds";
 import { DEFAULT_PACK_ODDS, DEFAULT_RARITY_ODDS, PACK_KINDS, PACK_NAME_MAX, cardChances, chanceSummary, drawCard, packKind, packPool, type PackKind, type PackType, type RarityOf } from "../lib/packs";
+
+// o desenho dos 44 heróis é pesado: só baixa quando uma carta é aberta
+const Wardrobe = lazy(() => import("../components/Wardrobe"));
 
 const SECTIONS = [
   { id: "card", label: "Carta" },
@@ -468,7 +471,7 @@ function PlayerForm({ editId, onEditId, versionOf, onNewVersion }: { editId: str
       if (!c) {
         const id = newId("p");
         await api.save("players", id, { ...structuredClone(main), id, hero, stats, ovr, variantOf: main.id, altHero: true, history: [{ date: today(), ovr, base: true }],
-          special: undefined, specialText: undefined, frame: undefined, art: undefined, inactive: undefined, exclusive: undefined });
+          special: undefined, specialText: undefined, frame: undefined, art: undefined, skin: undefined, inactive: undefined, exclusive: undefined });
         continue;
       }
       const same = !c.inactive && getPlayerOvr(c) === ovr && STAT_KEYS.every((k) => c.stats[k] === stats[k]) && c.name === main.name && c.teamId === main.teamId && c.position === main.position;
@@ -674,6 +677,14 @@ function PlayerForm({ editId, onEditId, versionOf, onNewVersion }: { editId: str
             </div>
           )}
         </div>
+
+        <section className="space-y-4 border-l border-zinc-200/15 pl-4">
+          <div className="space-y-1">
+            <h3 className="text-[11px] font-bold tracking-[0.18em] text-zinc-400 uppercase">Armário do Cards Game</h3>
+            <p className="text-sm text-pretty text-zinc-300">Como esta carta aparece dentro do jogo. Vale ao salvar a carta.</p>
+          </div>
+          <Suspense fallback={<p role="status" className="text-sm text-zinc-300">Abrindo o armário…</p>}><Wardrobe card={d} onChange={(skin) => set({ skin })} /></Suspense>
+        </section>
 
         <div className="space-y-3 border-l-2 border-amber-200/30 pl-4">
           <label className="flex items-center gap-2 text-sm font-bold text-amber-200">
