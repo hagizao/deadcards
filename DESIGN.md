@@ -85,6 +85,9 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-26 — Jogo idle: cada arma atira no ritmo real do Deadlock (rajada, automática, tiro único ou feixe) e com o projétil do herói — quem joga reconhece o herói também pelo jeito de atirar.
 - 2026-12-26 — Jogo idle: o especial é do herói, em qualquer função da carta, e dez deles são suportes de verdade (cura, escudo ou enfraquecer); pedra, sono, coelho e escudo mudam o desenho de quem sofre o efeito — dá para ler a luta sem texto.
 - 2026-12-26 — Jogo idle: cada herói tem dano, cura, controle e recarga próprios; time sem suporte cai antes, e chefão nunca fica preso mais de 1 segundo — escolher heróis importa, mas nenhum é obrigatório nem trava a luta.
+- 2026-12-26 — Jogo idle: inimigos são os Haunts dos camps do Deadlock, uma espécie por acampamento e com a cor do olho dizendo o tier; zumbi e lobisomem são visitas raras (guia em `docs/idle-inimigos.md`) — quem joga reconhece o lugar e sente a dificuldade subir.
+- 2026-12-26 — Jogo idle: a barra do chefão é desenhada em pixels dentro do palco, com o nome na fonte do jogo pixelada, marcas de mudança de fase e o golpe que vem — faz parte da luta; a versão para leitor de tela continua no HTML.
+- 2026-12-26 — Jogo idle: a força vem do atributo específico da carta, não do OVR, e pesa mais na vaga que o cobra — qualquer herói pode ir em qualquer vaga, com resultado diferente.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.

@@ -621,7 +621,7 @@ Os números valem para qualquer função da carta e ficam em `src/lib/idle/speci
 - Os grandes ultimates (Bebop, Seven, Mina, Rem, Abrams, Lash) demoram mais a voltar.
 - Controle em um alvo dura até 1,5 s; em todos, até 1,2 s. Chefão fica preso no máximo 1 s, e só 0,4 s quando o controle é em grupo.
 - Inimigo enfraquecido bate 60% mais fraco.
-- A carta de suporte cura mais; a de dano (Carry) fere mais no especial.
+- O atributo Pool da carta aumenta a força do especial; Suporte aumenta cura e escudo; Macro encurta a recarga (veja `idle-inimigos.md`).
 
 | Herói | Dano | Cura | Controle | Recarga |
 |---|---|---|---|---|
