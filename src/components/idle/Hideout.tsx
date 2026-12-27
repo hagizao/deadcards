@@ -1,29 +1,35 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { useLocale, useT } from "../../lib/i18n";
 import type { HeroInfo, View } from "../../lib/idle/game";
-import { drawHideout, spots } from "../../lib/idle/hideoutArt";
+import { drawHideout, signSizes, spots, startAt, type Spot } from "../../lib/idle/hideoutArt";
 import type { HeroSkin } from "../../lib/idle/render";
 import { nextStock } from "../../lib/idle/shop";
 import { IDLE } from "../../lib/idle/text";
-import { PixelButton, Soul, pixelBtn } from "./pixel";
+import { PixelButton, Soul } from "./pixel";
 import { countdown, useNow } from "./useNow";
 import { usePixelScene, type SceneBox } from "./usePixelScene";
 
 /** Largura das abas da direita e da gaveta aberta, que cobrem o cenário no desktop. */
 const TABS = 128, DRAWER = 624;
-const coverOf = (box: SceneBox, aside: boolean) => (matchMedia("(min-width: 80rem)").matches ? Math.round((aside ? DRAWER : TABS) / box.dot) : 0);
+const wideScreen = () => matchMedia("(min-width: 80rem)");
+const useWide = () => useSyncExternalStore((fn) => { const m = wideScreen(); m.addEventListener("change", fn); return () => m.removeEventListener("change", fn); }, () => wideScreen().matches);
 
 /**
  * O Esconderijo: o menu entre uma run e outra, no lugar do palco. A macieira abre as habilidades, o time abre a gaveta de equipamento
- * e o carrinho abre a loja. No celular os mesmos lugares são tocáveis, e os botões vêm embaixo.
+ * e o carrinho abre a loja. No desktop os nomes são placas do próprio cenário; no celular os lugares são tocáveis e os botões vêm embaixo.
  */
 export function Hideout({ view, skins, names, heroes, free, aside, full, onStart, onTree, onTeam, onShop }: { view: View; skins: HeroSkin[]; names: string[]; heroes: HeroInfo[]; /** Pontos de habilidade para gastar. */ free: number; aside: boolean; full: boolean; onStart: () => void; onTree: () => void; onTeam: () => void; onShop: () => void }) {
-  const t = useT(IDLE), locale = useLocale(), now = useNow();
+  const t = useT(IDLE), locale = useLocale(), now = useNow(), wide = useWide();
   const ref = useRef<HTMLCanvasElement>(null);
-  const { save } = view, formation = save.formation, sign = t.shop.sign;
-  const draw = useCallback((g: CanvasRenderingContext2D, box: SceneBox, time: number, calm: boolean) => drawHideout(g, box.w, box.h, time, { skins, names, formation, roles: heroes, sign, calm, cover: coverOf(box, aside) }), [skins, names, formation, heroes, sign, aside]);
+  const [hot, setHot] = useState<Spot | null>(null);
+  const { save } = view, formation = save.formation, sign = t.shop.sign, left = countdown(nextStock(now) - now), points = free > 0 ? t.tree.points(free) : undefined;
+  const cover = useCallback((box: SceneBox) => (wide ? Math.round((aside ? DRAWER : TABS) / box.dot) : 0), [wide, aside]);
+  const draw = useCallback((g: CanvasRenderingContext2D, box: SceneBox, time: number, calm: boolean) => drawHideout(g, box.w, box.h, time, {
+    skins, names, formation, roles: heroes, sign, calm, cover: cover(box), signs: wide ? { start: t.home.start, tree: t.tree.title, points, board: [t.shop.board, left], hot } : undefined,
+  }), [skins, names, formation, heroes, sign, cover, wide, t, points, left, hot]);
   const { box } = usePixelScene(ref, 225, 212, draw);
-  const at = box && spots(box.w, box.h, coverOf(box, aside)), dot = box?.dot ?? 1;
+  const at = box && spots(box.w, box.h, cover(box)), dot = box?.dot ?? 1, size = signSizes({ start: t.home.start, tree: t.tree.title, points, board: [t.shop.board, left] }), low = wide ? 34 : 0;
+  const place = (key: Spot) => ({ dot, onHot: (on: boolean) => setHot((h) => (on ? key : h === key ? null : h)) });
   return (
     <section aria-label={t.home.title} className={`pixel-panel relative aspect-225/253 w-full overflow-hidden sm:aspect-320/253 xl:aspect-auto ${full ? "xl:h-[calc(100dvh-1rem)]" : "xl:h-[clamp(36.75rem,calc(100dvh-12.5rem),46rem)]"}`} style={{ "--px-frame": "var(--color-px-gold)" } as React.CSSProperties}>
       <canvas ref={ref} aria-hidden width={box?.w} height={box?.h} className="absolute top-0 left-0 max-w-none pixelated" style={box ? { width: box.w * dot, height: box.h * dot } : undefined} />
@@ -35,10 +41,10 @@ export function Hideout({ view, skins, names, heroes, free, aside, full, onStart
       </header>
 
       {at && <>
-        {at.tree !== null && <Spot x={at.tree * dot} w={104 * dot} floor={at.floor * dot} tall={126 * dot} label={t.tree.title} plate={!aside} gold={free > 0} note={free > 0 ? t.tree.points(free) : undefined} onClick={onTree} />}
-        <Spot x={(at.shop + 96) * dot} w={156 * dot} floor={at.floor * dot} tall={136 * dot} label={t.shop.title} plate={!aside} note={countdown(nextStock(now) - now)} onClick={onShop} />
-        <Spot x={at.team * dot} w={(at.tree === null ? 92 : 124) * dot} floor={(at.floor + 16) * dot} tall={74 * dot} label={t.home.team} onClick={onTeam} />
-        <div className="absolute bottom-5 -translate-x-1/2 max-xl:hidden" style={{ left: at.team * dot }}><StartButton onClick={onStart} label={t.home.start} /></div>
+        {at.tree !== null && <Place {...place("tree")} x={at.tree} w={104} top={at.floor - 126} bottom={at.floor + low} label={points ? `${t.tree.title}, ${points}` : t.tree.title} onClick={onTree} />}
+        <Place {...place("shop")} x={at.shop + 96} w={156} top={at.floor - 136} bottom={at.floor + (at.tree === null ? 0 : low)} label={`${t.shop.title}, ${t.shop.resets(left)}`} onClick={onShop} />
+        <Place dot={dot} x={at.team} w={at.tree === null ? 92 : 124} top={at.floor - 58} bottom={at.floor + (wide ? 13 : 18)} label={t.home.team} onClick={onTeam} />
+        {wide && <Place {...place("start")} x={startAt(at, size)} w={size.start.w + 4} top={at.floor + 13} bottom={at.floor + 38} label={t.home.start} onClick={onStart} />}
       </>}
     </section>
   );
@@ -47,13 +53,13 @@ export function Hideout({ view, skins, names, heroes, free, aside, full, onStart
 export const StartButton = ({ onClick, label, className = "" }: { onClick: () => void; label: string; className?: string }) => <PixelButton gold className={`min-h-14 px-6 whitespace-nowrap ${className}`} onClick={onClick}><Swords />{label}</PixelButton>;
 const Swords = () => <svg viewBox="0 0 11 11" aria-hidden className="size-5.5 shrink-0 fill-px-ink" shapeRendering="crispEdges"><path d="M0 0h2v1h1v1h1v1h1v1h1V3h1V2h1V1h1V0h2v2h-1v1H9v1H8v1H7v1h1v1h1V6h1v2H9v1h1v1h1v1H9v-1H8V9H6V8h1V7H6V6H5v1H4v1h1v1H3v1H2v1H0V9h1V8h1V7H1V6h1v1h1V6h1V5H3V4H2V3H1V2H0z" /></svg>;
 
-/** Um lugar do cenário que abre algo. A placa com o nome só existe no desktop; no celular o botão de baixo já diz. */
-function Spot({ x, w, floor, tall, label, plate, note, gold, onClick }: { x: number; w: number; floor: number; tall: number; label: string; plate?: boolean; note?: string; gold?: boolean; onClick: () => void }) {
+/** Um lugar do cenário que abre algo, em pontos do desenho. Quem mostra o nome e acende é a placa desenhada (`onHot`). */
+function Place({ dot, x, w, top, bottom, label, onClick, onHot }: { dot: number; x: number; w: number; top: number; bottom: number; label: string; onClick: () => void; onHot?: (on: boolean) => void }) {
   return (
-    <button type="button" onClick={onClick} aria-label={label} className="group absolute flex -translate-x-1/2 cursor-pointer flex-col items-center justify-end focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-zinc-100" style={{ left: x, width: w, top: floor - tall, height: tall }}>
+    <button type="button" onClick={onClick} aria-label={label} onPointerEnter={() => onHot?.(true)} onPointerLeave={() => onHot?.(false)} onFocus={() => onHot?.(true)} onBlur={() => onHot?.(false)}
+      className="group absolute -translate-x-1/2 cursor-pointer focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-zinc-100" style={{ left: x * dot, width: w * dot, top: top * dot, height: (bottom - top) * dot }}>
       {/* o chão acende onde o ponteiro está */}
-      <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-px-gold/25 to-transparent opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none" />
-      {plate && <span aria-hidden className={`absolute top-full mt-2 whitespace-nowrap ${pixelBtn} ${gold ? "pixel-btn-gold text-px-ink" : "text-dl-text"} group-hover:brightness-125 group-active:brightness-90 max-xl:hidden`}>{label}{note && <span className={gold ? "" : "text-px-dim"}>{note}</span>}</span>}
+      <span aria-hidden className={`absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-px-gold/20 to-transparent opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-active:opacity-40 motion-reduce:transition-none ${onHot ? "hidden" : ""}`} />
     </button>
   );
 }
