@@ -5,11 +5,11 @@ import { claws, release, warn } from "./foeFx";
 import { BOSS_PLAN, isRare, type FoeSkill, type RareKey } from "./foes";
 import { drawAura, type Aura } from "./aura";
 import type { BossKey } from "./items";
-import { consolePanel, HUD_H, notice, statsCorner, WIDE_H, waveCorner, wavePlate, type HudHero, type HudStats, type HudText } from "./hud";
+import { consolePanel, facts, HUD_H, notice, statsCorner, WIDE_H, waveCorner, wavePlate, type HudHero, type HudStats, type HudText } from "./hud";
 import { pixelLabel } from "./pixelLabel";
 import { SPECIALS, type Form } from "./specials";
 import { boom, dot, later, line, oval, ring, smooth, type ArtPose, type Fx, type HeroArt, type Move, type Spot } from "./heroes/kit";
-import { GROUND, TILE, VIEW_H, sceneArt, stageCut } from "./scenes";
+import { GROUND, TILE, VIEW_H, sceneArt } from "./scenes";
 import { artSprite, canvas, crowSprite, foeSprite, heroSprite, pianoSprite, shade, urnSprite, type HeroLook, type Sprite } from "./sprites";
 import type { Wardrobe } from "./wardrobe";
 import { ARM_COLOR, TREE, type Talent } from "./tree";
@@ -86,7 +86,7 @@ export type Renderer = { frame: (sim: Sim, events: SimEvent[], dt: number, skins
 
 /** Largura máxima do palco, em pontos: acima disso o cenário repetiria demais. */
 const MAX_W = 440;
-export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; text: StageText; /** Teto rasgado e transparente, para o widget. Na página a janela é inteira. */ torn?: boolean }): Renderer {
+export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; text: StageText; /** Janelinha: onda, lugar, recorde e almas maiores, para ler de longe. */ mini?: boolean }): Renderer {
   let small = canvas(FIELD, VIEW_H);
   let shown = 0, pop = 0;
   const seen = new Map<number, Seen>();
@@ -123,7 +123,8 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
     if (small.c.width !== vw || small.c.height !== full) small = canvas(vw, full);
     // o escuro dos especiais cobre o palco todo, na largura que ele tem agora
     fx.width = vw;
-    const k = Math.max(1, Math.ceil((box.width * devicePixelRatio) / vw));
+    // na janelinha o dobro, no mínimo: é o que deixa a letra maior cair em pontos inteiros
+    const k = Math.max(opts.mini ? 2 : 1, Math.ceil((box.width * devicePixelRatio) / vw));
     if (out.width !== vw * k) { out.width = vw * k; out.height = full * k; }
     const g = small.g, spare = Math.max(0, vw - FIELD) * 0.4;
     // palco largo: a luta guarda as distâncias no meio, e a sobra vira caminho para entrar dos dois lados
@@ -291,15 +292,6 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
     // no tremor o fundo parado fica por baixo, para a beira não abrir
     if (shake > 0 && !opts.calm) { g.translate(Math.round((Math.random() - 0.5) * shake * 9), Math.round((Math.random() - 0.5) * shake * 7)); backdrop(); }
     if (dark > 0.02) { g.fillStyle = `rgba(20,4,16,${dark * 0.42})`; g.fillRect(-8, -8, vw + 16, VIEW_H + 16); }
-    // no widget o teto é rasgado e o que fica acima dele é transparente. O recorte não treme com o golpe
-    const cut = opts.torn ? stageCut(vw) : null;
-    if (cut) {
-      const moved = g.getTransform();
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      g.globalCompositeOperation = "destination-in"; g.drawImage(cut.mask, 0, 0);
-      g.globalCompositeOperation = "source-atop"; g.drawImage(cut.rim, 0, 0); g.globalCompositeOperation = "source-over";
-      g.setTransform(moved);
-    }
 
     paints = paints.filter((p) => (p.life -= dt) > 0);
     paintAll(g, true);
@@ -488,7 +480,6 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
 
     // luz e escuro só por cima do que está pintado, para não preencher o que é transparente
     g.setTransform(1, 0, 0, 1, 0, 0);
-    if (cut) { g.globalCompositeOperation = "destination-in"; g.drawImage(cut.sides, 0, 0); }
     g.globalCompositeOperation = "source-atop";
     if (white > 0 && !opts.calm) { g.fillStyle = `rgba(255,246,224,${Math.min(0.55, white * 1.4)})`; g.fillRect(-8, -8, vw + 16, VIEW_H + 16); }
     if (fade > 0) { g.fillStyle = `rgba(6,5,10,${Math.min(1, fade)})`; g.fillRect(-8, -8, vw + 16, VIEW_H + 16); }
@@ -509,8 +500,9 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
       if (wave !== shown) { shown = wave; pop = 0.5; }
       pop = Math.max(0, pop - dt);
       // com o time caído, o alto fica livre para o resumo da run
-      if (wide && !(sim.phase === "dead" && stats.covered)) statsCorner(g, stats, hud, whole, chief ? wave : 0); else if (chief && !wide) waveCorner(g, vw, wave);
-      if (!chief && sim.phase !== "dead") wavePlate(g, clear, wave, scene, hud, pop);
+      if (wide && !(sim.phase === "dead" && stats.covered)) statsCorner(g, sim.phase === "dead" ? { ...stats, goal: undefined } : stats, hud, whole, chief ? wave : 0); else if (chief && !wide) waveCorner(g, vw, wave);
+      if (!chief && !opts.mini && sim.phase !== "dead") wavePlate(g, clear, wave, scene, hud, pop);
+      if (!chief && !wide && !opts.mini && stats.goal && sim.phase !== "dead" && !omenNow(sim)) pixelLabel(g, stats.goal, clear / 2, 39, "text", "#ffd98a");
       const guest = sim.units.find((u) => !u.dead && isRare(u.kind));
       if (!chief && sim.phase !== "dead") { if (omenNow(sim)) notice(g, clear, opts.text.omen, "#ff8a7a", time); else if (guest && isRare(guest.kind)) notice(g, clear, opts.text.rares[guest.kind], "#ffcf7a", time); }
       const team = lineup(sim).map((u): HudHero => {
@@ -518,13 +510,21 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
         return { name: stats.names[u.slot] ?? "", level: stats.levels?.[u.slot], face: art && skin?.hero ? artSprite(skin.hero, "idle", 0, skin.wear) : heroSprite(skin.look, "idle", 0), tall: art?.tall ?? 30, ring: skin.ring, hp: u.hp / u.maxHp, shield: u.shield / u.maxHp, charge: charged(u), dead: u.dead, back: u.back };
       });
       // no palco largo o resumo da run cobre a faixa dos heróis: ela fica vazia
-      consolePanel(g, vw, wide && sim.phase === "dead" ? [] : team, wide ? null : stats, hud, whole, time);
+      consolePanel(g, vw, wide && sim.phase === "dead" ? [] : team, wide ? null : stats, hud, whole, time, opts.mini);
     }
 
     const og = out.getContext("2d")!;
     og.imageSmoothingEnabled = false;
     og.clearRect(0, 0, out.width, out.height);
     og.drawImage(small.c, 0, 0, out.width, out.height);
+    if (opts.mini && hud && stats && !wide) {
+      // a letra grande é escrita já na tela ampliada, cada ponto dela com uma vez e meia o tamanho dos outros
+      const s = Math.round(k * 1.5), q = k / s, plate = !chief && sim.phase !== "dead";
+      og.setTransform(s, 0, 0, s, 0, 0);
+      if (plate) wavePlate(og, vw * q, Math.max(1, shown), scene, hud, pop);
+      facts(og, vw * q, (VIEW_H + 58) * q, stats, hud, whole);
+      og.setTransform(1, 0, 0, 1, 0, 0);
+    }
   };
   return { frame, reset };
 }

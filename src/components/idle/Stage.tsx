@@ -18,19 +18,20 @@ import { ItemIcon, ItemName, PixelButton } from "./pixel";
  * O palco, numa moldura de pixel. Onda, vida, carga do especial, almas e recorde são desenhados
  * nele, em pixels (lib/idle/hud.ts); aqui ficam a versão para leitor de tela e o acampamento, que tem botão.
  */
-export function Stage({ game, view, skins, names, levels, aside, full, mini, onHero }: { game: Game; view: View; skins: HeroSkin[]; names: string[]; aside: boolean; /** Nível da carta de cada vaga; recruta não tem. */ levels: (number | undefined)[]; /** Em tela cheia, o palco toma a altura toda. */ full: boolean; /** Na janelinha por cima dos outros programas: toma ela inteira, com o teto rasgado. */ mini?: boolean; /** Clicou num herói da barra: abre a ficha da vaga dele. */ onHero?: (slot: number) => void }) {
+export function Stage({ game, view, skins, names, levels, aside, full, mini, onHero }: { game: Game; view: View; skins: HeroSkin[]; names: string[]; aside: boolean; /** Nível da carta de cada vaga; recruta não tem. */ levels: (number | undefined)[]; /** Em tela cheia, o palco toma a altura toda. */ full: boolean; /** Na janelinha por cima dos outros programas: toma ela inteira, com os números maiores. */ mini?: boolean; /** Clicou num herói da barra: abre a ficha da vaga dele. */ onHero?: (slot: number) => void }) {
   const t = useT(IDLE);
   const less = usePrefs().calm, calm = !!useReducedMotion() || less;
   const ref = useRef<HTMLCanvasElement>(null);
-  const live = useRef({ skins, names, levels, aside });
-  useEffect(() => { live.current = { skins, names, levels, aside }; }, [skins, names, levels, aside]);
+  const { goal: aim } = view, goal = aim && t.goal[aim.kind](t.waves(aim.left), String(aim.at));
+  const live = useRef({ skins, names, levels, aside, goal });
+  useEffect(() => { live.current = { skins, names, levels, aside, goal }; }, [skins, names, levels, aside, goal]);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     // na janelinha, os quadros, o relógio e a visibilidade são os dela: a página pode estar escondida atrás
     const doc = el.ownerDocument, win = doc.defaultView!;
-    const renderer = createRenderer(el, { calm, torn: mini, text: { bosses: t.bosses, skills: t.skills, exposed: t.exposed, cut: t.cut, returned: t.returned, level: t.level.up, omen: t.omen, rares: t.rares, hud: { wave: t.wave, scenes: t.scenes, best: t.best, souls: t.souls, waves: t.waves, level: t.level.name, lv: t.sheet.short } } });
+    const renderer = createRenderer(el, { calm, mini, text: { bosses: t.bosses, skills: t.skills, exposed: t.exposed, cut: t.cut, returned: t.returned, level: t.level.up, omen: t.omen, rares: t.rares, hud: { wave: t.wave, scenes: t.scenes, best: t.best, souls: t.souls, waves: t.waves, level: t.level.name, lv: t.sheet.short } } });
     let raf = 0, last = win.performance.now(), sim = game.getSim();
     const loop = (now: number) => {
       // o horário do primeiro quadro pode ser um pouco antes do início: nunca anda para trás
@@ -43,7 +44,7 @@ export function Stage({ game, view, skins, names, levels, aside, full, mini, onH
       const heroes = sim.units;
       for (const e of events) { const key = soundOf(e, (id) => heroes.some((u) => u.id === id && u.side === "hero")); if (key) playSound(key); }
       const { best, souls } = game.save;
-      renderer.frame(sim, events, dt, live.current.skins, { best, souls, names: live.current.names, levels: live.current.levels, covered: live.current.aside && win.matchMedia("(min-width: 80rem)").matches ? 496 / el.clientWidth : 0 });
+      renderer.frame(sim, events, dt, live.current.skins, { best, souls, names: live.current.names, levels: live.current.levels, goal: live.current.goal ?? undefined, covered: live.current.aside && win.matchMedia("(min-width: 80rem)").matches ? 496 / el.clientWidth : 0 });
       raf = win.requestAnimationFrame(loop);
     };
     raf = win.requestAnimationFrame(loop);
@@ -80,7 +81,7 @@ export function Stage({ game, view, skins, names, levels, aside, full, mini, onH
       <dl className="sr-only">
         <dt>{t.wave(view.wave)}</dt><dd>{t.scenes[view.scene]}</dd>
         <dt>{t.best}</dt><dd>{save.best}</dd>
-        <dt>{t.souls}</dt><dd>{save.souls}</dd>
+        <dt>{t.souls}</dt><dd>{save.souls}{goal && !camp && `. ${goal}`}</dd>
         {names.map((name, i) => levels[i] && <Fragment key={i}><dt>{name}</dt><dd>{t.level.name(levels[i])}</dd></Fragment>)}
         {boss && <><dt>{t.bosses[boss.key]}</dt><dd>{Math.round((boss.hp / boss.maxHp) * 100)}%{boss.maxShield > 0 && `, ${t.shield} ${Math.round((boss.shield / boss.maxShield) * 100)}%`}</dd></>}
       </dl>

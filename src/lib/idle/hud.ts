@@ -10,7 +10,7 @@ import { canvas, type Sprite } from "./sprites";
 type G = CanvasRenderingContext2D;
 export type HudText = { wave: (n: number) => string; scenes: Record<SceneKey, string>; best: string; souls: string; waves: (n: number) => string; /** Nível por extenso e curto, para o palco estreito. */ level: (n: number) => string; lv: (n: number) => string };
 /** O que muda fora da luta e o motor não sabe. */
-export type HudStats = { best: number; souls: number; names: string[]; /** Nível da carta de cada vaga. */ levels?: (number | undefined)[]; /** Parte da largura coberta pela gaveta aberta, de 0 a 1. */ covered?: number };
+export type HudStats = { best: number; souls: number; names: string[]; /** Nível da carta de cada vaga. */ levels?: (number | undefined)[]; /** Parte da largura coberta pela gaveta aberta, de 0 a 1. */ covered?: number; /** O alvo da run, já escrito. */ goal?: string };
 export type HudHero = { name: string; level?: number; face: Sprite; tall: number; ring: string; hp: number; shield: number; charge: number; dead: boolean; back: number };
 
 /** Altura do painel de baixo: os três heróis e, sob eles, uma faixa com os números. */
@@ -62,7 +62,7 @@ function backing(vw: number, h: number, each: number, heroes: HudHero[], tall: b
   return wood.c;
 }
 
-export function consolePanel(g: G, vw: number, heroes: HudHero[], stats: HudStats | null, text: HudText, fmt: (n: number) => string, time: number) {
+export function consolePanel(g: G, vw: number, heroes: HudHero[], stats: HudStats | null, text: HudText, fmt: (n: number) => string, time: number, /** Quem chama escreve os números, em outra escala. */ bare = false) {
   const top = VIEW_H + 3, each = Math.floor((vw - 8) / 3);
   // no palco estreito o nível tem linha própria, senão ele cortaria o nome
   const tall = !!stats, row = tall ? 11 : 0, pad = tall ? 0 : 2;
@@ -86,11 +86,14 @@ export function consolePanel(g: G, vw: number, heroes: HudHero[], stats: HudStat
     bar(g, bx, top + 20 + row, bw, 5, h.charge, ready ? "#ffc84a" : "#c9852a", ready ? "#fff0b0" : "#dfb15e");
     if (ready) box(g, bx + 1 + ((time * 40) % (bw - 4)), top + 21 + row, 2, 3, "#ffffff");
   });
-  if (!stats) return;
-  // os números, um em cada metade: ícone, nome e valor
-  const facts = [["best", text.best, String(stats.best), CREAM], ["souls", text.souls, fmt(stats.souls), "#8fffe0"]] as const, half = Math.floor((vw - 8) / 2);
-  facts.forEach(([key, name, value, color], i) => {
-    const x = 2 + i * (half + 2), y = top + 56, right = x + 26 + labelWidth(name, "text");
+  if (stats && !bare) facts(g, vw, top + 56, stats, text, fmt);
+}
+
+/** Recorde e almas, um em cada metade: ícone, nome e valor. `y` é o meio da linha. */
+export function facts(g: G, vw: number, y: number, stats: HudStats, text: HudText, fmt: (n: number) => string) {
+  const list = [["best", text.best, String(stats.best), CREAM], ["souls", text.souls, fmt(stats.souls), "#8fffe0"]] as const, half = Math.floor((vw - 8) / 2);
+  list.forEach(([key, name, value, color], i) => {
+    const x = 2 + i * (half + 2), right = x + 26 + labelWidth(name, "text");
     icon(g, key, x + 12, y);
     pixelLabel(g, name, x + 24, y, "text", "#cdb8aa", 1, "left");
     pixelLabel(g, fit(value, "text", half - (right - x)), right + 1, y, "text", color, 1, "left");
@@ -107,6 +110,7 @@ export function statsCorner(g: G, stats: HudStats, text: HudText, fmt: (n: numbe
     pixelLabel(g, value, 21, y, "text", color, 1, "left");
     if (!wave && !stats.covered) pixelLabel(g, name, 25 + labelWidth(value, "text"), y, "text", "#d6e3e0", 1, "left");
   });
+  if (!wave && !stats.covered && stats.goal) pixelLabel(g, stats.goal, 5, 39, "text", "#ffd98a", 1, "left");
   if (wave) pixelLabel(g, text.wave(wave), 5, 39, "text", CREAM, 1, "left");
 }
 

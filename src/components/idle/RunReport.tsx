@@ -27,6 +27,8 @@ export function RunReport({ view, skins, names, onHome, onAgain }: { view: View;
     [r.kills, tally.reduce((a, h) => a + h.kills, 0).toLocaleString(locale), "text-dl-text"], [r.time, clock(seconds), "text-dl-text"],
   ] as const;
   const ups = names.map((_, i) => { const from = run.from?.[i], to = run.now?.[i]; return from && to && to > from ? ([from, to] as const) : null; });
+  // só anima quem ficou perto: dizer que faltaram 200 ondas não ajuda
+  const close = !run.record && !run.quit && view.goal?.kind === "record" && view.goal.left <= Math.max(5, view.goal.at * 0.1);
   const allowed = useNotifyPermission(), { alert } = usePrefs();
   return (
     <section aria-label={r.title} className="pixel-panel flex w-full flex-col gap-4 p-4 font-pixel text-pixel sm:p-5">
@@ -40,10 +42,13 @@ export function RunReport({ view, skins, names, onHome, onAgain }: { view: View;
           <div key={name} className="flex flex-col">
             <dt className="text-px-dim">{name}</dt>
             <dd className={`flex items-center gap-1.5 ${color}`}>{i === 0 && <Soul />}{value}</dd>
+            {i === 1 && !!run.scrapped && <dd className="text-px-dim">{t.tidy.scrapped(run.scrapped)}</dd>}
             {i === 0 && !!run.lost && <dd className="text-px-apple-light">{r.lost(run.lost.toLocaleString(locale))}</dd>}
           </div>
         ))}
       </dl>
+
+      {(close || !!run.swapped) && <p className="text-pretty text-px-gold">{close && t.goal.missed(t.waves(view.goal!.left))} {!!run.swapped && t.tidy.swapped(run.swapped)}</p>}
 
       {view.tally.length > 0 && (
         <table className="w-full table-fixed border-t-2 border-px-rim text-left">

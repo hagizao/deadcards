@@ -3,7 +3,7 @@ import { canvas, shade } from "./sprites";
 
 /**
  * Cenários do palco, desenhados em código e inspirados nos lugares do mapa do Deadlock. Cada um tem camadas que emendam nas pontas
- * e rolam em velocidades diferentes. O recorte com o teto rasgado (stageCut) é do widget; na página a janela é inteira.
+ * e rolam em velocidades diferentes.
  */
 
 export const VIEW_H = 180;
@@ -313,34 +313,3 @@ const ART: Record<SceneKey, () => Scene> = {
 };
 const made = new Map<SceneKey, Scene>();
 export const sceneArt = (k: SceneKey): Scene => { let s = made.get(k); if (!s) made.set(k, (s = ART[k]())); return s; };
-
-/** O rasgo do teto: onde ele passa em cada ponto da largura, de 0 a 1, e a altura em pontos do palco. */
-const TEAR: [number, number][] = [[0, 1], [0.05, 15], [0.1, 32], [0.155, 40], [0.19, 34], [0.225, 17], [0.27, 8], [0.31, 21], [0.355, 42], [0.39, 45], [0.43, 34], [0.47, 21], [0.51, 18], [0.56, 24], [0.61, 32], [0.66, 34], [0.7, 26], [0.75, 11], [0.805, 5], [0.85, 15], [0.89, 29], [0.93, 31], [0.965, 21], [1, 7]];
-function tearAt(k: number): number {
-  const i = Math.max(1, TEAR.findIndex(([x]) => x >= k)), [x0, y0] = TEAR[i - 1], [x1, y1] = TEAR[i], t = (k - x0) / (x1 - x0);
-  return y0 + (y1 - y0) * (t * t * (3 - 2 * t));
-}
-type Cut = { /** Teto rasgado, laterais e base. */ mask: HTMLCanvasElement; /** Só laterais e base: quem luta não é cortado pelo teto. */ sides: HTMLCanvasElement; /** Fibra clara do papel rasgado, na beira. */ rim: HTMLCanvasElement };
-const cuts = new Map<number, Cut>();
-/** Recorte do palco: um cartaz com as laterais e a base inteiras e o alto rasgado à mão. */
-export function stageCut(vw: number): Cut {
-  let cut = cuts.get(vw);
-  if (!cut) {
-    const mask = canvas(vw, VIEW_H), sides = canvas(vw, VIEW_H), rim = canvas(vw, VIEW_H);
-    // dentes do papel: degraus de dois a quatro pontos, e uma ou outra lasca mais funda
-    const tooth = (x: number) => (noise(Math.floor(x / 3) + 11) - 0.5) * 5 + (noise(Math.floor(x / 7) + 31) - 0.5) * 4 + (noise(x + 5) > 0.93 ? 3 : 0);
-    const left = (y: number) => Math.floor(noise(Math.floor(y / 9) + 3) * 2.4), right = (y: number) => Math.floor(noise(Math.floor(y / 8) + 57) * 2.4), foot = (x: number) => Math.floor(noise(Math.floor(x / 11) + 23) * 2.4);
-    for (let x = 0; x < vw; x++) {
-      const top = Math.max(0, Math.round(tearAt(x / (vw - 1)) + tooth(x))), low = VIEW_H - foot(x);
-      for (let y = 0; y < low; y++) {
-        if (x < left(y) || x >= vw - right(y)) continue;
-        box(sides.g, x, y, 1, 1, "#000");
-        if (y >= top) box(mask.g, x, y, 1, 1, "#000");
-      }
-      const thick = 1 + (noise(Math.floor(x / 4) + 71) > 0.55 ? 1 : 0);
-      box(rim.g, x, top, 1, thick, "#e8dcc0"); box(rim.g, x, top + thick, 1, 1, "rgba(14,12,20,0.55)");
-    }
-    cuts.set(vw, (cut = { mask: mask.c, sides: sides.c, rim: rim.c }));
-  }
-  return cut;
-}
