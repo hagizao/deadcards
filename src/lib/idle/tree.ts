@@ -19,44 +19,58 @@ export const TALENT_WORTH: Record<Talent, number> = {
   headhunt: 3, pierce: 3, slippers: 3, firstGear: 3, returnFire: 3, secondWind: 3, nova: 3, kevlar: 3, omnicharge: 3, trophies: 3, spiritBurn: 3, exposure: 3,
 };
 
-/** Habilidades com nome próprio que só somam números: as médias de cada braço e as pontes entre dois. */
+/** Habilidades com nome próprio que só somam números. */
 type Named = readonly [key: string, ...perks: Perk[]];
-type Tier = { hub: Perk; left: readonly [Perk, Perk]; right: readonly [Perk, Perk] };
-type ArmPlan = { root: Perk; tiers: readonly [Tier, Tier, Tier]; mids: readonly [Named, Named, Named, Named]; bigs: readonly [Talent, Talent]; finals: readonly [Talent, Talent] };
+/** Um lado do tronco: a pequena de entrada e as duas escolhas que saem dela. No alto do braço, a segunda escolha é um poder. */
+type Side = readonly [near: Perk, one: Named, other: Named | Talent];
+type Tier = { hub: Perk; left: Side; right: Side };
+type ArmPlan = { root: Perk; tiers: readonly [Tier, Tier, Tier]; finals: readonly [Talent, Talent] };
+/**
+ * Regras do mapa, conferidas em test/idle.test.ts: numa bifurcação os dois lados custam e valem o mesmo e não repetem efeito;
+ * e nenhuma habilidade repete o efeito de outra ligada a ela.
+ */
 const PLAN = {
-  MIR: {
-    root: "atk", tiers: [{ hub: "atk", left: ["crit", "crit"], right: ["atk", "opening"] }, { hub: "atk", left: ["finish", "finish"], right: ["boss", "atk"] }, { hub: "crit", left: ["sharp", "crit"], right: ["sharp", "atk"] }],
-    mids: [["heldBreath", "crit", "atk"], ["fastBullet", "atk", "opening"], ["mercy", "finish", "crit"], ["bossHunt", "boss", "atk"]], bigs: ["headhunt", "pierce"], finals: ["glass", "ricochet"],
-  },
-  MOV: {
-    root: "haste", tiers: [{ hub: "haste", left: ["dodge", "dodge"], right: ["haste", "opening"] }, { hub: "haste", left: ["dodge", "grit"], right: ["rage", "haste"] }, { hub: "dodge", left: ["haste", "rage"], right: ["haste", "haste"] }],
-    mids: [["newShoes", "haste", "dodge"], ["zipline", "opening", "haste"], ["slide", "dodge", "grit"], ["hotBlood", "rage", "haste"]], bigs: ["slippers", "firstGear"], finals: ["shadow", "frenzy"],
-  },
-  CON: {
-    root: "hp", tiers: [{ hub: "hp", left: ["armor", "hp"], right: ["regen", "hp"] }, { hub: "hp", left: ["thorns", "armor"], right: ["grit", "hp"] }, { hub: "armor", left: ["thorns", "hp"], right: ["regen", "grit"] }],
-    mids: [["thickHide", "armor", "hp"], ["soup", "regen", "hp"], ["ironThorns", "thorns", "armor"], ["lastStand", "grit", "hp"]], bigs: ["returnFire", "secondWind"], finals: ["colossus", "ghost"],
-  },
-  SUP: {
-    root: "care", tiers: [{ hub: "care", left: ["care", "care"], right: ["aid", "care"] }, { hub: "care", left: ["ward", "ward"], right: ["long", "care"] }, { hub: "aid", left: ["care", "aid"], right: ["ward", "regen"] }],
-    mids: [["healingHands", "care"], ["firstAid", "aid", "care"], ["shieldHug", "ward", "hp"], ["strongPrayer", "care", "long"]], bigs: ["nova", "kevlar"], finals: ["barrier", "rite"],
-  },
-  MAC: {
-    root: "tempo", tiers: [{ hub: "tempo", left: ["tempo", "xp"], right: ["souls", "souls"] }, { hub: "tempo", left: ["tempo", "long"], right: ["souls", "xp"] }, { hub: "tempo", left: ["tempo", "tempo"], right: ["xp", "souls"] }],
-    mids: [["minimap", "tempo", "xp"], ["fullUrn", "souls", "tempo"], ["rotation", "tempo", "long"], ["farm", "souls", "xp"]], bigs: ["omnicharge", "trophies"], finals: ["restless", "interest"],
-  },
-  POL: {
-    root: "magic", tiers: [{ hub: "magic", left: ["magic", "magic"], right: ["magic", "tempo"] }, { hub: "magic", left: ["long", "long"], right: ["blast", "magic"] }, { hub: "magic", left: ["magic", "stun"], right: ["magic", "blast"] }],
-    mids: [["dogEar", "magic"], ["secondPick", "magic", "tempo"], ["stickyHex", "long", "magic"], ["mysticBurst", "blast", "magic"]], bigs: ["spiritBurn", "exposure"], finals: ["echo", "overflow"],
-  },
+  MIR: { root: "atk", finals: ["glass", "ricochet"], tiers: [
+    { hub: "crit", left: ["opening", ["quickDraw", "atk", "haste"], ["heldBreath", "crit", "boss"]], right: ["atk", ["ironButt", "stun", "finish"], ["fastBullet", "opening", "haste"]] },
+    { hub: "atk", left: ["sharp", ["markedBullet", "haste", "boss"], ["mercy", "finish", "crit"]], right: ["crit", ["cleanScope", "opening", "sharp"], ["bossHunt", "boss", "atk"]] },
+    { hub: "crit", left: ["atk", ["eliteShot", "crit", "finish"], "headhunt"], right: ["finish", ["heavyCaliber", "atk", "sharp"], "pierce"] },
+  ] },
+  MOV: { root: "haste", finals: ["shadow", "frenzy"], tiers: [
+    { hub: "dodge", left: ["rage", ["danceStep", "grit", "opening"], ["newShoes", "haste", "dodge"]], right: ["haste", ["sideGlance", "dodge", "regen"], ["zipline", "opening", "atk"]] },
+    { hub: "haste", left: ["rage", ["tightrope", "opening", "regen"], ["slide", "dodge", "grit"]], right: ["grit", ["roofJump", "stun", "atk"], ["hotBlood", "rage", "haste"]] },
+    { hub: "dodge", left: ["haste", ["windFeet", "dodge", "opening"], "slippers"], right: ["rage", ["adrenaline", "haste", "leech"], "firstGear"] },
+  ] },
+  CON: { root: "hp", finals: ["colossus", "ghost"], tiers: [
+    { hub: "armor", left: ["regen", ["hedge", "thorns", "grit"], ["thickHide", "armor", "hp"]], right: ["hp", ["closedFist", "grit", "leech"], ["soup", "regen", "ward"]] },
+    { hub: "hp", left: ["grit", ["coldBlood", "regen", "leech"], ["ironThorns", "thorns", "armor"]], right: ["regen", ["lockedGate", "armor", "ward"], ["lastStand", "grit", "hp"]] },
+    { hub: "armor", left: ["thorns", ["rampart", "hp", "grit"], "returnFire"], right: ["hp", ["stoneSkin", "armor", "regen"], "secondWind"] },
+  ] },
+  SUP: { root: "care", finals: ["barrier", "rite"], tiers: [
+    { hub: "aid", left: ["ready", ["hotCoffee", "tempo", "regen"], ["healingHands", "care", "aid"]], right: ["care", ["umbrella", "ward", "ready"], ["firstAid", "aid", "hp"]] },
+    { hub: "care", left: ["aid", ["nightShift", "tempo", "armor"], ["shieldHug", "ward", "hp"]], right: ["ward", ["warmBlanket", "regen", "aid"], ["strongPrayer", "care", "ready"]] },
+    { hub: "ward", left: ["care", ["doctorBag", "aid", "ready"], "nova"], right: ["aid", ["saltWall", "ward", "care"], "kevlar"] },
+  ] },
+  MAC: { root: "tempo", finals: ["restless", "interest"], tiers: [
+    { hub: "souls", left: ["ready", ["exactChange", "souls", "opening"], ["minimap", "tempo", "xp"]], right: ["tempo", ["privateLesson", "xp", "ready"], ["fullUrn", "souls", "care"]] },
+    { hub: "tempo", left: ["xp", ["piggyBank", "souls", "magic"], ["rotation", "tempo", "haste"]], right: ["ready", ["objective", "boss", "haste"], ["farm", "souls", "xp"]] },
+    { hub: "xp", left: ["tempo", ["fullSchedule", "ready", "souls"], "omnicharge"], right: ["souls", ["gameSense", "tempo", "xp"], "trophies"] },
+  ] },
+  POL: { root: "magic", finals: ["echo", "overflow"], tiers: [
+    { hub: "tempo", left: ["blast", ["cauldron", "ready", "leech"], ["dogEar", "magic"]], right: ["magic", ["blackCandle", "blast", "opening"], ["secondPick", "tempo", "stun"]] },
+    { hub: "magic", left: ["ready", ["spiritHunger", "leech", "boss"], ["stickyHex", "magic", "stun"]], right: ["tempo", ["bloodPact", "leech", "ready"], ["mysticBurst", "blast", "magic"]] },
+    { hub: "ready", left: ["magic", ["chalkCircle", "tempo", "blast"], "spiritBurn"], right: ["blast", ["forbiddenWord", "magic", "stun"], "exposure"] },
+  ] },
 } as const satisfies Record<Arm, ArmPlan>;
 /** Uma ponte entre cada braço e o vizinho da direita. */
 const BRIDGES = { MIR: ["lightTrigger", "crit", "haste"], MOV: ["catSkin", "dodge", "hp"], CON: ["bigHeart", "hp", "care"], SUP: ["warTable", "care", "tempo"], MAC: ["pocketGrimoire", "tempo", "magic"], POL: ["hexedBullet", "magic", "atk"] } as const satisfies Record<Arm, Named>;
-export type NamedKey = (typeof PLAN)[Arm]["mids"][number][0] | (typeof BRIDGES)[Arm][0];
+type Tiers = (typeof PLAN)[Arm]["tiers"][number];
+type Choice = (Tiers["left"] | Tiers["right"])[1 | 2];
+export type NamedKey = Exclude<Choice, string>[0] | (typeof BRIDGES)[Arm][0];
 
-export type NodeKind = "root" | "small" | "mid" | "bridge" | "big" | "final";
-export const COST: Record<NodeKind, number> = { root: 1, small: 1, mid: 2, bridge: 2, big: 3, final: 5 };
+export type NodeKind = "root" | "small" | "mid" | "bridge" | "strong" | "big" | "final";
+export const COST: Record<NodeKind, number> = { root: 1, small: 1, mid: 2, bridge: 2, strong: 3, big: 3, final: 5 };
 /** Quanto do poder do herói cada tipo vale, em pontos de cem. O caro rende um pouco mais por ponto, para valer o caminho. */
-const NODE_WORTH = { root: 0.5, small: 0.5, mid: 1.2, bridge: 1.2 } as const;
+const NODE_WORTH = { root: 0.5, small: 0.5, mid: 1.2, bridge: 1.2, strong: 3 } as const;
 /** Dano, crítico e execução se multiplicam entre si: sem este desconto, o braço de Mira passava 10 ondas dos outros. */
 const ARM_WORTH: Partial<Record<Arm, number>> = { MIR: 0.55 };
 /** Pontos que o braço pede antes de abrir o poder final dele. */
@@ -76,12 +90,12 @@ const NODES = new Map<string, TreeNode>();
     plan.tiers.forEach((tier, t) => {
       const out = 285 + t * 165, hub = `hub${t}`;
       put(hub, "small", out, 0, { perks: give(arm, "small", tier.hub) }, t ? `hub${t - 1}` : "root");
-      ([["left", -1], ["right", 1]] as const).forEach(([key, way], i) => {
-        const [near, far] = tier[key], s = `${t}${key}`;
+      ([["left", -1], ["right", 1]] as const).forEach(([key, way]) => {
+        const [near, one, other] = tier[key], s = `${t}${key}`, top = t === 2;
+        const add = (at: string, out: number, side: number, [name, ...perks]: Named) => put(`${s}${at}`, top ? "strong" : "mid", out, side, { name: name as NamedKey, perks: give(arm, top ? "strong" : "mid", ...perks) }, `${s}A`);
         put(`${s}A`, "small", out + 26, way * 72, { perks: give(arm, "small", near) }, hub);
-        put(`${s}B`, "small", out + 12, way * 134, { perks: give(arm, "small", far) }, `${s}A`);
-        if (t === 2) put(`${s}C`, "big", out + 96, way * 122, { talent: plan.bigs[i] }, `${s}A`);
-        else { const [name, ...perks] = plan.mids[t * 2 + i]; put(`${s}C`, "mid", out + 92, way * 108, { name: name as NamedKey, perks: give(arm, "mid", ...perks) }, `${s}A`); }
+        add("B", out + 10, way * 140, one);
+        if (typeof other === "string") put(`${s}C`, "big", out + 96, way * 122, { talent: other }, `${s}A`); else add("C", out + 92, way * 108, other);
       });
     });
     plan.finals.forEach((talent, i) => put(`final${i}`, "final", 775, i ? 52 : -52, { talent, rival: id(`final${1 - i}`) }, "hub2"));

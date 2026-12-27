@@ -8,13 +8,13 @@ import { Game } from "../src/lib/idle/game";
 import { ART_HEROES } from "../src/lib/idle/heroes";
 import { akin, dressed, dyer, paletteOf, redye } from "../src/lib/idle/dye";
 import { auraOf } from "../src/lib/idle/aura";
-import { BACKS, COSMETICS, FACES, HATS, LOOK_ODDS, WORTH, cosmetic, lookPrice, rollCosmetic, type LookKey } from "../src/lib/idle/cosmetics";
+import { BACKS, COSMETICS, FACES, HATS, LOOK_ODDS, PER_POINT, WORTH, cosmetic, lookPrice, rollCosmetic, type LookKey, type Perk } from "../src/lib/idle/cosmetics";
 import { IDLE } from "../src/lib/idle/text";
 import { cleanWardrobe } from "../src/lib/idle/wardrobe";
 import { FRAME_PRESETS } from "../src/lib/rarity";
 import { SPECIALS } from "../src/lib/idle/specials";
 import { levelCost, levelOf, pointsAt, strength, waveXp, xpAt } from "../src/lib/idle/level";
-import { ARM_KEYS, BIGS, FINALS, TREE, TREE_COST, barrier, spent, talentsOf, treeNode, treePerks, validTree } from "../src/lib/idle/tree";
+import { ARM_KEYS, BIGS, FINALS, TALENT_WORTH, TREE, TREE_COST, barrier, spent, talentsOf, treeNode, treePerks, validTree, type TreeNode } from "../src/lib/idle/tree";
 import { BAG_MAX, forget, learn, trainedOf, addLook, addLoot, equip, equipBest, newSave, parseSave, scrap, unequip, upgrade, wearLook, type Save } from "../src/lib/idle/save";
 
 const stats = { MIR: 85, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 };
@@ -610,7 +610,7 @@ describe("jogo idle: níveis", () => {
 describe("jogo idle: árvore", () => {
   it("150 habilidades em seis braços iguais, todas ligadas à raiz e com nome nas três línguas", () => {
     expect(TREE).toHaveLength(150);
-    expect(TREE_COST).toBeGreaterThan(230); expect(TREE_COST).toBeLessThan(270);
+    expect(TREE_COST).toBeGreaterThan(270); expect(TREE_COST).toBeLessThan(310);
     for (const arm of ARM_KEYS) expect(TREE.filter((n) => n.arm === arm).map((n) => n.kind).sort()).toEqual(TREE.filter((n) => n.arm === "MIR").map((n) => n.kind).sort());
     const seen = new Set(["MIR-root"]), next = ["MIR-root"];
     while (next.length) for (const l of treeNode(next.pop()!)!.links) if (!seen.has(l)) { seen.add(l); next.push(l); }
@@ -623,6 +623,15 @@ describe("jogo idle: árvore", () => {
     }
     // nada de uma em cima da outra
     for (const a of TREE) for (const b of TREE) if (a.id < b.id) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(50);
+  });
+  it("bifurcação é escolha de verdade: os dois lados custam e valem o mesmo e não repetem efeito", () => {
+    const keys = (n: TreeNode) => Object.keys(n.perks) as Perk[], shared = (a: TreeNode, b: TreeNode) => keys(a).filter((k) => keys(b).includes(k));
+    const worth = (n: TreeNode) => (n.talent ? TALENT_WORTH[n.talent] : keys(n).reduce((sum, k) => sum + n.perks[k]! / PER_POINT[k], 0) / (n.arm === "MIR" ? 0.55 : 1));
+    for (const n of TREE) for (const l of n.links) expect(shared(n, treeNode(l)!), `${n.id} e ${l}`).toEqual([]);
+    for (const a of TREE.filter((n) => n.id.endsWith("A"))) {
+      const b = treeNode(a.id.slice(0, -1) + "B")!, c = treeNode(a.id.slice(0, -1) + "C")!;
+      expect(b.cost, b.id).toBe(c.cost); expect(shared(b, c), b.id).toEqual([]); expect(worth(b), b.id).toBeCloseTo(worth(c), 5);
+    }
   });
   it("só abre pelo caminho, com pontos, e um poder final por braço", () => {
     const root = treeNode("MIR-root")!, end = treeNode("MIR-final0")!, other = treeNode("MIR-final1")!;

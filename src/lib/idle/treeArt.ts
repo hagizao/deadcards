@@ -12,7 +12,7 @@ export const REACH = 930;
 export type Look = "on" | "ready" | "off";
 const INK = "#0a1014", CREAM = "#ffefd7";
 /** Tamanho de cada nó, em pontos, e quantas vezes o ícone dele aumenta. */
-const SIZE: Record<NodeKind, readonly [number, number]> = { small: [22, 1], root: [30, 1], mid: [28, 1], bridge: [32, 1], big: [38, 2], final: [46, 2] };
+const SIZE: Record<NodeKind, readonly [number, number]> = { small: [22, 1], root: [30, 1], mid: [28, 1], bridge: [32, 1], strong: [36, 2], big: [38, 2], final: [46, 2] };
 export const nodeSize = (kind: NodeKind) => SIZE[kind][0] * DOT;
 
 const iconOf = (n: TreeNode) => (n.talent ? TALENT_ICONS[n.talent] : PERK_ICONS[Object.keys(n.perks)[0] as keyof typeof PERK_ICONS]);
@@ -20,6 +20,7 @@ const iconOf = (n: TreeNode) => (n.talent ? TALENT_ICONS[n.talent] : PERK_ICONS[
 function inside(kind: NodeKind, x: number, y: number, r: number): boolean {
   const ax = Math.abs(x), ay = Math.abs(y);
   if (kind === "small") return Math.max(ax, ay) <= r && ax + ay <= r * 2 - 2;
+  if (kind === "strong") return Math.max(ax, ay) <= r && ax + ay <= r * 1.72;
   if (kind === "root") return Math.hypot(ax, ay) <= r + 0.2;
   if (kind === "bridge") return ax + ay <= r + 1;
   if (kind === "final") return (Math.max(ax, ay) <= r - 5 && ax + ay <= (r - 5) * 1.45) || ax + ay * 3 <= r + 1 || ay + ax * 3 <= r + 1 || (Math.abs(ax - ay) <= 2 && ax + ay <= r * 1.42);
@@ -31,7 +32,7 @@ export function nodeArt(n: TreeNode, look: Look): string {
   if (hit) return hit;
   const [size, zoom] = SIZE[n.kind], { c, g } = canvas(size, size), color = ARM_COLOR[n.arm], mid = (size - 1) / 2, r = size / 2 - 0.5;
   const rim = look === "on" ? color : look === "ready" ? mix(color, "#47727c", 0.25) : "#365660";
-  const ring = n.kind === "final" || n.kind === "big" ? 3 : 2;
+  const ring = n.kind === "final" || n.kind === "big" || n.kind === "strong" ? 3 : 2;
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const dx = x - mid, dy = y - mid, at = (k: number) => inside(n.kind, dx, dy, r - k);
     if (!at(0)) continue;
@@ -64,7 +65,7 @@ function haze(g: G, x: number, y: number, r: number, color: string, a: number) {
 }
 
 type P = readonly [number, number];
-/** Um galho torto de um ponto a outro. Devolve o caminho, para folhas e luz seguirem a mesma curva. */
+/** Um galho torto de um ponto a outro. Devolve o caminho, para a casca e a luz seguirem a mesma curva. */
 function path(a: P, b: P, seed: number, bend: number): P[] {
   const far = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(far), nx = -(b[1] - a[1]) / far, ny = (b[0] - a[0]) / far, off = (noise(seed) - 0.5) * bend * far;
   return Array.from({ length: n + 1 }, (_, i) => { const t = i / n, s = Math.sin(t * Math.PI) * off + Math.sin(t * 9 + seed) * 0.8; return [a[0] + (b[0] - a[0]) * t + nx * s, a[1] + (b[1] - a[1]) * t + ny * s] as const; });
@@ -94,20 +95,20 @@ export function treeMap(learned: readonly string[]): HTMLCanvasElement {
   const at = (n: TreeNode): P => [mid + n.x / DOT, mid + n.y / DOT];
   ARM_KEYS.forEach((arm, a) => {
     const turn = ((-90 + a * 60) * Math.PI) / 180, lit = Math.min(1, TREE.filter((n) => n.arm === arm && has.has(n.id)).length / 14);
-for (const [far, r] of [[160, 130], [290, 150]] as const) haze(g, mid + Math.cos(turn) * far, mid + Math.sin(turn) * far, r, mix(ARM_COLOR[arm], "#0a1014", 0.78 - lit * 0.18), 0.35 + lit * 0.4);
+    for (const [far, r] of [[160, 130], [290, 150]] as const) haze(g, mid + Math.cos(turn) * far, mid + Math.sin(turn) * far, r, mix(ARM_COLOR[arm], "#0a1014", 0.78 - lit * 0.18), 0.35 + lit * 0.4);
   });
 
   // cada ligação uma vez, da ponta para o tronco: o grosso fica por cima
-  const seen = new Set<string>(), limbs: { way: P[]; from: number; to: number; color: string; on: boolean; seed: number; leafy: boolean }[] = [];
+  const seen = new Set<string>(), limbs: { way: P[]; from: number; to: number; color: string; on: boolean; seed: number }[] = [];
   TREE.forEach((n, i) => {
-    if (n.kind === "root") { limbs.push({ way: path([mid, mid], at(n), i + 2, 0.12), from: 11, to: 8, color: ARM_COLOR[n.arm], on: has.has(n.id), seed: i, leafy: false }); }
+    if (n.kind === "root") { limbs.push({ way: path([mid, mid], at(n), i + 2, 0.12), from: 11, to: 8, color: ARM_COLOR[n.arm], on: has.has(n.id), seed: i }); }
     for (const l of n.links) {
       const key = [n.id, l].sort().join(), other = treeNode(l)!;
       if (seen.has(key)) continue;
       seen.add(key);
       const [a, b] = Math.hypot(n.x, n.y) < Math.hypot(other.x, other.y) ? [n, other] : [other, n], trunk = /root|hub/.test(a.id) && /hub|final/.test(b.id), span = a.kind === "bridge" || b.kind === "bridge";
       const wide = trunk ? 8 - Number(a.id.match(/hub(\d)/)?.[1] ?? -1) * 1.3 : span ? 2.4 : 3.6;
-      limbs.push({ way: path(at(a), at(b), i * 3 + 1, trunk ? 0.05 : 0.22), from: wide, to: wide - (trunk ? 1.3 : 0.9), color: ARM_COLOR[b.kind === "bridge" ? a.arm : b.arm], on: has.has(a.id) && has.has(b.id), seed: i * 5, leafy: !trunk && !span });
+      limbs.push({ way: path(at(a), at(b), i * 3 + 1, trunk ? 0.05 : 0.22), from: wide, to: wide - (trunk ? 1.3 : 0.9), color: ARM_COLOR[b.kind === "bridge" ? a.arm : b.arm], on: has.has(a.id) && has.has(b.id), seed: i * 5 });
     }
   });
   limbs.sort((a, b) => a.from - b.from);
@@ -123,11 +124,6 @@ for (const [far, r] of [[160, 130], [290, 150]] as const) haze(g, mid + Math.cos
     l.way.forEach(([x, y], i) => { if (!fine && noise(i * 3 + l.seed) > 0.72) { g.fillStyle = l.on ? WOOD[3] : WOOD[2]; g.fillRect(Math.round(x - 2 + noise(i + l.seed) * 3), Math.round(y - 2 + noise(i + 9) * 3), 2, 1); } });
     // aceso: a seiva corre no meio do galho
     if (l.on) { dab(l, -l.from / 2 + 0.8, 0, 0, l.color); l.way.forEach(([x, y], i) => { if (i % 7 < 3) { g.fillStyle = mix(l.color, "#fff3cf", 0.6); g.fillRect(Math.round(x), Math.round(y), 1, 1); } }); }
-    if (l.leafy) l.way.forEach(([x, y], i) => {
-      if (i % 9 !== 4 || i < 8 || i > l.way.length - 8) return;
-      const side = noise(i + l.seed) > 0.5 ? 1 : -1, [nx, ny] = [l.way[i + 1][1] - l.way[i - 1][1], l.way[i - 1][0] - l.way[i + 1][0]], len = Math.hypot(nx, ny) || 1, cx = Math.round(x + (nx / len) * 5 * side), cy = Math.round(y + (ny / len) * 5 * side), leaf = l.on ? mix(l.color, "#2c6a4c", 0.35) : "#22424a";
-      disc(g, cx, cy, 4, 3, INK); disc(g, cx, cy, 3, 2, leaf); g.fillStyle = l.on ? mix(l.color, "#fff3cf", 0.5) : "#35606a"; g.fillRect(cx - 1, cy - 1, 2, 1);
-    });
   }
   apple(g, mid, mid);
   return c;

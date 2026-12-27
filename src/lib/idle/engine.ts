@@ -537,16 +537,16 @@ function saving(sim: Sim, u: Unit) {
 }
 
 function heroSpecial(sim: Sim, u: Unit, s: Special, reach: Unit[], main: Unit) {
-  const pals = heroes(sim), long = 1 + (u.perks?.long ?? 0);
+  const pals = heroes(sim);
   if (s.heal) for (const h of pals) heal(sim, h, mend(u, h) * s.heal, u);
-  if (s.fury) for (const h of pals) h.fury = Math.max(h.fury, Math.round(s.fury * long));
+  if (s.fury) for (const h of pals) h.fury = Math.max(h.fury, s.fury);
   if (s.ward) {
     const kept = s.form === "cube" ? [pals.reduce((a, h) => (h.hp / h.maxHp < a.hp / a.maxHp ? h : a))] : pals;
     for (const h of kept) {
       h.maxShield = Math.round(mend(u, h) * s.ward);
       credit(sim, u, "healed", Math.max(0, h.maxShield - h.shield));
       h.shield = Math.max(h.shield, h.maxShield);
-      shape(h, s.form, Math.round(WARD_TICKS * long));
+      shape(h, s.form, WARD_TICKS);
       sim.events.push({ t: "ward", to: h.id, n: h.maxShield });
     }
   }
@@ -560,10 +560,10 @@ function heroSpecial(sim: Sim, u: Unit, s: Special, reach: Unit[], main: Unit) {
   if (!s.stun && !s.weak) return;
   for (const e of s.one ? [main] : reach) {
     if (e.dead) continue;
-    const ticks = s.stun ? Math.round((e.boss ? Math.min(s.stun, s.one ? BOSS_STUN.one : BOSS_STUN.all) : s.stun) * long) : 0;
+    const ticks = s.stun ? (e.boss ? Math.min(s.stun, s.one ? BOSS_STUN.one : BOSS_STUN.all) : s.stun) : 0;
     if (ticks) e.stun = Math.max(e.stun, ticks);
-    if (s.weak) e.weak = Math.round(s.weak * long);
-    shape(e, s.form, ticks || (s.weak ? Math.round(s.weak * long) : 0));
+    if (s.weak) e.weak = s.weak;
+    shape(e, s.form, ticks || (s.weak ? s.weak : 0));
   }
 }
 
@@ -778,7 +778,7 @@ export function step(sim: Sim): void {
     spawnWave(sim);
     for (const h of heroes(sim)) {
       grow(sim, h);
-
+      if (h.perks?.ready) h.ability = Math.max(Math.min(h.ability, CAST_TICKS), Math.round(h.ability - cooldown(h) * h.perks.ready));
       if (h.perks?.ward) h.shield = h.maxShield = Math.max(h.shield, Math.round(h.maxHp * h.perks.ward));
       if (h.relic === "goose") h.stack = Math.min(40, h.stack + 1);
       const prey = h.relic === "sacrifice" ? enemies(sim).filter((e) => !e.boss).sort((a, b) => a.maxHp - b.maxHp)[0] : undefined;

@@ -27,7 +27,7 @@ export const PERK_ICONS: Record<Perk, string> = {
   blast: "........w.o/.......d.w./......d...o/...###d..../..#####..../.#oo####.../#ooo#####../#oo######../#########../.#######.../..#####....",
   aid: "...#####.../...#...#.../###########/#ooooooooo#/#ooo###ooo#/#oo#####oo#/#oo#####oo#/#ooo###ooo#/#ooooooooo#/###########",
   sharp: ".....w...../....w#...../....wo#..../...woo#..../...woo##.../...woo##.../...woo##.../....wo#..../.ddddddddd./....d#d..../....ddd....",
-  long: "..###.###../.#oo###oo#./#o#..#..#o#/#o#..#..#o#/#o#..#..#o#/.#oo###oo#./..###.###..",
+  ready: "..#######../..#ooooo#../..#o#ooo#../..#ooooo#../..#oo#oo#../..#o###o#../..#oo#oo#../..#ooooo#../..#ooo#o#../..#ooooo#../..#######..",
 };
 export const TALENT_ICONS: Record<Talent, string> = {
   glass: "........##./.....####o#/..####ooo##/.#oooooow#./.#ooooo##../.#oo###..../..###dd..../..dwwd...../..dwwwd..../..ddwdd..../...ddd.....",
