@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createSim, heroPower, step, type HeroBuild, type Sim, type SimEvent } from "../src/lib/idle/engine";
 import { activeSet, rand, rollBossLoot, rollRarity, rarityRank, type Gear, type Item } from "../src/lib/idle/items";
+import { ART_HEROES } from "../src/lib/idle/heroes";
 import { SPECIALS } from "../src/lib/idle/specials";
 import { BAG_MAX, addLoot, equip, equipBest, newSave, parseSave, scrap, unequip, upgrade, type Save } from "../src/lib/idle/save";
 
@@ -124,6 +125,49 @@ describe("jogo idle: especial de cada herói", () => {
     expect(sim.due).toHaveLength(2);
     for (let i = 0; i < 7; i++) step(sim);
     expect(sim.due).toHaveLength(0);
+  });
+
+  it("todo herói tem números próprios, dentro dos limites do equilíbrio", () => {
+    expect(ART_HEROES.filter((h) => !SPECIALS[h])).toEqual([]);
+    for (const [hero, s] of Object.entries(SPECIALS)) {
+      expect(s.every, hero).toBeGreaterThanOrEqual(65);
+      expect(s.every, hero).toBeLessThanOrEqual(100);
+      // em grupo segura menos que em um alvo só
+      expect(s.stun ?? 0, hero).toBeLessThanOrEqual(s.one ? 15 : 12);
+      // quem cura ou segura todos não tem também o dano dos ultimates
+      if (s.heal || (s.stun && s.stun >= 8 && !s.one)) expect(s.all ?? 0, hero).toBeLessThanOrEqual(2.2);
+      expect((s.heal ?? 0) / s.every!, hero).toBeLessThanOrEqual(SPECIALS.Kelvin.heal! / SPECIALS.Kelvin.every!);
+    }
+  });
+
+  it("chefão nunca fica preso mais de 1 segundo", () => {
+    for (const [hero, most] of [["Haze", 10], ["Mo & Krill", 10], ["Abrams", 4]] as const) {
+      const builds = team();
+      builds[1] = { ...builds[1], position: "Carry", hero };
+      const sim = createSim(5, builds);
+      let seen = 0;
+      for (let i = 0; i < 20000 && sim.phase !== "dead"; i++) {
+        step(sim);
+        const boss = sim.units.find((u) => u.boss && !u.dead);
+        if (boss && sim.events.some((e) => e.t === "ability" && e.id === sim.units.find((u) => u.hero === hero)?.id)) { seen = Math.max(seen, boss.stun); expect(boss.stun, hero).toBeLessThanOrEqual(most); }
+        sim.events.length = 0;
+      }
+      expect(seen, hero).toBeGreaterThan(0);
+    }
+  });
+
+  it("ninguém trava com o especial pela metade e segura a vez do time", () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const sim = createSim(seed, team());
+      let late = 0;
+      for (let i = 0; i < 20000 && sim.phase !== "dead"; i++) { step(sim); sim.events.length = 0; for (const u of sim.units) if (u.side === "hero" && !u.dead) late = Math.min(late, u.ability); }
+      expect(late, `semente ${seed}`).toBeGreaterThan(-30);
+    }
+  });
+
+  it("Victor recupera só a própria vida", () => {
+    const { sim, events } = castOf("Victor", "Carry", 5, 0.3), healed = events.flatMap((e) => (e.t === "heal" ? [sim.units.find((u) => u.id === e.to)?.hero] : []));
+    expect(healed).toEqual(["Victor"]);
   });
 
   it("luta salva antes dos especiais novos continua de onde parou", () => {

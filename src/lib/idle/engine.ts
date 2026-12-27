@@ -1,6 +1,6 @@
 import type { Stats } from "../types";
 import { BOSSES, activeSet, gearBonus, pick, rand, randInt, relicOf, rarityRank, rollBossLoot, rollItem, type BossKey, type Gear, type Item, type RelicKey, type Rng, type SetKey, depth } from "./items";
-import { SPECIALS, type Form, type Special } from "./specials";
+import { SPECIALS, SPECIAL_TICKS, type Form, type Special } from "./specials";
 
 /**
  * Motor da luta do jogo idle (protótipo). Não sabe de tela nem de relógio: `step` avança um décimo de segundo.
@@ -72,14 +72,15 @@ const ROLES: Record<string, RoleMod> = {
   Carry: { hp: 0.9, atk: 1.25, every: 9, range: 240 },
   Suporte: { hp: 1, atk: 0.6, every: 11, range: 210 },
 };
-const ABILITY_TICKS = 80;
+/** De quanto em quanto tempo sai o especial, em décimos. */
+const cooldown = (h: { hero: string }) => SPECIALS[h.hero]?.every ?? SPECIAL_TICKS;
 /** Preparo do especial: nesse tempo o herói não dá ataque comum e ninguém mais começa o seu. */
 const CAST_TICKS = 13;
 /** Depois do especial, o corpo termina o movimento antes de voltar a atacar. */
 const REST_TICKS = 8;
 /** Até onde quem luta de perto atira antes de chegar no inimigo. */
 const SHOT_RANGE = 150;
-const casting = (h: Unit) => h.ability < CAST_TICKS || h.ability > ABILITY_TICKS - REST_TICKS;
+const casting = (h: Unit) => h.ability < CAST_TICKS || h.ability > cooldown(h) - REST_TICKS;
 
 const ENEMIES: Record<EnemyKind, { hp: number; atk: number; every: number; range: number; melee: boolean; speed: number; souls: number }> = {
   ghoul: { hp: 34, atk: 5, every: 11, range: 20, melee: true, speed: 3.4, souls: 1 },
@@ -116,7 +117,7 @@ export function heroUnit(b: HeroBuild): Omit<Unit, "id" | "home" | "x" | "row"> 
     crit: 0.06 * s("MIR") + gear.crit,
     dodge: Math.min(0.45, 0.05 * s("MOV") + gear.dodge + (relic === "crowFeather" ? 0.08 : 0)),
     every: role.every / (0.6 + 0.4 * s("MOV") + gear.haste), cd: 4, range: role.range, melee: !!role.melee, splash: !!role.splash,
-    taken: role.taken ?? 1, speed: 4, ability: ABILITY_TICKS / 2,
+    taken: role.taken ?? 1, speed: 4, ability: SPECIAL_TICKS / 2,
     heal: 0.5 + 0.5 * s("SUP"), pool: s("POL"), set: activeSet(b.gear), relic, relicRank: b.gear.relic ? rarityRank(b.gear.relic.rarity) : 0,
   };
 }
@@ -138,7 +139,7 @@ export function createSim(seed: number, team: HeroBuild[], start: { wave: number
   const order = team.map((b, slot) => ({ b, slot })).sort((a, z) => ROLE_ORDER.indexOf(a.b.position) - ROLE_ORDER.indexOf(z.b.position));
   order.forEach(({ b, slot }, i) => {
     // os especiais saem em sequência, não todos no mesmo instante: cada um tem a sua vez de aparecer
-    sim.units.push({ ...heroUnit(b), ability: ABILITY_TICKS / 2 + i * 20, id: sim.nextId++, slot, x: HOMES[i] ?? 42, home: HOMES[i] ?? 42, row: [1, 2, 0][i] ?? 0 });
+    sim.units.push({ ...heroUnit(b), ability: SPECIAL_TICKS / 2 + i * 20, id: sim.nextId++, slot, x: HOMES[i] ?? 42, home: HOMES[i] ?? 42, row: [1, 2, 0][i] ?? 0 });
   });
   sim.macro = team.reduce((a, b) => a + (Number(b.stats.MAC) || 0), 0) / Math.max(1, team.length) / 80;
   return sim;
@@ -267,7 +268,12 @@ function strike(sim: Sim, u: Unit, target: Unit, mult = 1, close = u.melee) {
 }
 
 /** Cura de um especial: não depende de a carta estar numa vaga de dano ou de suporte, mas quem é suporte cura um pouco mais. */
-const mend = (u: Unit, h: Unit) => (power(u) / (ROLES[u.role] ?? ROLES.Flex).atk) * 2.7 * u.heal * (u.role === "Suporte" ? 1 : 0.85) + h.maxHp * 0.06;
+const mend = (u: Unit, h: Unit) => (power(u) / (ROLES[u.role] ?? ROLES.Flex).atk) * 2.7 * u.heal * (u.role === "Suporte" ? 1 : 0.7) + h.maxHp * 0.05;
+/** Quanto a função da carta muda a força do especial. É menos que no ataque comum: o golpe é do herói, não da vaga. */
+const EDGE: Record<string, number> = { Carry: 1.15, OffCarry: 1, Flex: 1, Frontline: 0.9, Suporte: 0.85 };
+const edge = (u: Unit) => (EDGE[u.role] ?? 1) / (ROLES[u.role] ?? ROLES.Flex).atk;
+/** Chefão sente o controle em um alvo só por no máximo 1 segundo, e o controle em grupo por menos ainda. */
+const BOSS_STUN = { one: 10, all: 4 };
 /** Quanto tempo a proteção dura sem ser quebrada. */
 const WARD_TICKS = 50;
 const shape = (u: Unit, form: Form | undefined, ticks: number) => { if (form && !u.dead) { u.form = form; u.formFor = ticks; } };
@@ -309,16 +315,17 @@ function heroSpecial(sim: Sim, u: Unit, s: Special, reach: Unit[], main: Unit) {
       sim.events.push({ t: "ward", to: h.id, n: h.maxShield });
     }
   }
-  if (s.all) for (const e of reach) hurt(sim, e, power(u) * s.all);
+  if (s.drink) heal(sim, u, mend(u, u) * s.drink);
+  const force = edge(u), end = (e: Unit) => (s.finish && e.hp < e.maxHp * 0.35 ? s.finish : 1);
+  if (s.all) for (const e of reach) hurt(sim, e, power(u) * force * s.all * end(e));
   if (s.one) {
-    strike(sim, u, main, s.one);
-    for (let i = 1; i < (s.times ?? 1); i++) (sim.due ??= []).push({ at: sim.tick + i * (s.gap ?? 3), from: u.id, to: main.id, mult: s.one });
+    if (!main.dead) strike(sim, u, main, s.one * force * end(main));
+    for (let i = 1; i < (s.times ?? 1); i++) (sim.due ??= []).push({ at: sim.tick + i * (s.gap ?? 3), from: u.id, to: main.id, mult: s.one * force });
   }
   if (!s.stun && !s.weak) return;
   for (const e of s.one ? [main] : reach) {
     if (e.dead) continue;
-    // controle em todos de uma vez segura menos o chefão; em um alvo só, vale inteiro
-    const ticks = s.stun ? (e.boss && !s.one ? 4 : s.stun) : 0;
+    const ticks = s.stun ? (e.boss ? Math.min(s.stun, s.one ? BOSS_STUN.one : BOSS_STUN.all) : s.stun) : 0;
     if (ticks) e.stun = Math.max(e.stun, ticks);
     if (s.weak) e.weak = s.weak;
     shape(e, s.form, ticks || s.weak || 0);
@@ -360,7 +367,7 @@ function heroTurn(sim: Sim, u: Unit) {
   // um especial de cada vez: espera o dos outros acabar e, no corpo a corpo, o inimigo chegar perto
   if (u.ability !== CAST_TICKS || ((!u.melee || gap < 90) && !saving(sim, u) && !heroes(sim).some((h) => h !== u && casting(h)))) u.ability--;
   if (u.ability <= 0 && (!u.melee || gap < 60)) {
-    u.ability = ABILITY_TICKS;
+    u.ability = cooldown(u);
     u.cd = Math.max(u.cd, REST_TICKS);
     ability(sim, u, alive);
     if (u.relic === "echoShard" && ++u.stack % 2 === 0) { sim.events.push({ t: "echo", id: u.id }); const left = alive.filter((e) => !e.dead); if (left.length) ability(sim, u, left); }
