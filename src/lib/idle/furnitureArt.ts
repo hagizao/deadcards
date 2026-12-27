@@ -61,6 +61,34 @@ export function drawPlaque(g: G, w: number, h: number, tint: string, on: boolean
   for (let x = 0; x < W; x++) { const fold = Math.sin(x * 0.55) * 0.5 + Math.sin(x * 0.21 + 1) * 0.5; g.globalAlpha = 1 - (x / W) ** 2; box(g, 3 + x, 3, 1, h - 6, shade(cloth, fold * 0.14)); }
   g.globalAlpha = 1; mist(g, 3, h - 12, w - 6, 9, INK, 0, 0.5);
 }
+export type SignKind = "team" | "formation" | "tree" | "shop" | "mini";
+/** Altura da janelinha da placa, em pontos. */
+const PANE = 15;
+/** Placa do menu: tábua com moldura e, quando abre uma tela, uma janelinha com o material dela. Sem `kind` é a placa pequena, só com um ícone. */
+export function drawSign(g: G, w: number, h: number, on: boolean, kind?: SignKind) {
+  box(g, 0, 0, w, h, INK); box(g, 1, 1, w - 2, h - 2, on ? BRASS : "#7c4e28"); box(g, 1, 1, w - 2, 1, on ? "#fff0c0" : "#b87c40"); box(g, 1, 1, 1, h - 2, on ? "#ffe6a8" : "#a06a36"); box(g, 1, h - 2, w - 2, 1, on ? "#8a5c26" : "#4a2d1c"); box(g, 2, 2, w - 4, h - 4, INK);
+  planks(g, 3, 3, w - 6, h - 6, on ? "#5c3a24" : "#442a1e", 60 + w);
+  if (!kind) { mist(g, 3, 3, w - 6, 5, "#8a5a30", 0.4, 0); return; }
+  const x = 3, y = 3, W = w - 6, cx = Math.round(w / 2);
+  if (kind === "formation") {
+    box(g, x, y, W, PANE, "#b8935a"); mist(g, x, y, W, PANE, "#d9bb80", 0.9, 0.1);
+    for (const r of [5, 9, 13]) for (let i = 0; i < r * 6; i++) { const a = (i / (r * 6)) * Math.PI * 2, px = cx - 7 + Math.cos(a) * r * 1.5, py = y + 10 + Math.sin(a) * r * 0.8; if (i % 7 < 5 && px >= x && px < x + W && py >= y && py < y + PANE) box(g, px, py, 1, 1, "#967040"); }
+  } else if (kind === "tree") {
+    box(g, x, y, W, PANE, "#171233"); mist(g, x, y, W, PANE, "#3d2a68", 0, 0.8);
+    for (let i = 0; i < 14; i++) box(g, x + noise(i * 7) * W, y + noise(i * 11 + 3) * (PANE - 2), 1, 1, i % 4 ? "#8f86c9" : "#fff3cf");
+  } else {
+    const cloth = kind === "shop" ? "#5c1c2c" : kind === "team" ? "#54342a" : "#1d3f49";
+    for (let i = 0; i < W; i++) box(g, x + i, y, 1, PANE, shade(cloth, (Math.sin(i * 0.8) * 0.5 + Math.sin(i * 0.31 + 1) * 0.5) * (kind === "team" ? 0.06 : 0.2)));
+    if (kind === "team") for (let i = 1; i < W - 2; i += 4) { box(g, x + i, y + 1, 2, 1, "#a87a3c"); box(g, x + i, y + PANE - 2, 2, 1, "#a87a3c"); }
+  }
+  g.save(); g.beginPath(); g.rect(x, y, W, PANE); g.clip(); glow(g, cx, y + 9, W * 0.55, "#ffd9a0", on ? 0.6 : 0.26); g.restore();
+  if (kind !== "team") mist(g, x, y, W, 4, INK, 0.7, 0);
+  box(g, x, y + PANE, W, 1, INK); box(g, x, y + PANE + 1, W, 1, on ? "#ffe6a8" : "#8a5a30");
+}
+/** Correntes que seguram as placas: a da esquerda vai até o fim, a da direita até `right`. */
+export function drawChains(g: G, w: number, h: number, right: number) {
+  for (const [x, end] of [[7, h], [w - 8, right]] as const) for (let y = 0; y < end; y += 4) { box(g, x - 1, y, 3, 4, INK); box(g, x, y, 1, 3, "#a88046"); box(g, x, y, 1, 1, "#ffe6a8"); }
+}
 /** Vitrine do herói escolhido: cortina na cor do time, lâmpada em cima e o tablado onde ele pisa. Devolve onde fica o pé. */
 export function drawStand(g: G, w: number, h: number, tint: string): { x: number; y: number } {
   const cx = Math.round(w * 0.43), floor = h - 8, cloth = mix("#2a1216", tint, 0.34), lamp = mix(tint, "#ffd9a0", 0.55);

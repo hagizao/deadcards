@@ -3,7 +3,7 @@ import { Picker } from "../components/CardPicker";
 import { Bag } from "../components/idle/Bag";
 import { Closet } from "../components/idle/Closet";
 import { AccountGate, AccountNote } from "../components/idle/Account";
-import { Arrow, Backpack, Branch, Cart, DrawerTab, Flag, Gear, IconTab, MiniIcon, Speaker } from "../components/idle/DrawerTab";
+import { Arrow, Backpack, Branch, Cart, DrawerTab, Flag, Gear, IconTab, MiniIcon, SignPost, Speaker } from "../components/idle/DrawerTab";
 import { FormationPanel, Marks } from "../components/idle/FormationPanel";
 import { Hideout, StartButton } from "../components/idle/Hideout";
 import { JewelBox } from "../components/idle/JewelBox";
@@ -182,7 +182,7 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
         ) : view.home ? <Hideout view={view} skins={skins} names={names} heroes={heroes} free={free} aside={!!drawer} full={!!full} onStart={begin} onTree={() => openTree()} onTeam={toTeam} onShop={() => setOpen("shop")} />
           : <Stage game={game} view={view} skins={skins} names={names} powers={powers} levels={levels} aside={!!drawer} full={!!full} />}
         <AccountGate state={cloud} sync={sync} />
-        <div className="flex flex-wrap gap-4 xl:hidden">
+        <div className="flex flex-wrap gap-4 pixel-tan xl:hidden">
           {view.home && !mini.win && <StartButton className="w-full" label={t.home.start} onClick={begin} />}
           <PixelButton className="w-full" gold={free > 0} onClick={() => openTree()}><Branch />{t.tree.title}{free > 0 && `: ${t.tree.points(free)}`}</PixelButton>
           <PixelButton className="w-full" onClick={() => setOpen("shop")}><Cart />{t.shop.title}</PixelButton>
@@ -196,17 +196,17 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
         )}
         <div className={`absolute top-4 z-20 hidden items-start gap-4 xl:flex ${drawer ? "right-126" : "right-4"}`}>
           <IconTab label={folded ? t.menu.unfold : t.menu.fold} expanded={!folded} onClick={() => { setPrefs({ folded: !folded }); setDrawer(null); }}><Arrow left={folded} /></IconTab>
-          <div className={`flex flex-col gap-4 ${folded ? "hidden" : ""}`}>
-          <DrawerTab label={t.team} open={drawer === "team"} onClick={() => setDrawer(drawer === "team" ? null : "team")}><Backpack /></DrawerTab>
-          <DrawerTab label={t.formation} open={drawer === "formation"} onClick={() => setDrawer(drawer === "formation" ? null : "formation")}><Marks shape={save.formation?.key ?? "1-1-1"} /></DrawerTab>
-          <DrawerTab label={t.tree.title} open={open === "tree"} badge={free} onClick={() => openTree()}><Branch big /></DrawerTab>
-          <DrawerTab label={t.shop.tab} open={open === "shop"} onClick={() => setOpen("shop")}><Cart /></DrawerTab>
-          {canMini() && (!view.home || mini.win) && <DrawerTab label={t.mini.open} open={!!mini.win} onClick={() => { if (mini.win) { mini.close(); return; } leaveFull(); setDrawer(null); void mini.open(); }}><MiniIcon /></DrawerTab>}
+          <SignPost pair={!view.home} className={folded ? "hidden" : "flex"}>
+          <DrawerTab kind="team" label={t.team} open={drawer === "team"} onClick={() => setDrawer(drawer === "team" ? null : "team")}><Backpack /></DrawerTab>
+          <DrawerTab kind="formation" label={t.formation} open={drawer === "formation"} onClick={() => setDrawer(drawer === "formation" ? null : "formation")}><Marks shape={save.formation?.key ?? "1-1-1"} /></DrawerTab>
+          <DrawerTab kind="tree" label={t.tree.title} open={open === "tree"} badge={free} onClick={() => openTree()}><Branch big /></DrawerTab>
+          <DrawerTab kind="shop" label={t.shop.tab} open={open === "shop"} onClick={() => setOpen("shop")}><Cart /></DrawerTab>
+          {canMini() && (!view.home || mini.win) && <DrawerTab kind="mini" label={t.mini.open} open={!!mini.win} onClick={() => { if (mini.win) { mini.close(); return; } leaveFull(); setDrawer(null); void mini.open(); }}><MiniIcon /></DrawerTab>}
           <div className="flex justify-between">
             <IconTab label={t.settings.title} onClick={() => setOpen("settings")}><Gear /></IconTab>
             {!view.home && <IconTab label={t.giveUp.button} disabled={camp} onClick={() => setOpen("giveUp")}><Flag /></IconTab>}
           </div>
-          </div>
+          </SignPost>
         </div>
         <div className={`flex min-w-0 flex-col gap-6 motion-reduce:transition-none xl:absolute xl:inset-y-0 xl:right-0 xl:z-10 xl:w-124 xl:scrollbar-gutter-stable xl:overflow-y-auto xl:overscroll-contain xl:bg-px-ink/80 xl:p-4 xl:transition-[translate,opacity] xl:duration-200 xl:starting:translate-x-8 xl:starting:opacity-0 ${drawer ? "" : "xl:hidden"}`}>
           <div id="idle-team" className={`scroll-mt-20 ${drawer === "team" ? "xl:hidden" : ""}`}><FormationPanel game={game} view={view} cards={cards} heroes={heroes} onOpenCard={openCard} onSwap={setSwapping} /></div>

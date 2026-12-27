@@ -138,6 +138,7 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-27: Cards Game, loja e árvore trocam o painel azul liso por material: viga de madeira com lâmpadas no alto, armário com nichos de veludo na loja, céu noturno e couro na árvore, e papel para a ficha do que foi escolhido. O dono achou o azul liso feio.
 - 2026-12-27: Cards Game, item raro na loja: o enfeite cresce com a raridade. Oracle ganha luz em leque, Ascendant moldura na cor dela e estrelas, Eternus um brilho que corre pela moldura. As três primeiras ficam lisas, para o raro se destacar. Com movimento reduzido, tudo fica parado.
 - 2026-12-27: Cards Game, abas Time e Formação seguem os materiais da loja: armário de madeira com uma placa por herói e o escolhido de corpo inteiro na vitrine, já vestido; mochila e coleções em couro com a ficha em papel; formação em cima de um mapa de papel.
+- 2026-12-27: Cards Game, menu lateral: placas de madeira penduradas em corrente, cada uma com uma janelinha no material da tela que ela abre (couro, mapa, céu noturno, veludo). A aberta ganha moldura de latão.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.

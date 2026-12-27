@@ -1,21 +1,40 @@
-import type { ReactNode } from "react";
+import { useCallback, type ReactNode } from "react";
+import { drawChains, drawSign, type SignKind } from "../../lib/idle/furnitureArt";
+import { GRAIN, Texture } from "./Texture";
+import type { SceneBox } from "./usePixelScene";
 
-/** Aba da gaveta: um ícone grande com o nome embaixo, na mesma moldura dos painéis. Aberta, fica dourada. */
-export function DrawerTab({ label, open, onClick, badge, children }: { label: string; open: boolean; onClick: () => void; /** Número no canto: algo esperando a pessoa. */ badge?: number; children: ReactNode }) {
+const small = (g: CanvasRenderingContext2D, box: SceneBox) => drawSign(g, box.w, box.h, false);
+
+/** Placa que abre uma tela: a janelinha tem o material dela, com o nome embaixo. Aberta, a moldura fica de latão. */
+export function DrawerTab({ label, kind, open, onClick, badge, children }: { label: string; kind: SignKind; open: boolean; onClick: () => void; /** Número no canto: algo esperando a pessoa. */ badge?: number; children: ReactNode }) {
+  const draw = useCallback((g: CanvasRenderingContext2D, box: SceneBox) => drawSign(g, box.w, box.h, open, kind), [open, kind]);
   return (
-    <button type="button" aria-expanded={open} onClick={onClick} style={{ "--px-frame": open ? "var(--color-px-gold)" : undefined } as React.CSSProperties}
-      className={`group pixel-panel relative flex w-26 cursor-pointer flex-col items-center px-2 pt-1.5 font-pixel text-pixel transition-[filter] hover:brightness-130 focus-visible:outline-4 focus-visible:outline-offset-8 focus-visible:outline-zinc-100 active:brightness-90 ${open ? "text-px-gold" : "text-dl-text"}`}>
+    <button type="button" aria-expanded={open} onClick={onClick}
+      className={`group relative isolate flex w-30 cursor-pointer flex-col items-center gap-1.5 px-2 py-2.5 font-pixel text-pixel leading-none! transition-[filter] text-shadow-pixel hover:brightness-125 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 ${open ? "text-px-gold" : "text-dl-text"}`}>
+      <Texture still draw={draw} />
       <span className="flex h-11 items-center transition-transform duration-150 group-hover:-translate-y-0.5 motion-reduce:transition-none">{children}</span>
       {label}
-      {!!badge && <span aria-hidden className="absolute -top-2 -left-2 min-w-7 bg-px-gold px-1 text-center text-px-ink">{badge}</span>}
+      {!!badge && <span aria-hidden className="absolute -top-2 -left-2 min-w-7 bg-px-gold px-1 text-center text-px-ink text-shadow-none">{badge}</span>}
     </button>
   );
 }
 
-/** Botão pequeno só com ícone, embaixo das abas. O nome aparece no balão e para o leitor de tela. */
+/** Coluna de placas penduradas em corrente. `pair` diz se a última linha tem uma placa pequena de cada lado. */
+export function SignPost({ pair, className = "", children }: { pair: boolean; className?: string; children: ReactNode }) {
+  const draw = useCallback((g: CanvasRenderingContext2D, box: SceneBox) => drawChains(g, box.w, box.h, pair ? box.h : box.h - Math.round(44 / GRAIN)), [pair]);
+  return (
+    <div className={`relative isolate flex-col gap-2 ${className}`}>
+      <span className="absolute inset-x-0 -top-4 bottom-4 -z-10"><Texture still draw={draw} /></span>
+      {children}
+    </div>
+  );
+}
+
+/** Placa pequena só com ícone, embaixo das outras. O nome aparece no balão e para o leitor de tela. */
 export const IconTab = ({ label, onClick, disabled, expanded, children }: { label: string; onClick: () => void; disabled?: boolean; /** Só para quem abre e fecha algo. */ expanded?: boolean; children: ReactNode }) => (
   <button type="button" aria-label={label} title={label} aria-expanded={expanded} disabled={disabled} onClick={onClick}
-    className="pixel-panel flex size-11 cursor-pointer items-center justify-center transition-[filter] hover:brightness-130 focus-visible:outline-4 focus-visible:outline-offset-8 focus-visible:outline-zinc-100 active:brightness-90 disabled:cursor-not-allowed disabled:brightness-60">
+    className="relative isolate flex size-11 shrink-0 cursor-pointer items-center justify-center transition-[filter] hover:brightness-125 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 disabled:cursor-not-allowed disabled:brightness-60">
+    <Texture still draw={small} />
     {children}
   </button>
 );
