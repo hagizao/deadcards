@@ -35,6 +35,8 @@ export type Save = {
   plan?: Plan[];
   /** Desmanchar sozinho o que cair abaixo desta raridade (1 a 5); sem isso, nada. */
   rule?: number;
+  /** Resets de árvore já pagos, somando todas as cartas: cada um encarece o próximo. */
+  resets?: number;
   chest?: Chest; daily?: Daily; life?: Life; /** Degraus já recebidos de cada conquista. */ marks?: Partial<Record<Mark, number>>; /** Melhor onda da semana, para o ranking. */ week?: Week;
 };
 
@@ -42,6 +44,8 @@ export const newSave = (): Save => ({ team: [], gear: [{}, {}, {}], bag: [], sou
 
 /** Cartas com nível guardado: folga sobre o total que o site tem. */
 const CARDS_MAX = 2000;
+/** Muito além do que alguém pode pagar: o milésimo custa 3 bilhões. */
+const RESETS_MAX = 1000;
 const DEFS = new Set([...SET_KEYS.flatMap((s) => SLOTS.slice(0, 4).map((k) => `${s}:${k}`)), ...RELICS.map((r) => `relic:${r}`)]);
 
 /** Save quebrado ou de um formato antigo recomeça do zero, em vez de derrubar a tela. */
@@ -66,7 +70,8 @@ export function parseSave(raw: string | null): Save {
     const shop = s.shop && Number.isInteger(s.shop.day) && Array.isArray(s.shop.bought) ? { day: s.shop.day, ...(Number.isInteger(s.shop.salt) && { salt: s.shop.salt }), bought: s.shop.bought.filter((id) => typeof id === "string" && id.length < 32).slice(0, 8) } : undefined;
     const plan = s.gear.map((_, i): Plan => Object.fromEntries(SLOTS.map((k) => [k, s.plan?.[i]?.[k]] as const).filter(([k, uid]) => items.some((x) => x.uid === uid && slotOf(x) === k))));
     const rule = Number.isInteger(s.rule) && s.rule! > 0 && s.rule! < RULE_MAX + 1 ? s.rule : undefined;
-    return { ...s, ...cleanGoals(s), plan: tidyPlan(plan), rule, jewels: jewels.length ? jewels : undefined, adorn: jewels.length ? adorn : undefined, shop, ...(s.cards && { cards: Object.fromEntries(cards) }), formation: fine ? f : undefined, ...(looks.length > 0 && { looks, worn }) };
+    const resets = Number.isInteger(s.resets) && s.resets! > 0 && s.resets! <= RESETS_MAX ? s.resets : undefined;
+    return { ...s, ...cleanGoals(s), plan: tidyPlan(plan), rule, resets, jewels: jewels.length ? jewels : undefined, adorn: jewels.length ? adorn : undefined, shop, ...(s.cards && { cards: Object.fromEntries(cards) }), formation: fine ? f : undefined, ...(looks.length > 0 && { looks, worn }) };
   } catch { return newSave(); }
 }
 export const loadSave = () => { try { return parseSave(localStorage.getItem(KEY)); } catch { return newSave(); } };
@@ -167,9 +172,10 @@ export function learn(s: Save, card: string, id: string): Save {
   if (!node || barrier(now.tree, node, pointsAt(levelOf(now.xp)))) return s;
   return { ...s, cards: { ...s.cards, [card]: { ...now, tree: [...now.tree, id] } } };
 }
+const payReset = (s: Save, cost: number): Save => (cost ? { ...s, souls: s.souls - cost, resets: (s.resets ?? 0) + 1 } : s);
 export function forget(s: Save, card: string): Save {
-  const now = trainedOf(s, card), cost = resetCost(now.tree, levelOf(now.xp));
-  return !now.tree.length || cost > s.souls ? s : { ...s, souls: s.souls - cost, cards: { ...s.cards, [card]: { ...now, tree: [] } } };
+  const now = trainedOf(s, card), cost = resetCost(levelOf(now.xp), s.resets ?? 0);
+  return !now.tree.length || cost > s.souls ? s : { ...payReset(s, cost), cards: { ...s.cards, [card]: { ...now, tree: [] } } };
 }
 
 /** Guarda a árvore de agora num dos lugares da carta. */
@@ -178,13 +184,13 @@ export function saveBuild(s: Save, card: string, at: number): Save {
   if (!now.tree.length || at < 0 || at >= BUILDS) return s;
   return { ...s, cards: { ...s.cards, [card]: { ...now, builds: Array.from({ length: BUILDS }, (_, i) => (i === at ? [...now.tree] : now.builds?.[i] ?? null)) } } };
 }
-/** Troca a árvore pela guardada. Custa o mesmo que refazer; só somar habilidades ao que já tem é de graça. */
-export const buildCost = (now: Trained, build: readonly string[]) => (now.tree.every((id) => build.includes(id)) ? 0 : resetCost(now.tree, levelOf(now.xp)));
+/** Troca a árvore pela guardada. É um reset como os outros; só somar habilidades ao que já tem é de graça. */
+export const buildCost = (now: Trained, build: readonly string[], paid: number) => (now.tree.every((id) => build.includes(id)) ? 0 : resetCost(levelOf(now.xp), paid));
 export function useBuild(s: Save, card: string, at: number): Save {
   const now = trainedOf(s, card), build = now.builds?.[at];
   if (!build?.length || !validTree(build, pointsAt(levelOf(now.xp)))) return s;
-  const cost = buildCost(now, build);
-  return cost > s.souls ? s : { ...s, souls: s.souls - cost, cards: { ...s.cards, [card]: { ...now, tree: [...build] } } };
+  const cost = buildCost(now, build, s.resets ?? 0);
+  return cost > s.souls ? s : { ...payReset(s, cost), cards: { ...s.cards, [card]: { ...now, tree: [...build] } } };
 }
 
 /** A relíquia já está com outro herói? Cada uma só pode aparecer uma vez no time. */

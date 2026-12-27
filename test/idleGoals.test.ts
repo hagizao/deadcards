@@ -132,7 +132,10 @@ describe("mochila e builds", () => {
     const kept = saveBuild(own, "p1", 1);
     expect(cleanSave(kept)?.cards?.p1.builds).toEqual([null, ["MIR-root"], null]);
     const other: Save = { ...kept, cards: { p1: { ...kept.cards!.p1, tree: [] } } };
-    expect(buildCost(trainedOf(other, "p1"), ["MIR-root"])).toBe(0);
+    expect(buildCost(trainedOf(other, "p1"), ["MIR-root"], 3)).toBe(0);
+    // trocar por outra árvore é um reset: cobra e conta
+    const swapped = applyBuild({ ...kept, resets: 1, cards: { p1: { ...kept.cards!.p1, tree: ["CON-root"] } } }, "p1", 1);
+    expect(swapped).toMatchObject({ souls: 980_000, resets: 2 });
     expect(trainedOf(applyBuild(other, "p1", 1), "p1").tree).toEqual(["MIR-root"]);
     expect(applyBuild(other, "p1", 0)).toBe(other);
     expect(cleanSave({ ...kept, cards: { p1: { ...kept.cards!.p1, xp: 0, tree: [] } } })?.cards?.p1.builds).toBeUndefined();

@@ -1,7 +1,9 @@
 import { itemPower, scrapValue, upgradeCost, type Item } from "./items";
 import { dayOf, jewelPrice, stockOf } from "./shop";
 import { LIFE, MARKS, MARK_STEPS, chestAt, chestItems, chestSouls, contractPay, contractsOf, hourly, markPay, markReached } from "./goals";
+import { levelOf } from "./level";
 import { newSave, parseSave, type Save } from "./save";
+import { resetPrice } from "./tree";
 
 /** Conferências do servidor: o save chega do navegador da pessoa, então só vale o que cabe no tempo que passou. */
 export const IDLE_PATH = "/api/idle";
@@ -37,7 +39,7 @@ export function cleanSave(raw: unknown): Save | null {
     team: s.team, souls: s.souls, best: s.best, uid: s.uid, bag: s.bag.map(slim), ...(s.cards && { cards: s.cards }),
     gear: s.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, slim(i)]))),
     ...(s.formation && { formation: { key: s.formation.key, ...(s.formation.order && { order: s.formation.order }) } }), ...(s.looks && { looks: [...new Set(s.looks)], worn: s.worn }),
-    ...(s.jewels && { jewels: s.jewels, adorn: s.adorn }), ...(s.shop && { shop: s.shop }), ...(s.plan && { plan: s.plan }), ...(s.rule && { rule: s.rule }),
+    ...(s.jewels && { jewels: s.jewels, adorn: s.adorn }), ...(s.shop && { shop: s.shop }), ...(s.plan && { plan: s.plan }), ...(s.rule && { rule: s.rule }), ...(s.resets && { resets: s.resets }),
     ...(s.chest && { chest: s.chest }), ...(s.daily && { daily: s.daily }), ...(s.life && { life: s.life }), ...(s.marks && { marks: s.marks }), ...(s.week && { week: s.week }),
   };
 }
@@ -45,12 +47,12 @@ export function cleanSave(raw: unknown): Save | null {
 /** Tetos por minuto de relógio, com boa folga sobre o time mais forte medido nas simulações. */
 export const MAX = { xp: 3, souls: 4000, items: 6, looks: 1, waves: 30 };
 const LIFE_MAX = { kills: 200, bosses: 8, items: 8, chests: 1, contracts: 1 };
-/** Tudo o que a pessoa juntou, em almas: as que tem, o que pôs nos itens, o que eles valem desmanchados e o que pagou nas joias. */
+/** Tudo o que a pessoa juntou, em almas: as que tem, o que pôs nos itens, o que eles valem desmanchados e o que pagou nas joias e nos resets. */
 const wealth = (s: Save) => s.souls + items(s).reduce((n, i) => {
   let put = scrapValue({ ...i, lvl: 0 });
   for (let l = 0; l < Math.min(i.lvl, 500); l++) put += upgradeCost({ ...i, lvl: l });
   return n + put;
-}, 0) + (s.jewels ?? []).reduce((n, k) => n + jewelPrice(k), 0);
+}, 0) + (s.jewels ?? []).reduce((n, k) => n + jewelPrice(k), 0) + Array.from({ length: s.resets ?? 0 }, (_, i) => resetPrice(i)).reduce((n, p) => n + p, 0);
 
 /** Prêmios recebidos entre os dois saves: chegam de uma vez, então o teto por minuto não vale para eles. */
 function prizes(old: Save, next: Save, now: number): { souls: number; items: number } {
@@ -83,6 +85,9 @@ export function unfair(before: Save, next: Save, minutes: number, now = Date.now
   if (LIFE.some((k) => (next.life?.[k] ?? 0) - (old.life?.[k] ?? 0) > minutes * LIFE_MAX[k] + 10)) return "life";
   if (MARKS.some((k) => (next.marks?.[k] ?? 0) > Math.min(MARK_STEPS[k].length, markReached(next, k)))) return "marks";
   if (next.best - old.best > minutes * MAX.waves) return "best";
+  // habilidade só sai da árvore com um reset pago, menos a de carta que ainda estava nos níveis de graça
+  const undone = Object.entries(old.cards ?? {}).filter(([id, c]) => levelOf(c.xp) > 10 && c.tree.some((n) => !next.cards?.[id]?.tree.includes(n))).length;
+  if (undone > (next.resets ?? 0) - (old.resets ?? 0) || (next.resets ?? 0) < (old.resets ?? 0)) return "resets";
   const looks = (next.looks ?? []).filter((k) => !old.looks?.includes(k)).length;
   if (!testing && looks > minutes * MAX.looks) return "looks";
   // joia só vem da loja: tem que ter estado à venda em algum dia desde a última gravação (um dia de folga para relógio torto)

@@ -7,7 +7,7 @@ import { heroFace, type HeroSkin } from "../../lib/idle/render";
 import { BUILDS, buildCost, forget, saveBuild, trainedOf, useBuild as applyBuild, type Trained } from "../../lib/idle/save";
 import { playSound } from "../../lib/idle/sound";
 import { IDLE } from "../../lib/idle/text";
-import { ARM_COLOR, ARM_KEYS, TREE, barrier, resetCost, spent, talentsOf, treeNode, treePerks, type Arm, type TreeNode } from "../../lib/idle/tree";
+import { ARM_COLOR, ARM_KEYS, TREE, barrier, resetCost, resetPrice, spent, talentsOf, treeNode, treePerks, type Arm, type TreeNode } from "../../lib/idle/tree";
 import { REACH, nodeArt, nodeSize, treeMap, type Look } from "../../lib/idle/treeArt";
 import { PixelButton, Perks, pixelBtn, Soul } from "./pixel";
 import { Paper, Texture } from "./Texture";
@@ -24,13 +24,12 @@ const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Árvore de habilidades em tela cheia: o mapa para arrastar e aproximar e, ao lado (embaixo no celular), a ficha do que foi escolhido. */
 export function TreeDialog({ game, view, heroes, skins, hero, onHero, onClose }: { game: Game; view: View; heroes: HeroInfo[]; skins: HeroSkin[]; hero: number; onHero: (i: number) => void; onClose: () => void }) {
-  const t = useT(IDLE), locale = useLocale();
+  const t = useT(IDLE);
   const [el, setEl] = useState<HTMLDialogElement | null>(null);
   useEffect(() => { el?.showModal(); }, [el]);
   const [picked, setPicked] = useState<string | null>(null);
-  const [asking, setAsking] = useState(false);
   const info = heroes[hero], recruit = info.id.startsWith("recruit-"), { xp, tree } = trainedOf(view.save, info.id), level = levelOf(xp), points = pointsAt(level), free = points - spent(tree), camp = view.phase === "dead";
-  const node = picked ? treeNode(picked) : undefined, why = node && barrier(tree, node, points), cost = resetCost(tree, level);
+  const node = picked ? treeNode(picked) : undefined, why = node && barrier(tree, node, points);
   const learn = () => { if (node && !why && !recruit) { game.teach(info.id, node.id); playSound("loot"); } };
   return (
     <dialog ref={setEl} onClose={onClose} aria-label={t.tree.title} className="m-0 hidden size-full max-h-none max-w-none flex-col bg-px-ink p-0 font-pixel text-pixel text-dl-text pixel-tan open:flex">
@@ -41,7 +40,7 @@ export function TreeDialog({ game, view, heroes, skins, hero, onHero, onClose }:
           {heroes.map((h, i) => {
             const own = trainedOf(view.save, h.id), l = levelOf(own.xp), left = pointsAt(l) - spent(own.tree), on = i === hero;
             return (
-              <button key={i} type="button" aria-pressed={on} aria-label={`${h.name}, ${t.level.name(l)}, ${t.tree.free(left)}`} onClick={() => { onHero(i); setAsking(false); }}
+              <button key={i} type="button" aria-pressed={on} aria-label={`${h.name}, ${t.level.name(l)}, ${t.tree.free(left)}`} onClick={() => { onHero(i); }}
                 className={`relative flex min-h-11 min-w-0 cursor-pointer items-center gap-3 pr-3 pixel-slot transition-[filter] hover:brightness-130 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 ${on ? "bg-px-face" : ""}`} style={{ "--px-edge": on ? "var(--color-px-gold)" : undefined } as React.CSSProperties}>
                 <img src={heroFace(skins[i])} alt="" className="h-12 w-10.5 shrink-0 pixelated" style={{ backgroundColor: `color-mix(in oklab, ${skins[i].ring} 55%, var(--color-px-well))` }} />
                 <span className="flex min-w-0 flex-col text-left"><span className="truncate max-md:sr-only">{h.name}</span><span style={{ color: levelColor(l) }}><span className="max-md:hidden">{t.level.name(l)}</span><span aria-hidden className="md:hidden">{l}</span></span></span>
@@ -54,7 +53,7 @@ export function TreeDialog({ game, view, heroes, skins, hero, onHero, onClose }:
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <TreeView key={info.id} tree={tree} points={points} picked={picked} onPick={(id) => { setPicked(id); setAsking(false); }} />
+        <TreeView key={info.id} tree={tree} points={points} picked={picked} onPick={setPicked} />
 
         <aside className="relative isolate flex max-h-[46%] shrink-0 flex-col lg:max-h-none lg:w-md">
           <Texture still draw={leather} />
@@ -65,6 +64,7 @@ export function TreeDialog({ game, view, heroes, skins, hero, onHero, onClose }:
               <p className="flex items-baseline justify-between gap-3"><span className="truncate">{info.name}</span><span className="shrink-0" style={{ color: levelColor(level) }}>{t.level.name(level)}</span></p>
               <LevelBar xp={xp} />
               <p className={free > 0 ? "text-px-gold" : "text-px-dim"}>{free > 0 ? t.tree.free(free) : t.tree.none}</p>
+              <Reset key={info.id} game={game} card={info.id} own={trainedOf(view.save, info.id)} camp={camp} souls={view.save.souls} paid={view.save.resets ?? 0} />
             </div>
 
             <Paper seal={node ? ARM_COLOR[node.arm] : "#d9a040"} className="shrink-0 lg:min-h-76">
@@ -79,17 +79,9 @@ export function TreeDialog({ game, view, heroes, skins, hero, onHero, onClose }:
                 <h3 className="text-px-dim">{t.tree.sum}</h3>
                 {talentsOf(tree).length > 0 && <ul className="flex flex-wrap gap-x-4 text-px-gold">{talentsOf(tree).map((k) => <li key={k}>{t.talents[k][0]}</li>)}</ul>}
                 <p className="text-pretty"><Perks perks={treePerks(tree)} /></p>
-                {!camp ? <p className="text-pretty text-px-dim">{t.tree.resetLocked}</p>
-                  : cost > view.save.souls ? <p className="text-pretty text-px-dim">{t.tree.poor(cost.toLocaleString(locale))}</p>
-                  : asking ? (
-                    <div className="flex flex-col gap-3">
-                      <p className="text-pretty">{t.tree.resetAsk(spent(tree))}</p>
-                      <div className="flex flex-wrap gap-4"><PixelButton gold onClick={() => setAsking(false)}>{t.tree.cancel}</PixelButton><PixelButton onClick={() => { game.edit((s) => forget(s, info.id)); setAsking(false); }}>{t.tree.reset}</PixelButton></div>
-                    </div>
-                  ) : <PixelButton onClick={() => setAsking(true)}>{cost ? <><Soul />{t.tree.resetFor(cost.toLocaleString(locale))}</> : t.tree.resetFree}</PixelButton>}
               </div>
             )}
-            <Builds key={info.id} game={game} card={info.id} own={trainedOf(view.save, info.id)} camp={camp} souls={view.save.souls} />
+            <Builds key={info.id} game={game} card={info.id} own={trainedOf(view.save, info.id)} camp={camp} souls={view.save.souls} paid={view.save.resets ?? 0} />
             <p className="mt-auto text-pretty text-px-dim max-lg:order-5">{t.tree.hint}</p>
           </>}
           </div>
@@ -99,9 +91,35 @@ export function TreeDialog({ game, view, heroes, skins, hero, onHero, onClose }:
   );
 }
 
+type Bill = { game: Game; card: string; own: Trained; camp: boolean; souls: number; /** Resets já pagos, de todas as cartas. */ paid: number };
+/** A pergunta antes de esquecer a árvore: o preço de agora e o que ele faz com o próximo. */
+function Confirm({ text, yes, cost, paid, onYes, onNo }: { text: string; yes: string; cost: number; paid: number; onYes: () => void; onNo: () => void }) {
+  const t = useT(IDLE).tree, locale = useLocale();
+  return (
+    <div role="group" aria-label={text} className="flex w-full flex-col gap-3 bg-px-well p-4">
+      <p className="text-pretty">{text}</p>
+      <p className="text-pretty text-px-gold">{cost ? t.resetNext(resetPrice(paid + 1).toLocaleString(locale)) : t.resetSafe}</p>
+      <div className="flex flex-wrap gap-4"><PixelButton gold onClick={onYes}>{cost > 0 && <Soul />}{yes}</PixelButton><PixelButton onClick={onNo}>{t.cancel}</PixelButton></div>
+    </div>
+  );
+}
+
+function Reset({ game, card, own, camp, souls, paid }: Bill) {
+  const t = useT(IDLE).tree, locale = useLocale(), [asking, setAsking] = useState(false);
+  if (!own.tree.length) return null;
+  const cost = resetCost(levelOf(own.xp), paid), short = cost - souls, label = cost ? t.resetFor(cost.toLocaleString(locale)) : t.resetFree;
+  if (asking && camp && short <= 0) return <Confirm text={t.resetAsk(spent(own.tree))} yes={label} cost={cost} paid={paid} onNo={() => setAsking(false)} onYes={() => { game.edit((s) => forget(s, card)); playSound("down"); setAsking(false); }} />;
+  return (
+    <>
+      <PixelButton disabled={!camp || short > 0} label={`${t.reset}: ${label}`} onClick={() => setAsking(true)}>{cost > 0 && <Soul />}{label}</PixelButton>
+      {(!camp || short > 0) && <p className="text-pretty text-px-dim">{camp ? t.poor(short.toLocaleString(locale)) : t.resetLocked}</p>}
+    </>
+  );
+}
+
 /** As três árvores guardadas da carta. Guardar pode a qualquer hora; trocar, só com o time parado. */
-function Builds({ game, card, own, camp, souls }: { game: Game; card: string; own: Trained; camp: boolean; souls: number }) {
-  const t = useT(IDLE), b = t.builds, locale = useLocale();
+function Builds({ game, card, own, camp, souls, paid }: Bill) {
+  const t = useT(IDLE), b = t.builds, locale = useLocale(), [asking, setAsking] = useState<number | null>(null);
   if (!own.tree.length && !own.builds) return null;
   const same = (x: readonly string[]) => x.length === own.tree.length && x.every((id) => own.tree.includes(id));
   return (
@@ -109,12 +127,13 @@ function Builds({ game, card, own, camp, souls }: { game: Game; card: string; ow
       <h3 className="text-px-dim">{b.title}</h3>
       <ul className="flex flex-col gap-3">
         {Array.from({ length: BUILDS }, (_, i) => {
-          const kept = own.builds?.[i], on = !!kept?.length && same(kept), cost = kept?.length ? buildCost(own, kept) : 0;
+          const kept = own.builds?.[i], on = !!kept?.length && same(kept), cost = kept?.length ? buildCost(own, kept, paid) : 0, use = () => { game.edit((s) => applyBuild(s, card, i)); playSound("loot"); setAsking(null); };
           return (
             <li key={i} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 pixel-slot" style={{ "--px-edge": on ? "var(--color-px-gold)" : undefined } as React.CSSProperties}>
               <span className="flex min-w-28 flex-1 flex-col"><span>{b.slot(i + 1)}</span><span className={on ? "text-px-gold" : "text-px-dim"}>{on ? b.on : kept?.length ? b.points(spent(kept)) : b.empty}</span></span>
-              {!!kept?.length && !on && <PixelButton gold disabled={!camp || cost > souls} label={`${b.slot(i + 1)}: ${cost ? b.useFor(cost.toLocaleString(locale)) : b.use}`} onClick={() => { game.edit((s) => applyBuild(s, card, i)); playSound("loot"); }}>{cost ? <>{b.use} <Soul />{cost.toLocaleString(locale)}</> : b.use}</PixelButton>}
+              {!!kept?.length && !on && <PixelButton gold disabled={!camp || cost > souls} label={`${b.slot(i + 1)}: ${cost ? b.useFor(cost.toLocaleString(locale)) : b.use}`} onClick={() => (cost ? setAsking(i) : use())}>{cost ? <>{b.use} <Soul />{cost.toLocaleString(locale)}</> : b.use}</PixelButton>}
               {!on && own.tree.length > 0 && <PixelButton label={`${b.slot(i + 1)}: ${kept?.length ? b.over : b.save}`} onClick={() => game.tidy((s) => saveBuild(s, card, i))}>{kept?.length ? b.over : b.save}</PixelButton>}
+              {asking === i && !on && cost > 0 && camp && cost <= souls && <Confirm text={t.tree.swapAsk} yes={b.useFor(cost.toLocaleString(locale))} cost={cost} paid={paid} onNo={() => setAsking(null)} onYes={use} />}
             </li>
           );
         })}

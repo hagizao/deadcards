@@ -133,5 +133,10 @@ export function treePerks(ids: readonly string[] = []): Perks {
   return sum;
 }
 export const talentsOf = (ids: readonly string[] = []): Talent[] => ids.flatMap((id) => NODES.get(id)?.talent ?? []);
-/** Almas para esquecer tudo e receber os pontos de volta. Até o nível 10 é de graça, para experimentar. */
-export const resetCost = (ids: readonly string[], level: number) => (level <= 10 ? 0 : spent(ids) * 25);
+/**
+ * Almas do reset seguinte a tantos já pagos: 10, 20, 40, 60, 90, 125 mil... O degrau cresce, mas a conta é quadrática e não dobra para sempre:
+ * medido nas simulações, quem gasta uns 30% do que ganha paga 3 resets em 25 h de luta, 5 em 60 h e 10 em 200 h.
+ */
+export const resetPrice = (paid: number) => Math.round((10_000 + 8000 * paid + 3000 * paid * paid) / 5000) * 5000;
+/** Esquecer a árvore de uma carta. O preço é um só para todas; até o nível 10 é de graça, para experimentar, e não encarece os outros. */
+export const resetCost = (level: number, paid: number) => (level <= 10 ? 0 : resetPrice(paid));

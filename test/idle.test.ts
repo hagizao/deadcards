@@ -14,7 +14,7 @@ import { cleanWardrobe } from "../src/lib/idle/wardrobe";
 import { FRAME_PRESETS } from "../src/lib/rarity";
 import { SPECIALS } from "../src/lib/idle/specials";
 import { levelCost, levelOf, pointsAt, strength, waveXp, xpAt } from "../src/lib/idle/level";
-import { ARM_KEYS, BIGS, FINALS, TALENT_WORTH, TREE, TREE_COST, barrier, spent, talentsOf, treeNode, treePerks, validTree, type TreeNode } from "../src/lib/idle/tree";
+import { ARM_KEYS, BIGS, FINALS, TALENT_WORTH, TREE, TREE_COST, barrier, resetPrice, spent, talentsOf, treeNode, treePerks, validTree, type TreeNode } from "../src/lib/idle/tree";
 import { JEWELS, JEWEL_SLOTS, type Worn } from "../src/lib/idle/jewels";
 import { PRICE, dayOf, nextStock, stockOf, type Offer } from "../src/lib/idle/shop";
 import { cleanSave, unfair } from "../src/lib/idle/fair";
@@ -740,7 +740,22 @@ describe("jogo idle: árvore", () => {
     expect(trainedOf(one, "p").tree).toEqual(["MIR-root", "MIR-hub0"]);
     expect(learn(one, "p", "MOV-root")).toBe(one);
     expect(forget(one, "p")).toMatchObject({ souls: 1000, cards: { p: { tree: [] } } });
-    expect(forget(learn(s, "q", "MIR-root"), "q").souls).toBe(975);
+    expect(forget(one, "p").resets).toBeUndefined();
+    expect(forget(learn(s, "q", "MIR-root"), "q").souls).toBe(1000);
+  });
+  it("o reset pago encarece o próximo de qualquer carta", () => {
+    expect([0, 1, 2, 3, 4, 5].map(resetPrice)).toEqual([10_000, 20_000, 40_000, 60_000, 90_000, 125_000]);
+    const start: Save = { ...newSave(), souls: 35_000, cards: { p: { xp: xpAt(20), tree: ["MIR-root"] }, q: { xp: xpAt(20), tree: ["CON-root"] }, r: { xp: xpAt(20), tree: ["SUP-root"] } } };
+    const two = forget(forget(start, "p"), "q");
+    expect(two).toMatchObject({ souls: 5000, resets: 2 });
+    // sem almas para o terceiro, nada muda; árvore vazia não cobra
+    expect(forget(two, "r")).toBe(two); expect(forget({ ...two, souls: 1e6 }, "p").souls).toBe(1e6);
+    expect(cleanSave(two)?.resets).toBe(2); expect(parseSave(JSON.stringify({ ...two, resets: -3 })).resets).toBeUndefined();
+    // o servidor aceita o reset pago e recusa o que não foi contado, o que não foi cobrado e a contagem que volta
+    expect(unfair(start, two, 1)).toBeNull();
+    expect(unfair(start, { ...two, resets: undefined }, 1)).toBe("resets");
+    expect(unfair(start, { ...two, souls: 35_000 }, 1)).toBe("souls");
+    expect(unfair(two, { ...two, resets: 1 }, 1)).toBe("resets");
   });
   it("toda habilidade melhora o herói no que promete, e os poderes finais mudam a luta", () => {
     expect(treePerks(["MIR-root"]).atk).toBeGreaterThan(0);
