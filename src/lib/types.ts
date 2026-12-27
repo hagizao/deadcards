@@ -1,3 +1,4 @@
+import type { Wardrobe } from "./idle/wardrobe";
 export type Stats = { MIR: number; MAC: number; SUP: number; MOV: number; POL: number; CON: number };
 
 export type HistoryPoint = { date: string; ovr: number; base?: boolean; note?: string };
@@ -40,6 +41,8 @@ export type Player = {
   special?: boolean;
   specialText?: string;
   frame?: Frame;
+  /** Como a carta se veste no Cards Game. */
+  skin?: Wardrobe;
   variantOf?: string;
   /** Versão do mesmo jogador com outro herói que ele joga (a principal é o herói de assinatura). */
   altHero?: boolean;

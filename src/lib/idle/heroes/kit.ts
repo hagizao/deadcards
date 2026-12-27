@@ -1,4 +1,6 @@
 import { mix, turned, type Brush, type Pt } from "../brush";
+import { dyer, paletteOf } from "../dye";
+import { onBack, onHead } from "./gear";
 
 /**
  * Peças comuns dos heróis em pixel: o corpo articulado, as armas e os efeitos dos golpes.
@@ -98,7 +100,11 @@ function legs(b: Brush, r: Rig, p: Placed, phase: number | null, spread: number,
 }
 
 /** Desenha o herói inteiro numa pose. A ordem das camadas é sempre a mesma: costas, braço de trás, pernas, tronco, cabeça, arma, braço da frente. */
-export function figure(b: Brush, r: Rig, o: Pose) {
+export function figure(b: Brush, rig: Rig, o: Pose) {
+  // vestida: o corpo já nasce na cor escolhida; nas peças soltas quem troca é o pincel. Arma e objetos ficam como são
+  const pal = paletteOf(rig), { limb } = pal, paint = b.outfit && dyer(pal, b.outfit), on = (loose: boolean) => { b.dye = paint && ((c) => paint(c, loose)); }, off = () => { b.dye = null; };
+  const is = (at: "body" | "sleeve" | "hand" | "pants" | "shoe") => paint?.(rig[at], false, limb[at]) ?? rig[at], or = (at: "fore" | "shin") => { const c = rig[at]; return c && (paint?.(c, false, limb[at]) ?? c); };
+  const r: Rig = paint ? { ...rig, body: is("body"), sleeve: is("sleeve"), fore: or("fore"), hand: is("hand"), pants: is("pants"), shin: or("shin"), shoe: is("shoe") } : rig;
   b.flip = !!o.flip; b.tint = o.tint ?? null; b.upside = o.upside ?? 0; b.lift = o.lift ?? 0;
   const dy = o.dy ?? 0, x = o.lean ?? 0, sh = -r.sh + dy, hip = -r.hip + dy, len = r.reach ?? r.sh * 0.52;
   const ns: Pt = [-r.w * 0.62 + x, sh + 3], fs: Pt = [r.w * 0.62 + x, sh + 3], aim = o.aim ?? r.aim ?? 0.12;
@@ -112,21 +118,23 @@ export function figure(b: Brush, r: Rig, o: Pose) {
     b.limb(...fs, ...e, r.arm, r.arm * 0.86, shade); b.limb(...e, ...far, r.arm * 0.86, r.arm * 0.66, fore, forward && !grip);
     b.ball(far[0], far[1], r.arm * 0.72, r.arm * 0.72, mix(r.hand, "#170d2b", 0.12)); r.farItem?.(b, far[0], far[1], p);
   };
-  r.back?.(b, p);
+  if (b.outfit) onBack(b, b.outfit.wear, { x: p.x, sh: p.sh, hip: p.hip, w: r.w, sway: p.sway, flare: p.flare });
+  on(true); r.back?.(b, p); off();
   if (!forward) farArm();
   if (!r.noLegs) legs(b, r, p, o.phase ?? null, o.spread ?? 0, o.kick);
   b.poly([[-r.w + x, sh + 1], [-r.w * 0.5 + x, sh - 1], [r.w * 0.6 + x, sh - 1], [r.w + x, sh + 1], [r.hw + 1 + x * 0.7, hip + 2], [-r.hw - 1 + x * 0.7, hip + 2]], r.body);
-  r.low?.(b, p); r.chest?.(b, p);
+  on(true); r.low?.(b, p); r.chest?.(b, p); off();
   const [hx, hy] = o.head ?? [0, 0], h = r.head;
   const top = { ...p, x: x + hx + (h.x ?? 0), sh: sh + hy + (h.y ?? 0) };
-  b.map(top.x - 4, top.sh + 1 - h.rows.length, h.rows, h.colors);
-  r.hat?.(b, top);
+  on(false); b.map(top.x - 4, top.sh + 1 - h.rows.length, h.rows, h.colors);
+  on(true); r.hat?.(b, top); off();
+  if (b.outfit) onHead(b, b.outfit.wear, top.x - 4, top.sh + 1 - h.rows.length, h.rows, p.sway);
   if (forward) farArm();
   r.gun?.(b, near[0], near[1], aim, p);
   const e = elbow(ns[0], ns[1], near[0], near[1], len, 1);
   b.limb(...ns, ...e, r.arm, r.arm * 0.88, r.sleeve, true); b.limb(...e, ...near, r.arm * 0.88, r.arm * 0.68, r.fore ?? r.sleeve);
   b.ball(near[0], near[1], r.arm * 0.74, r.arm * 0.74, r.hand);
-  r.front?.(b, p);
+  on(true); r.front?.(b, p); off();
   b.flip = false; b.tint = null; b.upside = 0; b.lift = 0;
 }
 

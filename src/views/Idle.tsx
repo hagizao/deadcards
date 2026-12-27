@@ -21,6 +21,7 @@ import { loadSave } from "../lib/idle/save";
 import { shade } from "../lib/idle/sprites";
 import { IDLE } from "../lib/idle/text";
 import { rarityOf } from "../lib/idle/view";
+import { auraOf } from "../lib/idle/wardrobe";
 import type { Player } from "../lib/types";
 
 /**
@@ -102,10 +103,10 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
     return {
       hero: p?.hero, ring: shade(c1, 0.25),
       look: {
-        skin: SKINS[h % SKINS.length], hair: HAIRS[(h >> 4) % HAIRS.length], cloth: c1, trim: c2, role: heroes[i].position,
+        skin: SKINS[h % SKINS.length], hair: HAIRS[(h >> 4) % HAIRS.length], cloth: p?.skin?.colors?.top ?? c1, trim: p?.skin?.colors?.detail ?? c2, role: heroes[i].position,
         gear: Object.fromEntries(SLOTS.slice(0, 4).map((k) => [k, gear[k] ? setOf(gear[k]) : null])), glow: gear.weapon && rarityOf(gear.weapon.rarity).c,
       },
-      light: p?.special ? [p.frame?.c1 || c1, p.frame?.c2 || c2] : undefined,
+      wear: p?.skin, aura: p && auraOf(p),
     };
   }), [cards, heroes, save.gear]);
 

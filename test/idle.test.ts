@@ -6,6 +6,8 @@ import { parsePrefs } from "../src/lib/idle/prefs";
 import { itemPower, activeSet, rand, rollBossLoot, rollRarity, rarityRank, type Gear, type Item } from "../src/lib/idle/items";
 import { Game } from "../src/lib/idle/game";
 import { ART_HEROES } from "../src/lib/idle/heroes";
+import { akin, dressed, dyer, paletteOf, redye } from "../src/lib/idle/dye";
+import { auraOf, cleanWardrobe } from "../src/lib/idle/wardrobe";
 import { SPECIALS } from "../src/lib/idle/specials";
 import { BAG_MAX, addLoot, equip, equipBest, newSave, parseSave, scrap, unequip, upgrade, type Save } from "../src/lib/idle/save";
 
@@ -467,5 +469,46 @@ describe("jogo idle: relógio", () => {
   it("cada chefão vencido leva a um lugar novo, e todos os lugares têm nome e inimigos", () => {
     expect(new Set(SCENES.map((_, i) => sceneOf(i))).size).toBe(SCENES.length);
     for (const s of SCENES) for (const wave of [1, 20, 90]) expect(camp({ s: wave }, s, wave).length).toBeGreaterThan(0);
+  });
+});
+
+describe("jogo idle: armário", () => {
+  const rig = { body: "#c03030", sleeve: "#c03030", hand: "#e0b090", pants: "#303a60", shoe: "#5a3a24", head: { colors: { h: "#201820", s: "#e0b090", k: "#ffffff" } } };
+
+  it("troca só a peça escolhida", () => {
+    const paint = dyer(paletteOf(rig), { wear: { colors: { top: "#1e1e26" } } });
+    expect(paint(rig.body, false)).toBe("#1e1e26");
+    expect(paint(rig.pants, false)).toBe(rig.pants);
+    expect(paint(rig.hand, false)).toBe(rig.hand);
+    expect(paint("#ffffff", true)).toBe("#ffffff");
+  });
+
+  it("guarda claro e escuro e reconhece tons do mesmo pano", () => {
+    const value = (c: string) => [1, 3, 5].reduce((n, i) => n + parseInt(c.slice(i, i + 2), 16), 0);
+    expect(akin("#c03030", "#a02828")).toBe(true);
+    expect(akin("#c03030", "#3030c0")).toBe(false);
+    expect(value(redye("#3060c0", "#c03030", "#e06060"))).toBeGreaterThan(value("#3060c0"));
+    expect(value(redye("#3060c0", "#c03030", "#802020"))).toBeLessThan(value("#3060c0"));
+  });
+
+  it("sem armário a tabela de cores não muda", () => {
+    const table = { coat: "#2050c0", hair: "#111111" };
+    expect(dressed(table, { coat: "top" }, null)).toBe(table);
+    expect(dressed(table, { coat: "top" }, { wear: { colors: { top: "#ff0000" } } })).toEqual({ coat: "#ff0000", hair: "#111111" });
+  });
+
+  it("todo herói tem aura própria, só o Infernus pega fogo, e a escolha da carta vale mais", () => {
+    expect(ART_HEROES.filter((hero) => auraOf({ hero })?.kind === "fire")).toEqual(["Infernus"]);
+    expect(ART_HEROES.every((hero) => auraOf({ hero })?.soft)).toBe(true);
+    expect(auraOf({ hero: "Wraith", special: true })?.soft).toBe(false);
+    expect(auraOf({ hero: "Wraith", skin: { aura: "none" } })).toBeUndefined();
+    expect(auraOf({ hero: "Wraith", skin: { aura: "fire", auraColor: "#00ff00" } })).toMatchObject({ kind: "fire", c1: "#00ff00", soft: false });
+  });
+
+  it("limpa o que vem de fora", () => {
+    expect(cleanWardrobe(undefined)).toBeUndefined();
+    expect(cleanWardrobe({ colors: {} })).toBeUndefined();
+    expect(cleanWardrobe({ hat: "cap", lixo: 1 })).toEqual({ hat: "cap" });
+    for (const bad of ["x", [], { hat: "bone" }, { colors: { top: "red" } }, { colors: { nada: "#ffffff" } }, { aura: "fogo" }, { auraColor: "url(x)" }]) expect(cleanWardrobe(bad)).toBeNull();
   });
 });

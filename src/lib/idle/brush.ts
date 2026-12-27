@@ -1,3 +1,5 @@
+import type { Outfit } from "./dye";
+
 /** Pincel de pixel art: formas sem borda borrada, com luz de cima e da esquerda. O ponto (0, 0) fica entre os pés do boneco e o y sobe negativo. */
 
 const channels = (hex: string) => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
@@ -19,6 +21,10 @@ export class Brush {
   private oy: number;
   /** Muda todas as cores de uma vez: estátua, sombra, fúria. */
   tint: ((c: string) => string) | null = null;
+  /** Troca a cor da roupa antes da luz e da sombra: o volume nasce na cor nova. */
+  dye: ((c: string) => string) | null = null;
+  /** Como a carta está vestida, para quem desenha o corpo. */
+  outfit: Outfit | null = null;
   /** Espelha o desenho: quem gira ou volta correndo. */
   flip = false;
   /** Vira de cabeça para baixo em volta desta altura. */
@@ -36,7 +42,8 @@ export class Brush {
     return r + g + b < 130 ? mix(to, c, 0.7) : to;
   }
 
-  box(x: number, y: number, w: number, h: number, c: string) {
+  box(x: number, y: number, w: number, h: number, c: string) { this.put(x, y, w, h, this.dye ? this.dye(c) : c); }
+  private put(x: number, y: number, w: number, h: number, c: string) {
     this.g.fillStyle = this.tinted(c);
     let px = Math.round(x), py = Math.round(y) - this.lift;
     if (this.zoom !== 1) { const z = this.zoom, x0 = px, y0 = py; px = Math.round(x0 * z); py = Math.round(y0 * z); w = Math.round((x0 + w) * z) - px; h = Math.round((y0 + h) * z) - py; }
@@ -44,7 +51,8 @@ export class Brush {
   }
 
   /** Forma fechada. `flat` tira a luz e a sombra das bordas. */
-  poly(pts: Pt[], c: string, flat = false) {
+  poly(pts: Pt[], c0: string, flat = false) {
+    const c = this.dye ? this.dye(c0) : c0;
     const ys = pts.map((p) => p[1]), top = Math.round(Math.min(...ys)), end = Math.round(Math.max(...ys));
     for (let y = top; y < end; y++) {
       const cross: number[] = [];
@@ -56,18 +64,19 @@ export class Brush {
       for (let i = 0; i + 1 < cross.length; i += 2) {
         const x0 = Math.round(cross[i]), w = Math.round(cross[i + 1]) - x0;
         if (w <= 0) continue;
-        this.box(x0, y, w, 1, c);
+        this.put(x0, y, w, 1, c);
         if (flat || w < 3) continue;
-        this.box(x0, y, 1, 1, lit(c));
+        this.put(x0, y, 1, 1, lit(c));
         const d = Math.max(1, Math.round(w * 0.24));
-        this.box(x0 + w - d, y, d, 1, dark(c));
+        this.put(x0 + w - d, y, d, 1, dark(c));
       }
     }
   }
 
   /** Membro: um traço grosso de uma ponta à outra, com volume. `edge` põe um contorno por dentro, para separar do que está atrás. */
-  limb(x0: number, y0: number, x1: number, y1: number, r0: number, r1: number, c: string, edge = false) {
-    if (edge) this.limb(x0, y0, x1, y1, r0 + 1, r1 + 1, `!${ink(c)}`);
+  limb(x0: number, y0: number, x1: number, y1: number, r0: number, r1: number, c: string, edge = false) { this.rod(x0, y0, x1, y1, r0, r1, this.dye ? this.dye(c) : c, edge); }
+  private rod(x0: number, y0: number, x1: number, y1: number, r0: number, r1: number, c: string, edge: boolean) {
+    if (edge) this.rod(x0, y0, x1, y1, r0 + 1, r1 + 1, `!${ink(c)}`, false);
     const flat = c[0] === "!", base = flat ? c.slice(1) : c, big = Math.max(r0, r1) + 1;
     const dx = x1 - x0, dy = y1 - y0, len = dx * dx + dy * dy || 1;
     for (let y = Math.floor(Math.min(y0, y1) - big); y <= Math.max(y0, y1) + big; y++) for (let x = Math.floor(Math.min(x0, x1) - big); x <= Math.max(x0, x1) + big; x++) {
@@ -75,18 +84,19 @@ export class Brush {
       const ex = x - (x0 + dx * k), ey = y - (y0 + dy * k);
       if (ex * ex + ey * ey > r * r + 0.3) continue;
       const n = (ex * 0.62 + ey * 0.78) / Math.max(1, r);
-      this.box(x, y, 1, 1, flat || r < 1.2 ? base : n < -0.5 ? lit(base) : n > 0.38 ? dark(base) : base);
+      this.put(x, y, 1, 1, flat || r < 1.2 ? base : n < -0.5 ? lit(base) : n > 0.38 ? dark(base) : base);
     }
   }
 
-  ball(cx: number, cy: number, rx: number, ry: number, c: string, edge = false) {
-    if (edge) this.ball(cx, cy, rx + 1, ry + 1, `!${ink(c)}`);
+  ball(cx: number, cy: number, rx: number, ry: number, c: string, edge = false) { this.disc(cx, cy, rx, ry, this.dye ? this.dye(c) : c, edge); }
+  private disc(cx: number, cy: number, rx: number, ry: number, c: string, edge: boolean) {
+    if (edge) this.disc(cx, cy, rx + 1, ry + 1, `!${ink(c)}`, false);
     const flat = c[0] === "!", base = flat ? c.slice(1) : c;
     for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
       const ex = (x - cx) / rx, ey = (y - cy) / ry;
       if (ex * ex + ey * ey > 1.04) continue;
       const n = ex * 0.62 + ey * 0.78;
-      this.box(x, y, 1, 1, flat ? base : n < -0.52 ? lit(base) : n > 0.4 ? dark(base) : base);
+      this.put(x, y, 1, 1, flat ? base : n < -0.52 ? lit(base) : n > 0.4 ? dark(base) : base);
     }
   }
 

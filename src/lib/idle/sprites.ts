@@ -5,6 +5,7 @@ import { artOf } from "./heroes";
 import type { ArtPose } from "./heroes/kit";
 import type { SetKey, Slot } from "./items";
 import type { Form } from "./specials";
+import type { Part, Wardrobe } from "./wardrobe";
 
 /**
  * Bonecos provisórios do jogo idle, desenhados por código (a arte final é dos artistas do site).
@@ -17,6 +18,7 @@ export type Pose = "idle" | "run" | "attack" | "down";
 
 const OUTLINE = [14, 12, 20] as const;
 const cache = new Map<string, Sprite>();
+const CACHE_MAX = 1200;
 
 type Pen = (x: number, y: number, w: number, h: number, color: string) => void;
 
@@ -73,6 +75,8 @@ function bake(key: string, w: number, h: number, fx: number, fy: number, draw: (
   const f = canvas(w, h);
   f.g.putImageData(white, 0, 0);
   const sprite = { img: c, flash: f.c, w, h, fx, fy };
+  // provar cores no editor cria muitos desenhos: os mais antigos saem, e voltam a ser pintados se alguém precisar
+  if (cache.size >= CACHE_MAX) for (const old of [...cache.keys()].slice(0, CACHE_MAX / 4)) cache.delete(old);
   cache.set(key, sprite);
   return sprite;
 }
@@ -179,8 +183,25 @@ export function heroSprite(look: HeroLook, pose: Pose, frame: number): Sprite {
 }
 
 /** Quadro de um herói do Deadlock já desenhado. O desenho é grande porque o especial levanta braços e o rifle passa do corpo. */
-export function artSprite(hero: string, pose: ArtPose, frame: number): Sprite {
-  return bake(`art|${hero}|${pose}${frame}`, 136, 100, 60, 90, (_, g) => { const art = artOf(hero), b = new Brush(g, 60, 90); b.zoom = art?.zoom ?? 1; art?.draw(b, pose, frame); });
+export function artSprite(hero: string, pose: ArtPose, frame: number, wear?: Wardrobe): Sprite {
+  return bake(`art|${hero}|${pose}${frame}|${styleKey(wear)}`, 136, 100, 60, 90, (_, g) => { const art = artOf(hero), b = new Brush(g, 60, 90); b.zoom = art?.zoom ?? 1; b.outfit = wear ? { wear } : null; art?.draw(b, pose, frame); });
+}
+const keys = new WeakMap<Wardrobe, string>();
+/** O armário em texto, para achar o desenho guardado. A aura fica de fora: ela é pintada à parte. */
+function styleKey(wear?: Wardrobe): string {
+  if (!wear) return "";
+  let key = keys.get(wear);
+  if (key === undefined) { const { colors, hat, face, back, hatColor, faceColor, backColor } = wear; keys.set(wear, (key = JSON.stringify([colors, hat, face, back, hatColor, faceColor, backColor]))); }
+  return key;
+}
+/** Os pedaços que o desenho deste herói tem, cada um com a cor original. */
+export function partsOf(hero: string): Partial<Record<Part, string>> {
+  const art = artOf(hero);
+  if (!art) return {};
+  const seen = new Map<Part, Map<string, number>>(), b = new Brush(canvas(136, 100).g, 60, 90);
+  b.outfit = { wear: {}, seen };
+  art.draw(b, "idle", 0);
+  return Object.fromEntries([...seen].map(([part, colors]) => [part, [...colors].sort((x, y) => y[1] - x[1])[0][0]]));
 }
 
 // ---------- inimigos ----------
