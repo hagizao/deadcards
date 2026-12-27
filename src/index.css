@@ -55,6 +55,10 @@
   --color-px-face-shade: #1a3740;
   --color-px-gold: #f2bd57;
   --color-px-gold-dark: #96601f;
+  --color-px-gold-light: #ffe6a8;
+  --color-px-apple: #cf3a34;
+  --color-px-apple-dark: #7d1f28;
+  --color-px-apple-light: #ff9c86;
   --color-px-soul: #8fffe0;
   --color-px-leather: #7a3f24;
   --color-dl-text: #ffefd7;
@@ -111,6 +115,10 @@
     0 -2px 0 var(--px-edge, var(--color-px-rim)),
     0 2px 0 var(--px-edge, var(--color-px-rim)),
     inset 0 2px 0 rgb(0 0 0 / 0.6);
+}
+/* viga da moldura do palco; --beam é a direção de fora para dentro */
+@utility pixel-beam {
+  background: linear-gradient(var(--beam), var(--color-px-ink) 0 2px, var(--color-px-gold-light) 0 4px, var(--color-px-gold) 0 6px, var(--color-px-gold-dark) 0 10px, var(--color-px-ink) 0);
 }
 @utility pixel-btn {
   --px-face: var(--color-px-face);

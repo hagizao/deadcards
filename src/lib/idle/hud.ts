@@ -12,7 +12,7 @@ export type HudStats = { best: number; souls: number; runs: number; names: strin
 export type HudHero = { name: string; face: Sprite; tall: number; ring: string; hp: number; shield: number; charge: number; dead: boolean; back: number };
 
 /** Altura do painel de baixo: os três heróis e, sob eles, uma faixa com os números. */
-export const HUD_H = 52;
+export const HUD_H = 66;
 
 const INK = "#0a1014", CREAM = "#ffefd7", GOLD = "#f2bd57";
 const box = (g: G, x: number, y: number, w: number, h: number, c: string) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
@@ -31,8 +31,18 @@ function bar(g: G, x: number, y: number, w: number, h: number, k: number, c: str
   if (full > 0) { box(g, x + 1, y + 1, full, h - 2, c); box(g, x + 1, y + 1, full, 1, hi); }
 }
 
-const SOUL = ["..xx...", ".xoox..", "xoooox.", "xowoox.", "xooooxx", ".xooox.", "..xxx.."];
-function soul(g: G, x: number, y: number) { SOUL.forEach((r, j) => [...r].forEach((c, i) => { if (c !== ".") box(g, x + i, y + j, 1, 1, c === "x" ? "#1f8f7a" : c === "w" ? "#ffffff" : "#6fffdc"); })); }
+/** Os três ícones dos números, com até 11 por 11 pontos. */
+const ICONS = {
+  best: ["..hhhhhhh..", "ooyhyyyyooo", "o.yhyyyyo.o", "oo.yhyyo.oo", "..o.yyo.o..", "....yyo....", ".....o.....", "....yyo....", "..hyyyyyo..", "..ooooooo.."],
+  souls: ["....x....", "...xx....", "..xoxx...", "..xooxxx.", ".xooooox.", "xoowoooxx", "xowwwooox", "xoowwooox", ".xooooox.", "..xxxxx.."],
+  run: ["w.........s", "ww.......ss", ".ww.....ss.", "..ww...ss..", "...ww.ss...", "....wss....", "...ss.ww...", "o.ss...ww.o", ".oo.....oo.", ".oyo...oyo.", "o.........o"],
+};
+const INKS: Record<string, string> = { h: "#ffe6a8", y: GOLD, o: "#b07a30", w: "#ffffff", s: "#8fc0c8" };
+const SOUL_INKS: Record<string, string> = { x: "#1f8f7a", o: "#6fffdc", w: "#ffffff" };
+function icon(g: G, key: keyof typeof ICONS, cx: number, cy: number) {
+  const rows = ICONS[key], inks = key === "souls" ? SOUL_INKS : INKS, x = Math.round(cx - rows[0].length / 2), y = Math.round(cy - rows.length / 2);
+  for (const [dx, dy, shadow] of [[1, 1, true], [0, 0, false]] as const) rows.forEach((r, j) => [...r].forEach((c, i) => { if (c !== ".") box(g, x + i + dx, y + j + dy, 1, 1, shadow ? INK : inks[c]); }));
+}
 
 /** Onda e lugar, no alto e no centro. `pop` é o destaque de quando a onda vira. */
 export function wavePlate(g: G, vw: number, wave: number, scene: SceneKey, text: HudText, pop: number) {
@@ -72,15 +82,15 @@ export function consolePanel(g: G, vw: number, heroes: HudHero[], stats: HudStat
     bar(g, bx, top + 21, bw, 5, h.charge, ready ? "#ffc84a" : "#c9852a", ready ? "#fff0b0" : "#f2bd57");
     if (ready) box(g, bx + 1 + ((time * 40) % (bw - 4)), top + 22, 2, 3, "#ffffff");
   });
-  // faixa de números, espalhada na largura toda
-  const facts = [[text.best, fmt(stats.best), CREAM], [text.souls, fmt(stats.souls), "#8fffe0"], [text.run, fmt(stats.runs), CREAM]] as const;
-  const wide = facts.map(([a, b], i) => labelWidth(a, "text") + 4 + labelWidth(b, "text") + (i === 1 ? 9 : 0)), gap = (vw - wide.reduce((a, b) => a + b, 0)) / 4, y = top + 39;
-  let x = gap;
-  facts.forEach(([a, b, c], i) => {
-    if (i === 1) soul(g, Math.round(x), y - 3);
-    const at = x + (i === 1 ? 9 : 0);
-    pixelLabel(g, a, at, y, "text", "#a8c4c2", 1, "left"); pixelLabel(g, b, at + labelWidth(a, "text") + 4, y, "text", c, 1, "left");
-    x += wide[i] + gap;
+  // os números, cada um na sua placa, alinhados com os heróis: ícone, nome em cima e valor grande embaixo
+  const facts = [["best", text.best, fmt(stats.best), GOLD], ["souls", text.souls, fmt(stats.souls), "#8fffe0"], ["run", text.run, fmt(stats.runs), CREAM]] as const;
+  facts.forEach(([key, name, value, color], i) => {
+    const x = 2 + i * (each + 2), y = top + 32;
+    plate(g, x, y, each, 28, true);
+    box(g, x + 2, y + 2, 18, 24, "#0b191f"); box(g, x + 20, y + 2, 1, 24, "#b07a30");
+    icon(g, key, x + 11, y + 14);
+    pixelLabel(g, fit(name, "text", each - 25), x + 24, y + 7, "text", "#a8c4c2", 1, "left");
+    pixelLabel(g, fit(value, "display", each - 25), x + 24, y + 19, "display", color, 1, "left");
   });
 }
 

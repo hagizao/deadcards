@@ -91,8 +91,8 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
         </div>
       )}
 
-      <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_23rem]">
-        <div className="flex min-w-0 flex-col gap-8">
+      <div className="grid items-start gap-10 xl:grid-cols-[minmax(0,1fr)_23rem]">
+        <div className="flex min-w-0 flex-col gap-10">
           <Stage game={game} view={view} skins={skins} names={names} />
           <FormationPanel game={game} view={view} cards={cards} heroes={heroes} onOpenCard={onOpenCard} onSwap={setSwapping} />
         </div>
