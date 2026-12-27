@@ -66,30 +66,54 @@ export function drawPaper(g: G, w: number, h: number, seal: string) {
 
 /** Tábua de baixo do nicho, onde ficam o nome e o preço, em pontos. */
 export const PLANK = 29;
-/** Nicho do armário: fundo de veludo, lâmpada na cor da raridade e a tábua com o preço. Aceso quando escolhido. */
+/** Brilho que passa pela moldura da peça mais rara. */
+const PRISM = ["#ffd86a", "#ff9ad0", "#a88aff", "#7af0ff"];
+/** Leque de luz girando devagar atrás da peça. */
+function rays(g: G, cx: number, cy: number, r: number, n: number, turn: number, c: string, a: number) {
+  g.fillStyle = c;
+  for (let i = 0; i < n; i++) { const k = turn + (i / n) * Math.PI * 2, half = (Math.PI / n) * (i % 2 ? 0.28 : 0.5); g.globalAlpha = a * (i % 2 ? 0.6 : 1); g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(k - half) * r, cy + Math.sin(k - half) * r); g.lineTo(cx + Math.cos(k + half) * r, cy + Math.sin(k + half) * r); g.fill(); }
+  g.globalAlpha = 1;
+}
+/** Estrela de quatro pontas que abre e fecha. */
+function twinkle(g: G, x: number, y: number, k: number, c: string) { const r = Math.round(k * 3); if (r < 1) return; box(g, x - r, y, r * 2 + 1, 1, c); box(g, x, y - r, 1, r * 2 + 1, c); box(g, x, y, 1, 1, "#ffffff"); }
+
+/** Nicho do armário: fundo de veludo, lâmpada na cor da raridade e a tábua com o preço. Aceso quando escolhido. O enfeite cresce com a raridade: Oracle ganha a luz em leque, Ascendant a moldura na cor dela e estrelas, Eternus o brilho que corre pela moldura. */
 export function drawNiche(g: G, w: number, h: number, t: number, o: { tint: string; rank: number; on: boolean; gone: boolean; calm: boolean }) {
-  const floor = h - PLANK, cx = Math.round(w / 2), lamp = o.gone ? "#5a4a44" : mix(o.tint, "#ffd9a0", 0.35);
+  const floor = h - PLANK, cx = Math.round(w / 2), rare = o.gone ? 0 : Math.max(0, o.rank - 2), lamp = o.gone ? "#5a4a44" : mix(o.tint, "#ffd9a0", rare ? 0.12 : 0.35);
   // moldura
   box(g, 0, 0, w, h, INK); box(g, 1, 1, w - 2, h - 2, o.on ? BRASS : "#7c4e28"); box(g, 1, 1, w - 2, 1, o.on ? "#fff0c0" : "#b87c40"); box(g, 1, 1, 1, h - 2, o.on ? "#ffe6a8" : "#a06a36"); box(g, 3, 3, w - 6, floor - 3, INK);
   // veludo em dobras, mais escuro nos cantos
-  const cloth = mix("#3d1420", o.tint, 0.1);
+  const cloth = mix("#3d1420", o.tint, [0.1, 0.24, 0.32, 0.36][rare]);
   for (let x = 4; x < w - 4; x++) { const fold = Math.sin(x * 0.55) * 0.5 + Math.sin(x * 0.21 + 1) * 0.5, side = Math.abs(x - cx) / (w / 2); box(g, x, 4, 1, floor - 4, shade(cloth, fold * 0.16 - side * side * 0.5)); }
   mist(g, 4, 4, w - 8, 7, INK, 0.9, 0);
   // luz da lâmpada
   const beat = o.calm ? 0 : Math.sin(t * 2.3 + o.rank) * 0.03, power = o.gone ? 0.12 : o.on ? 0.62 : 0.36;
   g.save(); g.beginPath(); g.rect(4, 4, w - 8, floor - 4); g.clip();
   glow(g, cx, 7, Math.min(w * 0.42, floor), lamp, power + beat); glow(g, cx, floor - 4, w * 0.3, lamp, power * 0.7);
+  if (rare) rays(g, cx, floor - 24, Math.max(w, h), 6 + rare * 2, o.calm ? 0.2 : t * 0.14, mix(o.tint, "#fff3cf", 0.4), 0.07 + rare * 0.035);
   g.restore();
   pool(g, cx, floor - 2, Math.round(w * 0.27), 3, lamp, o.gone ? 0.3 : 0.8);
   box(g, cx - 1, 2, 2, 3, "#5c3812"); taper(g, cx, 4, 5, 11, 4, "#8a5c26"); box(g, cx - 5, 7, 11, 1, BRASS); box(g, cx - 2, 8, 5, 2, o.gone ? "#6b5a50" : "#fff6d0");
   // pedestal de madeira
   box(g, cx - 13, floor - 4, 27, 1, "#c98f4e"); box(g, cx - 13, floor - 3, 27, 3, "#6b4426"); box(g, cx - 11, floor - 2, 23, 1, "#8a5a30");
-  // peça rara: faíscas subindo
-  if (!o.gone && o.rank >= 3 && !o.calm) for (let i = 0; i < o.rank * 2; i++) { const k = (t * 0.32 + noise(i * 5)) % 1, x = cx + (noise(i * 9 + 1) - 0.5) * w * 0.55, y = floor - 5 - k * (floor - 14); g.globalAlpha = Math.sin(k * Math.PI); box(g, x, y, k > 0.6 ? 1 : 2, k > 0.6 ? 1 : 2, i % 2 ? o.tint : "#fff3cf"); g.globalAlpha = 1; }
+  // peça rara: faíscas subindo e, nas duas mais raras, estrelas que abrem e fecham
+  if (rare && !o.calm) for (let i = 0; i < o.rank * 2; i++) { const k = (t * 0.32 + noise(i * 5)) % 1, x = cx + (noise(i * 9 + 1) - 0.5) * w * 0.55, y = floor - 5 - k * (floor - 14); g.globalAlpha = Math.sin(k * Math.PI); box(g, x, y, k > 0.6 ? 1 : 2, k > 0.6 ? 1 : 2, i % 2 ? o.tint : "#fff3cf"); g.globalAlpha = 1; }
+  if (rare > 1) for (let i = 0; i < rare * 2; i++) { const beat = o.calm ? 0 : Math.floor(t * 0.5 + noise(i * 3)), k = o.calm ? 0.7 : Math.sin(((t * 0.5 + noise(i * 3)) % 1) * Math.PI), side = i % 2 ? 1 : -1; twinkle(g, Math.round(cx + side * w * (0.2 + noise(i * 7 + beat * 13) * 0.2)), Math.round(14 + noise(i * 11 + beat * 5) * (floor - 30)), k, rare > 2 ? PRISM[(i + beat) % 4] : mix(o.tint, "#fff3cf", 0.5)); }
   // tábua
   box(g, 1, floor, w - 2, PLANK - 1, "#5a3620"); box(g, 1, floor, w - 2, 1, o.on ? "#ffe6a8" : "#d39a56"); box(g, 1, floor + 1, w - 2, 2, "#8f5c30"); mist(g, 1, floor + 3, w - 2, PLANK - 5, "#33190f", 0.2, 0.85);
   for (let i = 0; i < w / 11; i++) box(g, 3 + noise(i * 3 + o.rank) * (w - 20), floor + 5 + noise(i + 30) * (PLANK - 9), 5 + noise(i) * 12, 1, "#6e4428");
   box(g, 1, h - 2, w - 2, 1, "#23130e");
+  if (rare > 1) gild(g, w, h, floor, t, o.tint, rare > 2, o.calm);
+}
+/** Moldura das duas mais raras: filete na cor da raridade, com uma pedra em cada canto. Na mais rara, um brilho dá a volta nela. */
+function gild(g: G, w: number, h: number, floor: number, t: number, tint: string, prism: boolean, calm: boolean) {
+  const x1 = w - 3, y1 = floor - 1, around = (x1 - 2) * 2 + (y1 - 2) * 2;
+  for (let i = 0; i < around; i++) {
+    const a = x1 - 2, b = y1 - 2, [x, y] = i < a ? [2 + i, 2] : i < a + b ? [x1, 2 + i - a] : i < a * 2 + b ? [x1 - (i - a - b), y1] : [2, y1 - (i - a * 2 - b)];
+    const at = ((i / around) * 8 - (calm ? 0 : t * 0.8)) % 8, wave = (at + 8) % 4, hit = !calm && (i / around - t * 0.16 + 100) % 0.5 < 0.05;
+    box(g, x, y, 1, 1, hit ? "#ffffff" : prism ? mix(PRISM[Math.floor(wave)], PRISM[(Math.floor(wave) + 1) % 4], wave % 1) : mix(tint, "#fff3cf", 0.15));
+  }
+  for (const [x, y] of [[2, 2], [x1, 2], [2, h - 3], [x1, h - 3]]) { disc(g, x, y, 3, 3, INK); disc(g, x, y, 2, 2, tint); box(g, x - 1, y - 1, 1, 1, "#ffffff"); }
 }
 
 /** Fundo da árvore: noite de ameixa com névoa, estrelas e constelações riscadas em latão. */

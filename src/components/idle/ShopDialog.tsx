@@ -107,7 +107,7 @@ function OfferCard({ offer: o, best, why, on, onClick }: { offer: Offer; best: n
       <Texture draw={draw} />
       <span className="absolute top-3 left-4 text-shadow-pixel max-sm:sr-only" style={{ color: `color-mix(in oklab, ${tier.c} 55%, var(--color-dl-text))` }}>{tier.name}</span>
       {/* a peça pousa no pedestal do desenho */}
-      <span className="flex flex-1 items-end justify-center pb-3"><OfferIcon offer={o} best={best} className={`size-18 max-w-none lg:[@media(min-height:850px)]:size-24 ${gone ? "opacity-35 grayscale" : ""}`} /></span>
+      <span className="flex flex-1 items-end justify-center pb-3"><OfferIcon offer={o} best={best} className={`size-18 max-w-none lg:[@media(min-height:850px)]:size-24 ${gone ? "opacity-35 grayscale" : o.rank >= 4 ? "pixel-hover" : ""}`} /></span>
       <span className="flex shrink-0 flex-col items-center justify-center px-2 pt-1" style={{ height: PLANK * GRAIN }}>
         <span className="text-balance text-shadow-pixel"><OfferName offer={o} best={best} /></span>
         <span className={`flex items-center gap-1.5 text-shadow-pixel ${gone ? "text-px-dim" : why === "poor" ? "text-px-apple-light" : "text-px-soul"}`}>{why === "bought" ? t.shop.bought : why === "owned" ? t.shop.owned : <><Soul />{o.price.toLocaleString(locale)}</>}</span>

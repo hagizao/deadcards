@@ -186,9 +186,14 @@
   animation: pixel-twinkle 3.2s steps(3) infinite alternate;
 }
 @keyframes pixel-twinkle { from { opacity: 0.15; } }
+/* peça rara da loja: flutua em cima do pedestal, um ponto por vez */
+@utility pixel-hover {
+  animation: pixel-hover 2.4s steps(3) infinite alternate;
+}
+@keyframes pixel-hover { to { translate: 0 -9px; } }
 @layer utilities {
-  :root[data-fx="2"] :is(.pixel-drift, .pixel-twinkle) { animation: none; }
-  @media (prefers-reduced-motion: reduce) { .pixel-drift, .pixel-twinkle { animation: none; } }
+  :root[data-fx="2"] :is(.pixel-drift, .pixel-twinkle, .pixel-hover) { animation: none; }
+  @media (prefers-reduced-motion: reduce) { .pixel-drift, .pixel-twinkle, .pixel-hover { animation: none; } }
 }
 /* mochila: as mesmas peças, em couro */
 @utility pixel-tan {
