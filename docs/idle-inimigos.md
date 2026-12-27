@@ -32,10 +32,40 @@ Fonte: [Haunt, na Deadlock Wiki](https://deadlock.wiki/Haunt). As regras ficam e
 
 ## Quem ataca quem
 
-- Todo inimigo, inclusive raro e chefão, bate no herói que está mais à frente na fila. Se ele cai, o próximo da fila vira o alvo.
-- A fila é Frontline, Flex, OffCarry, Carry e Suporte.
-- Todo herói bate no inimigo mais à frente, no ataque comum e no especial. A setinha em cima do inimigo tem a cor do herói que mira nele.
+- Os dois lados têm linhas, contadas da frente. Todo mundo bate na primeira linha de pé do outro lado, no ataque comum e no especial.
+- Com dois na mesma linha, cada golpe escolhe um dos dois, metade das vezes cada um. Dupla contra dupla, cada um bate no do seu lado.
+- O que vale é a linha da formação, não o lugar no palco: quem luta de perto avança e volta, mas não puxa o inimigo de outra linha.
+- A setinha em cima do inimigo tem a cor do herói que mira nele.
+- Inimigo que luta de perto espera a linha da frente dele cair para avançar. Quem atira de longe já atira da linha de trás.
 - Golpe em área continua pegando mais gente: explosão, raio que varre, espinhos, os golpes grandes do tier III e parte dos golpes de chefão.
+
+## Formações
+
+**Heróis**, escolhidas antes da tentativa, com a troca de lugares livre entre os três:
+
+| Formação | Linhas |
+| --- | --- |
+| 1-1-1 | Em fila: Frontline, Flex, OffCarry, Carry e Suporte, se ninguém mudar a ordem |
+| 2-1 | Dois na frente, um atrás |
+| 1-2 | Um na frente, dois atrás |
+
+**Inimigos**, sorteadas para cada acampamento:
+
+| Tamanho | Como vêm |
+| --- | --- |
+| 2 | 1-1 ou 2 |
+| 3 | 1-1-1, 2-1 ou 1-2 |
+| 4 | 1-1-1-1, 2-2, 1-2-1, 2-1-1 ou 1-1-2 |
+
+O grupo anda no passo do mais lento. O raro ataca sem esperar a vez, e o chefão chama os dois ajudantes em dupla.
+
+## Quando um herói cai
+
+- A próxima linha assume a frente. O corpo some e a alma dele segue o time com o número de ondas que faltam.
+- Ele volta com metade da vida depois de 3 ondas vencidas sem ele. Cada nova queda do mesmo herói custa uma onda a mais: 4, 5, 6.
+- Vencer um chefão traz todos de volta na hora.
+- Quem ficou de pé recebe 30% do dano para cada companheiro caído. Sem isso, o time durava menos que as 3 ondas.
+- Com os três no chão, a tentativa acaba.
 
 ## Atributos da carta
 
@@ -50,4 +80,4 @@ A força vem do atributo, não do OVR. Uma Wraith na frente funciona, mas aguent
 | Suporte | cura e escudo | Suporte |
 | Macro | recarga do especial e almas | |
 
-A formação, que vai favorecer atributos por posição, ainda não existe. O ponto de entrada é `FAVOR`, em `engine.ts`.
+A formação ainda não favorece atributos por lugar. O ponto de entrada é `FAVOR`, em `engine.ts`.

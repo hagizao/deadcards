@@ -89,6 +89,8 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-26 — Jogo idle: a barra do chefão é desenhada em pixels dentro do palco, com o nome na fonte do jogo pixelada, marcas de mudança de fase e o golpe que vem — faz parte da luta; a versão para leitor de tela continua no HTML.
 - 2026-12-26 — Jogo idle: a força vem do atributo específico da carta, não do OVR, e pesa mais na vaga que o cobra — qualquer herói pode ir em qualquer vaga, com resultado diferente.
 - 2026-12-26 — Jogo idle: os dois lados batem em quem está mais à frente; só golpe em área alcança os outros — dá para entender a luta de relance, e quem vai na frente vira uma escolha importante.
+- 2026-12-26 — Jogo idle: três formações escolhidas no acampamento e inimigos também em formação; a mira segue a linha, não o lugar no palco — a posição vira uma decisão, e dá para prever quem apanha.
+- 2026-12-26 — Jogo idle: quem cai deixa uma alma com o número de ondas até voltar, e quem fica de pé resiste mais — perder um herói vira tensão, não o fim da tentativa.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.
