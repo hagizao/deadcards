@@ -166,6 +166,14 @@
     color: var(--color-dl-text);
   }
 }
+/* letra de letreiro: um degrau de cor embaixo e contorno de tinta em volta */
+@utility pixel-logo {
+  text-shadow:
+    0 2px 0 var(--logo-shade),
+    2px 0 0 var(--color-px-ink), -2px 0 0 var(--color-px-ink), 0 -2px 0 var(--color-px-ink),
+    2px 2px 0 var(--color-px-ink), -2px 2px 0 var(--color-px-ink), 2px -2px 0 var(--color-px-ink), -2px -2px 0 var(--color-px-ink),
+    0 4px 0 var(--color-px-ink), 2px 4px 0 var(--color-px-ink), -2px 4px 0 var(--color-px-ink);
+}
 /* fundo do jogo: nuvens passando e estrelas piscando */
 @utility pixel-drift {
   animation: pixel-drift 260s linear infinite;
