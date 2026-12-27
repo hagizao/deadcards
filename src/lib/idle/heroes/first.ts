@@ -1,5 +1,5 @@
 import { mix, turned, type Brush, type Pt } from "../brush";
-import { ahead, at, casings, pellets, repeat, sculpt, volley, bullet, fist as hitFist, line, ring, slam, smooth, type Fx, type HeroArt, type Spot } from "./kit";
+import { ahead, at, boom, casings, dot, grown, pellets, repeat, sculpt, volley, bullet, fist as hitFist, line, ring, slam, smooth, type Fx, type HeroArt, type Spot } from "./kit";
 
 /** Os quatro primeiros, com corpos próprios: gigante, arqueiro baixo, dupla e fantasma. */
 
@@ -47,7 +47,16 @@ const shotgun = sculpt([[-1, 0, -5, 4, 1.9, "#7a4424"], [0, -1.5, 9, -1.5, 2.3, 
 
 const fist = (b: Brush, x: number, y: number, c: string) => { b.ball(x, y, 3.4, 3.2, c, true); for (let i = -1; i < 2; i++) b.box(x + i * 2, y - 1, 1, 2, mix(c, "#170d2b", 0.55)); };
 
-type AbramsPose = { punch?: number; dy?: number; lean?: number; gun?: number; kick?: number; fists?: "up" | "down"; flare?: number; phase?: number | null; spread?: number; open?: boolean; sway?: number };
+/** O livro fora do controle: aberto, com as páginas batendo e o círculo aceso. `a` inclina a capa. */
+function wildTome(b: Brush, x: number, y: number, a: number, f: number) {
+  const p = turned(x, y, a), flap = f % 2;
+  b.poly([p(-9, -8), p(9, -8), p(9, 7), p(-9, 7)], "#1f0f0b", true); b.poly([p(-8, -7), p(8, -7), p(8, 6), p(-8, 6)], "#8a4a24"); b.poly([p(-7, -7), p(-1, -5), p(-1, 5), p(-7, 4)], "#f0e2ba"); b.poly([p(1, -5), p(7, -7), p(7, 4), p(1, 5)], "#fff6d8");
+  b.poly([p(0, -4), p(3 + flap * 2, -11 - flap), p(6 + flap, -10), p(2, 2)], "#fffaf0", true); if (flap) b.poly([p(0, -4), p(-5, -10), p(-3, -11), p(1, 2)], "#f6ecd0", true);
+  for (const [u, v] of [[-5, -3], [-3, -3], [-6, -1], [-2, -1], [-5, 1], [-3, 1]] as const) b.limb(...p(u, v), ...p(u, v), 0.5, 0.5, "!#ff5a3c"); b.limb(...p(-4, -1), ...p(-4, -1), 0.5, 0.5, "!#ffd23a");
+  for (const [u, v] of [[-8, -7], [8, -7], [-8, 6], [8, 6]] as const) b.limb(...p(u, v), ...p(u, v), 0.8, 0.8, `!${AB.metal}`);
+}
+
+type AbramsPose = { /** Livro solto: escapando, puxando para cima ou cravado no chão. */ book?: "loose" | "up" | "down"; f?: number; punch?: number; dy?: number; lean?: number; gun?: number; kick?: number; flare?: number; phase?: number | null; spread?: number; open?: boolean; sway?: number };
 function abramsBody(b: Brush, o: AbramsPose) {
   const dy = o.dy ?? 0, x = o.lean ?? 0, fl = o.flare ?? 0, sway = o.sway ?? 0;
   // cauda
@@ -55,8 +64,7 @@ function abramsBody(b: Brush, o: AbramsPose) {
   // avesso do sobretudo atrás das pernas
   b.poly([[-10 + x, -22 + dy], [10 + x, -22 + dy], [13 + fl, -6 + dy - fl], [-14 - fl, -5 + dy - fl]], AB.coatIn, true);
   // braço de trás, quando não segura a arma
-  if (o.fists === "up") b.limb(9 + x, -30 + dy, 13 + x, -44 + dy, 4, 3, mix(AB.coat, "#170d2b", 0.3));
-  if (o.fists === "down") b.limb(9 + x, -28 + dy, 17 + x, -12 + dy, 4, 3, mix(AB.coat, "#170d2b", 0.3));
+  if (o.book) { const [hx, hy] = o.book === "up" ? [16 + x, -46 + dy] : o.book === "down" ? [18 + x, -13 + dy] : [15 + x, -18 + dy]; b.limb(9 + x, -29 + dy, hx, hy, 4, 3, mix(AB.coat, "#170d2b", 0.3)); }
   legs(b, { far: 4, near: -4, hip: -15 + dy, r: 3.6, pants: AB.pants, shoe: AB.shoe, stride: 6, shoeW: 7 }, o.phase ?? null, o.spread ?? 0);
   // abas do sobretudo
   b.poly([[-11 + x, -20 + dy], [-2 + x, -20 + dy], [-5 - fl * 0.6 + sway, -4 + dy - fl], [-15 - fl + sway, -5 + dy - fl]], AB.coat);
@@ -76,14 +84,15 @@ function abramsBody(b: Brush, o: AbramsPose) {
   // livro no quadril, preso por uma corrente curta ao cinto
   const bx = -17 + x + sway, by = -15 + dy;
   for (const [cx, cy] of [[-9, -19], [-11, -18], [-12, -16]]) b.box(cx + x + (cy > -18 ? sway : 0), cy + dy, 2, 1, "#e4e9f2");
-  tome(b, bx, by);
-  if (o.fists) {
-    const down = o.fists === "down", [ex, ey, hx, hy] = down ? [-7, -18, 7, -4 - dy] : [-15, -40, -6, -51];
-    b.limb(-11 + x, -29 + dy, ex + x, ey + dy, 5, 4, AB.coat, true); b.limb(ex + x, ey + dy, hx + x, hy + dy, 4, 3.4, AB.coat);
-    fist(b, down ? 9 + x : hx + x + 1, down ? -3 : hy + dy, "#9d9be8");
-    fist(b, down ? 19 + x : 13 + x, down ? -4 : -48 + dy, "#7f7ccb");
+  if (o.book) {
+    // a mão agarra a capa: é o livro que puxa, e o corpo vai atrás
+    const up = o.book === "up", down = o.book === "down", f = o.f ?? 0, [hx, hy] = up ? [7 + x, -55 + dy] : down ? [16 + x, -9] : [-17 + x, -34 + dy], [ex, ey] = up ? [-9 + x, -45 + dy] : down ? [2 + x, -19 + dy] : [-17 + x, -26 + dy];
+    if (o.book === "loose") for (let i = 0; i < 4; i++) b.box(-9 + x - i * 2, -19 + dy - i * 3, 2, 1, "#e4e9f2");
+    wildTome(b, hx + (up ? 2 : 0), hy - (up ? 7 : down ? -1 : 6), up ? -0.12 + (f % 2) * 0.2 : down ? 0.25 : -0.35 + (f % 2) * 0.5, f);
+    b.limb(-10 + x, -28 + dy, ex, ey, 4.2, 3.6, AB.coat, true); b.limb(ex, ey, hx, hy, 3.6, 2.8, AB.coat); fist(b, hx, hy, "#9d9be8");
     return;
   }
+  tome(b, bx, by);
   // soco: o braço de trás passa do corpo, com o punho grande na ponta
   if (o.punch !== undefined) { const px = 12 + x + o.punch, py = -26 + dy; b.limb(9 + x, -29 + dy, px - 3, py, 5, 3.8, mix(AB.coat, "#170d2b", 0.12), true); b.box(px - 5, py - 3, 2, 7, mix(AB.coat, "#ffffff", 0.25)); fist(b, px, py, "#a9a6ec"); }
   // braço da frente dobrado, com a escopeta na altura do peito
@@ -93,22 +102,22 @@ function abramsBody(b: Brush, o: AbramsPose) {
   b.box(hx - 5, hy - 3, 2, 6, mix(AB.coat, "#ffffff", 0.25)); b.ball(hx, hy, 2.8, 2.8, "#a9a6ec", true);
 }
 
-export const abrams: HeroArt = {
+export const abrams: HeroArt = grown({
   tall: 45, wide: 15, muzzle: [22, -22],
   attack: { frames: 6, time: 0.6, hit: 0.2 }, near: { frames: 6, time: 0.55, hit: 0.24 }, special: { frames: 12, time: 1.5, hit: 0.8 },
   draw(b, pose, f) {
     if (pose === "run") return abramsBody(b, { phase: f / 6, dy: -at([0, 1, 2, 0, 1, 2], f), sway: at([0, 1, 1, 0, -1, -1], f), gun: 0.2 });
     if (pose === "attack") return abramsBody(b, at<AbramsPose>([{ gun: 0.06 }, { gun: 0, lean: 1 }, { gun: 0, lean: -3, sway: -2, kick: 3 }, { gun: -0.45, lean: -2, sway: -1, kick: 2 }, { gun: -0.1 }, { gun: 0.12 }], f));
     if (pose === "attack2") return abramsBody(b, at<AbramsPose>([{ lean: -2, punch: -2 }, { lean: -4, punch: -5, spread: 1, sway: -1 }, { lean: 6, punch: 14, spread: 5, sway: 2, flare: 2 }, { lean: 6, punch: 12, spread: 5, flare: 1 }, { lean: 2, punch: 2, spread: 2 }, {}], f));
-    if (pose === "special") return abramsBody(b, at<AbramsPose>([
-      { dy: 3, spread: 2 }, { dy: 6, fists: "down", spread: 3, lean: 2 }, { dy: -2, fists: "up", flare: 1, spread: 1 }, { fists: "up", flare: 2 }, { fists: "up", flare: 4 }, { dy: 2, fists: "down", flare: 7, lean: 2 },
-      { dy: 9, fists: "down", spread: 7, lean: 3, flare: 3 }, { dy: 9, fists: "down", spread: 7, lean: 3 }, { dy: 7, fists: "down", spread: 5, lean: 2 }, { dy: 3, spread: 2 }, { phase: 0.2 }, { phase: 0.6 },
-    ], f));
+    if (pose === "special") return abramsBody(b, { f, ...at<AbramsPose>([
+      { book: "loose", dy: 1, spread: 1, lean: -2 }, { book: "up", dy: 3, spread: 3, lean: -1, flare: 1 }, { book: "up", dy: -2, spread: -1, flare: 3, sway: 2 }, { book: "up", dy: -2, spread: 1, flare: 4, sway: 3 }, { book: "up", spread: 2, flare: 6, sway: -1, lean: 1 }, { book: "down", dy: 1, flare: 8, lean: 4, spread: 1 },
+      { book: "down", dy: 9, spread: 7, lean: 3, flare: 3 }, { book: "down", dy: 9, spread: 7, lean: 3 }, { book: "down", dy: 8, spread: 6, lean: 2 }, { dy: 3, spread: 2 }, { phase: 0.2 }, { phase: 0.6 },
+    ], f) });
     abramsBody(b, { dy: at([0, 0, 1, 1], f), gun: 0.14 + at([0, 0.03, 0.06, 0.03], f), sway: at([0, 1, 0, -1], f) });
   },
   travel(t, dx) {
     if (t < 0.24) return { x: 0, y: 0 };
-    if (t < 0.8) { const k = (t - 0.24) / 0.56; return { x: dx * smooth(k), y: Math.sin(k * Math.PI) ** 0.7 * 128 }; }
+    if (t < 0.8) { const k = (t - 0.24) / 0.56; return { x: dx * smooth(k), y: Math.sin(k * Math.PI) ** 0.7 * 54 }; }
     return { x: dx * (1 - smooth((t - 1.15) / 0.35)), y: 0 };
   },
   shoot(fx, from, to) {
@@ -116,9 +125,10 @@ export const abrams: HeroArt = {
     fx.paint(0.55, (g, k) => { const x = from.x - 18 - k * 12, y = from.y - 6 - Math.sin(k * 2.6) * 16 + k * 22; g.fillStyle = "#c8323a"; g.fillRect(Math.round(x), Math.round(y), 3, 2); g.fillStyle = "#e0b04a"; g.fillRect(Math.round(x) + 3, Math.round(y), 1, 2); });
   },
   punch(fx, from, to) { hitFist(fx, from, to); fx.shake(0.08); },
-  strike(fx, self) { slam(fx, self.x + 8, self.ground, 64); fx.paint(0.4, (g, k) => fx.glow(g, self.x + 8, self.ground, 60, "#6ea2ff", 0.7 * (1 - k)), "under");
-  },
-};
+  // o livro acende e deixa um rastro de letras enquanto sobe
+  begin(fx, { self }) { const last = { x: 0, y: 0 }; fx.paint(0.8, (g, k) => { const s = self(), down = k > 0.86; last.x = s.x + (down ? 18 : 10); last.y = s.y + (down ? 14 : -45); fx.glow(g, last.x, last.y, 34, "#ff5a3c", 0.75 * Math.min(1, k * 4)); for (let i = 0; i < 8; i++) { const q = (k * 3 + i / 8) % 1; dot(g, last.x + Math.sin(i * 2.6 + k * 9) * (5 + q * 10), last.y + 6 + q * 34, i % 3 ? 1 : 2, 2, i % 2 ? "#ffd23a" : "#ff7a4a", (1 - q) * Math.min(1, k * 4)); } }); },
+  strike(fx, self) { const x = self.x + 18; slam(fx, x, self.ground, 70); boom(fx, x, self.ground - 6, 22, "#ff7a3c", "#fff0b0"); ring(fx, x, self.ground, 54, "#ffd23a", 0.5, 0.06); fx.paint(0.7, (g, k) => { for (let i = 0; i < 10; i++) { const a = i * 0.63; dot(g, x + Math.cos(a) * (20 + k * 34), self.ground - 3 + Math.sin(a) * (5 + k * 8) - Math.sin(k * 3) * 12, 2, 2, i % 2 ? "#ffd23a" : "#ff7a4a", 1 - k); } }); },
+}, 1.12);
 
 // ---------- Grey Talon ----------
 

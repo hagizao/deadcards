@@ -1,5 +1,5 @@
 import { mix, turned, type Brush, type Pt } from "../brush";
-import { belt, boom, bullet, casings, charge, coat, cut, dash, dim, dot, figure, fire, fist, heal, hero, later, launcher, line, muzzleOf, orb, oval, pellets, repeat, ring, sculpt, skirt, slam, slash, stamp, volley, when, type HeroArt, type Pose, type Rig } from "./kit";
+import { belt, boom, bullet, casings, coat, cut, dash, dim, dot, figure, fire, fist, heal, hero, later, launcher, line, muzzleOf, orb, oval, pellets, repeat, ring, sculpt, skirt, slam, slash, stamp, volley, when, type HeroArt, type Pose, type Rig } from "./kit";
 
 const claws = (c: string) => (b: Brush, x: number, y: number, a: number) => { const p = turned(x, y, a); for (const v of [-2, 0, 2]) b.limb(...p(1, v), ...p(6, v * 1.2), 0.9, 0.4, `!${c}`); };
 
@@ -89,7 +89,6 @@ export const lash: HeroArt = hero({
 
 /** Arma pesada: boca canelada do tamanho de um tambor e cabos alaranjados. */
 const wardenGun = sculpt([[-1, 0, -3, 5, 1.6, "#c8742e"], [-2, -1, 7, -1, 2.5, "#4a4e44"], [-1, -3.4, 6, -3.4, 0.5, "#8a8e7c"], [6, 3, 6, 6, 1.3, "#c8742e"], [9, -1, 17, -1, 3.2, "#363a32"], [9, -4, 9, 2, 0.5, "#8a8e7c"], [12, -4, 12, 2, 0.5, "#8a8e7c"], [15, -4, 15, 2, 0.5, "#8a8e7c"], [18, -2, 18, 0, 1.2, "#15160f"]]);
-const VIO = "#9a6aff";
 const wardenRig: Rig = {
   hip: 15, sh: 26, w: 8.6, hw: 5.6, leg: 2.9, arm: 3.2, body: "#28386e", sleeve: "#28386e", hand: "#1a1822", pants: "#1f2646", shin: "#17151e", shoe: "#17151e",
   head: { x: 1, rows: ["...bbbb...", "..bbBbbb..", ".bbBbbbbb.", ".bbBbygbb.", ".bbbbyybb.", "bbbbbbbbbb", ".kkkkkkkk.", ".sssksskk.", ".ssswkswk.", ".ssssssss.", ".shhhhhhh.", ".shhhshhh.", "..sssssss."], colors: { b: "#34508e", B: "#7a9ae0", y: "#ffd23a", g: "#fff0a0", k: "#17151e", s: "#e8b898", w: "#ffffff", h: "#6b4428" } },
@@ -97,16 +96,28 @@ const wardenRig: Rig = {
   low: (b, p) => { coat(b, p, { c: "#28386e", w: 6.6, len: 11, open: 0 })(); b.poly([[4 + p.x, p.hip + 2], [8 + p.x, p.hip + 8], [2 + p.x, p.hip + 8]], "#7a5af0"); b.box(4 + p.x, p.hip, 2, 2, "#e4e0f0"); b.box(4 + p.x, p.hip + 5, 2, 2, "#d8ccff"); },
   chest: (b, p) => { for (let i = 0; i < 4; i++) { b.box(0 + p.x, p.sh + 1 + i * 3, 1, 1, "#ffd23a"); b.box(4 + p.x, p.sh + 1 + i * 3, 1, 1, "#ffd23a"); } b.limb(-5 + p.x, p.sh + 1, 1 + p.x, p.sh + 5, 0.6, 0.6, "!#e8b83a"); b.box(-2 + p.x, p.sh - 1, 6, 2, "#1f2c58"); belt(b, p, 6.6, "#17151e", "#ffd23a"); },
   front: (b, p) => { b.box(-8 + p.x, p.sh + 6, 4, 1, "#ffd23a"); b.box(-8 + p.x, p.sh + 8, 4, 1, "#ffd23a"); },
-  gun: (b, x, y, a, p) => { if (p.tag !== "free") wardenGun(b, x, y, a); },
+  gun: (b, x, y, a, p) => { if (p.tag !== "free" && p.tag !== "flask") wardenGun(b, x, y, a); },
+  farItem: (b, x, y, p) => { if (p.tag === "flask") flaskAt(b, x, y); },
 };
+const AZURE = "#3aa0ff";
+/** Frasco de alquimia: bojo redondo cheio de líquido azul aceso, gargalo e rolha. */
+const flaskAt = (b: Brush, x: number, y: number) => { b.box(x - 2, y - 11, 4, 3, "#140d18"); b.box(x - 1, y - 11, 2, 2, "#a8703a"); b.box(x - 2, y - 8, 4, 4, "#140d18"); b.box(x - 1, y - 8, 2, 4, "#d8ecff"); b.ball(x, y - 2, 5, 4.6, "!#140d18"); b.ball(x, y - 2, 4, 3.6, "!#bfe2ff"); b.ball(x, y - 1.4, 3.6, 2.8, `!${AZURE}`); b.box(x - 2, y - 4, 2, 1, "#ffffff"); };
+const FLASK = ["..cc..", "..gg..", "..gg..", ".gggg.", "gwbbbg", "gbbbbg", "gbBBbg", ".gggg."], FLASKC = { c: "#a8703a", g: "#d8ecff", w: "#ffffff", b: "#3aa0ff", B: "#1a5ad0" };
 export const warden: HeroArt = hero({
   rig: wardenRig, tall: 40, wide: 12, muzzle: muzzleOf(wardenRig, 18, [12, 4]), ...fire(wardenRig, 3, 0.26, 0.24, 2),
-  cast: [{ dy: 2, spread: 3, tag: "free", near: [6, 7], far: [6, 7] }, ...[0, 1, 2, 3].map((i): Pose => ({ dy: 4 + (i % 2), spread: 5, tag: "free", near: [4, 6], far: [4, 6], flare: 1 })), ...[0, 1, 2, 3].map((i): Pose => ({ dy: 1 + (i % 2), spread: 6, tag: "free", near: [-9, 3], far: [10, 2], head: [0, -1], flare: 5 })), { dy: 1, spread: 3, tag: "free" }, {}],
-  special: { frames: 0, time: 1.8, hit: 0.86 },
+  // saca o frasco, leva o braço para trás e arremessa como um coquetel
+  cast: [{ tag: "flask", near: [3, 8], far: [6, 6], dy: 1 }, { tag: "flask", near: [3, 8], far: [7, 3], head: [1, 1] }, { tag: "flask", near: [6, 5], far: [-6, -9], lean: -3, spread: 2 }, { tag: "flask", near: [8, 4], far: [-9, -10], lean: -4, spread: 3, flare: 1 }, { tag: "free", near: [-4, 7], far: [13, -4], lean: 4, spread: 5, flare: 3 }, { tag: "free", near: [-5, 7], far: [13, 3], lean: 5, spread: 5, flare: 3 }, { tag: "free", near: [-4, 7], far: [12, 5], lean: 4, spread: 4 }, { tag: "free", near: [-2, 7], far: [9, 7], lean: 2, spread: 3 }, { tag: "free", spread: 2 }, {}],
+  special: { frames: 0, time: 1.5, hit: 0.95 },
   shoot(fx, from, to) { bullet(fx, from, to, "#ffd98a", { n: 3, gap: 0.26, w: 3, tail: 12, spread: 1.5, flash: 7, time: 0.13 }); },
   punch(fx, from, to) { fist(fx, from, to); fx.shake(0.08); },
-  begin(fx, { self }) { charge(fx, self, 0.86, VIO, { r: 34 }); },
-  strike(fx, self, foes, main, pals) { for (let i = 0; i < 4; i++) { ring(fx, self.x, self.ground, 100, i % 2 ? "#d8ccff" : VIO, 0.5, i * 0.17); later(fx, i * 0.17, 0.4, (g, k) => oval(g, self.x, self.y, 14 + k * 70, 14 + k * 34, VIO, 0.7 * (1 - k), 2)); when(fx, i * 0.17, () => { fx.shake(0.22); for (const f of foes.length ? foes : main ? [main] : []) fx.burst(f.x, f.y, "#c8b0ff", 5, 60); }); } heal(fx, pals.filter((q) => q.id === self.id), "#c8b0ff"); },
+  begin(fx, { self, target }) { let end: { x: number; y: number } | undefined, x0 = 0, y0 = 0; later(fx, 0.64, 0.31, (g, k) => { const s = self(), t = target(); if (!x0) { x0 = s.x + 16; y0 = s.y - 16; } if (t) end = { x: t.x, y: t.ground - 6 }; if (!end) return; const at = (q: number): Pt => [x0 + (end!.x - x0) * q, y0 + (end!.y - y0) * q - Math.sin(q * Math.PI) * 34]; for (let i = 1; i < 6; i++) { const [u, v] = at(Math.max(0, k - i * 0.05)); dot(g, u, v, 2, 2, i % 2 ? AZURE : "#bfe2ff", 0.8 - i * 0.13); } const [x, y] = at(k); fx.glow(g, x, y, 20, AZURE, 0.8); g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate((Math.floor(k * 12) * Math.PI) / 4); stamp(g, 0, 0, FLASK, FLASKC); g.restore(); }); },
+  // quebra e estoura de uma vez: nada fica queimando no chão
+  strike(fx, _self, foes, main) {
+    const hit = main ?? foes[0]; if (!hit) return; const x = hit.x, y = hit.ground - 6; fx.shake(0.45); boom(fx, x, y - 6, 30, AZURE, "#ffffff"); ring(fx, x, hit.ground, 58, AZURE); ring(fx, x, hit.ground, 38, "#d8f0ff", 0.4, 0.08);
+    fx.paint(0.55, (g, k) => { for (let i = 0; i < 14; i++) { const a = -Math.PI * (0.05 + (i / 13) * 0.9), d = (18 + ((i * 7) % 17)) * Math.min(1, k * 2.2), u = x + Math.cos(a) * d * 1.7, v = y + Math.sin(a) * d * 1.5 + k * k * 26; if (i % 3) oval(g, u, v, 3 * (1 - k) + 1, 3 * (1 - k) + 1, i % 2 ? AZURE : "#1a5ad0", 1 - k * 0.6); else dot(g, u, v, 3, 2, "#eaf6ff", 1 - k); } });
+    fx.paint(0.5, (g, k) => { for (let i = 0; i < 5; i++) oval(g, x - 20 + i * 10, y - 10 - k * (14 + (i % 3) * 8), 7 * (1 - k) + 2, 6 * (1 - k) + 1, i % 2 ? "#7ac4ff" : "#bfe2ff", 0.5 * (1 - k)); });
+    for (const f of foes) { fx.toss(f.id, 9, 8, 0.4); fx.burst(f.x, f.y, "#bfe2ff", 9, 80); }
+  },
 });
 
 // ---------- Infernus ----------
@@ -183,29 +194,21 @@ const viscousRig: Rig = {
   // gomos do traje e a gosma que pinga
   low: (b, p) => { for (const s of [-3.2, 3.2]) b.box(s - 3 + p.x * 0.4, p.hip + 5, 6, 1, GOO_DARK); b.box(-6 + p.x, p.hip + 2, 1, 2 + (p.f % 3), GOO_LIGHT); },
   front: (b, p) => { b.ball(-6 + p.x, p.sh + 3, 3.6, 3.2, "#4cf058", true); b.box(-8 + p.x, p.sh + 1, 2, 1, "#ffffff"); b.ball(p.near[0] - 2, p.near[1], 2.4, 2.8, "!#1a1d22"); b.box(p.near[0] - 5, p.near[1] - 2, 2, 5, "#5c6470"); },
-  gun: cannon,
+  gun: (b, x, y, a, p) => { if (p.tag !== "free") cannon(b, x, y, a); },
 };
-/** Bola de gosma com luvas e botas saindo pelos lados enquanto rola. */
-const gooBall = (b: Brush, f: number) => {
-  const a = f * 1.1, sq = f % 2;
-  for (const [t, r] of [[0.5, 1], [2.1, 1.2], [3.6, 1], [5.2, 1.2]]) { const q = a + t, x = Math.cos(q), y = Math.sin(q); b.limb(x * 12, -17 + y * 12, x * 18, -17 + y * 15, 2.4 * r, 2.8 * r, "#1a1d22", true); }
-  b.ball(0, -16 + sq, 15 + sq, 15 - sq, GOO, true); b.ball(0, -16 + sq, 11, 11, "!#52f060"); b.ball(-6, -23, 4, 2.6, "!#e8ffe4");
-  const hx = Math.cos(a) * 5, hy = -16 + Math.sin(a) * 5; b.ball(hx, hy, 6, 5.4, "!#188a2c"); b.ball(hx, hy, 5, 4.4, "!#7aff7a"); b.box(hx - 1, hy - 2, 2, 3, "#0a120c"); b.box(hx + 2, hy - 2, 2, 3, "#0a120c");
-};
-const puddle = (b: Brush) => { b.ball(0, -7, 17, 7, GOO, true); b.ball(-5, -10, 4, 2, "!#e8ffe4"); b.ball(4, -9, 5, 4, "!#188a2c"); b.box(3, -11, 2, 3, "#0a120c"); b.box(6, -11, 2, 3, "#0a120c"); };
 /** Punho enorme de gosma que sai do chão. */
 const GOO_FIST = ["..LLgLgLg...", ".LggggggggG.", ".gGgGgGgggG.", ".gGgGgGggGG.", ".ggggggggGG.", ".GgggggGGGD.", "..GggggGGD..", "...gggGGD...", "...gggGGD...", "..ggggGGDD..", ".gggggGGGDD."];
 export const viscous: HeroArt = hero({
   rig: viscousRig, tall: 34, wide: 12, muzzle: muzzleOf(viscousRig, 17, [11, 4]), ...fire(viscousRig, 4, 0.21, 0.2, 2), idle: [{}, { dy: 1 }, { dy: 2, spread: 1 }, { dy: 1 }],
-  cast: [{ dy: 6, spread: 3 }, puddle, ...Array.from({ length: 8 }, () => gooBall), puddle, { dy: 5, spread: 3 }],
-  special: { frames: 0, time: 1.85, hit: 0.8 },
-  travel: (t, dx) => { const far = dx + 34, k = t < 0.3 ? 0 : t < 0.95 ? (t - 0.3) / 0.65 : t < 1.6 ? 1 - (t - 0.95) / 0.65 : 0; return { x: far * k, y: t > 0.3 && t < 1.6 ? Math.abs(Math.sin((t - 0.3) * 9.7)) * 15 : 0 }; },
+  // junta gosma entre as luvas e empurra para o aliado mais ferido, que fica dentro de um cubo
+  cast: [{ tag: "free", dy: 2, near: [6, 6], far: [4, 6], spread: 1 }, ...[0, 1, 2, 3].map((i): Pose => ({ tag: "free", dy: 3 + (i % 2), near: [10, 5 - (i % 2)], far: [6, 1 + (i % 2)], spread: 3, lean: -1 })), ...[0, 1, 2, 3].map((i): Pose => ({ tag: "free", dy: i % 2, near: [8, -9 - (i % 2)], far: [7, -10 + (i % 2)], spread: 3, head: [0, -1] })), { tag: "free", dy: 2, near: [8, 3], far: [7, 3] }, {}],
+  special: { frames: 0, time: 1.65, hit: 0.85 },
   // bolas de gosma pesadas, uma atrás da outra, que espirram e escorrem
   shoot(fx, from, to) { repeat(fx, 4, 0.21, (i) => { const y1 = to.y + Math.sin(i * 2.7) * 4; orb(fx, from, { ...to, y: y1 }, { c: GOO, r: 3, time: 0.2, arc: 6, boom: 6, draw: (g, x, y, k) => { const w = Math.sin(k * 20) > 0 ? 1 : 0; oval(g, x - 6, y + 1, 2, 1, GOO_DARK, 0.8); oval(g, x, y, 4 + w, 4 - w, GOO_DARK); oval(g, x, y, 3 + w, 3 - w, GOO); dot(g, x - 2, y - 2, 2, 1, "#ffffff"); } }); later(fx, 0.2, 0.6, (g, k) => { for (let j = 0; j < 3; j++) dot(g, to.x - 6 + j * 5, y1 - 2 + k * (10 + j * 5), 2, 3, GOO, 1 - k); }); }); },
   // o soco dele faz um punho de gosma brotar embaixo do inimigo
   punch(fx, _from, to) { fx.paint(0.42, (g, k) => { const up = Math.min(1, k * 4) * Math.min(1, (1 - k) * 4); oval(g, to.x - 4, to.ground + 1, 12, 3, GOO_DARK, Math.min(1, (1 - k) * 4)); stamp(g, to.x - 4, to.ground - 11 * up, GOO_FIST.slice(0, Math.max(1, Math.round(11 * up))), { g: GOO, G: "#2ab83a", D: GOO_DARK, L: GOO_LIGHT }, { s: 2 }); }); fx.toss(to.id, 5, 14, 0.4); fx.burst(to.x, to.y, GOO, 12, 60, { g: 160 }); fx.shake(0.1); },
-  begin(fx, { self }) { let n = 0; fx.paint(1.6, () => { if (n++ % 7) return; const s = self(); later(fx, 0, 0.9, (g, k) => oval(g, s.x, s.ground + 1, 8 * (1 - k * 0.5), 2, GOO_DARK, 0.7 * (1 - k)), "under"); }); },
-  strike(fx, _self, foes, main) { fx.shake(0.35); const all = foes.length ? foes : main ? [main] : []; for (const f of all) { fx.toss(f.id, 8, 16, 0.45); fx.burst(f.x, f.y, GOO, 12, 80, { g: 180 }); ring(fx, f.x, f.ground, 26, "#a8ffb8"); } when(fx, 0.42, () => { for (const f of all) { fx.toss(f.id, -8, 9, 0.35); fx.burst(f.x, f.y, GOO, 7, 70, { g: 180 }); } }); },
+  begin(fx, { self }) { later(fx, 0.15, 0.7, (g, k) => { const s = self(), r = 2 + k * 7, y = s.y - 6 - Math.max(0, k - 0.6) * 60, w = Math.sin(k * 40) > 0 ? 1 : 0; fx.glow(g, s.x + 13, y, r * 3, GOO, 0.7); oval(g, s.x + 13, y, r + 1 + w, r + 1 - w, GOO_DARK); oval(g, s.x + 13, y, r + w, r - w, GOO); dot(g, s.x + 10, y - r * 0.5, 3, 2, "#ffffff"); for (let i = 0; i < 4; i++) { const q = (k * 3 + i / 4) % 1, a = i * 1.6; dot(g, s.x + 13 + Math.cos(a) * 20 * (1 - q), y + Math.sin(a) * 16 * (1 - q), 2, 2, GOO_LIGHT, q); } }); },
+  strike(fx, _self, _foes, _main, pals) { for (const p of pals.filter((q) => q.form === "cube")) { fx.burst(p.x, p.y, GOO, 20, 80, { g: 180 }); ring(fx, p.x, p.ground, 34, GOO); fx.paint(0.3, (g, k) => { const h = (p.ground - p.y) * 1.9; for (let i = 0; i < 5; i++) oval(g, p.x - 16 + i * 8, p.ground - h * Math.min(1, k * 1.6 + i * 0.04), 7 * (1 - k) + 2, 6 * (1 - k) + 2, i % 2 ? GOO : "#7aff7a", 1 - k); }); heal(fx, [p], GOO_LIGHT); } },
 });
 
 // ---------- Drifter ----------

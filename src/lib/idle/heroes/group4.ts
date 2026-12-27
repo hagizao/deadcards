@@ -1,5 +1,5 @@
 import { mix, turned, type Brush, type Pt } from "../brush";
-import { belt, blade, bullet, casings, dash, dim, dot, figure, fire, fist, flash, heal, hero, later, launcher, line, muzzleOf, orb, oval, repeat, ring, sculpt, shell, skirt, slam, slash, stamp, swing, volley, when, zap, type HeroArt, type Pose, type Rig } from "./kit";
+import { belt, blade, boom, bullet, cut, casings, dim, dot, fire, fist, flash, heal, hero, later, launcher, line, muzzleOf, orb, oval, repeat, ring, sculpt, skirt, slash, stamp, swing, volley, when, zap, type HeroArt, type Pose, type Rig } from "./kit";
 
 // ---------- Baba ----------
 
@@ -42,12 +42,14 @@ export const baba: HeroArt = hero({
   rig: babaRig, tall: 39, wide: 13, muzzle: [19, -28],
   idle: [{ tag: "tea" }, { tag: "tea", near: [12, 1], aim: -0.25 }, { tag: "tea", near: [13, 4] }, { tag: "tea" }], ...volley<Pose>(2, 0.31, { ready: { near: [8, 1], aim: -0.7, lean: -2 }, shot: [{ near: [15, -2], aim: 1.2, lean: 3, tag: "empty" }, { near: [15, 1], aim: 1, lean: 2, tag: "empty" }, { near: [11, 1], aim: 0, tag: "empty" }, { near: [8, 1], aim: -0.7, lean: -2 }], end: {} }),
   close: [{ tag: "" }, { lean: -1 }, { tag: "kick", lean: -2 }, { tag: "kick", lean: -2 }, {}, {}],
-  cast: [tall(0), tall(9), tall(18), tall(24), tall(24, { tag: "st1" }), tall(24, { tag: "st0" }), tall(24), tall(24, { tag: "st1" }), tall(24, { tag: "st0" }), tall(16), tall(6)],
-  special: { frames: 0, time: 1.85, hit: 0.95 }, travel: dash(0.45, 0.88, 1.35, 1.7, -2),
+  // o banco estica as pernas e ela serve chá para o time inteiro lá de cima
+  cast: [tall(0), tall(9), tall(18, { near: [11, 0], aim: -0.3 }), tall(24, { near: [12, -3], aim: -0.2 }), ...[0, 1, 2, 3, 4].map((i) => tall(24, { near: [14, 1 + (i % 2)], aim: 1.5, lean: 2, tag: i > 3 ? "empty" : "", sway: i % 2 })), tall(16, { tag: "empty" }), tall(6, { tag: "empty" })],
+  special: { frames: 0, time: 1.85, hit: 0.95 },
   // três jatos de chá fervendo por arremesso
   shoot(fx, from, to) { repeat(fx, 2, 0.31, () => { for (let i = 0; i < 3; i++) { const end = { ...to, x: to.x - 4 + i * 4, y: to.y + (i - 1) * 8 }; orb(fx, from, end, { c: TEA, r: 3, time: 0.2, arc: 9 - i * 3, boom: 4, draw: (g, x, y, k) => { const dx = (end.x - from.x) * 0.05, dy = (end.y - from.y) * 0.05 - Math.cos(k * Math.PI) * (9 - i * 3) * 0.16; for (let j = 3; j > 0; j--) oval(g, x - dx * j, y - dy * j, 3 - j * 0.7, 3 - j * 0.7, "#8a4a1a", 0.9); oval(g, x, y, 3, 3, TEA); dot(g, x - 1, y - 2, 2, 1, "#ffd8a0"); } }); } later(fx, 0.2, 0.6, (g, k) => { for (let i = 0; i < 4; i++) dot(g, to.x - 8 + i * 5 + Math.sin(k * 7 + i) * 2, to.y - 4 - k * 18 - (i % 2) * 4, 2, 3, "#f0ece4", 0.6 * (1 - k)); }); }); },
   punch(fx, from, to) { fist(fx, from, to); fx.burst(to.x, to.y, "#98a0b4", 7, 45, { g: 30 }); },
-  strike(fx, _self, foes, main) { const all = foes.length ? foes : main ? [main] : []; for (let i = 0; i < 2; i++) all.forEach((f, j) => { when(fx, i * 0.3 + (j % 2) * 0.12, () => { slam(fx, f.x, f.ground, 34, "#c8ffd8"); fx.burst(f.x, f.y - 6, "#98a0b4", 6, 50, { g: 30 }); }); }); },
+  begin(fx, { self, pals }) { later(fx, 0.66, 0.85, (g, k) => { const s = self(), x0 = s.x + 17, y0 = s.y - 26, a = Math.min(1, (1 - k) * 5); pals().forEach((p, j) => { const y1 = p.ground - (p.ground - p.y) * 1.9, n = 22; for (let i = 0; i < n * Math.min(1, k * 3); i++) { const q = i / n, x = x0 + (p.x - x0) * q, y = y0 + (y1 - y0) * q - Math.sin(q * Math.PI) * (16 + j * 7), w = (i + Math.floor(k * 40)) % 5 === 0; dot(g, x, y, 3, 3, "#8a4a1a", a); dot(g, x, y, 2, 2, w ? "#ffe0b0" : TEA, a); } }); fx.glow(g, x0, y0, 16, "#ffcf7a", 0.6 * a); }); },
+  strike(fx, _self, _foes, _main, pals) { for (const p of pals) { fx.burst(p.x, p.y - 14, TEA, 14, 60, { g: 140 }); ring(fx, p.x, p.ground, 26, "#ffcf7a"); fx.paint(0.9, (g, k) => { for (let i = 0; i < 5; i++) dot(g, p.x - 12 + i * 6 + Math.sin(k * 8 + i) * 2, p.y - 6 - k * 28 - (i % 2) * 5, 2, 4, "#fff4e0", 0.7 * (1 - k)); }); } heal(fx, pals, "#ffe0a0"); },
 });
 
 // ---------- Kelvin ----------
@@ -62,17 +64,26 @@ const kelvinRig: Rig = {
   back: (b, p) => { const x = -10 + p.x, y = p.sh + 3, on = p.f % 2 ? "#c8fbff" : "#4ae0f0"; b.ball(x, y, 8, 10, "#1f3468", true); b.limb(x - 5, y + 7, x - 9 - p.sway, y + 15, 2.4, 1, "#1f3468", true); b.box(x - 4, y - 5, 4, 1, on); b.box(x - 5, y - 4, 1, 4, on); b.box(x - 4, y + 1, 5, 1, on); b.box(x, y - 2, 1, 3, on); b.box(x - 3, y + 5, 2, 2, on); b.box(x + 1, y - 8, 2, 1, on); },
   chest: (b, p) => { b.box(1 + p.x, p.sh + 2, 1, 10, "#28487c"); b.limb(-5 + p.x, p.sh + 2, 6 + p.x, p.hip - 2, 0.8, 0.8, "!#6b4830"); belt(b, p, 7, "#6b4830", "#c9ced8"); b.box(-6 + p.x, p.hip + 1, 4, 4, "#8a5a3a"); b.box(3 + p.x, p.hip + 1, 2, 4, FROST); },
   front: (b, p) => { for (const [dx, dy, r] of [[-8, 2, 4], [-4, 0, 3.6], [-9, 6, 3], [1, 0, 2.8]]) b.ball(dx + p.x, p.sh + dy, r, r * 0.9, "#eef0f2"); b.box(-9 + p.x, p.sh + 1, 2, 1, "#a8aab4"); b.box(-5 + p.x, p.sh + 2, 2, 1, "#a8aab4"); },
-  gun: (b, x, y, a, p) => { if (p.tag !== "free") iceGun(b, x, y, a); },
+  gun: (b, x, y, a, p) => { if (p.tag !== "free" && p.tag !== "nade") iceGun(b, x, y, a); },
+  farItem: (b, x, y, p) => { if (p.tag === "nade") { b.ball(x + 1, y - 3, 4.4, 4.4, "!#140d18"); b.ball(x + 1, y - 3, 3.4, 3.4, "!#4ab0f0"); b.box(x - 1, y - 6, 2, 2, "#ffffff"); b.box(x - 2, y - 3, 7, 1, "#e8faff"); b.box(x, y - 9, 3, 2, "#c9ced8"); } },
 };
+const NADE = ["..ss..", ".bbbb.", "bwbbbb", "wwwwww", "bbbbbB", "bbbbBB", ".bBBB."], NADEC = { s: "#c9ced8", b: "#4ab0f0", w: "#e8faff", B: "#2a70b8" };
+/** Cristal de gelo que brota do chão. */
+const crystal = (g: CanvasRenderingContext2D, x: number, y: number, h: number, tilt: number, a: number) => { for (let i = 0; i < h; i++) { const q = i / h, w = Math.max(1, Math.round(6 * (1 - q))); dot(g, x + tilt * i - w / 2, y - i, w, 1, "#7fd0f4", a); dot(g, x + tilt * i - w / 2, y - i, Math.max(1, Math.floor(w / 3)), 1, "#ffffff", a); } };
 export const kelvin: HeroArt = hero({
   rig: kelvinRig, tall: 36, wide: 13, muzzle: muzzleOf(kelvinRig, 17, [12, 4]), ...fire(kelvinRig, 3, 0.26, 0.22, 2),
-  cast: [{ tag: "free", near: [2, 4], far: [2, -8], lean: -2 }, { tag: "free", near: [0, 5], far: [-2, -13], lean: -3, spread: 1 }, { tag: "free", near: [0, 5], far: [-2, -14], lean: -3, spread: 1 }, { tag: "free", near: [6, 10], far: [8, 15], lean: 5, dy: 6, spread: 5 }, { tag: "free", near: [6, 10], far: [8, 15], lean: 5, dy: 6, spread: 5 }, { tag: "free", near: [6, 10], far: [8, 14], lean: 4, dy: 5, spread: 5 }, { tag: "free", near: [6, 9], far: [7, 12], lean: 3, dy: 3, spread: 4 }, {}, {}],
-  special: { frames: 0, time: 1.8, hit: 0.7 },
+  cast: [{ tag: "nade", near: [2, 8], far: [6, 5], dy: 1 }, { tag: "nade", near: [4, 7], far: [-3, -10], lean: -2 }, { tag: "nade", near: [5, 6], far: [-5, -12], lean: -3, spread: 2 }, { tag: "free", near: [-2, 7], far: [13, -2], lean: 4, spread: 4 }, { tag: "free", near: [-2, 7], far: [12, 6], lean: 4, dy: 2, spread: 4 }, ...[0, 1, 2, 3].map((i): Pose => ({ tag: "free", near: [-7, -6 - (i % 2)], far: [10, -8 + (i % 2)], head: [0, -1], spread: 2, dy: i % 2 })), { tag: "free", near: [4, 6], far: [6, 6] }, {}],
+  special: { frames: 0, time: 1.8, hit: 0.8 },
   shoot(fx, from, to) { repeat(fx, 3, 0.26, () => { flash(fx, from, FROST, 5, "#ffffff"); orb(fx, from, to, { c: FROST, r: 3, time: 0.2, arc: 3, boom: 8, draw: (g, x, y, k) => { for (let i = 1; i < 5; i++) dot(g, x - 4 - i * 4, y + Math.sin(k * 30 + i) * 2, 1, 1, "#e8faff", 1 - i * 0.2); oval(g, x, y, 4, 4, "#3a8ac8"); oval(g, x, y, 3, 3, FROST); dot(g, x - 2, y - 2, 2, 2, "#ffffff"); } }); }); later(fx, 0.2, 0.7, (g, k) => { for (let i = 0; i < 5; i++) dot(g, to.x - 9 + i * 4, to.ground - 3 - (i % 2) * 2, 3, 3 + (i % 2) * 2, "#c8f2ff", (1 - k) * 0.9); }); },
-  strike(fx, self, foes, _main, pals) {
-    fx.shake(0.35); fx.burst(self.x + 14, self.ground, "#dff6ff", 18, 90, { g: 180 }); const xs = pals.map((p) => p.x), x0 = Math.min(...xs, self.x) - 24, x1 = Math.max(...xs, self.x) + 24, cx = (x0 + x1) / 2, rx = (x1 - x0) / 2, base = Math.max(...pals.map((p) => p.ground), self.ground) + 3;
-    fx.paint(1.15, (g, k) => { const q = Math.min(1, k * 5), a = Math.min(1, (1 - k) * 4), h = 62 * q; for (let j = 0; j < h; j += 1) { const w = rx * Math.sqrt(1 - (j / 62) ** 2); dot(g, cx - w, base - j, Math.round(w * 2), 1, "#7fd0f4", 0.17 * a); dot(g, cx - w, base - j, 2, 1, "#e8faff", 0.9 * a); dot(g, cx + w - 2, base - j, 2, 1, "#e8faff", 0.9 * a); } for (let i = 0; i < 5; i++) { const t = -0.8 + i * 0.4; line(g, cx + Math.sin(t) * rx * 0.96, base - Math.cos(t) * 60 * q, cx + Math.sin(t * 0.6) * rx * 0.8, base - Math.cos(t) * 38 * q, 1, "#c8f2ff", 0.6 * a); } if (!fx.calm) for (let i = 0; i < 14; i++) dot(g, x0 + ((i * 37 + k * 30) % (rx * 2)), base - 56 + ((i * 23 + k * 90) % 54), 1, 1, "#ffffff", a); });
-    for (const f of foes) shell(fx, f, "#a8e4ff", 1); heal(fx, pals, "#c8f8ff");
+  // a granada quica no meio do time
+  begin(fx, { self, pals }) { let x0 = 0, y0 = 0; later(fx, 0.46, 0.34, (g, k) => { const s = self(), list = pals(); if (!x0) { x0 = s.x + 16; y0 = s.y - 12; } const x1 = list.reduce((q, p) => q + p.x, 0) / Math.max(1, list.length) + (list.length < 2 ? 14 : 0), x = x0 + (x1 - x0) * k, y = y0 + (s.ground - 4 - y0) * k - Math.sin(k * Math.PI) * 26; for (let i = 1; i < 5; i++) dot(g, x - (x1 - x0) * i * 0.04, y + i * 2, 2, 2, "#e8faff", 0.8 - i * 0.18); fx.glow(g, x, y, 16, FROST, 0.8); stamp(g, x, y, NADE, NADEC); }); },
+  strike(fx, self, _foes, _main, pals) {
+    const x = pals.reduce((q, p) => q + p.x, 0) / Math.max(1, pals.length) + (pals.length < 2 ? 14 : 0), y = self.ground, wide = Math.max(44, ...pals.map((p) => Math.abs(p.x - x) + 22));
+    fx.shake(0.25); boom(fx, x, y - 6, 20, FROST, "#ffffff"); ring(fx, x, y, wide, "#e8faff", 0.5); ring(fx, x, y, wide * 0.7, FROST, 0.5, 0.1);
+    fx.paint(1.2, (g, k) => { const a = Math.min(1, (1 - k) * 3), q = Math.min(1, k * 6); oval(g, x, y + 1, wide * q, wide * 0.2 * q, "#a8e4ff", 0.35 * a); oval(g, x, y + 1, wide * q, wide * 0.2 * q, "#ffffff", 0.7 * a, 1); for (let i = 0; i < 9; i++) crystal(g, x - wide * 0.85 + (i / 8) * wide * 1.7, y + 2 + (i % 2) * 3, (9 + ((i * 5) % 9)) * q, (i - 4) * 0.07, a); }, "under");
+    // névoa fria e flocos subindo por cada aliado
+    for (const p of pals) fx.paint(1.1, (g, k) => { const a = Math.min(1, (1 - k) * 3); fx.glow(g, p.x, p.y, 34, FROST, 0.5 * a); for (let i = 0; i < 7; i++) { const q = (k * 1.4 + i / 7) % 1, u = p.x + Math.sin(q * 7 + i * 2) * 13, v = p.ground - q * 48; dot(g, u - 1, v, 3, 1, "#ffffff", a * (1 - q)); dot(g, u, v - 1, 1, 3, "#ffffff", a * (1 - q)); } });
+    heal(fx, pals, "#7dffc8"); when(fx, 0.35, () => heal(fx, pals, "#c8f8ff"));
   },
 });
 
@@ -84,10 +95,12 @@ const vyperGun = sculpt([[-7, 3, -1, 0, 1.6, "#5a3420"], [1, 2.4, 4, 3.8, 0.5, "
 const vyperRig: Rig = {
   hip: 14, sh: 22, w: 6, hw: 4.6, leg: 2.5, arm: 2.2, body: "#8ad03a", sleeve: "#8ad03a", hand: "#23202a", pants: "#8a3f2e", shin: "#8ad03a", shoe: "#5a9a2a",
   // o pescoço de cobra sobe e joga a cabeça para a frente
-  head: { x: 9, y: -6, rows: ["o....k...k...", "ko...kgggkg...", "gkkogggggggg..", "gggggyyggggg", "gkggYkkgggkg", "ggggggggggggg", "wgkkkkkkkkkk", ".wwwwtwtwtw.", "..wwwwwwww.."], colors: { g: "#8ad03a", k: "#2a4a1a", y: "#ffe04a", Y: "#fff6b0", w: "#f0f4d8", t: "#ffffff", o: "#ff9a2a" } },
+  head: { x: 7, y: -7, rows: ["....ggggg........", "..ggGGGGggkk.....", ".gGGgggkkkkggg...", "ggGgggkkyykggGGg.", "gkgggggYkyggggggg", "ggkgkggyyggggggkg", "wgggggggggggggggg", "wwwkkkkkkkkkkkkk.", ".cwwwwwwwwwwwww..", "..ccwwwwwwww....."], colors: { g: "#8ad03a", G: "#c0f06a", k: "#24481a", y: "#ffd23a", Y: "#fff6b0", w: "#f4f2d8", c: "#c8c8a0" } },
   near: [9, 6], far: [8, 7], grip: 8, aim: 0.06,
   back: (b, p) => { const s = p.sway * 1.6; b.limb(-3 + p.x, p.hip, -13 + s * 0.5, p.hip + 7, 3, 2.2, "#8ad03a", true); b.limb(-13 + s * 0.5, p.hip + 7, -24 + s, p.hip + 3, 2.2, 0.8, "#7ac02e", true); for (let i = 0; i < 3; i++) b.box(-9 - i * 5 + s * 0.6, p.hip + 5 + (i % 2), 2, 2, "#4a7a1e"); },
-  chest: (b, p) => { const hx = 7 + p.x; b.limb(1 + p.x, p.sh + 2, 5 + p.x, p.sh - 5, 3.6, 3, "#8ad03a", true); b.limb(5 + p.x, p.sh - 5, hx, p.sh - 9, 3, 2.8, "#8ad03a"); b.limb(4 + p.x, p.sh + 2, 7 + p.x, p.sh - 5, 1.7, 1.5, "!#ff9a2a"); b.poly([[1 + p.x, p.sh + 2], [5 + p.x, p.sh + 2], [4 + p.x, p.hip], [1 + p.x, p.hip]], "#ffb04a", true); b.limb(-4 + p.x, p.sh + 1, 5 + p.x, p.hip - 2, 0.9, 0.9, "!#6b4228"); belt(b, p, 5, "#6b4228", BOLA); b.box(-5 + p.x, p.sh + 5, 3, 3, "#8a5a38"); },
+  chest: (b, p) => { const hx = 7 + p.x; b.limb(0 + p.x, p.sh + 2, 2 + p.x, p.sh - 5, 4, 3.3, "#8ad03a", true); b.limb(2 + p.x, p.sh - 5, hx, p.sh - 10, 3.3, 2.8, "#8ad03a"); for (let i = 0; i < 3; i++) b.box(-3 + p.x + i, p.sh - 1 - i * 4, 2, 2, "#4a8a22"); b.limb(3 + p.x, p.sh + 1, 7 + p.x, p.sh - 5, 1.9, 1.7, "!#f4f2d8"); b.poly([[0 + p.x, p.sh + 2], [5 + p.x, p.sh + 2], [4 + p.x, p.hip], [1 + p.x, p.hip]], "#f4f2d8", true); for (let i = 0; i < 6; i++) b.box(1 + p.x + (i > 3 ? 2 : 0), p.sh + 6 - i * 3, 5, 1, "#c8c8a0"); b.limb(-4 + p.x, p.sh + 1, 5 + p.x, p.hip - 2, 0.9, 0.9, "!#6b4228"); belt(b, p, 5, "#6b4228", BOLA); b.box(-5 + p.x, p.sh + 5, 3, 3, "#8a5a38"); },
+  // presas e a língua bifurcada, que entra e sai
+  hat: (b, p) => { b.box(p.x + 9, p.sh - 1, 1, 3, "#ffffff"); b.box(p.x + 6, p.sh - 1, 1, 2, "#ffffff"); if (p.f % 4 < 2) { b.box(p.x + 11, p.sh - 2, 4, 1, "#e02a4a"); b.box(p.x + 15, p.sh - 3, 2, 1, "#e02a4a"); b.box(p.x + 15, p.sh - 1, 2, 1, "#e02a4a"); } },
   gun: (b, x, y, a, p) => { if (p.tag === "k") blade({ len: 9, c: BOLA, hilt: "#6b4228", r: 0.8 })(b, x, y, a); else if (p.tag === "bola") { for (const t of [0, 2.1, 4.2]) { const u = t + p.f * 1.5, bx = x + Math.cos(u) * 9, by = y - 3 + Math.sin(u) * 4; b.limb(x, y - 1, bx, by, 0.4, 0.4, "!#c9a83c"); b.ball(bx, by, 2, 2, BOLA); } } else if (p.tag !== "free") vyperGun(b, x, y, a); },
 };
 export const vyper: HeroArt = hero({
@@ -98,7 +111,8 @@ export const vyper: HeroArt = hero({
   shoot(fx, from, to) { bullet(fx, from, to, "#d8f04a", { n: 11, gap: 0.07, spread: 6, flash: 4, tail: 8 }); casings(fx, from, 11, 0.07, 14); },
   punch(fx, _from, to) { slash(fx, to.x + 2, to.y, 17, BOLA); later(fx, 0.05, 0.5, (g, k) => { for (let i = 0; i < 3; i++) dot(g, to.x - 4 + i * 4, to.y + 2 + k * (10 + i * 4), 2, 3, "#c8f03a", 1 - k); }); fx.burst(to.x, to.y, "#c8f03a", 6, 50); },
   begin(fx, { self, target }) { later(fx, 0.76, 0.27, (g, k) => { const s = self(), t = target(); if (!t) return; const x = s.x + 16 + (t.x - s.x - 16) * k, y = s.y - 8 + (t.y - s.y + 8) * k - Math.sin(k * 3.14) * 12; for (const q of [0, 2.1, 4.2]) { const u = q + k * 26, bx = x + Math.cos(u) * 9, by = y + Math.sin(u) * 6; line(g, x, y, bx, by, 1, "#c9a83c"); oval(g, bx, by, 2, 2, BOLA); } fx.glow(g, x, y, 20, BOLA, 0.7); }); },
-  strike(fx, _self, _foes, main) { if (!main) return; fx.shake(0.2); fx.paint(0.3, (g, k) => { for (let i = 0; i < 3; i++) oval(g, main.x, main.y - 6 + i * 7, 15 - k * 2, 4, BOLA, 1 - k, 2); }); shell(fx, main, "#a4a8b2", 0.75, 0.06); when(fx, 0.8, () => { fx.shake(0.3); ring(fx, main.x, main.ground, 34, "#d8dce4"); }); },
+  // o alvo vira estátua de verdade: quem desenha a pedra e segura o inimigo é a luta
+  strike(fx, _self, _foes, main) { if (!main) return; const h = (main.ground - main.y) * 2; fx.shake(0.25); fx.paint(0.35, (g, k) => { for (let i = 0; i < 3; i++) oval(g, main.x, main.y - 6 + i * 7, 17 - k * 3, 4, BOLA, 1 - k, 2); }); fx.paint(0.3, (g, k) => { for (let i = 0; i < 9; i++) dot(g, main.x - 15 + ((i * 7) % 30), main.ground - h * k - (i % 3) * 3, 4, 3, i % 2 ? "#d8dce4" : "#8a8f98", 1 - k * 0.5); }); ring(fx, main.x, main.ground, 26, "#c8ccd4"); fx.burst(main.x, main.y, "#b8bcc6", 14, 60, { g: 160 }); when(fx, 1.4, () => { fx.shake(0.3); ring(fx, main.x, main.ground, 34, "#d8dce4"); fx.burst(main.x, main.y, "#a4a8b2", 20, 95, { g: 220 }); fx.burst(main.x, main.y, "#6a6e78", 10, 70, { g: 220 }); }); },
 });
 
 // ---------- The Doorman ----------
@@ -113,35 +127,41 @@ const doormanRig: Rig = {
   chest: (b, p) => { for (let i = 0; i < 4; i++) { b.box(-1 + p.x, p.sh + 1 + i * 2, 1, 1, "#ffe08a"); b.box(4 + p.x, p.sh + 1 + i * 2, 1, 1, "#ffe08a"); } b.box(0 + p.x, p.sh + 2, 4, 1, GOLD); b.box(0 + p.x, p.sh + 6, 4, 1, GOLD); b.box(-1 + p.x, p.sh - 1, 5, 2, GOLD); b.box(-5 + p.x, p.hip - 1, 10, 1, GOLD); },
   low: (b, p) => { b.box(-3 + p.x * 0.4, p.hip + 1, 1, 13, GOLD); b.ball(-5 + p.x + p.sway, p.hip + 4, 2, 2, GOLD); b.box(-6 + p.x + p.sway, p.hip + 6, 1, 3, "#e8dcb8"); b.box(-4 + p.x + p.sway, p.hip + 6, 1, 4, "#e8dcb8"); },
   front: (b, p) => { b.poly([[-10 + p.x, p.sh + 1], [-8 + p.x, p.sh - 2], [-2 + p.x, p.sh - 1], [-3 + p.x, p.sh + 2]], GOLD); for (let i = 0; i < 3; i++) b.box(-9 + i * 2 + p.x, p.sh + 2, 1, 2, "#fff0b0"); },
-  gun: (b, x, y, a, p) => { if (p.tag === "aim") keyGun(b, x, y, a); else if (p.tag === "bell") { b.box(x - 2, y - 4, 8, 1, "#2a2630"); b.poly([[x - 2, y - 4], [x - 1, y - 8], [x + 5, y - 8], [x + 6, y - 4]], GOLD); b.box(x + 1, y - 10, 2, 2, "#fff0b0"); } },
+  gun: (b, x, y, a, p) => { if (p.tag === "bell") { b.box(x - 2, y - 4, 8, 1, "#2a2630"); b.poly([[x - 2, y - 4], [x - 1, y - 8], [x + 5, y - 8], [x + 6, y - 4]], GOLD); b.box(x + 1, y - 10, 2, 2, "#fff0b0"); } else if (p.tag !== "push") keyGun(b, x, y, a); },
 };
-const aimDoor = (o: Pose): Pose => ({ tag: "aim", far: [2, 9], ...o });
-/** Porta dupla do hotel. `open` de 0 a 1. */
-function door(g: CanvasRenderingContext2D, x: number, ground: number, h: number, open: number, a: number, wide = 34) {
-  const w = wide, y = ground - h; dot(g, x - w / 2 - 3, y - 4, w + 6, h + 4, "#17100f", a); dot(g, x - w / 2 - 2, y - 3, w + 4, 2, GOLD, a); dot(g, x - w / 2 - 2, y - 1, 2, h + 1, GOLD, a); dot(g, x + w / 2, y - 1, 2, h + 1, GOLD, a);
-  dot(g, x - w / 2, y, w, h, open > 0.05 ? "#fff0b0" : "#3a1620", a); const leaf = Math.round((w / 2) * (1 - open * 0.8)); for (const s of [0, 1]) { const lx = s ? x + w / 2 - leaf : x - w / 2; dot(g, lx, y, leaf, h, "#5a1a2a", a); if (leaf > 6) { dot(g, lx + 2, y + 4, leaf - 4, h * 0.36, "#7a2a3c", a); dot(g, lx + 2, y + h * 0.52, leaf - 4, h * 0.36, "#7a2a3c", a); } dot(g, s ? lx + 1 : lx + leaf - 3, y + h * 0.48, 2, 3, "#ffe08a", a); }
+/** Carrinho de bagagem dourado do hotel: arco de latão, tapete vermelho e malas empilhadas. */
+function cart(g: CanvasRenderingContext2D, x: number, ground: number, spin: number, a = 1) {
+  const y = ground - 7, box = (u: number, v: number, w: number, h: number, c: string, c2: string) => { dot(g, x + u - 1, y - v - h - 1, w + 2, h + 2, "#17100f", a); dot(g, x + u, y - v - h, w, h, c, a); dot(g, x + u, y - v - h, w, 1, c2, a); dot(g, x + u + 3, y - v - h, 1, h, "#f0c04a", a); dot(g, x + u + w - 4, y - v - h, 1, h, "#f0c04a", a); };
+  for (const s of [-19, 17]) { dot(g, x + s - 1, y - 38, 4, 38, "#17100f", a); dot(g, x + s, y - 38, 2, 38, GOLD, a); dot(g, x + s, y - 38, 1, 38, "#fff0b0", a); }
+  for (let i = 0; i <= 38; i++) { const q = i / 38, h = Math.sin(q * Math.PI) * 9; dot(g, x - 19 + i, y - 40 - h, 2, 4, "#17100f", a); dot(g, x - 19 + i, y - 39 - h, 2, 2, i % 9 < 2 ? "#fff0b0" : GOLD, a); }
+  dot(g, x - 2, y - 53, 4, 4, "#17100f", a); dot(g, x - 1, y - 52, 2, 2, "#fff0b0", a);
+  box(-15, 1, 29, 10, "#8a4a2a", "#c8804a"); box(-12, 13, 21, 8, "#2f6a5a", "#6ab89a"); box(-7, 23, 14, 7, "#8a2038", "#d86a80");
+  dot(g, x - 24, y - 1, 48, 5, "#17100f", a); dot(g, x - 23, y, 46, 1, "#d83a4a", a); dot(g, x - 23, y + 1, 46, 2, GOLD, a);
+  for (const s of [-16, 15]) { oval(g, x + s, y + 5, 4, 4, "#17100f", a); oval(g, x + s, y + 5, 3, 3, GOLD, a); line(g, x + s - Math.cos(spin) * 3, y + 5 - Math.sin(spin) * 3, x + s + Math.cos(spin) * 3, y + 5 + Math.sin(spin) * 3, 1, "#6b3a20", a); }
 }
 export const doorman: HeroArt = hero({
   rig: doormanRig, tall: 38, wide: 9, muzzle: [24, -23], idle: [{}, {}, { lean: 2, head: [1, 1] }, { lean: 2, head: [1, 1] }],
-  far: [aimDoor({ near: [10, 2], aim: 0 }), aimDoor({ near: [12, 1], aim: 0 }), aimDoor({ near: [9, 1], aim: 0, lean: -2 }), aimDoor({ near: [9, -1], aim: -0.4, lean: -2 }), aimDoor({ near: [11, 1], aim: 0 }), {}],
-  cast: [{ tag: "bell", near: [9, 3], far: [6, -4] }, { tag: "bell", near: [9, 3], far: [11, 0] }, { tag: "bell", near: [9, 3], far: [8, -5] }, { near: [4, 8], far: [13, -2], lean: 1 }, { near: [4, 8], far: [13, -2], lean: 1 }, { near: [4, 8], far: [12, 0] }, { near: [8, 10], far: [8, 10], lean: 5, head: [2, 2] }, { near: [8, 10], far: [8, 10], lean: 5, head: [2, 2] }, {}],
-  special: { frames: 0, time: 1.8, hit: 1.1 },
-  // um tiro só, pesado e lento, que atravessa o inimigo
-  shoot(fx, from, to) { flash(fx, from, GOLD, 7); const end = { x: to.x + 34, y: to.y + (to.y - from.y) * 0.2 }; fx.paint(0.26, (g, k) => { const x = from.x + (end.x - from.x) * k, y = from.y + (end.y - from.y) * k; line(g, Math.max(from.x, x - 26), y, x, y, 1, "#fff0b0", 0.6); line(g, Math.max(from.x, x - 13), y, x, y, 3, GOLD, 0.8); oval(g, x, y, 3, 3, "#fff0b0"); fx.glow(g, x, y, 18, GOLD, 0.7 * (1 - k * 0.5)); }); when(fx, 0.18, () => { fx.burst(to.x, to.y, GOLD, 12, 70); ring(fx, to.x, to.ground, 20, GOLD, 0.25); }); },
+  // fica com a garrucha na mão; só guarda para tocar a sineta e empurrar o carrinho
+  ...fire(doormanRig, 4, 0.24, 0.3, 2, { near: [10, 2], aim: 0, far: [2, 9] }),
+  cast: [{ tag: "bell", near: [9, 3], far: [6, -4] }, { tag: "bell", near: [9, 3], far: [11, 0] }, { tag: "bell", near: [9, 3], far: [8, -5] }, { tag: "push", near: [5, 5], far: [6, 4], lean: -3, spread: 1 }, { tag: "push", near: [14, 2], far: [12, 1], lean: 6, spread: 6, flare: 3 }, { tag: "push", near: [14, 1], far: [13, 0], lean: 6, spread: 6, flare: 3 }, { tag: "push", near: [12, 0], far: [12, -2], lean: 4, spread: 4 }, { tag: "push", near: [8, 10], far: [8, 10], lean: 5, head: [2, 2] }, { tag: "push", near: [8, 10], far: [8, 10], lean: 5, head: [2, 2] }, {}],
+  special: { frames: 0, time: 1.8, hit: 0.95 },
+  // tiros pesados que atravessam o inimigo
+  shoot(fx, from, to) { repeat(fx, 4, 0.24, (n) => { flash(fx, from, GOLD, 7); const end = { x: to.x + 34, y: to.y + (to.y - from.y) * 0.2 + (n % 2 ? 3 : -2) }; fx.paint(0.24, (g, k) => { const x = from.x + (end.x - from.x) * k, y = from.y + (end.y - from.y) * k; line(g, Math.max(from.x, x - 26), y, x, y, 1, "#fff0b0", 0.6); line(g, Math.max(from.x, x - 13), y, x, y, 3, GOLD, 0.8); oval(g, x, y, 3, 3, "#fff0b0"); fx.glow(g, x, y, 18, GOLD, 0.7 * (1 - k * 0.5)); }); when(fx, 0.17, () => fx.burst(to.x, to.y, GOLD, 8, 65)); }); },
   begin(fx, { self, target }) {
-    const s = self(); fx.paint(0.5, (g, k) => { for (let i = 0; i < 3; i++) oval(g, s.x + 14, s.y - 4, 5 + k * 20 + i * 4, 4 + k * 12 + i * 3, GOLD, (1 - k) * 0.8, 1); }); let last: ReturnType<typeof target>;
-    later(fx, 0.3, 0.38, (g, k) => { last = target() ?? last; if (last) { door(g, last.x, last.ground + 1, 54 * Math.min(1, k * 2.4), k > 0.5 ? (k - 0.5) * 2 : 0, 1, 40); if (k > 0.5) fx.glow(g, last.x, last.y, 50, "#ffe08a", k); } }, "under");
-    later(fx, 0.68, 0.43, (g, k) => { last = target() ?? last; if (last) { door(g, last.x, last.ground + 2, 54, Math.max(0, 1 - k * 4), 1, 40); if (k > 0.35 && !fx.calm) dot(g, last.x - 20 + Math.sin(k * 60) * 2, last.ground - 50, 1, 48, "#ffe08a", 0.8); } });
+    const s = self(); fx.paint(0.5, (g, k) => { for (let i = 0; i < 3; i++) oval(g, s.x + 14, s.y - 4, 5 + k * 20 + i * 4, 4 + k * 12 + i * 3, GOLD, (1 - k) * 0.8, 1); });
+    // o carrinho aparece na frente dele, leva o empurrão e atravessa o palco
+    let near = 0; later(fx, 0.4, 1.25, (g, k) => { const t = k * 1.25, go = Math.max(0, t - 0.32); near ||= Math.max(s.x + 50, (target()?.x ?? s.x + 90) - 20); const x = s.x + 38 + (near - s.x - 38) * (go / 0.23), a = Math.min(1, t * 8); if (x > fx.width + 40) return; if (go) for (let i = 0; i < 5; i++) dot(g, x - 30 - i * 9 - ((i * 5) % 7), s.ground - 6 - i * 8, 12 - i, 1, "#fff0b0", 0.6); fx.glow(g, x, s.ground - 26, 46, "#ffe08a", 0.45 * a); cart(g, x, s.ground + 3 - (go ? Math.abs(Math.sin(t * 30)) * 2 : 0), x * 0.25, a); });
   },
-  strike(fx, _self, _foes, main) { if (!main) return; fx.shake(0.4); fx.toss(main.id, -14, 14, 0.5); fx.paint(0.55, (g, k) => door(g, main.x, main.ground + 1, 54, Math.min(1, k * 8) * (k > 0.6 ? 1 - (k - 0.6) * 2.5 : 1), Math.min(1, (1 - k) * 4), 40), "under"); fx.paint(0.35, (g, k) => fx.glow(g, main.x, main.y, 60, "#ffe08a", 1 - k)); fx.burst(main.x - 8, main.y, GOLD, 22, 100); },
+  strike(fx, _self, foes, main) { fx.shake(0.5); const all = (foes.length ? foes : main ? [main] : []).slice().sort((a, b) => a.x - b.x); all.forEach((f) => when(fx, Math.min(0.3, Math.max(0, f.x - all[0].x) / 400), () => { fx.toss(f.id, 18, 20, 0.55); boom(fx, f.x, f.y, 13, GOLD, "#ffffff"); fx.burst(f.x, f.y, "#ffe08a", 14, 110); fx.burst(f.x, f.ground, "#8a8594", 8, 60, { g: 160 }); })); },
 });
 
 // ---------- Nurse Harrow ----------
 
-type Nurse = { coat: string; trim: string; lining: string; hair: string; streak: string };
-/** Seringa grande com soro alaranjado aceso, agulha comprida e argolas de tesoura atrás. */
-const syringe = sculpt([[-3, 0, 0, 0, 0.7, "#c9ced8"], [-4, -3, -6, -4, 0.6, "#a8b0bf"], [-6, -4, -7, -1, 0.6, "#a8b0bf"], [-7, -1, -4, -1, 0.6, "#a8b0bf"], [-4, 1, -7, 1, 0.6, "#a8b0bf"], [-7, 1, -6, 4, 0.6, "#a8b0bf"], [-6, 4, -4, 3, 0.6, "#a8b0bf"], [0, 0, 12, 0, 2.2, "#dce8ee"], [2, 0, 11, 0, 1.6, "#ff9a2a"], [2, -1, 10, -1, 0.4, "#ffe0a0"], [13, 0, 14, 0, 1.3, "#a8b0bf"], [15, 0, 23, 0, 0.4, "#f4f8fc"]]);
-const harrowRig = (c: Nurse): Rig => ({
+/** Seringa grande com soro aceso, amarelo para ferir e verde para curar, agulha comprida e argolas de tesoura atrás. */
+const syringe = (serum: string, light: string) => sculpt([[-3, 0, 0, 0, 0.7, "#c9ced8"], [-4, -3, -6, -4, 0.6, "#a8b0bf"], [-6, -4, -7, -1, 0.6, "#a8b0bf"], [-7, -1, -4, -1, 0.6, "#a8b0bf"], [-4, 1, -7, 1, 0.6, "#a8b0bf"], [-7, 1, -6, 4, 0.6, "#a8b0bf"], [-6, 4, -4, 3, 0.6, "#a8b0bf"], [0, 0, 12, 0, 2.2, "#dce8ee"], [2, 0, 11, 0, 1.6, serum], [2, -1, 10, -1, 0.4, light], [13, 0, 14, 0, 1.3, "#a8b0bf"], [15, 0, 23, 0, 0.4, "#f4f8fc"]]);
+const sting = syringe("#ffb02a", "#ffe8a0"), cure = syringe("#3ae06a", "#d0ffd8");
+const c = { coat: "#eceaf0", trim: "#ffffff", lining: "#4ac8b8", hair: "#a83a26", streak: "#ffffff" };
+const harrowRig: Rig = {
   hip: 17, sh: 25, w: 6, hw: 4.2, leg: 2, arm: 2.2, body: c.coat, sleeve: c.coat, hand: "#f0e0dc", pants: "#5a3a2a", shoe: "#6b4228", shoeW: 4,
   head: { rows: ["...wwwww...", "..wwwrwww..", "..wwrrrww..", ".hhhhrhhhh.", "hhhzhhhhhh.", "hhzhhsssss.", "hhzhkkskks.", ".hhhkwskws.", ".hhsksskss.", "..hssssss..", "...ssrrs...", "....sss...."], colors: { w: c.coat, r: "#d83048", h: c.hair, z: c.streak, s: "#f0e0dc", k: "#1a1420" } },
   near: [9, 5], far: [-4, 12], aim: 0.05,
@@ -149,22 +169,26 @@ const harrowRig = (c: Nurse): Rig => ({
   low: (b, p) => { skirt(b, p, { c: c.coat, top: 4.6, w: 7, len: 11, hem: c.lining }); },
   chest: (b, p) => { b.box(-1 + p.x, p.sh, 5, 7, c.trim); b.box(1 + p.x, p.sh + 1, 1, 6, "#c9a45c"); belt(b, p, 4.6, "#6b4228"); },
   front: (b, p) => { b.box(-6 + p.x, p.sh + 4, 4, 2, "#d83048"); b.poly([[3 + p.x, p.sh + 2], [10 + p.x, p.sh - 7], [8 + p.x, p.sh + 1]], c.trim); },
-  farItem: (b, x, y, p) => { if (p.tag === "open") return; b.box(x - 6, y + 1, 12, 9, "#0e0a12"); b.box(x - 5, y + 2, 10, 7, "#2a2430"); b.box(x - 5, y + 2, 10, 1, "#5a5264"); b.box(x - 1, y + 4, 3, 3, GOLD); b.box(x - 2, y - 1, 4, 2, "#0e0a12"); },
-  gun: (b, x, y, a, p) => { if (p.tag !== "open") syringe(b, x, y, a); else { b.box(x - 1, y + 1, 13, 7, "#0e0a12"); b.box(x, y + 2, 11, 5, "#2a2430"); b.box(x, y - 4, 11, 5, "#0e0a12"); b.box(x + 1, y - 3, 9, 4, "#ff3a4a"); b.box(x + 4, y + 3, 3, 3, GOLD); for (let i = 0; i < 3; i++) b.limb(x + 2 + i * 4, y, x + 1 + i * 5 + (p.f % 2), y - 9 - i, 1, 0.5, "!#17101c"); } },
-});
-const white = harrowRig({ coat: "#eceaf0", trim: "#ffffff", lining: "#4ac8b8", hair: "#a83a26", streak: "#ffffff" }), black = harrowRig({ coat: "#2a2430", trim: "#17121e", lining: "#d8202e", hair: "#f4f0f4", streak: "#a83a26" });
-const tentacle = (g: CanvasRenderingContext2D, x: number, y: number, h: number, k: number, side: number, a: number) => { for (let i = 0; i < h; i++) { const q = i / h, w = Math.max(1, Math.round(5 * (1 - q))), dx = Math.sin(q * 4 + k * 12) * 5 * q + side * q * q * 13; dot(g, x + dx - w / 2 - 1, y - i, w + 2, 1, "#5a0a16", a); dot(g, x + dx - w / 2, y - i, w, 1, "#120a16", a); if (i % 6 === 3) dot(g, x + dx, y - i, 1, 1, "#ff4a5a", a); } };
-const terror = (g: CanvasRenderingContext2D, x: number, y: number, a: number) => stamp(g, x, y, ["..kkkkk..", ".kkkkkkk.", "kkrkkkrkk", "kkrrkrrkk", "kkkkkkkkk", ".kkrrrkk.", ".kkrrrkk.", "..kkrkk..", "...k.k..."], { k: "#1a0e1e", r: "#ff3a4a" }, { a, s: 2 });
-const grim = (o: Pose) => (b: Brush, f: number) => figure(b, black, { f, ...o });
+  farItem: (b, x, y) => { b.box(x - 6, y + 1, 12, 9, "#0e0a12"); b.box(x - 5, y + 2, 10, 7, "#2a2430"); b.box(x - 5, y + 2, 10, 1, "#5a5264"); b.box(x - 1, y + 4, 3, 3, GOLD); b.box(x - 2, y - 1, 4, 2, "#0e0a12"); },
+  gun: (b, x, y, a, p) => { (p.tag === "cure" ? cure : sting)(b, x, y, a); if (p.tag === "cure" && p.f % 2) b.box(turned(x, y, a)(23, 0)[0], turned(x, y, a)(23, 0)[1] - 1, 2, 2, "#d0ffd8"); },
+};
+const CURE = "#3ae06a";
+/** Mira para o alto, na direção dos aliados; cada disparo dá um tranco. */
+const dose = (k: number): Pose => ({ tag: "cure", near: [8 - k * 2, -1 - k], aim: -0.75 - k * 0.12, lean: -k, head: [0, -1], flare: 1 + k });
 export const harrow: HeroArt = hero({
-  rig: white, tall: 38, wide: 9, muzzle: muzzleOf(white, 23, [11, 3]), ...fire(white, 2, 0.38, 0.16, 2), close: [{ near: [2, 4], aim: 0, lean: -2 }, { near: [0, 4], aim: 0, lean: -3 }, { near: [13, 1], aim: 0, lean: 5, spread: 4 }, { near: [12, 2], aim: 0, lean: 5, spread: 4 }, { lean: 2 }, {}],
-  cast: [{ tag: "open", near: [7, 5], far: [8, 2] }, grim({ tag: "open", near: [7, 5], far: [8, 1], flare: 2 }), ...[0, 1, 2, 3, 4, 5, 6].map((i) => grim({ tag: "open", near: [8, 4], far: [7, -7 - (i % 2)], flare: 4, sway: i % 2, lean: -1 })), { tag: "open", near: [7, 6], far: [8, 3] }],
-  special: { frames: 0, time: 1.85, hit: 0.95 },
+  rig: harrowRig, tall: 38, wide: 9, muzzle: muzzleOf(harrowRig, 23, [11, 3]), ...fire(harrowRig, 2, 0.38, 0.16, 2), close: [{ near: [2, 4], aim: 0, lean: -2 }, { near: [0, 4], aim: 0, lean: -3 }, { near: [13, 1], aim: 0, lean: 5, spread: 4 }, { near: [12, 2], aim: 0, lean: 5, spread: 4 }, { lean: 2 }, {}],
+  // o soro troca de amarelo para verde, ela atira nos aliados e volta a lutar
+  cast: [{ near: [5, 6], aim: -0.4 }, { near: [5, 5], aim: -0.7, head: [1, 1] }, { tag: "cure", near: [5, 5], aim: -0.7, head: [1, 1] }, dose(0), dose(1), dose(0), dose(1), dose(0), dose(1), dose(0), { tag: "cure", near: [6, 5], aim: -0.4 }, {}],
+  special: { frames: 0, time: 1.8, hit: 0.85 },
   // dardos de seringa, um por vez
   shoot(fx, from, to) { repeat(fx, 2, 0.38, () => { fx.burst(from.x, from.y, "#ffb04a", 4, 30, { g: 60 }); fx.paint(0.14, (g, k) => { const x = from.x + (to.x - from.x) * k, y = from.y + (to.y - from.y) * k; line(g, x - 4, y, x + 3, y, 1, "#f4f8fc"); line(g, x - 10, y, x - 4, y, 3, "#ff9a2a"); dot(g, x - 13, y - 2, 2, 5, "#c9ced8"); fx.glow(g, x - 7, y, 12, "#ff9a2a", 0.6); }); when(fx, 0.14, () => fx.burst(to.x, to.y, "#ffb04a", 8, 48)); }); },
   punch(fx, from, to) { fist(fx, from, to); fx.burst(to.x - 4, to.y, "#ff9a2a", 8, 50, { g: 120 }); },
-  begin(fx) { dim(fx, 1.7, "#12040a", 0.6); },
-  strike(fx, _self, foes, main) { fx.shake(0.3); (foes.length ? foes : main ? [main] : []).forEach((f, i) => { fx.paint(0.95, (g, k) => { const h = 38 * Math.min(1, k * 5) * Math.min(1, (1 - k) * 4), a = Math.min(1, (1 - k) * 4); tentacle(g, f.x - 10, f.ground + 2, h, k, 1, a); tentacle(g, f.x + 10, f.ground + 2, h * 0.9, k + 1, -1, a); if (i < 2) terror(g, f.x + 2, f.y - 24 - k * 8, Math.min(0.85, Math.sin(k * 3.14) * 1.2)); }); fx.burst(f.x, f.y, "#ff3a4a", 10, 70); }); },
+  begin(fx, { self, pals }) {
+    later(fx, 0.12, 0.35, (g, k) => { const s = self(), x = s.x + 13, y = s.y - 14; fx.glow(g, x, y, 24, k < 0.4 ? "#ffb02a" : CURE, 1 - k); for (let i = 0; i < 8; i++) { const a = i * 0.785, r = 5 + k * 13; dot(g, x + Math.cos(a) * r, y + Math.sin(a) * r, 2, 2, i / 8 > k ? "#ffb02a" : CURE, 1 - k); } });
+    // três rodadas de dardos verdes, um por aliado, em arco
+    for (let n = 0; n < 3; n++) later(fx, 0.6 + n * 0.3, 0.25, (g, k) => { const s = self(), x0 = s.x + 17, y0 = s.y - 27; if (k < 0.3) fx.glow(g, x0, y0, 18, CURE, 1); for (const [j, p] of pals().entries()) { const at = (q: number): Pt => [x0 + (p.x - x0) * q, y0 + (p.y - y0) * q - Math.sin(q * Math.PI) * (20 + j * 6)], [x, y] = at(k), [u, v] = at(Math.max(0, k - 0.16)); line(g, u, v, x, y, 3, CURE); line(g, x, y, x + (x - u) * 0.3, y + (y - v) * 0.3, 1, "#f4f8fc"); fx.glow(g, x, y, 12, CURE, 0.7); } });
+  },
+  strike(fx, _self, _foes, _main, pals) { for (let n = 0; n < 3; n++) when(fx, n * 0.3, () => { for (const p of pals) { fx.burst(p.x, p.y, CURE, 6, 45); ring(fx, p.x, p.ground, 20, "#a8ffc0", 0.35); fx.paint(0.3, (g, k) => fx.glow(g, p.x, p.y, 28, CURE, 0.7 * (1 - k))); } heal(fx, pals, n % 2 ? "#d0ffd8" : CURE); }); },
 });
 
 // ---------- Seven ----------
@@ -197,13 +221,16 @@ export const seven: HeroArt = hero({
 
 // ---------- Violet ----------
 
-const INKY = "#17141f", RED = "#e02a34", PAINT = "#7a4af0";
+const PAINT = "#7a4af0", DROPS = ["#8a3af0", "#c82aa8", "#f02a50"];
+/** Gota deitada: redonda na frente e com a ponta para trás. */
+const drop = (g: CanvasRenderingContext2D, x: number, y: number, a: number, c: string) => { const ux = Math.cos(a), uy = Math.sin(a); for (const [r, col] of [[1.3, "#1a0620"], [1, c], [0.45, mix(c, "#ffffff", 0.6)]] as const) for (let i = 0; i <= 14; i++) { const q = i / 14, w = 7 * r * Math.sin(Math.min(1, q * 1.15) * Math.PI * 0.62) ** 1.6 * (q > 0.8 ? Math.sqrt(1 - ((q - 0.8) / 0.22) ** 2) : 1), d = -15 * r + q * 22 * r; oval(g, x + ux * d, y + uy * d, Math.max(0.5, w * 0.8), Math.max(0.5, w), col); } dot(g, x + ux * 2 - 1, y + uy * 2 - 4, 3, 2, "#ffffff"); };
 const bigBrush = (b: Brush, x: number, y: number, a: number) => { const p = turned(x, y, a); b.limb(...p(-13, 0), ...p(12, 0), 1.8, 1.8, "!#140d18"); b.limb(...p(-13, 0), ...p(-1, 0), 0.9, 0.9, "!#4a3ac8"); b.limb(...p(-1, 0), ...p(11, 0), 0.9, 0.9, "!#8a5af0"); b.limb(...p(11, 0), ...p(14, 0), 2, 2.4, "#c9ced8"); b.limb(...p(14, 0), ...p(20, 0), 3, 1.4, "#f6f2ec", true); b.limb(...p(19, 0), ...p(23, 0), 1.8, 0.5, `!${PAINT}`); };
 const violetRig: Rig = {
   hip: 14, sh: 23, w: 5.4, hw: 4, leg: 2.1, arm: 2.6, body: "#f6f2ec", sleeve: "#f6f2ec", hand: "#f4d8c8", pants: "#7a4a32", shin: "#6b3e28", shoe: "#5a3220", shoeW: 4,
   head: { rows: ["..rrrrrr...", ".rrRRrrrrr.", "rrRrrrrrrrr", ".hhhhhhhh..", ".hhhhsssh..", ".hhhkssks..", ".hhswsswS..", ".hhsssssS..", "..hdsppss..", "...dssss..."], colors: { r: "#d82a38", R: "#ff7a80", h: "#26305e", s: "#f4d8c8", S: "#ffeee4", k: "#1a1a34", w: "#ffffff", p: "#c84a5a", d: "#c49a88" } },
   near: [6, 7], far: [5, 10], aim: -1,
-  back: (b, p) => { b.box(-15 + p.x, p.sh + 3, 10, 14, "#140d18"); b.box(-14 + p.x, p.sh + 4, 8, 12, "#3a7a5a"); b.box(-14 + p.x, p.sh + 4, 8, 1, "#7ac8a0"); b.box(-12 + p.x, p.sh + 2, 5, 2, "#f6f2ec"); for (let i = 0; i < 4; i++) b.ball(-5 - i * 1.3 + p.x - p.sway * i * 0.3, p.sh - 1 + i * 4, 2.4 - i * 0.25, 2.4, "#26305e", true); b.box(-11 + p.x - p.sway, p.sh + 15, 3, 2, "#3ac8c0"); },
+  // trança comprida com a fita na ponta
+  back: (b, p) => { for (let i = 0; i < 4; i++) b.ball(-5 - i * 1.3 + p.x - p.sway * i * 0.3, p.sh - 1 + i * 4, 1.9 - i * 0.2, 2.2, "#26305e", true); b.box(-11 + p.x - p.sway, p.sh + 15, 3, 2, "#3ac8c0"); },
   low: (b, p) => { b.poly([[-2 + p.x, p.hip - 2], [5 + p.x, p.hip - 2], [6 + p.sway, p.hip + 7], [-3 + p.sway, p.hip + 7]], "#7a2a4a"); b.poly([[-3 + p.sway * 0.7, p.hip + 4], [6 + p.sway * 0.7, p.hip + 4], [6 + p.sway, p.hip + 8], [-3 + p.sway, p.hip + 8]], "#2a2c5a", true); },
   chest: (b, p) => { b.poly([[0 + p.x, p.sh + 2], [5 + p.x, p.sh + 2], [5 + p.x, p.hip], [-2 + p.x, p.hip]], "#d82a38"); b.box(3 + p.x, p.sh, 1, 3, "#d82a38"); },
   farItem: (b, x, y) => b.box(x - 2, y - 2, 4, 1, "#3ac8c0"), gun: bigBrush,
@@ -211,14 +238,18 @@ const violetRig: Rig = {
 export const violet: HeroArt = hero({
   rig: violetRig, tall: 34, wide: 9, muzzle: [24, -20], idle: [{ far: [12, -1] }, { far: [12, -2] }, {}, {}],
   far: [{ near: [-2, -5], aim: -1.7, lean: -2 }, { near: [-3, -7], aim: -2, lean: -3 }, { near: [11, 1], aim: 0.1, lean: 3, spread: 3 }, { near: [10, 4], aim: 0.5, lean: 3, spread: 3 }, { near: [8, 6], aim: 0 }, {}], close: swing(),
-  cast: [{ near: [4, -6], aim: -1.4 }, { near: [-4, -4], aim: -2.4, lean: -2 }, { near: [-2, 8], aim: 2.5, lean: -1, dy: 2 }, { near: [8, 9], aim: 0.9, lean: 2, dy: 2 }, { near: [12, 0], aim: 0, lean: 3, spread: 4 }, { near: [8, -8], aim: -1, lean: 1, spread: 4 }, { near: [8, -8], aim: -1, spread: 3 }, { near: [12, 4], aim: 0.6, lean: 4, spread: 4 }, { near: [9, 6], aim: 0.4, lean: 2, spread: 2 }, {}],
-  special: { frames: 0, time: 1.8, hit: 1.12 },
+  // três pinceladas largas, uma gota pesada em cada uma
+  cast: [{ near: [-3, -5], aim: -2, lean: -2 }, { near: [-4, -8], aim: -2.4, lean: -3, spread: 1 }, { near: [12, 0], aim: 0, lean: 4, spread: 4 }, { near: [9, 8], aim: 1, lean: 3, spread: 4 }, { near: [12, -1], aim: -0.2, lean: 4, spread: 4 }, { near: [-3, -8], aim: -2.3, lean: -2, spread: 2 }, { near: [12, 0], aim: 0, lean: 5, spread: 5 }, { near: [11, 5], aim: 0.6, lean: 5, spread: 5 }, { near: [10, 6], aim: 0.6, lean: 3, spread: 4 }, { near: [8, 6], aim: 0.2, lean: 2, spread: 3 }, { near: [8, 6], aim: 0, spread: 2 }, { spread: 1 }, {}],
+  special: { frames: 0, time: 1.95, hit: 0.95 },
   // um respingo grande de tinta que escorre no alvo
   shoot(fx, from, to) { orb(fx, from, to, { c: PAINT, r: 4, time: 0.15, boom: 9, draw: (g, x, y, k) => { for (let i = 1; i < 6; i++) oval(g, x - i * 5, y + Math.sin(k * 14 + i * 2) * 3, Math.max(1, 3 - i * 0.4), Math.max(1, 2 - i * 0.2), i % 2 ? "#4a3ac8" : PAINT, 0.9); oval(g, x, y, 5, 4, PAINT); dot(g, x - 2, y - 2, 3, 1, "#d8c8ff"); } }); later(fx, 0.15, 0.8, (g, k) => { for (let i = 0; i < 6; i++) { const a = i * 1.05; dot(g, to.x + Math.cos(a) * 9 - 2, to.y + Math.sin(a) * 8, 4, 3 + Math.round(k * (4 + (i % 3) * 5)), i % 2 ? PAINT : "#4a3ac8", (1 - k) * 0.9); } }); },
   punch(fx, _from, to) { slash(fx, to.x + 2, to.y, 20, PAINT, { w: 5 }); fx.burst(to.x, to.y, PAINT, 10, 55, { g: 120 }); },
-  // pincelada em círculo e o cenário vira nanquim
-  begin(fx, { self }) { const s = self(); fx.paint(0.75, (g, k) => { for (let i = 0; i < 60 * Math.min(1, k * 1.6); i++) { const a = -1.5 + (i / 60) * 6, w = 2 + Math.round(Math.sin((i / 60) * 3.1) * 3); dot(g, s.x + 4 + Math.cos(a) * 30 - w / 2, s.y - 4 + Math.sin(a) * 27 - w / 2, w, w, INKY, Math.min(1, (1 - k) * 4)); } }); later(fx, 0.45, 1.2, (g, k) => { const a = Math.min(1, k * 5, (1 - k) * 5); dot(g, -9, -9, fx.width + 18, 200, "#efe6d2", 0.93 * a); for (let i = 0; i < 6; i++) { const x = (i / 5) * fx.width; const h = 34 + ((i * 17) % 30); for (let j = 0; j < h; j++) { const w = j * 0.75 + Math.sin(j * 0.9 + i) * 2; dot(g, x - w, 138 - h + j, Math.max(1, Math.round(w * 2)), 1, "#5a5666", (0.42 - (j / h) * 0.36) * a); dot(g, x - w, 138 - h + j, 2, 1, INKY, 0.6 * a); } } dot(g, 0, 138, fx.width, 2, INKY, 0.7 * a); oval(g, fx.width * 0.7, 48, 14, 14, RED, 0.9 * a); }, "under"); },
-  strike(fx, _self, foes, main) { fx.shake(0.35); (foes.length ? foes : main ? [main] : []).forEach((f, j) => { fx.paint(0.6, (g, k) => { const a = Math.min(1, (1 - k) * 3), q = Math.min(1, k * 7); oval(g, f.x, f.y, 14 * q, 11 * q, RED, 0.75 * a); for (let i = 0; i < 8; i++) { const t = i * 0.8 + j; line(g, f.x + Math.cos(t) * 8, f.y + Math.sin(t) * 7, f.x + Math.cos(t) * (16 + (i % 3) * 5) * q, f.y + Math.sin(t) * (13 + (i % 3) * 4) * q, 2, i % 3 ? RED : INKY, a); } }); fx.burst(f.x, f.y, RED, 14, 90, { g: 160 }); }); },
+  // as gotas ondulam até o inimigo: roxa, magenta e vermelha
+  begin(fx, { self, target }) {
+    let last: ReturnType<typeof target>; dim(fx, 1.6, "#1a0618", 0.4);
+    DROPS.forEach((c, i) => { let x0 = 0, y0 = 0; later(fx, 0.33 + i * 0.3, 0.62, (g, k) => { const s = self(); last = target() ?? last; if (!last) return; if (!x0) { x0 = s.x + 26; y0 = s.y - 4; } const to = last, at = (q: number): Pt => [x0 + (to.x - x0) * q, y0 + (to.y - y0) * q + Math.sin(q * 9.42) * 13 * (i % 2 ? -1 : 1) * Math.min(1, (1 - q) * 4)]; for (let j = 1; j < 9; j++) { const [u, v] = at(Math.max(0, k - j * 0.035)); oval(g, u, v, Math.max(1, 4 - j * 0.4), Math.max(1, 3 - j * 0.3), DROPS[(i + (j > 4 ? 1 : 0)) % 3], 0.6 - j * 0.06); } const [x, y] = at(k), [u, v] = at(Math.min(1, k + 0.02)); drop(g, x, y, Math.atan2(v - y, u - x), c); fx.glow(g, x, y, 24, c, 0.7); }); });
+  },
+  strike(fx, _self, _foes, main) { if (!main) return; DROPS.forEach((c, i) => when(fx, i * 0.3, () => { const x = main.x, y = main.y + (i - 1) * 4; fx.shake(0.35); boom(fx, x, y, 16 + i * 3, c, "#ffd8f0"); fx.toss(main.id, 7, 4, 0.25); fx.burst(x, y, c, 14, 95, { g: 170 }); fx.paint(0.6, (g, k) => { const q = Math.min(1, k * 7), a = Math.min(1, (1 - k) * 3); for (let j = 0; j < 9; j++) { const t = j * 0.7 + i, d = (14 + ((j * 5) % 11)) * q; oval(g, x + Math.cos(t) * d, y + Math.sin(t) * d * 0.8 + k * k * 14, 3, 2 + Math.round(k * 3), j % 3 ? c : DROPS[(i + 1) % 3], a); } }); })); },
 });
 
 // ---------- Haze ----------
@@ -233,18 +264,19 @@ const hazeRig: Rig = {
   back: (b, p) => { const f = p.f % 4; for (const [i, [dx, dy, r]] of ([[-4, -9, 3.4], [-8, -11, 3], [-12, -10 - f, 2.2], [-15 - f, -13, 1.4]] as const).entries()) b.ball(dx + p.x - p.flare * i * 0.4, p.sh + dy, r, r * 0.8, i % 2 ? "#2a2638" : "#1d1928"); b.box(-18 - f + p.x, p.sh - 12 + f, 2, 1, "#4a4460"); },
   low: (b, p) => { b.ball(-3 + p.x * 0.4, p.hip + 4, 3.6, 4, "#26232f"); b.ball(3 + p.x * 0.4, p.hip + 4, 3.4, 4, "#2f2b3a"); b.box(-5 + p.x * 0.4, p.hip + 1, 1, 8, "#e8702a"); },
   chest: (b, p) => { b.box(1 + p.x, p.sh, 4, 3, "#c85a26"); b.box(2 + p.x, p.sh + 2, 2, 4, "#0f0d14"); for (let i = 0; i < 3; i++) b.box(-4 + i * 2 + p.x, p.sh + 4, 1, 3, "#c9ced8"); belt(b, p, 5, "#0f0d14", "#e8a83a"); },
-  farItem: (b, x, y, p) => { if (p.tag !== "k") silenced(b, x, y, p.tag === "spin" ? 0 : p.aim * 0.6); },
-  gun: (b, x, y, a, p) => (p.tag === "k" ? blade({ len: 10, c: "#fff6d8", hilt: "#e8a83a", r: 0.8 })(b, x, y, a) : silenced(b, x, y, a)),
+  farItem: (b, x, y, p) => { if (p.tag !== "k" && p.tag !== "none") silenced(b, x, y, p.aim * 0.6); },
+  gun: (b, x, y, a, p) => { if (p.tag === "k") blade({ len: 10, c: "#fff6d8", hilt: "#e8a83a", r: 0.8 })(b, x, y, a); else if (p.tag !== "none") silenced(b, x, y, a); },
 };
-const spin = (i: number): Pose => ({ tag: "spin", near: i % 2 ? [-13, 1] : [12, 1], far: i % 2 ? [13, 1] : [-13, 1], aim: i % 2 ? Math.PI : 0, flip: i % 4 > 1, dy: i % 2, flare: 4, spread: 2 });
 export const haze: HeroArt = hero({
   rig: hazeRig, tall: 35, wide: 10, muzzle: [24, -20],
   ...volley<Pose>(8, 0.105, { ready: { near: [9, 9], far: [12, -3], aim: 0 }, shot: (i) => (i % 2 ? [{ near: [7, 9], far: [12, -3], aim: 0 }, { near: [9, 9], far: [12, -3], aim: 0 }] : [{ near: [9, 9], far: [10, -3], aim: 0 }, { near: [9, 9], far: [12, -3], aim: 0 }]), end: {} }), close: swing({ tag: "k", far: [-3, 7] }),
-  cast: [{ dy: 3, near: [3, 6], far: [4, 6], spread: 2 }, ...Array.from({ length: 13 }, (_, i) => spin(i)), { dy: 2, spread: 2 }],
-  special: { frames: 0, time: 1.8, hit: 0.7 },
+  // guarda as armas, saca a adaga e arremessa
+  cast: [{ tag: "k", near: [4, 6], far: [-3, 7], aim: -0.5, dy: 1 }, { tag: "k", near: [-4, -6], far: [6, 4], aim: -2, lean: -2 }, { tag: "k", near: [-6, -8], far: [8, 3], aim: -2.4, lean: -3, spread: 2, flare: 1 }, { tag: "none", near: [13, -2], far: [-4, 6], lean: 4, spread: 5, flare: 3 }, { tag: "none", near: [13, 1], far: [-4, 6], lean: 4, spread: 5, flare: 3 }, { tag: "none", near: [11, 4], far: [-3, 7], lean: 3, spread: 4 }, { tag: "none", near: [8, 6], far: [-1, 8], lean: 1, spread: 2 }, { spread: 1 }, {}],
+  special: { frames: 0, time: 1.3, hit: 0.66 },
   // as duas armas se revezam, com clarão pequeno por causa do silenciador
   shoot(fx, from, to) { repeat(fx, 8, 0.105, (i) => bullet(fx, { ...from, x: from.x + (i % 2 ? 0 : 5), y: from.y - (i % 2 ? 0 : 3) }, { ...to, y: to.y + Math.sin(i * 2.7) * 4 }, "#ffd27a", { flash: 2, tail: 14 })); casings(fx, from, 8, 0.105, 14); },
   punch(fx, _from, to) { slash(fx, to.x + 2, to.y, 17, "#ffe6a0"); fx.burst(to.x, to.y, "#ffd24a", 6, 50); },
-  begin(fx, { self }) { let n = 0; fx.paint(1.65, (g, k) => { if (k < 0.12) return; const s = self(); n++; for (let i = 0; i < 6; i++) { const a = i * 1.047 + n * 0.9, r0 = 18 + ((n * 13 + i * 17) % 20); line(g, s.x + Math.cos(a) * r0, s.y + Math.sin(a) * r0 * 0.55, s.x + Math.cos(a) * (r0 + 26), s.y + Math.sin(a) * (r0 + 26) * 0.55, 1, i % 2 ? "#ffd24a" : "#fff6c8", 0.9); } fx.glow(g, s.x, s.y, 34, "#ffc04a", 0.4); }); },
-  strike(fx, self, foes, main) { const all = foes.length ? foes : main ? [main] : []; for (let i = 0; i < 7; i++) all.forEach((f, j) => { const w = i * 0.12 + j * 0.04; later(fx, w, 0.08, (g, k) => line(g, self.x + (f.x - self.x) * k * 0.7, self.y + (f.y - self.y) * k * 0.7, self.x + (f.x - self.x) * Math.min(1, k + 0.3), self.y + (f.y - self.y) * Math.min(1, k + 0.3), 1, "#fff0b0")); when(fx, w + 0.08, () => fx.burst(f.x, f.y + ((i * 5) % 9) - 4, "#ffd24a", 3, 55)); }); },
+  begin(fx, { self, target }) { let x0 = 0, y0 = 0; later(fx, 0.44, 0.22, (g, k) => { const s = self(), t = target(); if (!t) return; if (!x0) { x0 = s.x + 18; y0 = s.y - 8; } const x = x0 + (t.x - x0) * k, y = y0 + (t.y - y0) * k, a = k * 19; for (let i = 1; i < 6; i++) dot(g, x - i * 6, y - (t.y - y0) * i * 0.03, 4, 1, i % 2 ? "#b08aff" : "#fff6d8", 0.9 - i * 0.15); line(g, x - Math.cos(a) * 2, y - Math.sin(a) * 2, x + Math.cos(a) * 9, y + Math.sin(a) * 9, 2, "#fff6d8"); line(g, x - Math.cos(a) * 6, y - Math.sin(a) * 6, x - Math.cos(a) * 2, y - Math.sin(a) * 2, 2, "#e8a83a"); fx.glow(g, x, y, 20, "#b08aff", 0.8); }); },
+  // fumaça roxa do sono; o motor segura o inimigo dormindo
+  strike(fx, _self, _foes, main) { if (!main) return; fx.shake(0.2); cut(fx, main.x, main.y, 26, 0.4, "#fff6d8"); fx.burst(main.x, main.y, "#ffd24a", 8, 70); fx.paint(0.9, (g, k) => { for (let i = 0; i < 9; i++) { const a = i * 0.7 + k * 2, r = 6 + k * 18; oval(g, main.x + Math.cos(a) * r, main.y - 4 + Math.sin(a) * r * 0.6 - k * 8, 5 * (1 - k) + 1, 4 * (1 - k) + 1, i % 2 ? "#8a6ae0" : "#5a48a8", 0.6 * (1 - k)); } }); ring(fx, main.x, main.ground, 26, "#b08aff"); },
 });

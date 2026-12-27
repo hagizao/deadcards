@@ -25,6 +25,8 @@ export class Brush {
   upside = 0;
   /** Sobe o desenho inteiro: em cima de uma pilha, de pernas compridas. */
   lift = 0;
+  /** Aumenta o boneco inteiro, sempre em pixels inteiros. */
+  zoom = 1;
   constructor(g: CanvasRenderingContext2D, ox: number, oy: number) { this.g = g; this.ox = ox; this.oy = oy; }
 
   /** O contorno escuro quase não muda, senão o boneco vira uma mancha. */
@@ -36,7 +38,8 @@ export class Brush {
 
   box(x: number, y: number, w: number, h: number, c: string) {
     this.g.fillStyle = this.tinted(c);
-    const px = Math.round(x), py = Math.round(y) - this.lift;
+    let px = Math.round(x), py = Math.round(y) - this.lift;
+    if (this.zoom !== 1) { const z = this.zoom, x0 = px, y0 = py; px = Math.round(x0 * z); py = Math.round(y0 * z); w = Math.round((x0 + w) * z) - px; h = Math.round((y0 + h) * z) - py; }
     this.g.fillRect((this.flip ? -px - w : px) + this.ox, (this.upside ? 2 * this.upside - py - h : py) + this.oy, w, h);
   }
 

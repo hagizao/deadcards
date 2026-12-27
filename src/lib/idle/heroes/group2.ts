@@ -1,5 +1,5 @@
 import { mix, turned, type Brush, type Pt } from "../brush";
-import { beam, belt, blade, boom, bullet, casings, charge, cut, dash, dim, dot, figure, fire, heal, hero, later, line, muzzleOf, orb, oval, pellets, repeat, ring, sculpt, skirt, slam, slash, smooth, stamp, swing, volley, when, type HeroArt, type Placed, type Pose, type Rig } from "./kit";
+import { belt, blade, boom, bullet, casings, charge, cut, dash, dim, dot, figure, fire, heal, hero, later, line, muzzleOf, orb, oval, pellets, ray, repeat, ring, sculpt, skirt, slash, smooth, stamp, swing, volley, when, type HeroArt, type Placed, type Pose, type Rig } from "./kit";
 
 // ---------- Ivy ----------
 
@@ -18,21 +18,29 @@ const ivyRig: Rig = {
   back: (b, p) => { batWing(b, -4 + p.x, p.sh + 3, p.flare / 4 + (p.sway > 0 ? 0.25 : 0), "#77775f", "#4f7a48"); b.limb(-3 + p.x, p.hip, -13 + p.sway, p.hip + 5, 1.3, 1, "#b9b99c"); b.limb(-13 + p.sway, p.hip + 5, -18 + p.sway, p.hip - 1, 1, 0.8, "#b9b99c"); b.box(-20 + p.sway, p.hip - 4, 3, 3, "#6fae4a"); },
   chest: (b, p) => { b.box(-4 + p.x, p.sh, 1, 9, "#6a2a4a"); b.box(3 + p.x, p.sh, 1, 9, "#6a2a4a"); belt(b, p, 5, "#5c1a30"); },
   low: (b, p) => { b.ball(-3 + p.x * 0.4, p.hip + 3, 3.6, 3.4, "#6a2a4a"); b.ball(3 + p.x * 0.4, p.hip + 3, 3.6, 3.4, "#7c3458"); },
-  gun: (b, x, y, a, p) => { if (p.tag !== "stone") ivyGun(b, x, y, a); },
+  gun: (b, x, y, a, p) => { if (p.tag !== "vine") ivyGun(b, x, y, a); },
 };
-const stone = (c: string) => mix(mix(c, "#8a92a0", 0.72), "#4a5262", 0.25);
-const curled: Pose = { dy: 4, near: [5, 7], far: [5, 7], tag: "stone", tint: stone, flare: 0, spread: -1 };
+const LEAF = "#8ae04a";
+/** Cipó de luz rente ao chão, com folhas, crescendo de quem cura até o aliado. */
+function vine(g: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, grow: number, k: number, a: number) {
+  const n = Math.max(6, Math.round(Math.abs(x1 - x0) / 2));
+  for (let i = 0; i <= n * grow; i++) { const q = i / n, x = x0 + (x1 - x0) * q, y = y0 + (y1 - y0) * q - Math.abs(Math.sin(q * 9)) * 7 * Math.sin(q * Math.PI); dot(g, x - 1, y - 1, 3, 3, "#2f6a2a", a); dot(g, x - 1, y - 1, 2, 1, i % 6 === Math.floor(k * 40) % 6 ? "#f0ffd0" : LEAF, a); if (i % 7 === 3) { dot(g, x - 2, y - 5, 4, 2, "#6ac03a", a); dot(g, x - 1, y - 6, 2, 1, "#c8ff8a", a); } if (i % 14 === 10) dot(g, x - 1, y - 4, 3, 3, "#ff8ab8", a); }
+}
 export const ivy: HeroArt = hero({
   rig: ivyRig, tall: 30, wide: 10, muzzle: muzzleOf(ivyRig, 19, [11, 3]),
   idle: [{ dy: 1 }, { dy: 1, flare: 2 }, { dy: 2 }, { dy: 2 }], ...fire(ivyRig, 10, 0.0735, 0.08, 1),
-  cast: [{ dy: 4, flare: -2, spread: 2, tag: "stone", far: [3, 8] }, { dy: 0, flare: 7, near: [3, 8], far: [4, 8], tag: "stone" }, { dy: 1, flare: -3, near: [3, 8], far: [4, 8], tag: "stone" }, { dy: 0, flare: 7, near: [3, 8], far: [4, 8], tag: "stone" }, curled, curled, curled, curled, { ...curled, tint: (c) => mix(c, "#8f97a3", 0.45), flare: 3 }, { dy: 2, flare: 6, spread: 2 }],
-  special: { frames: 0, time: 1.7, hit: 0.98 },
-  travel: (t, dx) => { const k = Math.min(1, Math.max(0, (t - 0.17) / 0.55)), fall = Math.max(0, Math.min(1, (t - 0.76) / 0.22)), back = Math.max(0, Math.min(1, (t - 1.4) / 0.28)); return { x: dx * k * (1 - back), y: 74 * Math.sin(k * 1.57) * (1 - fall * fall) }; },
+  // ajoelha, encosta a mão no chão e o cipó sai dela até cada aliado
+  cast: [{ dy: 3, flare: 2, spread: 2, tag: "vine", near: [8, 8], far: [6, 8] }, { dy: 6, flare: 4, spread: 4, tag: "vine", near: [11, 11], far: [6, 8], lean: 2 }, ...[0, 1, 2, 3].map((i): Pose => ({ dy: 6, flare: 4 + (i % 2) * 3, spread: 4, tag: "vine", near: [11, 11], far: [8, 4], lean: 2 })), ...[0, 1, 2].map((i): Pose => ({ dy: 0, flare: 7 - (i % 2) * 2, tag: "vine", near: [6, -9], far: [8, -8], head: [0, -1] })), { dy: 1, flare: 2 }],
+  special: { frames: 0, time: 1.7, hit: 0.95 },
   shoot(fx, from, to) { bullet(fx, from, to, "#d6f59a", { n: 10, gap: 0.0735, spread: 4, flash: 3 }); casings(fx, from, 10, 0.0735); },
-  strike(fx, self, foes, _main, pals) {
-    slam(fx, self.x, self.ground, 52, "#cfd6de"); const seeds = foes.length ? foes.map((f) => f.x) : [self.x + 20];
-    fx.paint(0.75, (g, k) => { const h = 13 * Math.min(1, k * 7) * Math.min(1, (1 - k) * 4); for (const x of seeds) for (let i = -1; i < 2; i++) { line(g, x + i * 6, self.ground + 2, x + i * 7, self.ground - h + Math.abs(i) * 3, 2, i % 2 ? "#a83a4e" : "#4d8a3a"); dot(g, x + i * 7, self.ground - h + Math.abs(i) * 3 - 1, 1, 1, "#e8ffc0"); } });
-    when(fx, 0.35, () => { fx.burst(self.x, self.y, "#aab2be", 18, 80, { g: 200 }); heal(fx, pals.filter((q) => q.id === self.id), "#9adf5a"); });
+  begin(fx, { self, pals }) { fx.paint(1.65, (g, k) => { const s = self(), t = k * 1.65, grow = Math.min(1, Math.max(0, (t - 0.3) / 0.6)), a = Math.min(1, (1 - k) * 6); if (!grow) return; fx.glow(g, s.x + 10, s.ground, 30, LEAF, 0.6 * a); for (const p of pals()) if (p.id !== s.id) vine(g, s.x + 8, s.ground - 1, p.x, p.ground - 1, grow, k, a); }, "under"); },
+  strike(fx, self, _foes, _main, pals) {
+    for (const p of pals) {
+      fx.burst(p.x, p.ground - 8, LEAF, 12, 60);
+      // folhas subindo em espiral e dois ramos abraçando o aliado
+      fx.paint(0.85, (g, k) => { const a = Math.min(1, (1 - k) * 3), up = Math.min(1, k * 2.4), h = (p.ground - p.y) * 1.9; fx.glow(g, p.x, p.y, 34, LEAF, 0.55 * a); for (const d of [0, Math.PI]) for (let i = 0; i < 26 * up; i++) { const q = i / 26, t = q * 8 + d; dot(g, p.x + Math.cos(t) * 12, p.ground - q * h, 2, 2, Math.sin(t) > 0 ? "#4d8a3a" : "#8ad04a", a); if (i % 5 === 2) dot(g, p.x + Math.cos(t) * 15, p.ground - q * h - 1, 3, 2, "#c8ff8a", a); } });
+    }
+    heal(fx, pals, "#b8ff7a"); ring(fx, self.x, self.ground, 60, LEAF);
   },
 });
 
@@ -40,31 +48,54 @@ export const ivy: HeroArt = hero({
 
 const RAY = "#4ab8ff";
 /** Garfo de duas pontas de metal: corpo âmbar e o raio nascendo entre elas. */
-const fork = (on: boolean) => sculpt([[-3, 0, 3, 0, 2.8, "#c4502a"], [-2, -2, 2, -2, 0.6, "#f08a52"], [3, 0, 6, 0, 2.2, "#e0982a"], [6, -2.6, 9, -3.8, 1.1, "#8a8894"], [9, -3.8, 16, -3, 1, "#a8a6b4"], [6, 2.6, 9, 3.8, 1.1, "#6a6876"], [9, 3.8, 16, 3, 1, "#8a8894"], [14, -3, 16, -2.6, 0.9, on ? "#ffffff" : "#ffa03a"], [14, 3, 16, 2.6, 0.9, on ? "#ffffff" : RAY], [-2, 3, 5, 3, 0.5, "#2a2730"]]);
-const forkOff = fork(false), forkOn = fork(true);
-const wreck = (b: Brush, x: number, y: number) => { b.ball(x, y + 4, 6.6, 6.6, "#4a4754", true); for (let i = 0; i < 8; i++) b.box(x - 1 + Math.cos(i * 0.785) * 7.4, y + 3 + Math.sin(i * 0.785) * 7.4, 2, 2, "#c9ced8"); b.box(x - 1, y + 1, 4, 1, "#ffd23a"); b.box(x + 2, y + 2, 1, 2, "#ffd23a"); b.box(x - 1, y + 4, 3, 1, "#ffd23a"); b.box(x - 1, y + 5, 1, 2, "#ffd23a"); b.box(x - 1, y + 7, 4, 1, "#ffd23a"); };
-const bebopRig: Rig = {
-  hip: 15, sh: 27, w: 8.6, hw: 5.4, leg: 2.8, arm: 3.1, body: "#b8482a", sleeve: "#c4502a", fore: "#2a2730", hand: "#3a3742", pants: "#b09a6c", shin: "#5c5866", shoe: "#2f2c36", shoeW: 6,
-  head: { x: 0, y: 1, rows: ["...yyyyy...", "..yyYYyyy..", ".yyyyyyyyy.", ".ooooooooo.", ".ogGoogGoo.", ".oggooggoo.", ".ooooooooo.", "..kkkkkkk..", "...kkkkk..."], colors: { y: "#d8d4cc", Y: "#ffffff", o: "#c46a2a", g: "#4dff8a", G: "#eafff0", k: "#2a2730" } },
-  near: [10, 7], far: [5, 14], aim: 0.05,
-  back: (b, p) => { b.box(-15 + p.x, p.sh + 4, 9, 10, "#1a140e"); b.box(-14 + p.x, p.sh + 5, 7, 8, "#5c7a3a"); b.box(-14 + p.x, p.sh + 8, 7, 1, "#3d5426"); },
-  chest: (b, p) => { b.box(-5 + p.x, p.sh + 4, 8, 5, "#2a2730"); b.box(-4 + p.x, p.sh + 5, 6, 1, "#ff9a4a"); b.box(-4 + p.x, p.sh + 7, 6, 1, "#ff9a4a"); b.limb(-3 + p.x, p.sh + 10, 3 + p.x, p.hip, 0.8, 0.8, "!#17141c"); belt(b, p, 6, "#6b4a2a", "#e8b82a"); },
-  low: (b, p) => { b.poly([[-6 + p.x, p.hip], [6 + p.x, p.hip], [7, p.hip + 7], [-7, p.hip + 7]], "#b09a6c"); for (let i = 0; i < 7; i++) b.box(-7 + i * 2, p.hip + 7, 1, 1 + (i % 2), "#8a774e"); },
-  // ombro gigante do lado da bola de demolição
-  hat: (b, p) => { b.ball(9 + p.x * 0.6, p.sh + 1, 5.6, 5, "#a8c8dc", true); b.box(6 + p.x * 0.6, p.sh, 6, 1, "#5a7a94"); if (p.f % 4 === 1) { b.box(10 + p.x, p.sh - 8, 2, 2, "#dfe6ee"); b.box(12 + p.x, p.sh - 11, 2, 2, "#b8c0cc"); } },
-  farItem: wreck, gun: (b, x, y, a, p) => (p.tag === "open" ? forkOn : forkOff)(b, x, y, a),
+const fork = (tip: string, tip2: string) => sculpt([[-3, 0, 3, 0, 2.8, "#d8432a"], [-2, -2, 2, -2, 0.6, "#ff8a62"], [3, 0, 6, 0, 2.2, "#f0b030"], [6, -2.6, 9, -3.8, 1.1, "#8a8894"], [9, -3.8, 16, -3, 1, "#a8a6b4"], [6, 2.6, 9, 3.8, 1.1, "#6a6876"], [9, 3.8, 16, 3, 1, "#8a8894"], [14, -3, 16, -2.6, 0.9, tip], [14, 3, 16, 2.6, 0.9, tip2], [-2, 3, 5, 3, 0.5, "#2a2730"]]);
+const forkOff = fork("#ffa03a", RAY), forkOn = fork("#ffffff", "#ffffff"), forkMax = fork("#f0d0ff", "#f0d0ff");
+const HYPER = "#a83aff";
+/** Bola de demolição cheia de pregos, com o número pintado. */
+const wreck = (b: Brush, x: number, y: number) => {
+  for (let i = 0; i < 12; i++) { const a = i * 0.524; b.limb(x + Math.cos(a) * 7, y + Math.sin(a) * 7, x + Math.cos(a) * 9.4, y + Math.sin(a) * 9.4, 1, 0.5, "!#6a5650"); }
+  b.ball(x, y, 7.6, 7.6, "#5c4a48", true); b.ball(x + 0.5, y - 0.5, 3.4, 3.4, "!#c8bcb0"); for (const [dx, dy, w, h] of [[-1, -3, 3, 1], [1, -2, 1, 1], [0, -1, 2, 1], [-1, 0, 1, 1], [-1, 1, 3, 1]]) b.box(x + dx, y + dy, w, h, "#d8303a");
 };
+const bebopRig: Rig = {
+  hip: 15, sh: 28, w: 7.8, hw: 5, leg: 2.4, arm: 2.7, reach: 20, body: "#d8432a", sleeve: "#8a8c98", fore: "#4a4652", hand: "#c8402a", pants: "#8a93a0", shin: "#d8432a", shoe: "#6b4a34", shoeW: 7,
+  // cabeça pequena e redonda: cúpula laranja, um olho grande de um lado e a peça de dois olhos do outro
+  head: { x: 2, y: 0, rows: ["...a...a...", "...awrra...", "..wwooooo..", ".wwoooooOo.", ".wooooooooo", ".okkkoodddd", ".kGGGkddGGd", ".kGWGkddGWd", ".okkkoodddd", "..oorrodGd.", "..k.jjjjd..", "....jJjj...", "....kkkk..."], colors: { a: "#8a93a0", w: "#f4e8d8", r: "#c03a2a", o: "#e08a34", O: "#ffc070", k: "#3a2420", d: "#5a5a34", G: "#3affc8", W: "#eafff6", j: "#d87a30", J: "#ffb45a" } },
+  near: [-8, 17], far: [9, 6], aim: 0.05,
+  back: (b, p) => { b.ball(-7 + p.x, p.hip - 1, 3, 3.6, "#2fae5a", true); b.box(-8 + p.x, p.hip - 2, 2, 1, "#c8ff9a"); },
+  // barril do peito, com rebites e a grade escura da barriga
+  chest: (b, p) => { b.ball(1 + p.x, p.sh + 6, 9, 7, "#d8432a", true); b.ball(5 + p.x, p.sh + 5, 2.4, 2.4, "#f0d8a0"); b.box(4 + p.x, p.sh + 5, 3, 1, "#8a5a34"); b.box(-3 + p.x, p.sh + 1, 8, 2, "#4a4652"); b.poly([[-2 + p.x, p.sh + 9], [6 + p.x, p.sh + 9], [5 + p.x, p.hip], [-2 + p.x, p.hip]], "#6a6876"); b.box(0 + p.x, p.sh + 11, 4, 1, "#2a2730"); for (const [u, v] of [[-5, 4], [-4, 9], [8, 9]]) b.box(u + p.x, p.sh + v, 1, 1, "#ffb090"); },
+  // calção cáqui largo amarrado com corda
+  low: (b, p) => { b.poly([[-7 + p.x, p.hip - 1], [7 + p.x, p.hip - 1], [9 + p.sway * 0.4, p.hip + 8], [1, p.hip + 7], [0, p.hip + 5], [-1, p.hip + 7], [-9 + p.sway * 0.4, p.hip + 8]], "#c0a270"); b.box(-7 + p.x, p.hip - 1, 14, 2, "#6b4a2a"); b.limb(2 + p.x, p.hip, 3 + p.sway, p.hip + 9, 0.6, 0.6, "!#6b4a2a"); b.ball(7 + p.x, p.hip + 3, 2, 2.8, "#f0a030"); for (let i = 0; i < 3; i++) b.box(-6 + i, p.hip + 2 + i * 2, 4, 1, "#8a3a34"); },
+  // ombreira amarela do lado da arma e a placa vermelha enorme do lado da bola
+  front: (b, p) => { b.ball(9 + p.x, p.sh + 4, 3.2, 2.8, "#f0b030", true); const x = -9 + p.x, y = p.sh - 1; b.poly([[x - 8, y - 4], [x - 4, y - 8], [x + 6, y - 8], [x + 9, y - 4], [x + 8, y + 5], [x + 4, y + 4], [x + 1, y + 6], [x - 4, y + 5], [x - 8, y + 7]], "#1f0c0a", true); b.poly([[x - 7, y - 3], [x - 3, y - 7], [x + 5, y - 7], [x + 8, y - 3], [x + 7, y + 4], [x + 3, y + 3], [x, y + 5], [x - 4, y + 4], [x - 7, y + 6]], "#e84a2c"); b.box(x - 3, y - 6, 8, 1, "#ff9a78"); b.ball(x - 1, y - 1, 2.6, 2.6, "#a8a6b8"); b.box(x - 1, y - 1, 1, 1, "#4a4652"); for (const [u, v] of [[-6, 2], [5, -4], [5, 1]]) b.box(x + u, y + v, 2, 2, "#c8c6d8"); b.box(x - 5, y - 10, 2, 3, "#8a8894"); b.box(x + 2, y - 10, 2, 3, "#8a8894"); if (p.f % 4 === 1) { b.box(x - 5, y - 13, 2, 2, "#dfe6ee"); b.box(x - 7, y - 15, 2, 2, "#b8c0cc"); } },
+  farItem: (b, x, y, p) => (p.tag === "open" ? forkOn : p.tag === "max" ? forkMax : forkOff)(b, x, y, p.aim),
+  gun: (b, x, y, _a, p) => { b.limb(-9 + p.x, p.sh + 4, x - 1, y, 3, 2.8, "#8a8c98", true); b.ball(x, y - 3, 3.2, 2.6, "#e84a2c", true); wreck(b, x - (x < 0 ? 1 : 0), y + 4); },
+};
+const drift = (i: number, o: Pose = {}): Pose => ({ tag: "max", spread: -1, sway: i % 2 ? 2 : -1, dy: i % 2, far: [10, 8], aim: 0.55, near: [-9, 13], ...o });
 export const bebop: HeroArt = hero({
-  rig: bebopRig, tall: 37, wide: 13, muzzle: muzzleOf(bebopRig, 17, [11, 6], 0), idle: [{}, { head: [1, 0] }, { head: [1, 1] }, { head: [0, 1] }],
-  ...volley<Pose>(8, 0.1, { ready: { near: [10, 6], aim: 0, tag: "open" }, shot: [{ near: [11, 5], aim: 0, tag: "open" }, { near: [10, 5], aim: 0, tag: "open", lean: -1 }], end: {} }),
-  close: [{ lean: -2, far: [-2, 8] }, { lean: -4, far: [-8, 4], spread: 1 }, { lean: 5, far: [15, 0], spread: 5 }, { lean: 5, far: [14, 2], spread: 5 }, { lean: 2, far: [9, 9], spread: 2 }, {}],
-  cast: [{ dy: 2, spread: 4, near: [8, 7], tag: "open" }, ...[0, 1, 2, 3].map((i): Pose => ({ dy: 3 + (i % 2), spread: 5, near: [9, 5], aim: 0, tag: "open", lean: -1 })), ...[0, 1, 2, 3].map((i): Pose => ({ dy: 3, spread: 6, near: [8 - (i % 2), 5], aim: 0, tag: "open", lean: -4 })), { dy: 2, spread: 3 }, {}],
-  special: { frames: 0, time: 1.8, hit: 0.85 }, travel: (t) => ({ x: t < 0.85 ? 0 : t < 1.45 ? -13 * ((t - 0.85) / 0.6) : -13 * Math.max(0, 1 - (t - 1.45) / 0.3), y: 0 }),
+  rig: bebopRig, tall: 39, wide: 14, muzzle: [31, -20], idle: [{}, { head: [1, 0], sway: 1 }, { head: [1, 1], dy: 1 }, { head: [0, 1], sway: -1 }],
+  ...volley<Pose>(8, 0.1, { ready: { far: [10, 6], aim: 0, tag: "open" }, shot: [{ far: [9, 5], aim: 0, tag: "open", lean: -1 }, { far: [10, 5], aim: 0, tag: "open" }], end: {} }),
+  // gancho com a bola de demolição
+  close: [{ lean: -2, near: [-13, 12] }, { lean: -5, near: [-17, 4], spread: 1 }, { lean: 5, near: [18, 0], spread: 5 }, { lean: 6, near: [17, 3], spread: 5 }, { lean: 2, near: [2, 14], spread: 2 }, {}],
+  // sobe com os jatos dos pés, carrega lá em cima e varre o chão com o feixe roxo
+  cast: [{ dy: 3, spread: 2, far: [8, 8] }, { dy: -1, spread: -1, far: [9, 8], aim: 0.3, tag: "max" }, ...[0, 1, 2, 3, 4].map((i) => drift(i)), ...[0, 1, 2, 3, 4].map((i) => drift(i, { lean: -3, aim: 0.5, far: [9 - (i % 2), 7] })), drift(0, { tag: "" }), { dy: 3, spread: 3 }],
+  special: { frames: 0, time: 2.1, hit: 1.1 },
+  travel: (t) => { const k = t < 0.15 ? 0 : t < 0.6 ? smooth((t - 0.15) / 0.45) : t < 1.72 ? 1 : 1 - smooth((t - 1.72) / 0.34); return { x: (t > 1.1 && t < 1.7 ? -5 * Math.min(1, (t - 1.1) * 4) : 0) * k, y: 44 * k + Math.sin(t * 7) * 2 * k }; },
   // feixe contínuo enquanto segura o gatilho
   shoot(fx, from, to) { fx.paint(0.8, (g, k) => { const a = Math.min(1, (1 - k) * 8), w = Math.sin(k * 90) * 1.5; line(g, from.x, from.y + 1, to.x, to.y + w, 3, "#ff8a2a", 0.55 * a); line(g, from.x, from.y + 1, to.x, to.y + w, 1, "#fff0c0", a); for (let i = 0; i < 4; i++) { const q = (k * 6 + i / 4) % 1; dot(g, from.x + (to.x - from.x) * q, from.y + (to.y - from.y) * q + Math.sin(q * 20 + k * 40) * 3, 2, 1, RAY, a); } fx.glow(g, from.x, from.y, 16, "#ff9a3a", 0.8 * a); fx.glow(g, to.x, to.y, 18, "#ff9a3a", a); }); repeat(fx, 6, 0.13, () => fx.burst(to.x, to.y, "#ffb06a", 3, 50)); },
-  punch(fx, _from, to) { boom(fx, to.x - 6, to.y, 9, "#ffb06a"); ring(fx, to.x, to.ground, 24, "#ffd9a0", 0.3); fx.toss(to.id, 8, 2, 0.3); fx.shake(0.14); },
-  begin(fx, { self }) { charge(fx, self, 0.85, RAY, { r: 26, dx: 22, dy: 0 }); },
-  strike(fx, self, foes, main) { fx.shake(0.55); const x = self.x + 11, y = self.y + 1; beam(fx, x, y, fx.width + 10, y + 3, 17, RAY, 0.6); for (const f of foes.length ? foes : main ? [main] : []) { fx.burst(f.x, f.y, "#bfe6ff", 12, 90); fx.toss(f.id, 9, 0, 0.5); } fx.paint(0.6, (g, k) => { for (let i = 0; i < 9; i++) dot(g, x + i * 24 + k * 20, self.ground + 1, 12, 1, RAY, 0.6 * (1 - k)); }, "under"); },
+  punch(fx, _from, to) { boom(fx, to.x - 6, to.y, 11, "#ffb06a"); ring(fx, to.x, to.ground, 28, "#ffd9a0", 0.3); fx.toss(to.id, 10, 3, 0.3); fx.shake(0.18); },
+  begin(fx, { self }) {
+    dim(fx, 2, "#12062a", 0.5); charge(fx, self, 1.1, HYPER, { r: 32, dx: 30, dy: 10 });
+    fx.paint(1.85, (g, k) => { const s = self(), y = s.y + 19; if (s.ground - y < 4) return; for (const d of [-5, 4]) { const h = 9 + ((k * 90 + d) % 5); for (let i = 0; i < h; i++) dot(g, s.x + d - (1 - i / h) * 2, y + i, Math.max(1, Math.round((1 - i / h) * 5)), 1, i < h * 0.4 ? "#ffffff" : i < h * 0.7 ? "#e0a0ff" : HYPER, 1 - (i / h) * 0.7); fx.glow(g, s.x + d, y + 4, 13, HYPER, 0.6); } });
+  },
+  strike(fx, self, foes, main) {
+    const all = (foes.length ? foes : main ? [main] : []).slice().sort((a, b) => a.x - b.x), near = all[0]?.x ?? self.x + 70, end = (all.at(-1)?.x ?? near) + 14, ground = (main ?? self).ground - 2;
+    fx.shake(0.6);
+    fx.paint(0.6, (g, k) => { const x0 = self.x + 28 - 5 * Math.min(1, k * 3), y0 = self.y + 13, x1 = Math.max(self.x + 46, near - 8 + (end - near + 8) * Math.min(1, k * 1.35)), a = Math.min(1, (1 - k) * 4); ray(fx, g, x0, y0, x1, ground, (fx.calm ? 15 : 15 + Math.sin(k * 60) * 2) * (k < 0.1 ? k * 10 : 1), HYPER, a); oval(g, x1, ground, 16 + (k * 60) % 6, 5, "#f0d0ff", 0.8 * a, 2); });
+    fx.paint(1, (g, k) => { for (let x = near - 10; x < end; x += 5) dot(g, x, ground + 1 + ((x * 7) % 3), 5, 2, x % 2 ? "#e08aff" : HYPER, 0.8 * (1 - k)); }, "under");
+    repeat(fx, 5, 0.11, (i) => { const x = near + (end - near) * (i / 4); fx.burst(x, ground - 4, i % 2 ? "#e0a0ff" : HYPER, 9, 100); fx.shake(0.3); });
+    for (const f of all) fx.toss(f.id, 8, 5, 0.5);
+  },
 });
 
 // ---------- Silver ----------
@@ -123,15 +154,21 @@ const minaRig: Rig = {
   back: (b, p) => { if (p.tag === "") brolly(b, -5 + p.x, p.sh + 3, -2.35 + p.sway * 0.05); },
   low: (b, p) => { const s = p.sway, y = p.hip; b.poly([[-5 + p.x, y - 2], [5 + p.x, y - 2], [9 + s, y + 9], [6 + s, y + 6], [3 + s, y + 10], [0 + s, y + 6], [-4 + s, y + 10], [-6 + s, y + 6], [-10 + s - p.flare, y + 9]], "#1d1a28"); b.box(2 + s, y + 6, 2, 3, "#c8203a"); b.box(-5 + s, y + 6, 2, 3, "#c8203a"); },
   chest: (b, p) => { b.ball(-4 + p.x, p.sh + 2, 2.8, 2.4, "#2f3c70"); b.ball(4 + p.x, p.sh + 2, 2.6, 2.2, "#2f3c70"); b.box(0 + p.x, p.sh + 2, 1, 6, "#e0b04a"); belt(b, p, 4, "#c8203a"); },
-  gun: (b, x, y, a, p) => (p.tag === "cut" ? closed(b, x, y, a) : p.tag === "open" ? brolly(b, x, y, a) : p.tag === "fold" ? closed(b, x, y, a) : minaGun(b, x, y, a)),
+  gun: (b, x, y, a, p) => (p.tag === "cut" ? closed(b, x, y, a) : p.tag === "open" || p.tag === "para" ? brolly(b, x, y, a) : p.tag === "fold" ? closed(b, x, y, a) : minaGun(b, x, y, a)),
 };
 export const mina: HeroArt = hero({
   rig: minaRig, tall: 35, wide: 9, muzzle: muzzleOf(minaRig, 12, [12, 3]), ...fire(minaRig, 3, 0.25, 0.3, 1), close: swing({ tag: "cut", far: [-3, 7] }),
-  cast: [{ dy: 1, near: [3, 6], aim: -0.8, tag: "fold", far: [2, 8] }, { dy: 2, near: [5, 3], aim: -0.3, tag: "fold", far: [2, 8] }, ...[0, 1, 2, 3, 4, 5, 6].map((i): Pose => ({ dy: i % 2, near: [9, 3], aim: -0.12, tag: "open", far: [-5, 6], spread: 2, lean: i > 1 ? -1 : 1 })), { near: [6, 6], aim: 0.5, tag: "fold", far: [2, 8] }],
-  special: { frames: 0, time: 1.7, hit: 1 },
+  // ergue o guarda-chuva, ele abre e a leva para cima; lá do alto os morcegos descem
+  cast: [{ dy: 3, near: [5, 5], aim: -1, tag: "fold", far: [2, 8] }, { dy: 1, near: [5, -9], aim: -1.5, tag: "fold", far: [2, 8], head: [0, -1] }, { dy: -1, near: [5, -13], aim: -1.57, tag: "para", far: [-4, 8], spread: -1 }, ...[0, 1, 2].map((i): Pose => ({ near: [5, -14], aim: -1.57 + (i - 1) * 0.06, tag: "para", far: [-6, 6], spread: -1 + (i % 2), sway: i - 1, kick: [-3 - i, -4] })), ...[0, 1, 2, 3, 4, 5].map((i): Pose => ({ near: [5, -14], aim: -1.57 + (i % 2 ? 0.07 : -0.07), tag: "para", far: [12, 3 + (i % 2)], spread: i % 2, sway: i % 2 ? 2 : -1, flare: 3, lean: 1, kick: [-6, -5 + (i % 2)] })), { near: [5, -13], aim: -1.5, tag: "para", far: [-4, 7], spread: -1 }, { dy: 2, near: [6, 6], aim: 0.5, tag: "fold", far: [2, 8] }],
+  special: { frames: 0, time: 2.1, hit: 1.15 },
+  travel: (t) => { const k = t < 0.3 ? 0 : t < 0.85 ? smooth((t - 0.3) / 0.55) : t < 1.6 ? 1 : 1 - smooth((t - 1.6) / 0.44); return { x: 5 * k + Math.sin(t * 4) * 2 * k, y: 42 * k + Math.sin(t * 6) * 3 * k }; },
   shoot(fx, from, to) { bullet(fx, from, to, "#ff9aac", { n: 3, gap: 0.25, spread: 1.5, tail: 16 }); },
   punch(fx, _from, to) { slash(fx, to.x + 2, to.y, 19, "#ff4a62"); fx.burst(to.x, to.y, "#ff4a62", 7, 55); },
-  begin(fx, { self, target }) { fx.paint(1, (g, k) => { const s = self(), t = target(); if (!t || k < 0.3) return; for (let i = 0; i < 9; i++) { const q = (k - 0.3) / 0.7 - i * 0.06; if (q <= 0) continue; const e = Math.min(1, q * 1.25), x = s.x + 22 + (t.x - s.x - 22) * e, y = s.y - 4 + (t.y - s.y + 4) * e + Math.sin(q * 11 + i * 1.7) * 13; stamp(g, x, y, Math.floor(q * 24 + i) % 2 ? BAT : BAT2, { r: i % 3 ? "#d8243e" : "#ff7a8a" }); } }); },
+  begin(fx, { self, foes, target }) {
+    dim(fx, 2, "#1c0410", 0.55); fx.paint(1.9, (g, k) => { const s = self(), a = Math.min(1, k * 4, (1 - k) * 5); oval(g, s.x - 6, s.ground - 74, 25, 25, "#a8182e", 0.9 * a); oval(g, s.x - 9, s.ground - 77, 20, 20, "#d83048", 0.8 * a); fx.glow(g, s.x - 6, s.ground - 74, 52, "#ff3a52", 0.4 * a); }, "under");
+    // bando saindo da saia e do guarda-chuva, de cima para baixo, cada um em um inimigo
+    later(fx, 0.72, 1, (g, k) => { const s = self(), list = foes().length ? foes() : [target()].filter((t) => !!t); if (!list.length) return; for (let i = 0; i < (fx.calm ? 12 : 26); i++) { const q = k * 1.9 - i * 0.034; if (q <= 0 || q >= 1) continue; const f = list[i % list.length], x0 = s.x - 8 + ((i * 7) % 20), y0 = s.y - 4 + ((i * 5) % 14), x = x0 + (f.x - x0) * q ** 1.25 + Math.sin(q * 9 + i * 1.7) * 11 * (1 - q), y = y0 + (f.y - y0) * q ** 0.85 + Math.cos(q * 11 + i) * 5; stamp(g, x, y, Math.floor(k * 34 + i) % 2 ? BAT : BAT2, { r: i % 3 ? "#e82a44" : "#ff8a9a" }, { a: Math.min(1, q * 8) }); } });
+  },
   strike(fx, _self, foes, main) {
     const all = foes.length ? foes : main ? [main] : [];
     for (const f of all) { fx.paint(0.7, (g, k) => { for (let i = 0; i < 5; i++) { const a = k * 11 + i * 1.26; stamp(g, f.x + Math.cos(a) * 17, f.y - 4 + Math.sin(a) * 11, Math.floor(k * 18 + i) % 2 ? BAT : BAT2, { r: i % 2 ? "#d8243e" : "#ff7a8a" }, { a: Math.min(1, (1 - k) * 3), flip: Math.sin(a) > 0 }); } }); later(fx, 0.12, 0.6, (g, k) => { for (const d of [-3, 3]) { dot(g, f.x + d - 1, f.y - 4, 2, 2, "#ffffff", 1 - k); dot(g, f.x + d - 1, f.y - 2 + k * 9, 2, 3, "#d8243e", 1 - k); } }); fx.burst(f.x, f.y, "#ff4a62", 9, 60); }
@@ -152,19 +189,26 @@ const celesteRig: Rig = {
   chest: (b, p) => { b.box(-1 + p.x, p.sh + 2, 2, 7, "#ff8ac8"); b.box(3 + p.x, p.sh + 2, 1, 7, "#ff8ac8"); b.box(-3 + p.x, p.sh, 6, 2, "#f4d4c4"); b.poly([[-6 + p.x, p.sh + 2], [-3 + p.x, p.sh + 1], [-3 + p.x, p.sh + 7], [-6 + p.x, p.sh + 6]], "#24202e"); },
   gun: baton,
 };
-const dagger = (g: CanvasRenderingContext2D, x: number, y: number, a = 1) => { line(g, x, y - 12, x, y, 3, ICE, a); line(g, x, y - 11, x, y - 1, 1, "#ffffff", a); line(g, x - 4, y - 9, x + 4, y - 9, 2, "#b48aff", a); };
+/** Caco de prisma, comprido e colorido. */
+const shard = (g: CanvasRenderingContext2D, x: number, y: number, r: number, t: number, c: string, a = 1) => { const u = Math.cos(t) * r, v = Math.sin(t) * r; line(g, x - u, y - v, x + u, y + v, 3, c, a); line(g, x - u * 0.6, y - v * 0.6, x + u * 0.6, y + v * 0.6, 1, "#ffffff", a); };
+const HUES = ["#ff9ad0", "#a8e8ff", "#c8a0ff", "#ffe08a", "#a8ffd8"];
 const star4 = (g: CanvasRenderingContext2D, x: number, y: number, r: number, c: string, a: number) => { dot(g, x - r, y, r * 2 + 1, 1, c, a); dot(g, x, y - r, 1, r * 2 + 1, c, a); dot(g, x - 1, y - 1, 3, 3, "#ffffff", a); };
 export const celeste: HeroArt = hero({
   rig: celesteRig, tall: 38, wide: 8, muzzle: [16, -24],
   idle: [{ aim: -0.7 }, { aim: 0.4 }, { aim: 1.5 }, { aim: 2.4 }],
   far: [{ near: [2, -4], aim: 0.4, lean: -1 }, { near: [0, -8], aim: 1.8, lean: -2 }, { near: [11, -1], aim: 0.2, lean: 2, spread: 2 }, { near: [10, 1], aim: 0.6, lean: 2, spread: 2 }, { near: [9, 4], aim: 1.4 }, {}], close: swing(),
-  cast: [{ dy: 2, near: [4, 7], far: [4, 7], aim: 0 }, { near: [-3, 3], far: [6, 2], aim: -0.4 }, ...[0, 1, 2, 3, 4, 5, 6].map((i): Pose => ({ near: [-9, -4 - (i % 2)], far: [10, -5 + (i % 2)], aim: i * 0.8, flare: 4, sway: i % 2, spread: -1 })), { dy: 1, near: [4, 6], far: [4, 6] }],
+  cast: [{ dy: 2, near: [4, 7], far: [4, 7], aim: 0 }, { near: [-3, 3], far: [6, 2], aim: -0.4 }, ...[0, 1, 2, 3].map((i): Pose => ({ near: [6, -10 - (i % 2)], far: [10, -5 + (i % 2)], aim: i * 1.4, flare: 4, sway: i % 2, spread: -1, head: [0, -1] })), ...[0, 1, 2].map((i): Pose => ({ near: [-9, -4 - (i % 2)], far: [11, -4 + (i % 2)], aim: -0.4, flare: 5, sway: i % 2, spread: -1 })), { dy: 1, near: [4, 6], far: [4, 6] }],
   special: { frames: 0, time: 1.75, hit: 0.95 }, travel: (t) => ({ x: 0, y: 17 * Math.min(1, t / 0.4) * Math.min(1, Math.max(0, (1.7 - t) / 0.3)) }),
   // a bola faz um arco, quica no chão e pula no inimigo
   shoot(fx, from, to) { const mid = { ...to, x: from.x + (to.x - from.x) * 0.6, y: to.ground - 3 }; orb(fx, from, mid, { c: ICE, r: 4, time: 0.24, arc: 24, boom: 3 }); orb(fx, mid, to, { c: ICE, r: 4, time: 0.16, arc: 12, wait: 0.24, boom: 9 }); },
-  begin(fx, { self, foes }) { charge(fx, self, 0.95, "#b48aff", { r: 28 }); fx.paint(0.95, (g, k) => { const list = foes(), s = self(); const xs = list.length ? list : [s]; xs.forEach((f, j) => { for (let i = 0; i < 3; i++) { const q = Math.min(1, k * 2 - i * 0.2 - j * 0.1); if (q > 0) dagger(g, f.x - 9 + i * 9, f.y - 46 - i * 5, q); } }); }); },
-  strike(fx, _self, foes, main) {
-    fx.shake(0.25); (foes.length ? foes : main ? [main] : []).forEach((f, j) => { for (let i = 0; i < 3; i++) { const x = f.x - 9 + i * 9, w = i * 0.07 + j * 0.03; later(fx, w, 0.1, (g, k) => dagger(g, x, f.y - 46 - i * 5 + (f.ground - f.y + 46 + i * 5) * k)); later(fx, w + 0.1, 0.5, (g, k) => { dagger(g, x, f.ground + 2, 1 - k); star4(g, x, f.ground - 6 - k * 8, Math.round(5 * (1 - k)) + 1, i % 2 ? "#ff8ac8" : ICE, 1 - k); }); when(fx, w + 0.1, () => fx.burst(x, f.ground - 6, i % 2 ? "#ff8ac8" : ICE, 5, 60)); } });
+  // junta cacos de luz em volta do bastão e solta um prisma para cada aliado
+  begin(fx, { self, pals }) {
+    charge(fx, self, 0.95, "#b48aff", { r: 30 }); fx.paint(0.62, (g, k) => { const s = self(); for (let i = 0; i < 10; i++) { const a = i * 0.628 + k * 9, r = 30 - k * 8; shard(g, s.x + Math.cos(a) * r, s.y - 8 + Math.sin(a) * r * 0.6, 4, a, HUES[i % 5], Math.min(1, k * 3)); } });
+    later(fx, 0.62, 0.33, (g, k) => { const s = self(); pals().forEach((p, j) => { for (let i = 0; i < 5; i++) { const q = Math.max(0, k - i * 0.05); shard(g, s.x + (p.x - s.x) * q, s.y - 8 + (p.y - s.y + 8) * q - Math.sin(q * Math.PI) * (26 + i * 5), 4, k * 12 + i, HUES[(i + j) % 5]); } }); });
+  },
+  strike(fx, self, _foes, _main, pals) {
+    fx.paint(0.4, (g, k) => fx.glow(g, self.x, self.y, 60, "#d8c0ff", 0.8 * (1 - k)));
+    pals.forEach((p, j) => { ring(fx, p.x, p.ground, 28, HUES[j % 5]); for (let i = 0; i < 6; i++) later(fx, i * 0.05, 0.5, (g, k) => { const a = i * 1.05; star4(g, p.x + Math.cos(a) * (14 + k * 12), p.y + Math.sin(a) * (18 + k * 10), Math.round(4 * (1 - k)) + 1, HUES[(i + j) % 5], 1 - k); }); });
   },
 });
 
@@ -180,22 +224,31 @@ const yamatoRig: Rig = {
   chest: (b, p) => { b.poly([[-1 + p.x, p.sh], [4 + p.x, p.sh], [1 + p.x, p.sh + 5]], "#f8f0ea", true); b.box(-5 + p.x, p.hip - 5, 11, 3, "#c83048"); b.box(-5 + p.x, p.hip - 2, 11, 2, "#1d1a28"); },
   // ombreira em lâminas
   front: (b, p) => { for (let i = 0; i < 3; i++) b.poly([[-9 + p.x - i * 0.4, p.sh + i * 2.4], [-1 + p.x, p.sh - 1 + i * 2.4], [-1 + p.x, p.sh + 2 + i * 2.4], [-9 + p.x - i * 0.4, p.sh + 3 + i * 2.4]], i % 2 ? "#c8963a" : "#f0c84a"); },
-  gun: (b, x, y, a, p) => { if (p.tag === "sheathed") { const q = turned(x, y, a); b.limb(...q(-6, 0), ...q(1, 0), 1.2, 1.2, "!#e8c04a"); b.limb(...q(2, 0), ...q(25, -3), 1.7, 1.3, "#5a2a8a", true); b.limb(...q(24, -3), ...q(26, -3), 1, 1, "!#e8c04a"); } else katana(b, x, y, a); },
+  gun: (b, x, y, a, p) => { if (p.tag === "sheathed") { const q = turned(x, y, a); b.limb(...q(-6, 0), ...q(1, 0), 1.2, 1.2, "!#e8c04a"); b.limb(...q(2, 0), ...q(25, -3), 1.7, 1.3, "#5a2a8a", true); b.limb(...q(24, -3), ...q(26, -3), 1, 1, "!#e8c04a"); } else { katana(b, x, y, a); if (p.tag === "lit") { const q = turned(x, y, a); b.limb(...q(4, -1), ...q(27, -4), 1.9, 1.3, "!#8a5aff"); b.limb(...q(4, -1), ...q(27, -4), 0.7, 0.5, "!#ffffff"); } } },
 };
 const rest: Pose = { tag: "sheathed" };
 const draw = (o: Pose = {}): Pose[] => ([{ ...rest, lean: 1, dy: 1 }, { ...rest, lean: 3, dy: 2, spread: 2 }, { near: [13, -2], aim: -0.25, lean: 5, spread: 5, flare: 3, far: [-4, 8] }, { near: [12, 1], aim: 0.05, lean: 5, spread: 5, flare: 2, far: [-4, 8] }, { near: [7, 6], aim: 0.9, lean: 2, spread: 2 }, rest] as Pose[]).map((q) => ({ ...q, ...o }));
-const shade = (c: string) => mix(c, "#2a0a52", 0.72);
-const crescent = (g: CanvasRenderingContext2D, x: number, y: number, r: number, c: string, a: number) => { for (let i = 0; i <= 20; i++) { const t = -1.25 + (i / 20) * 2.5, w = Math.max(1, Math.round(Math.cos(t) * 4)); dot(g, x + Math.cos(t) * r * 0.55 - w, y + Math.sin(t) * r, w + 1, 2, c, a); dot(g, x + Math.cos(t) * r * 0.55 - 1, y + Math.sin(t) * r, 1, 2, "#ffffff", a); } };
+/** Onda de corte: lua cheia de energia, grossa no meio e fina nas pontas. */
+const wave = (g: CanvasRenderingContext2D, x: number, y: number, r: number, a = 1, c = "#7a5aff") => { for (const [grow, col, b] of [[1, mix(c, "#1a0a4a", 0.45), 0.75], [0.8, c, 1], [0.5, "#d8ccff", 1], [0.24, "#ffffff", 1]] as const) for (let j = -Math.round(r); j <= r; j++) { const q = j / r, edge = Math.sqrt(Math.max(0, 1 - q * q)), w = Math.round(edge * edge * r * 0.62 * grow); if (w > 0) dot(g, x + edge * r * 0.62 - w, y + j, w, 1, col, a * b); } };
+const windup = (i: number): Pose => ({ near: [-7 - (i % 2), 5], aim: 2.75 + (i % 2) * 0.05, lean: -3, dy: 4 + (i % 2), spread: 5, flare: 1 + i * 0.6, far: [9, 4], tag: "lit" });
 export const yamato: HeroArt = hero({
   rig: yamatoRig, tall: 40, wide: 10, muzzle: [22, -26], idle: [rest, { ...rest, sway: 1 }, rest, { ...rest, sway: -1 }], run: () => rest, ...volley<Pose>(2, 0.42, { ready: { ...rest, lean: 3, dy: 2, spread: 2 }, shot: (i) => (i % 2 ? [{ near: [4, -8], aim: -1.1, lean: 4, spread: 5, flare: 3, far: [-4, 8] }, { near: [3, -7], aim: -1.3, lean: 3, spread: 5, flare: 2, far: [-4, 8] }, { near: [3, -5], aim: -1.2, lean: 2, spread: 3, far: [-4, 8] }] : [{ near: [13, -2], aim: -0.25, lean: 5, spread: 5, flare: 3, far: [-4, 8] }, { near: [12, 1], aim: 0.05, lean: 5, spread: 5, flare: 2, far: [-4, 8] }, { near: [11, 7], aim: 0.8, lean: 3, spread: 4, far: [-4, 8] }]), end: rest }), close: draw({ dy: 1 }),
-  cast: [{ ...rest, dy: 2 }, { ...rest, dy: 3, tint: (c) => mix(c, "#2a0a52", 0.35) }, { ...rest, dy: 4, tint: shade, flare: 2 }, { ...rest, dy: 4, tint: shade, flare: 4, lean: 4 }, { near: [12, -4], aim: -0.6, lean: 5, spread: 6, flare: 4, tint: shade, far: [-4, 6] }, { near: [10, 6], aim: 0.7, lean: 6, spread: 6, flare: 3, tint: shade, far: [-4, 6] }, { near: [-5, -8], aim: -2, lean: 2, spread: 4, flare: 2, tint: shade, far: [4, 6] }, { near: [13, 0], aim: 0, lean: 6, spread: 6, flare: 4, tint: shade, far: [-4, 6] }, { near: [12, -5], aim: -0.7, lean: 5, spread: 6, flare: 3, tint: shade, far: [-4, 6] }, { near: [10, 6], aim: 0.8, lean: 6, spread: 6, tint: shade, far: [-4, 6] }, { ...rest, dy: 2, tint: (c) => mix(c, "#2a0a52", 0.35) }, rest],
-  special: { frames: 0, time: 1.9, hit: 0.78 }, travel: dash(0.52, 0.76, 1.52, 1.82, 2),
-  // cinco lâminas pequenas por corte, abertas em leque
-  shoot(fx, from, to) { repeat(fx, 2, 0.42, (j) => { fx.paint(0.18, (g, k) => { for (let i = 0; i < 5; i++) { const v = (i - 2) * (j ? -1 : 1), x = from.x + (to.x - from.x) * Math.min(1, k * (1 - Math.abs(v) * 0.03)), y = from.y + (to.y - from.y + v * 8) * k; crescent(g, x, y, 4, "#c8c4ff", 1); } fx.glow(g, from.x + (to.x - from.x) * k, from.y + (to.y - from.y) * k, 26, "#8a8af0", 0.6); }); when(fx, 0.18, () => { cut(fx, to.x, to.y, 26, j ? 0.4 : -0.4, "#c8c4ff"); fx.burst(to.x, to.y, "#c8c4ff", 7, 55); }); }); },
+  // recua a espada, junta energia na lâmina e solta um corte só, enorme
+  cast: [{ ...rest, dy: 2 }, { ...rest, dy: 3, lean: 1 }, ...[0, 1, 2, 3, 4].map(windup), { near: [4, -10], aim: -1.3, lean: 3, spread: 6, flare: 4, far: [-4, 6], tag: "lit" }, { near: [14, 0], aim: 0.1, lean: 8, spread: 8, dy: 2, flare: 6, far: [-6, 6], tag: "lit" }, { near: [14, 2], aim: 0.25, lean: 8, spread: 8, dy: 2, flare: 4, far: [-6, 6] }, { near: [13, 3], aim: 0.35, lean: 7, spread: 7, dy: 2, flare: 2, far: [-6, 6] }, { near: [10, 6], aim: 0.8, lean: 3, spread: 4, dy: 1 }, rest],
+  special: { frames: 0, time: 1.95, hit: 1.2 },
+  // cada corte solta uma lua de energia que voa deitada até o inimigo
+  shoot(fx, from, to) { repeat(fx, 2, 0.42, (j) => { fx.paint(0.17, (g, k) => { const x = from.x + (to.x - from.x) * k, y = from.y + (to.y - from.y) * k; for (let i = 3; i > 0; i--) wave(g, x - i * 7, y, 9 - i, 0.16 * (4 - i)); wave(g, x, y, 11); fx.glow(g, x, y, 24, "#7a5aff", 0.7); }); when(fx, 0.17, () => { cut(fx, to.x, to.y, 30, j ? 0.5 : -0.5, "#b8a4ff"); fx.burst(to.x, to.y, "#b8a4ff", 9, 65); }); }); },
   punch(fx, _from, to) { cut(fx, to.x, to.y, 38, -0.35, "#d8d4ff", 0.06); fx.burst(to.x, to.y, "#ffffff", 6, 60); },
-  begin(fx, { self }) { charge(fx, self, 0.6, "#8a3aff", { r: 28 }); fx.paint(0.5, (g, k) => { const s = self(); oval(g, s.x - 26 * (1 - k), s.y, 7, 17, "#2a0a52", 0.7 * k); oval(g, s.x - 26 * (1 - k) + 2, s.y - 19, 5, 5, "#2a0a52", 0.7 * k); dot(g, s.x - 26 * (1 - k) + 3, s.y - 20, 2, 1, "#d8a0ff", k); }, "under"); },
-  strike(fx, _self, foes, main) { fx.shake(0.3); const all = foes.length ? foes : main ? [main] : []; for (let i = 0; i < 6; i++) all.forEach((f, j) => cut(fx, f.x + ((i * 7) % 11) - 5, f.y + ((i * 5) % 9) - 4, 44, i % 2 ? 0.55 : -0.5 - (i % 3) * 0.2, i % 3 ? "#b06aff" : "#ff4a6a", i * 0.11 + j * 0.02)); when(fx, 0.66, () => { for (const f of all) fx.burst(f.x, f.y, "#b06aff", 12, 90); }); },
+  begin(fx, { self }) {
+    dim(fx, 1.7, "#0c0626", 0.5); charge(fx, self, 1.02, "#8a5aff", { r: 44, dx: -14, dy: 4 });
+    fx.paint(1.04, (g, k) => { const s = self(); for (let i = 0; i < 12; i++) { const q = (k * 3 + i / 12) % 1; dot(g, s.x - 24 + ((i * 11) % 50), s.ground - q * 40, 1, 4, i % 3 ? "#8a5aff" : "#f0e8ff", (1 - q) * k); } ovalRing(g, s.x, s.ground, 14 + k * 16, k); });
+    // a onda sai da espada e cruza o palco inteiro
+    let x0 = 0, y0 = 0, base = 0; later(fx, 1.06, 0.42, (g, k) => { if (!x0) { const s = self(); x0 = s.x + 18; y0 = s.ground - 30; base = s.ground; } const x = x0 + (fx.width + 40 - x0) * k ** 1.2, r = 27 + k * 9; for (let i = 5; i > 0; i--) wave(g, x - i * 11 * Math.min(1, k * 4), y0, r - i * 2.4, 0.09 * (6 - i)); wave(g, x, y0, r); fx.glow(g, x, y0, 58, "#8a5aff", 0.9); for (let i = 0; i < 9; i++) dot(g, x - 6 - i * 7, base - ((i * 5) % 7), 5, 2, i % 2 ? "#d8ccff" : "#7a5aff", 1 - i / 9); });
+    later(fx, 1.06, 0.8, (g, k) => { if (x0) dot(g, x0, base + 1, Math.round((fx.width - x0) * Math.min(1, k * 2.4)), 2, "#c8b8ff", 1 - k); }, "under");
+  },
+  strike(fx, _self, foes, main) { fx.shake(0.55); const all = foes.length ? foes : main ? [main] : []; all.forEach((f, j) => { const w = Math.min(0.2, j * 0.04); fx.toss(f.id, 12, 8, 0.45); cut(fx, f.x, f.y, 58, -0.3, "#d8ccff", w); cut(fx, f.x, f.y, 44, 0.35, "#8a5aff", w + 0.08); when(fx, w, () => { boom(fx, f.x, f.y, 16, "#8a5aff", "#ffffff"); fx.burst(f.x, f.y, "#d8ccff", 14, 120); }); }); },
 });
+const ovalRing = (g: CanvasRenderingContext2D, x: number, y: number, r: number, a: number) => oval(g, x, y, r, r * 0.24, "#b8a4ff", a, 1);
 
 // ---------- Rem ----------
 
@@ -217,7 +270,6 @@ const remRig: Rig = {
   gun: (b, x, y, _a, p) => { if (p.tag === "hug" || p.tag === "wide") return; if (p.tag === "hit") pillow(b, x + 5, y - 2, 6, 4); else candle(b, x, y, p); },
 };
 const helper = (g: CanvasRenderingContext2D, x: number, y: number) => stamp(g, x, y, ["..bb.", ".bbbw", "kkkkk", "kWkWk", ".kkk."], { b: "#4a78d0", w: "#ffffff", k: "#1d1a26", W: "#ffffff" });
-const zed = (g: CanvasRenderingContext2D, x: number, y: number, s: number, c: string, a: number) => { dot(g, x, y, s, 1, c, a); dot(g, x, y + s - 1, s, 1, c, a); for (let i = 0; i < s; i++) dot(g, x + s - 1 - i, y + i, 1, 1, c, a); };
 /** Lua crescente e estrelas atrás de quem flutua. */
 const moon = (g: CanvasRenderingContext2D, x: number, y: number, r: number, a: number) => { for (let j = -r; j <= r; j++) { const w = Math.sqrt(r * r - j * j), q = Math.sqrt(Math.max(0, (r * 0.86) ** 2 - (j - r * 0.1) ** 2)), l = x - w, e = q > 0 ? Math.max(l, x + r * 0.42 - q) : x + w; dot(g, l, y + j, Math.max(0, Math.round(e - l)), 1, j < -r * 0.3 ? "#f4fff0" : "#bff4e8", a); } };
 export const rem: HeroArt = hero({
@@ -240,7 +292,7 @@ export const rem: HeroArt = hero({
   },
   strike(fx, _self, foes, main) {
     const all = foes.length ? foes : main ? [main] : []; fx.shake(0.12);
-    for (const f of all) fx.paint(1.1, (g, k) => { const a = Math.min(1, (1 - k) * 3), big = f.id === main?.id; for (let i = 0; i < 3; i++) { const q = (k * 1.4 + i / 3) % 1; zed(g, f.x + 2 + i * 5 + Math.sin(q * 6) * 2, f.y - 14 - q * 20, (big ? 5 : 3) + i, "#cfe0ff", a * (1 - q)); } fx.glow(g, f.x, f.y, big ? 36 : 24, "#7a8af0", 0.5 * a); });
+    for (const f of all) fx.paint(1.1, (g, k) => { const a = Math.min(1, (1 - k) * 3), big = f.id === main?.id; fx.glow(g, f.x, f.y, big ? 36 : 24, "#7a8af0", 0.5 * a); });
     if (main) { boom(fx, main.x, main.y, 13, "#8a9aff", "#fff6a0"); fx.paint(1, (g, k) => { for (let i = 0; i < 2; i++) helper(g, main.x + (i ? 19 : -19), main.ground - 3 - Math.abs(Math.sin(k * 11 + i)) * 6); }); }
   },
 });

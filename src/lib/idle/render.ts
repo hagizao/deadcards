@@ -1,6 +1,7 @@
 import { FIELD, SCENES, omenNow, sceneOf, type SceneKey, type Sim, type SimEvent, type Unit } from "./engine";
 import { artOf } from "./heroes";
-import { smooth, type ArtPose, type Fx, type HeroArt, type Move, type Spot } from "./heroes/kit";
+import { SPECIALS, type Form } from "./specials";
+import { dot, line, oval, smooth, type ArtPose, type Fx, type HeroArt, type Move, type Spot } from "./heroes/kit";
 import { artSprite, canvas, crowSprite, enemySprite, heroSprite, pianoSprite, shade, urnSprite, type HeroLook, type Sprite } from "./sprites";
 
 /** Desenho do jogo idle: lê o estado do motor e os acontecimentos dele, e pinta tudo num canvas pequeno que é ampliado sem borrar. */
@@ -15,7 +16,7 @@ type Float = { x: number; y: number; text: string; color: string; life: number; 
 type Shot = { x0: number; y0: number; x1: number; y1: number; life: number; max: number; color: string; kind: "bolt" | "bomb" | "crow" | "beam" };
 /** Golpe em andamento de um herói desenhado. O movimento começa antes do acerto e o motor diz a hora certa. */
 type Act = { pose: "attack" | "attack2" | "special"; t: number; done: boolean; dx: number };
-type Seen = { x: number; hurt: number; swing: number; fade: number; hop: number; act?: Act; toss?: { x: number; y: number; t: number; time: number }; hidden?: number };
+type Seen = { x: number; hurt: number; swing: number; fade: number; hop: number; act?: Act; toss?: { x: number; y: number; t: number; time: number } };
 type Painted = { life: number; max: number; draw: (g: CanvasRenderingContext2D, k: number) => void; under: boolean; owner: number };
 
 // fonte 3x5: cada número são 5 linhas de 3 bits
@@ -170,7 +171,6 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean }):
     paint: (life, draw, layer = "over") => { paints.push({ life, max: life, draw, under: layer === "under", owner }); },
     shake: (n) => { shake = Math.max(shake, n); },
     toss: (id, x, y, time) => { const s = seen.get(id); if (s) s.toss = { x, y, t: 0, time }; },
-    hide: (id, time) => { const s = seen.get(id); if (s) s.hidden = time; },
   };
   const paintAll = (g: CanvasRenderingContext2D, under: boolean) => { for (const p of paints) if (p.under === under) { g.save(); owner = p.owner; p.draw(g, 1 - p.life / p.max); g.restore(); } owner = 0; };
 
@@ -196,7 +196,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean }):
     /** O lugar do peito de alguém agora, contando o salto do especial. */
     const spot = (u: Unit): Spot => {
       const a = seen.get(u.id)?.act, art = artFor(u), lift = tossed(u), off = art && a?.pose === "special" ? art.travel?.(a.t, a.dx) : undefined, up = off?.y ?? 0;
-      return { id: u.id, x: px(u) + (off?.x ?? 0) + lift.x, y: ROW_Y[u.row] - up - lift.y - (art ? art.tall * 0.5 : u.kind === "midboss" ? 46 : u.boss ? 36 : 18), ground: ROW_Y[u.row] };
+      return { id: u.id, x: px(u) + (off?.x ?? 0) + lift.x, y: ROW_Y[u.row] - up - lift.y - (art ? art.tall * 0.5 : u.kind === "midboss" ? 46 : u.boss ? 36 : 18), ground: ROW_Y[u.row], form: u.form };
     };
     const inSight = () => sim.units.filter((e) => e.side === "enemy" && !e.dead && !e.hidden && e.x < FIELD - 4);
     /** Quem leva o golpe forte: na frente para quem luta de perto, o de mais vida para os outros. */
@@ -205,7 +205,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean }):
       const m = mark(u);
       s.act = { pose, t, done: false, dx: m ? Math.max(10, Math.min(px(m) - (m.boss ? 34 : 16) - art.wide * 0.6, vw - 46) - px(u)) : 40 };
       if (pose === "special") paints = paints.filter((p) => p.owner !== u.id);
-      if (pose === "special") art.begin?.(fx, { self: () => spot(u), target: () => { const n = mark(u); return n && spot(n); }, foes: () => inSight().filter((e) => !u.melee || e.x - u.x < 90).map(spot) });
+      if (pose === "special") art.begin?.(fx, { self: () => spot(u), target: () => { const n = mark(u); return n && spot(n); }, foes: () => inSight().filter((e) => !u.melee || SPECIALS[u.hero]?.wide || e.x - u.x < 90).map(spot), pals: () => sim.units.filter((h) => h.side === "hero" && !h.dead).map(spot) });
     };
     const light = (u?: Unit) => (u?.side === "hero" ? skins[u.slot]?.light : undefined);
     for (const u of sim.units) {
@@ -214,7 +214,6 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean }):
       s.x += (u.x - s.x) * Math.min(1, dt * 14);
       s.hurt = Math.max(0, s.hurt - dt); s.swing = Math.max(0, s.swing - dt); s.hop = Math.max(0, s.hop - dt);
       if (s.toss && (s.toss.t += dt) >= s.toss.time) s.toss = undefined;
-      if (s.hidden) s.hidden = Math.max(0, s.hidden - dt);
       const art = artFor(u);
       if (art) {
         if (u.dead) { s.act = undefined; paints = paints.filter((p) => p.owner !== u.id); }
@@ -266,15 +265,16 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean }):
           break;
         }
         case "heal": { const b = find(e.to); if (b) { floats.push({ x: px(b), y: top(b) - 14, text: `+${short(e.n)}`, color: "#7dffb0", life: 0.9, big: false }); for (let i = 0; i < 4; i++) add({ x: px(b) - 8 + Math.random() * 16, y: ROW_Y[b.row] - 4, vy: -26, life: 0.7, max: 0.7, color: "#7dffb0", add: true }); } break; }
+        case "ward": { const b = find(e.to); if (b) floats.push({ x: px(b), y: top(b) - 14, text: `+${short(e.n)}`, color: "#8fd8ff", life: 0.9, big: false }); break; }
         case "die": if (u && s) { s.fade = 1; burst(px(u), top(u) + 8, u.side === "hero" ? "#ff7d6b" : sceneArt(scene).glow, u.boss ? 70 : 14, u.boss ? 95 : 50); if (u.boss) { shake = 0.7; white = 0.35; } } break;
         case "souls": if (u) for (let i = 0; i < (u.boss ? 16 : 4); i++) add({ x: px(u) + Math.random() * 10 - 5, y: top(u) + 8, vx: -20 - Math.random() * 40, vy: -40 - Math.random() * 25, life: 0.9, max: 0.9, size: 2, color: "#5ff0e0", add: true }); break;
         case "ability":
           if (!u || !s) break;
           if (artFor(u)) {
-            const art = artFor(u)!, m = mark(u);
+            const art = artFor(u)!, m = find(e.to) ?? mark(u);
             if (s.act?.pose !== "special") startAct(u, s, art, "special", art.special.hit);
             if (s.act) { s.act.t = Math.max(s.act.t, art.special.hit); s.act.done = true; }
-            const foes = sim.units.filter((f) => f.side === "enemy" && f.x < FIELD && (!f.dead || (seen.get(f.id)?.fade ?? 0) > 0.8) && (!u.melee || Math.abs(f.x - u.x) < 60)).map(spot);
+            const foes = sim.units.filter((f) => f.side === "enemy" && f.x < FIELD && (!f.dead || (seen.get(f.id)?.fade ?? 0) > 0.8) && (!u.melee || SPECIALS[u.hero]?.wide || Math.abs(f.x - u.x) < 60)).map(spot);
             art.strike(fx, spot(u), foes, (m && spot(m)) ?? foes[0], sim.units.filter((h) => h.side === "hero" && !h.dead).map(spot));
             break;
           }
@@ -362,12 +362,14 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean }):
       const swing = s.swing > 0;
 
       if (u.side === "enemy") {
-        const spr = enemySprite(u.kind, tick >> (u.moving ? 0 : 1), swing);
-        const lift = tossed(u);
-        if (!s.hidden) blit(spr, x + lift.x, y - lift.y, s.hurt > 0 && !(u.boss && u.shield > 0), s.fade);
+        // o coelho anda aos pulos; pedra e sono seguram o corpo parado
+        const bunny = u.form === "bunny", still = u.form === "stone" || u.form === "sleep", jump = bunny ? Math.abs(Math.sin(time * 9 + u.id)) * 6 : 0;
+        const spr = enemySprite(u.kind, bunny ? (jump > 2 ? 1 : 0) : tick >> (u.moving ? 0 : 1), swing, u.form), lift = tossed(u), ex = x + lift.x, ey = y - lift.y;
+        blit(spr, ex, ey - jump, s.hurt > 0 && !(u.boss && u.shield > 0), s.fade, u.form === "sleep" ? -0.14 : 0);
         if (u.boss && u.shield > 0 && !u.dead) { g.globalAlpha = 0.16 + 0.3 * (u.shield / u.maxShield); g.strokeStyle = "#c7a6ff"; g.lineWidth = 2; g.beginPath(); g.ellipse(Math.round(x), y - 40, 42, 46, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
-        if (u.stun > 0 && !u.dead) for (let i = 0; i < 3; i++) { g.fillStyle = "#ffe14a"; g.fillRect(Math.round(x + Math.cos(time * 6 + i * 2.1) * 10), Math.round(y - spr.fy - 2 + Math.sin(time * 6 + i * 2.1) * 3), 2, 2); }
-        if (!u.boss && !u.dead) bar(g, x, y - spr.fy - 3, 20, u.hp / u.maxHp, "#ff6a5c");
+        if (still && !u.dead) held(g, u, ex, ey, spr.fy, time);
+        else if (u.stun > 0 && !u.dead) for (let i = 0; i < 3; i++) { g.fillStyle = "#ffe14a"; g.fillRect(Math.round(x + Math.cos(time * 6 + i * 2.1) * 10), Math.round(y - spr.fy - 2 + Math.sin(time * 6 + i * 2.1) * 3), 2, 2); }
+        if (!u.boss && !u.dead) bar(g, ex, ey - jump - spr.fy - 3, 20, u.hp / u.maxHp, "#ff6a5c");
         continue;
       }
 
@@ -391,7 +393,9 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean }):
         blit(artSprite(skin.hero, now.pose, now.f), x + now.x, y - now.y);
         if (s.hurt > 0 && now.y < 4) blit(artSprite(skin.hero, now.pose, now.f), x + now.x, y - now.y, true, 0.4);
         if (u.immortal > 0) { g.globalAlpha = 0.6; g.strokeStyle = "#ffffff"; g.lineWidth = 1; g.beginPath(); g.ellipse(Math.round(x), y - art.tall / 2, art.wide + 8, art.tall / 2 + 7, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
-        if (sim.phase !== "dead" && now.y < 4) bar(g, x + now.x, y - art.tall - 10, 24, u.hp / u.maxHp, u.hp / u.maxHp < 0.3 ? "#ffb02e" : "#5fe08a");
+        if (u.form && u.shield > 0) guarded(g, u.form, x + now.x, y - now.y, art, time, Math.min(1, u.formFor / 6));
+        if (u.fury > 0 && !opts.calm && Math.random() < dt * 14) add({ x: x - 12 + Math.random() * 24, y: y - Math.random() * art.tall, vy: -30, life: 0.5, max: 0.5, size: 2, color: Math.random() > 0.5 ? "#8ae04a" : "#e0ffb0" });
+        if (sim.phase !== "dead" && now.y < 4) bar(g, x + now.x, y - art.tall - 10, 24, u.hp / u.maxHp, u.hp / u.maxHp < 0.3 ? "#ffb02e" : "#5fe08a", u.maxShield ? u.shield / u.maxShield : 0);
         continue;
       }
       if (u.dead) { blit(heroSprite(skin.look, "down", 0), x - 4, y - 5, false, 0.75, -Math.PI / 2); continue; }
@@ -457,9 +461,39 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean }):
   return { frame, reset };
 }
 
-function bar(g: CanvasRenderingContext2D, cx: number, y: number, w: number, k: number, color: string) {
+/** Inimigo sem poder agir: a pedra racha antes de soltar e quem dorme solta letras Z. */
+function held(g: CanvasRenderingContext2D, u: Unit, x: number, y: number, tall: number, time: number) {
+  if (u.form === "sleep") {
+    for (let i = 0; i < 3; i++) { const q = (time * 0.7 + i / 3) % 1, s = 3 + i, a = Math.min(1, q * 5, (1 - q) * 3), zx = x + 4 + i * 5 + Math.sin(q * 6) * 2, zy = y - tall - q * 18; dot(g, zx, zy, s, 1, "#e4ecff", a); dot(g, zx, zy + s - 1, s, 1, "#e4ecff", a); for (let j = 0; j < s; j++) dot(g, zx + s - 1 - j, zy + j, 1, 1, "#e4ecff", a); }
+    return;
+  }
+  if (u.formFor > 6) { const q = (time * 1.3) % 1; line(g, x - 9 + q * 16, y - tall * 0.8, x - 13 + q * 16, y - tall * 0.25, 1, "#ffffff", 0.35 * (1 - q)); return; }
+  const n = 7 - u.formFor, h = tall * 0.8, far = Math.min(1, n / 4);
+  line(g, x - 2, y - h, x + 3 * far, y - h * (1 - 0.35 * far), 1, "#1a1820"); line(g, x + 3, y - h * 0.65, x + 3 - 8 * far, y - h * (0.65 - 0.35 * far), 1, "#1a1820"); line(g, x - 1, y - h * 0.5, x - 1 + 8 * far, y - h * (0.5 - 0.3 * far), 1, "#1a1820");
+}
+
+/** Proteção em volta de um aliado: cubo de gosma, prisma de luz ou bolha de chá. */
+function guarded(g: CanvasRenderingContext2D, form: Form, x: number, y: number, art: HeroArt, time: number, a: number) {
+  const w = art.wide + 7, h = art.tall + 7, top = y - h + 2, wob = Math.sin(time * 5);
+  if (form === "cube") {
+    dot(g, x - w, top, w * 2, h, "#3ee04a", 0.3 * a); dot(g, x - w - 1, top - 1 + (wob > 0 ? 1 : 0), w * 2 + 2, 2, "#d8ffd0", 0.95 * a); dot(g, x - w - 1, y + 1, w * 2 + 2, 2, "#188a2c", 0.95 * a);
+    dot(g, x - w - 1, top, 2, h, "#8aff8a", 0.95 * a); dot(g, x + w - 1, top, 2, h, "#188a2c", 0.95 * a); dot(g, x - w + 4, top + 4, 3, 9, "#ffffff", 0.75 * a); dot(g, x - w + 4, top + 15, 3, 3, "#ffffff", 0.6 * a);
+    for (let i = 0; i < 4; i++) { const q = (time * 0.5 + i / 4) % 1; oval(g, x - w + 8 + ((i * 11) % (w * 2 - 14)), y - 3 - q * (h - 10), 1 + (i % 2), 1 + (i % 2), "#d8ffd0", 0.6 * a * (1 - q)); }
+  } else if (form === "prism") {
+    const pts: [number, number][] = [[x, top - 6], [x + w, top + h * 0.28], [x + w * 0.8, y - 3], [x, y + 4], [x - w * 0.8, y - 3], [x - w, top + h * 0.28]], hues = ["#ff9ad0", "#a8e8ff", "#c8a0ff", "#ffe08a", "#a8ffd8", "#8ab0ff"];
+    g.globalAlpha = 0.2 * a; g.fillStyle = "#cfe0ff"; g.beginPath(); pts.forEach(([u, v], i) => (i ? g.lineTo(u, v) : g.moveTo(u, v))); g.fill(); g.globalAlpha = 1;
+    pts.forEach(([u, v], i) => { const [p, q] = pts[(i + 1) % 6]; line(g, u, v, p, q, 2, hues[(i + Math.floor(time * 5)) % 6], 0.95 * a); }); line(g, x, top - 6, x - w * 0.3, top + h * 0.3, 1, "#ffffff", 0.6 * a); line(g, x - w, top + h * 0.28, x - w * 0.3, top + h * 0.3, 1, "#ffffff", 0.5 * a); line(g, x - w * 0.3, top + h * 0.3, x, y + 4, 1, "#ffffff", 0.4 * a);
+  } else if (form === "tea") {
+    oval(g, x, y - h * 0.48, w, h * 0.55, "#e0963a", 0.2 * a); oval(g, x, y - h * 0.48, w + (wob > 0 ? 1 : 0), h * 0.55, "#ffcf7a", 0.95 * a, 1); oval(g, x, y - h * 0.48, w - 2, h * 0.55 - 2, "#c8742a", 0.6 * a, 1); dot(g, x - w * 0.6, y - h * 0.8, 3, 6, "#fff4d8", 0.8 * a);
+    for (let i = 0; i < 3; i++) { const q = (time * 0.6 + i / 3) % 1; dot(g, x - 7 + i * 7 + Math.sin(q * 7) * 2, top - q * 12, 1, 3, "#fff4e0", 0.7 * a * (1 - q)); }
+  }
+}
+
+function bar(g: CanvasRenderingContext2D, cx: number, y: number, w: number, k: number, color: string, shield = 0) {
   const x = Math.round(cx - w / 2), full = Math.max(1, Math.round((w - 2) * Math.max(0, k)));
   g.fillStyle = "#0e0c14"; g.fillRect(x, Math.round(y), w, 4);
   g.fillStyle = color; g.fillRect(x + 1, Math.round(y) + 1, full, 2);
   g.fillStyle = shade(color, 0.45); g.fillRect(x + 1, Math.round(y) + 1, full, 1);
+  // escudo: uma linha azul por cima da vida
+  if (shield > 0) { g.fillStyle = "#0e0c14"; g.fillRect(x, Math.round(y) - 2, w, 3); g.fillStyle = "#8fd8ff"; g.fillRect(x + 1, Math.round(y) - 1, Math.max(1, Math.round((w - 2) * Math.min(1, shield))), 1); }
 }

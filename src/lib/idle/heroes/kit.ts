@@ -8,7 +8,7 @@ import { mix, turned, type Brush, type Pt } from "../brush";
 /** `attack` é o golpe de longe e `attack2`, o de perto. */
 export type ArtPose = "idle" | "run" | "attack" | "attack2" | "special" | "down";
 /** Um lugar no palco, em pixels: `y` é a altura do peito e `ground` a do chão. */
-export type Spot = { id: number; x: number; y: number; ground: number };
+export type Spot = { id: number; x: number; y: number; ground: number; /** Efeito em volta dele, como o cubo do Viscous. */ form?: string };
 type G = CanvasRenderingContext2D;
 type Paint = (g: G, k: number) => void;
 /** O que um golpe pode fazer no palco. `k` do paint vai de 0 a 1 ao longo da vida do efeito. */
@@ -20,15 +20,15 @@ export type Fx = {
   shake: (n: number) => void;
   /** Ergue ou arrasta um inimigo e devolve ao lugar no fim do tempo. */
   toss: (id: number, dx: number, dy: number, time: number) => void;
-  /** Some com o boneco do inimigo por um tempo, para outro desenho ocupar o lugar. */
-  hide: (id: number, time: number) => void;
 };
 export type Move = { frames: number; /** Duração e momento do acerto, em segundos. */ time: number; hit: number };
-export type Stage = { self: () => Spot; target: () => Spot | undefined; foes: () => Spot[] };
+export type Stage = { self: () => Spot; target: () => Spot | undefined; foes: () => Spot[]; pals: () => Spot[] };
 
 export type HeroArt = {
   /** Altura para a barra de vida, do chão ao topo da cabeça. */
   tall: number; wide: number;
+  /** Corpo maior que o dos outros. */
+  zoom?: number;
   /** Ponta da arma, a partir dos pés. */
   muzzle: Pt;
   attack: Move; near: Move; special: Move;
@@ -174,6 +174,9 @@ export function hero(d: Draft): HeroArt {
     },
   };
 }
+
+/** O mesmo herói num corpo maior: desenho, barra de vida e ponta da arma crescem juntos. */
+export const grown = (a: HeroArt, zoom: number): HeroArt => ({ ...a, zoom, tall: Math.round(a.tall * zoom), wide: Math.round(a.wide * zoom), muzzle: [Math.round(a.muzzle[0] * zoom), Math.round(a.muzzle[1] * zoom)] });
 
 // ---------- roupas e objetos ----------
 
@@ -322,16 +325,14 @@ export const cracks = (fx: Fx, x: number, y: number, size = 30, c = "#07060c", l
   fx.paint(life, (g, k) => { for (const q of arms) { const l = q.n * Math.min(1, k * 9), mx = x + Math.cos(q.a) * l * 0.5 + 3, my = y + Math.sin(q.a) * l * 0.16; line(g, x, y, mx, my, 2, c, 1 - k); line(g, mx, my, x + Math.cos(q.a) * l, y + Math.sin(q.a) * l * 0.3, 1, c, 1 - k); } }, "under");
 };
 export const slam = (fx: Fx, x: number, y: number, r = 60, c = "#cfe0ff") => { fx.shake(0.5); cracks(fx, x, y, r * 0.55); ring(fx, x, y, r, c); fx.burst(x, y, "#8f97ad", 22, 95, { g: 230 }); fx.burst(x, y, "#4d5266", 14, 70, { g: 230 }); };
-/** Casca de gelo ou pedra em volta de um inimigo, que racha e estoura no fim. */
-export const shell = (fx: Fx, f: Spot, c: string, life = 0.9, wait = 0) => { later(fx, wait, life, (g, k) => { const a = k < 0.12 ? k / 0.12 : 1, w = 15, top = f.y - 17, h = f.ground - top + 2; for (let j = 0; j < h; j++) { const q = w - Math.abs(((j * 7) % 13) - 6) * 0.4 - Math.max(0, 5 - j); dot(g, f.x - q, top + j, Math.round(q * 2), 1, j < 5 ? mix(c, "#ffffff", 0.5) : c, 0.62 * a); } line(g, f.x - 9, top + 8, f.x - 3, top + 3, 2, "#ffffff", 0.8 * a); if (k > 0.55) { line(g, f.x, top + 2, f.x - 4, top + 14, 1, "#17141c", a); line(g, f.x - 4, top + 14, f.x + 5, top + 26, 1, "#17141c", a); } }); when(fx, wait + life, () => fx.burst(f.x, f.y, c, 18, 90, { g: 200 })); };
 /** Escurece o palco atrás dos bonecos por um tempo. */
 export const dim = (fx: Fx, life: number, c = "#070b1c", a = 0.55) => fx.paint(life, (g, k) => dot(g, -9, -9, fx.width + 18, 200, c, a * Math.min(1, k * 5, (1 - k) * 5)), "under");
-/** Feixe grosso que atravessa o palco. */
-export const beam = (fx: Fx, x: number, y: number, x1: number, y1: number, w: number, c: string, life = 0.5, wait = 0) => later(fx, wait, life, (g, k) => {
-  const a = Math.min(1, (1 - k) * 3), s = w * (k < 0.12 ? k / 0.12 : 1 - 0.35 * k) + (fx.calm ? 0 : Math.sin(k * 60) * 1.5), n = Math.ceil(Math.abs(x1 - x) / 4);
-  for (const [q, col, b] of [[1.5, c, 0.3], [1, c, 0.85], [0.62, mix(c, "#ffffff", 0.55), 1], [0.3, "#ffffff", 1]] as const) { const h = Math.max(1, Math.round(s * q)); for (let i = 0; i <= n; i++) dot(g, x + ((x1 - x) * i) / n, y + ((y1 - y) * i) / n - h / 2, 4, h, col, a * b); }
-  fx.glow(g, x, y, w * 2.4, c, a * 0.8); fx.glow(g, x1, y1, w * 2, c, a * 0.6);
-});
+/** Um quadro de feixe grosso, em qualquer ângulo. */
+export const ray = (fx: Fx, g: G, x: number, y: number, x1: number, y1: number, w: number, c: string, a = 1) => {
+  const n = Math.max(1, Math.ceil(Math.hypot(x1 - x, y1 - y) / 3));
+  for (const [q, col, b] of [[1.5, c, 0.12], [1, c, 0.5], [0.62, mix(c, "#ffffff", 0.45), 0.8], [0.3, "#ffffff", 1]] as const) { const h = Math.max(1, Math.round(w * q)); for (let i = 0; i <= n; i++) dot(g, x + ((x1 - x) * i) / n - h / 2, y + ((y1 - y) * i) / n - h / 2, h, h, col, a * b); }
+  fx.glow(g, x, y, w * 2.4, c, a * 0.8); fx.glow(g, x1, y1, w * 2.6, c, a * 0.7);
+};
 /** Luz juntando em volta de alguém durante o preparo. */
 export const charge = (fx: Fx, on: () => Spot, life: number, c: string, o: { r?: number; dx?: number; dy?: number } = {}) => fx.paint(life, (g, k) => { const s = on(), x = s.x + (o.dx ?? 0), y = s.y + (o.dy ?? 0), r = o.r ?? 30; fx.glow(g, x, y, r * (0.5 + k * 0.6), c, 0.3 + 0.5 * k); for (let i = 0; i < (fx.calm ? 4 : 9); i++) { const t = (k * 2.4 + i / 9) % 1, a = i * 2.4; dot(g, x + Math.cos(a) * r * (1 - t), y + Math.sin(a) * r * (1 - t), t > 0.6 ? 1 : 2, t > 0.6 ? 1 : 2, i % 2 ? "#ffffff" : c, t); } });
 export const heal = (fx: Fx, pals: Spot[], c = "#7dffb0") => { for (const p of pals) fx.paint(0.7, (g, k) => { for (let i = 0; i < 5; i++) { const x = p.x - 10 + i * 5, y = p.ground - 4 - ((k * 30 + i * 9) % 34); dot(g, x - 1, y, 3, 1, c, 1 - k); dot(g, x, y - 1, 1, 3, c, 1 - k); } }); };

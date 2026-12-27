@@ -2,6 +2,7 @@ import { Brush } from "./brush";
 import { artOf } from "./heroes";
 import type { ArtPose } from "./heroes/kit";
 import type { SetKey, Slot } from "./items";
+import type { Form } from "./specials";
 
 /**
  * Bonecos provisórios do jogo idle, desenhados por código (a arte final é dos artistas do site).
@@ -42,7 +43,13 @@ function clothOf(hex: string): string {
   return l < 0.28 ? shade(base, 0.32) : l > 0.75 ? shade(base, -0.28) : base;
 }
 
-function bake(key: string, w: number, h: number, fx: number, fy: number, draw: (p: Pen, g: CanvasRenderingContext2D) => void): Sprite {
+/** Muda as cores de um desenho pronto: o mesmo inimigo em pedra ou dormindo. */
+type Tone = (r: number, g: number, b: number) => [number, number, number];
+const TONES: Partial<Record<Form, Tone>> = {
+  stone: (r, g, b) => { const v = Math.min(235, 58 + (r * 0.4 + g * 0.45 + b * 0.15) * 0.72); return [v, v * 1.01, v * 1.05]; },
+  sleep: (r, g, b) => [r * 0.6 + 18, g * 0.64 + 24, b * 0.7 + 70],
+};
+function bake(key: string, w: number, h: number, fx: number, fy: number, draw: (p: Pen, g: CanvasRenderingContext2D) => void, tone?: Tone): Sprite {
   const hit = cache.get(key);
   if (hit) return hit;
   const { c, g } = canvas(w, h);
@@ -52,7 +59,8 @@ function bake(key: string, w: number, h: number, fx: number, fy: number, draw: (
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = (y * w + x) * 4;
     if (solid(x, y)) {
-      for (let k = 0; k < 4; k++) out.data[i + k] = src.data[i + k];
+      const [r, gr, b] = tone ? tone(src.data[i], src.data[i + 1], src.data[i + 2]) : [src.data[i], src.data[i + 1], src.data[i + 2]];
+      out.data.set([r, gr, b, src.data[i + 3]], i);
       white.data.set([255, 250, 235, 255], i);
     } else if (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1)) {
       out.data.set([...OUTLINE, 255], i);
@@ -170,7 +178,7 @@ export function heroSprite(look: HeroLook, pose: Pose, frame: number): Sprite {
 
 /** Quadro de um herói do Deadlock já desenhado. O desenho é grande porque o especial levanta braços e o rifle passa do corpo. */
 export function artSprite(hero: string, pose: ArtPose, frame: number): Sprite {
-  return bake(`art|${hero}|${pose}${frame}`, 136, 100, 60, 90, (_, g) => artOf(hero)?.draw(new Brush(g, 60, 90), pose, frame));
+  return bake(`art|${hero}|${pose}${frame}`, 136, 100, 60, 90, (_, g) => { const art = artOf(hero), b = new Brush(g, 60, 90); b.zoom = art?.zoom ?? 1; art?.draw(b, pose, frame); });
 }
 
 // ---------- inimigos: todo Haunt tem um olho só ----------
@@ -253,15 +261,22 @@ function troubadour(p: Pen, frame: number, attack: boolean) {
 }
 
 export const ENEMY_FRAMES = 4;
-export function enemySprite(kind: string, frame: number, attack: boolean): Sprite {
-  const f = frame % ENEMY_FRAMES, key = `foe|${kind}|${f}|${attack}`;
+const RABBIT = [["..w..w...", "..wp.wp..", "..wp.wp..", "..wwwww..", ".wwkwwkw.", ".wwwwnww.", "..wwwww..", ".wwwwwww.", "wwwwwwww.", "wwwwwwww.", ".ww..ww.."], [".........", "...ww.ww.", "..wpwwpw.", "..wwwww..", ".wwkwwkw.", ".wwwwnww.", "..wwwwww.", "wwwwwwwww", "wwwwwwww.", ".wwwwww..", "ww....ww."]], FUR: Record<string, string> = { w: "#f6f2fa", p: "#ff9ab8", k: "#c82a4a", n: "#ff9ab8" };
+/** Inimigo no quadro certo. `form` troca o desenho: pedra e sono param no mesmo quadro, coelho pula. */
+export function enemySprite(kind: string, frame: number, attack: boolean, form: Form | "" = ""): Sprite {
+  if (form === "bunny") {
+    // olhando para o time, como todo inimigo
+    const s = kind === "midboss" || kind === "troubadour" ? 4 : 2, f = frame % 2;
+    return bake(`bunny|${s}|${f}`, 9 * s + 4, 11 * s + 4, 4.5 * s + 2, 11 * s + 2, (p) => RABBIT[f].forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] !== ".") p(2 + (8 - i) * s, 2 + j * s, s, s, FUR[row[i]]); }));
+  }
+  const tone = form ? TONES[form] : undefined, f = tone ? 0 : frame % ENEMY_FRAMES, hit = attack && !tone, key = `foe|${kind}|${f}|${hit}|${form}`;
   switch (kind) {
-    case "bigGhoul": return bake(key, 48, 46, 24, 44, (p) => ghoul(p, f, attack, true));
-    case "stagehand": return bake(key, 40, 48, 20, 48, (p) => stagehand(p, f, attack));
-    case "shroom": return bake(key, 40, 46, 19, 43, (p) => shroom(p, f, attack));
-    case "midboss": return bake(key, 84, 88, 42, 85, (p) => midboss(p, f, attack));
-    case "troubadour": return bake(key, 52, 74, 28, 71, (p) => troubadour(p, f, attack));
-    default: return bake(key, 40, 46, 21, 44, (p) => ghoul(p, f, attack, false));
+    case "bigGhoul": return bake(key, 48, 46, 24, 44, (p) => ghoul(p, f, hit, true), tone);
+    case "stagehand": return bake(key, 40, 48, 20, 48, (p) => stagehand(p, f, hit), tone);
+    case "shroom": return bake(key, 40, 46, 19, 43, (p) => shroom(p, f, hit), tone);
+    case "midboss": return bake(key, 84, 88, 42, 85, (p) => midboss(p, f, hit), tone);
+    case "troubadour": return bake(key, 52, 74, 28, 71, (p) => troubadour(p, f, hit), tone);
+    default: return bake(key, 40, 46, 21, 44, (p) => ghoul(p, f, hit, false), tone);
   }
 }
 
