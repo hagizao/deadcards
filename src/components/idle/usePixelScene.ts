@@ -5,7 +5,7 @@ import { usePrefs } from "../../lib/idle/prefs";
 export type SceneBox = { /** Tamanho do desenho, em pontos. */ w: number; h: number; /** Pixels da tela por ponto. */ dot: number };
 
 /** Desenha um cenário parado de pixel no canvas, com cada ponto do mesmo tamanho inteiro na tela. `draw` precisa vir de useCallback. */
-export function usePixelScene(ref: RefObject<HTMLCanvasElement | null>, /** Altura e largura em que o desenho cabe folgado, em pontos. */ tall: number, wide: number, draw: (g: CanvasRenderingContext2D, box: SceneBox, t: number, calm: boolean) => void): { box: SceneBox | null; calm: boolean } {
+export function usePixelScene(ref: RefObject<HTMLCanvasElement | null>, /** Altura e largura em que o desenho cabe folgado, em pontos. Com altura 0, `wide` é o tamanho fixo do ponto, em pixels da página. */ tall: number, wide: number, draw: (g: CanvasRenderingContext2D, box: SceneBox, t: number, calm: boolean) => void, /** Não se mexe: desenha só quando muda. */ still = false): { box: SceneBox | null; calm: boolean } {
   const less = usePrefs().calm, calm = !!useReducedMotion() || less;
   const [box, setBox] = useState<SceneBox | null>(null);
   const start = useRef(0);
@@ -15,7 +15,7 @@ export function usePixelScene(ref: RefObject<HTMLCanvasElement | null>, /** Altu
     const fit = () => {
       const r = devicePixelRatio || 1, W = holder.clientWidth * r, H = holder.clientHeight * r;
       if (!W || !H) return;
-      const dot = Math.max(1, Math.min(Math.round(H / tall), Math.floor(W / wide)));
+      const dot = Math.max(1, !tall ? Math.round(wide * r) : Math.min(Math.round(H / tall), Math.floor(W / wide)));
       setBox((b) => { const w = Math.ceil(W / dot), h = Math.ceil(H / dot); return b && b.w === w && b.h === h && b.dot === dot / r ? b : { w, h, dot: dot / r }; });
     };
     const watch = new ResizeObserver(fit);
@@ -26,6 +26,8 @@ export function usePixelScene(ref: RefObject<HTMLCanvasElement | null>, /** Altu
   useEffect(() => {
     const g = ref.current?.getContext("2d");
     if (!g || !box) return;
+    g.imageSmoothingEnabled = false;
+    if (still) { draw(g, box, 0, calm); return; }
     let raf = 0, last = 0;
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
@@ -38,6 +40,6 @@ export function usePixelScene(ref: RefObject<HTMLCanvasElement | null>, /** Altu
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [ref, box, draw, calm]);
+  }, [ref, box, draw, calm, still]);
   return { box, calm };
 }

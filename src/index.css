@@ -60,6 +60,9 @@
   --color-px-apple-light: #ff9c86;
   --color-px-soul: #8fffe0;
   --color-px-leather: #4b3129;
+  --color-px-paper: #e6cf9f;
+  --color-px-paper-ink: #321d10;
+  --color-px-paper-dim: #57371c;
   --color-dl-text: #ffefd7;
   /* cor da área atual (lib/areas.ts troca por aba); fora de uma área, o bege do site */
   --color-area: #ffefd7;

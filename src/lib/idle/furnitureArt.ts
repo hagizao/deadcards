@@ -1,0 +1,112 @@
+import { mix } from "./brush";
+import { glow } from "./render";
+import { box, disc, mist, noise, pool, taper } from "./scenes";
+import { shade } from "./sprites";
+
+/** Móveis e papéis das telas cheias do jogo: o armário e os nichos da loja, a viga do alto, o couro e o papel das fichas, o céu da árvore. */
+type G = CanvasRenderingContext2D;
+const BRASS = "#d9a040", INK = "#0a0708";
+
+/** Tábuas em pé, com veio e nó. */
+function planks(g: G, x: number, y: number, w: number, h: number, base: string, wide = 17) {
+  for (let i = 0; i * wide < w; i++) {
+    const px = x + i * wide, pw = Math.min(wide, x + w - px), c = shade(base, noise(i * 7 + 3) * 0.16 - 0.08);
+    box(g, px, y, pw, h, c); box(g, px, y, 1, h, shade(c, 0.16)); box(g, px + pw - 1, y, 1, h, shade(c, -0.5));
+    for (let k = 0; k < h / 13; k++) { const s = i * 31 + k, gx = px + 3 + Math.floor(noise(s) * Math.max(1, pw - 6)), gy = y + noise(s + 50) * h; box(g, gx, gy, 1, Math.min(6 + noise(s + 9) * 20, y + h - gy), shade(c, noise(s + 4) > 0.5 ? 0.12 : -0.22)); }
+    if (noise(i + 80) > 0.6) { const ky = y + noise(i + 20) * h; disc(g, px + pw / 2, ky, 2, 3, shade(c, -0.35)); disc(g, px + pw / 2, ky, 1, 1, shade(c, -0.6)); }
+  }
+}
+/** Cantoneira de latão com um rebite. */
+function corner(g: G, x: number, y: number, sx: 1 | -1, sy: 1 | -1) {
+  const at = (u: number, v: number, w: number, h: number, c: string) => box(g, sx > 0 ? x + u : x - u - w, sy > 0 ? y + v : y - v - h, w, h, c);
+  at(0, 0, 13, 4, "#8a5c26"); at(0, 0, 4, 13, "#8a5c26"); at(0, 0, 12, 3, BRASS); at(0, 0, 3, 12, BRASS); at(0, 0, 11, 1, "#ffe6a8"); at(5, 5, 2, 2, BRASS); at(9, 1, 1, 1, "#5c3812"); at(1, 9, 1, 1, "#5c3812");
+}
+
+/** Viga do alto: madeira vermelha com filete de latão e uma fileira de lâmpadas, como o letreiro do carrinho. */
+export function drawBeam(g: G, w: number, h: number, t: number, calm: boolean) {
+  box(g, 0, 0, w, h, "#4a1f1a"); mist(g, 0, 0, w, h, "#7a3220", 0.75, 0);
+  for (let i = 0; i < w / 9; i++) box(g, noise(i) * w, 2 + noise(i + 40) * (h - 10), 8 + noise(i + 7) * 26, 1, noise(i + 3) > 0.5 ? "#5e2a1e" : "#36151a");
+  box(g, 0, h - 6, w, 1, INK); box(g, 0, h - 5, w, 4, "#9a5a28"); box(g, 0, h - 5, w, 1, "#f0c068"); box(g, 0, h - 1, w, 1, INK);
+  const n = Math.max(2, Math.round(w / 18));
+  for (let i = 0; i < n; i++) { const x = Math.round(((i + 0.5) / n) * w), on = calm || (Math.floor(t * 2) + i) % 4 !== 0; if (on) glow(g, x, h - 3, 9, "#ffb84a", 0.5); box(g, x - 1, h - 4, 2, 2, on ? "#fff3c4" : "#6b3a1c"); }
+}
+
+/** Fundo do armário da loja: tábuas escuras, luz de cima e uma coluna de cada lado. */
+export function drawCabinet(g: G, w: number, h: number) {
+  planks(g, 0, 0, w, h, "#4d2f22");
+  mist(g, 0, 0, w, Math.min(70, h), "#8a5228", 0.55, 0); mist(g, 0, h - Math.min(90, h), w, Math.min(90, h), "#150c0c", 0, 0.75);
+  for (const x of [0, w - 5]) { box(g, x, 0, 5, h, "#6b4426"); box(g, x, 0, 1, h, "#b0763e"); box(g, x + 4, 0, 1, h, "#23130e"); for (let y = 10; y < h; y += 26) { box(g, x + 2, y, 1, 8, "#8a5a30"); } }
+}
+/** Lateral de couro da árvore: costura dourada em volta e cantoneiras. */
+export function drawLeather(g: G, w: number, h: number) {
+  box(g, 0, 0, w, h, "#33201f"); mist(g, 0, 0, w, Math.min(80, h), "#543430", 0.6, 0); mist(g, 0, h - Math.min(120, h), w, Math.min(120, h), "#170d12", 0, 0.7);
+  for (let i = 0; i < (w * h) / 70; i++) { const x = noise(i * 3) * w, y = noise(i * 5 + 1) * h; box(g, x, y, 1 + noise(i) * 2, 1, noise(i + 9) > 0.5 ? "#3f2927" : "#291819"); }
+  box(g, 0, 0, 2, h, INK); box(g, 2, 0, 1, h, BRASS);
+  for (let y = 7; y < h - 7; y += 5) for (const x of [7, w - 5]) box(g, x, y, 1, 3, "#a87a3c");
+  for (let x = 9; x < w - 7; x += 5) for (const y of [4, h - 5]) box(g, x, y, 3, 1, "#a87a3c");
+  corner(g, w, 0, -1, 1); corner(g, w, h, -1, -1);
+}
+
+/** Cor clara do jogo escurecida até dar leitura em cima do papel. */
+export const onPaper = (color: string) => `color-mix(in oklab, ${color} 42%, var(--color-px-paper-ink))`;
+
+/** Papel envelhecido, com a borda gasta e uma sombra embaixo. */
+export function drawPaper(g: G, w: number, h: number, seal: string) {
+  g.clearRect(0, 0, w, h);
+  const W = w - 2, H = h - 2, bite = (i: number) => (noise(i * 2.3) > 0.82 ? 1 : 0);
+  for (let y = 0; y < H; y++) box(g, 2 + bite(y), y + 2, W - 1, 1, "#000000");
+  for (let y = 0; y < H; y++) { const l = bite(y) + (y < 1 || y > H - 2 ? 1 : 0), r = bite(y + 500) + (y < 1 || y > H - 2 ? 1 : 0); box(g, l, y, W - l - r, 1, "#e6cf9f"); box(g, l, y, 1, 1, "#fff1cc"); box(g, W - r - 1, y, 1, 1, "#a8834f"); }
+  mist(g, 2, 2, W - 4, Math.min(24, H - 4), "#f4e3ba", 0.9, 0); mist(g, 2, Math.max(2, H - 18), W - 4, Math.min(16, H - 4), "#c9a86e", 0, 0.8);
+  for (let i = 0; i < (W * H) / 260; i++) box(g, 3 + noise(i * 4) * (W - 10), 3 + noise(i * 6 + 2) * (H - 6), 1 + noise(i) * 4, 1, "#d3b782");
+  box(g, 1, H - 1, W - 2, 1, "#a8834f");
+  // filete de tinta e uma faixa na cor da raridade ou do braço
+  box(g, 3, 3, W - 6, 1, "#b8935a"); box(g, 3, H - 4, W - 6, 1, "#b8935a"); box(g, 3, 3, 1, H - 6, "#b8935a"); box(g, W - 4, 3, 1, H - 6, "#b8935a");
+  box(g, 0, 8, 3, Math.max(4, H - 16), shade(seal, -0.35)); box(g, 0, 8, 2, Math.max(4, H - 16), seal);
+}
+
+/** Tábua de baixo do nicho, onde ficam o nome e o preço, em pontos. */
+export const PLANK = 29;
+/** Nicho do armário: fundo de veludo, lâmpada na cor da raridade e a tábua com o preço. Aceso quando escolhido. */
+export function drawNiche(g: G, w: number, h: number, t: number, o: { tint: string; rank: number; on: boolean; gone: boolean; calm: boolean }) {
+  const floor = h - PLANK, cx = Math.round(w / 2), lamp = o.gone ? "#5a4a44" : mix(o.tint, "#ffd9a0", 0.35);
+  // moldura
+  box(g, 0, 0, w, h, INK); box(g, 1, 1, w - 2, h - 2, o.on ? BRASS : "#7c4e28"); box(g, 1, 1, w - 2, 1, o.on ? "#fff0c0" : "#b87c40"); box(g, 1, 1, 1, h - 2, o.on ? "#ffe6a8" : "#a06a36"); box(g, 3, 3, w - 6, floor - 3, INK);
+  // veludo em dobras, mais escuro nos cantos
+  const cloth = mix("#3d1420", o.tint, 0.1);
+  for (let x = 4; x < w - 4; x++) { const fold = Math.sin(x * 0.55) * 0.5 + Math.sin(x * 0.21 + 1) * 0.5, side = Math.abs(x - cx) / (w / 2); box(g, x, 4, 1, floor - 4, shade(cloth, fold * 0.16 - side * side * 0.5)); }
+  mist(g, 4, 4, w - 8, 7, INK, 0.9, 0);
+  // luz da lâmpada
+  const beat = o.calm ? 0 : Math.sin(t * 2.3 + o.rank) * 0.03, power = o.gone ? 0.12 : o.on ? 0.62 : 0.36;
+  g.save(); g.beginPath(); g.rect(4, 4, w - 8, floor - 4); g.clip();
+  glow(g, cx, 7, Math.min(w * 0.42, floor), lamp, power + beat); glow(g, cx, floor - 4, w * 0.3, lamp, power * 0.7);
+  g.restore();
+  pool(g, cx, floor - 2, Math.round(w * 0.27), 3, lamp, o.gone ? 0.3 : 0.8);
+  box(g, cx - 1, 2, 2, 3, "#5c3812"); taper(g, cx, 4, 5, 11, 4, "#8a5c26"); box(g, cx - 5, 7, 11, 1, BRASS); box(g, cx - 2, 8, 5, 2, o.gone ? "#6b5a50" : "#fff6d0");
+  // pedestal de madeira
+  box(g, cx - 13, floor - 4, 27, 1, "#c98f4e"); box(g, cx - 13, floor - 3, 27, 3, "#6b4426"); box(g, cx - 11, floor - 2, 23, 1, "#8a5a30");
+  // peça rara: faíscas subindo
+  if (!o.gone && o.rank >= 3 && !o.calm) for (let i = 0; i < o.rank * 2; i++) { const k = (t * 0.32 + noise(i * 5)) % 1, x = cx + (noise(i * 9 + 1) - 0.5) * w * 0.55, y = floor - 5 - k * (floor - 14); g.globalAlpha = Math.sin(k * Math.PI); box(g, x, y, k > 0.6 ? 1 : 2, k > 0.6 ? 1 : 2, i % 2 ? o.tint : "#fff3cf"); g.globalAlpha = 1; }
+  // tábua
+  box(g, 1, floor, w - 2, PLANK - 1, "#5a3620"); box(g, 1, floor, w - 2, 1, o.on ? "#ffe6a8" : "#d39a56"); box(g, 1, floor + 1, w - 2, 2, "#8f5c30"); mist(g, 1, floor + 3, w - 2, PLANK - 5, "#33190f", 0.2, 0.85);
+  for (let i = 0; i < w / 11; i++) box(g, 3 + noise(i * 3 + o.rank) * (w - 20), floor + 5 + noise(i + 30) * (PLANK - 9), 5 + noise(i) * 12, 1, "#6e4428");
+  box(g, 1, h - 2, w - 2, 1, "#23130e");
+}
+
+/** Fundo da árvore: noite de ameixa com névoa, estrelas e constelações riscadas em latão. */
+export function drawAstral(g: G, w: number, h: number) {
+  box(g, 0, 0, w, h, "#130c1c");
+  mist(g, 0, 0, w, Math.round(h * 0.6), "#241233", 0.7, 0); mist(g, 0, Math.round(h * 0.5), w, h - Math.round(h * 0.5), "#0b1f26", 0, 0.75);
+  for (const [x, y, rx, ry, c] of [[0.18, 0.28, 0.24, 0.2, "#43204f"], [0.82, 0.22, 0.26, 0.2, "#4a2030"], [0.76, 0.8, 0.28, 0.22, "#173f45"], [0.2, 0.78, 0.24, 0.2, "#1d2f55"]] as const) pool(g, Math.round(w * x), Math.round(h * y), Math.round(w * rx), Math.round(h * ry), c, 0.4);
+  for (let i = 0; i < (w * h) / 420; i++) { const x = Math.floor(noise(i * 3 + 1) * w), y = Math.floor(noise(i * 7 + 2) * h), k = noise(i + 5); box(g, x, y, 1, 1, k > 0.85 ? "#fff3cf" : k > 0.5 ? "#a88fb8" : "#5a4670"); if (k > 0.97) { box(g, x - 1, y, 3, 1, "#e8cf9a"); box(g, x, y - 1, 1, 3, "#e8cf9a"); } }
+  // constelações: poucas, só nos cantos, onde não há habilidade
+  for (let k = 0; k < 4; k++) {
+    const ox = (k % 2 ? 0.8 : 0.05) * w, oy = (k > 1 ? 0.74 : 0.06) * h, pts = Array.from({ length: 5 }, (_, i) => [ox + (i / 4) * w * 0.15, oy + noise(k * 11 + i) * h * 0.18] as const);
+    pts.forEach(([x, y], i) => { const next = pts[i + 1]; if (next) { const n = Math.ceil(Math.hypot(next[0] - x, next[1] - y)); for (let q = 3; q < n - 2; q += 3) box(g, x + ((next[0] - x) * q) / n, y + ((next[1] - y) * q) / n, 1, 1, "#7a5a3a"); } box(g, x - 1, y, 3, 1, BRASS); box(g, x, y - 1, 1, 3, BRASS); box(g, x, y, 1, 1, "#fff3cf"); });
+  }
+}
+/** Moldura de latão por cima do mapa, como a de uma carta de tarô. */
+export function drawFrame(g: G, w: number, h: number) {
+  g.clearRect(0, 0, w, h);
+  for (const [k, c] of [[3, INK], [4, "#8a5c26"], [7, "#5c3812"]] as const) { box(g, k, k, w - k * 2, 1, c); box(g, k, h - k - 1, w - k * 2, 1, c); box(g, k, k, 1, h - k * 2, c); box(g, w - k - 1, k, 1, h - k * 2, c); }
+  corner(g, 2, 2, 1, 1); corner(g, w - 2, 2, -1, 1); corner(g, 2, h - 2, 1, -1); corner(g, w - 2, h - 2, -1, -1);
+}
