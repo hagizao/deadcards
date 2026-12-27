@@ -31,6 +31,11 @@ describe("ficha do herói", () => {
     expect(damage / 2000 / sheet.attack.dps).toBeLessThan(1.04);
   });
 
+  it("todo ponto de velocidade conta: Movimentação maior dá mais golpes", () => {
+    const hits = [80, 82, 84, 86, 88, 90].map((MOV) => train(build({ level: 100, stats: { ...stats, MIR: 300, MOV } }), 6000, false).damage);
+    for (let i = 1; i < hits.length; i++) expect(hits[i]).toBeGreaterThan(hits[i - 1]);
+  });
+
   it("a recarga da ficha é o tempo entre um especial e outro", () => {
     const b = build({ hero: "Seven" }), { casts, sheet } = train(b, 6000, true);
     expect(sheet.special.cooldown).toBeCloseTo(cooldown(heroUnit(b)) / 10);

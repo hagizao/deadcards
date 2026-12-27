@@ -672,14 +672,14 @@ function heroTurn(sim: Sim, u: Unit) {
     if (has(u, "echo")) { const left = alive.filter((e) => !e.dead); if (left.length) { sim.events.push({ t: "echo", id: u.id }); u.soft = 0.5; ability(sim, u, left); u.soft = undefined; } }
     if (u.relic === "echoShard" && ++u.stack % 2 === 0) { sim.events.push({ t: "echo", id: u.id }); const left = alive.filter((e) => !e.dead); if (left.length) ability(sim, u, left); }
   }
-  if (u.fury > 0) u.cd -= 0.4;
-  if (has(u, "firstGear") && sim.fightTicks < 100) u.cd--;
-  if (has(u, "frenzy") && u.hp < u.maxHp / 2) u.cd--;
-  if (--u.cd > 0 || u.ability < CAST_TICKS) return;
+  const haste = 1 + (u.fury > 0 ? 0.4 : 0) + (has(u, "firstGear") && sim.fightTicks < 100 ? 1 : 0) + (has(u, "frenzy") && u.hp < u.maxHp / 2 ? 1 : 0);
+  u.cd -= haste;
+  if (u.cd > 0 || u.ability < CAST_TICKS) return;
   const target = focus(u, alive.filter((e) => !e.dead && e.x - u.x <= (aiming ? SHOT_RANGE : u.range)));
   if (!target) return;
   u.aim = target.id;
-  u.cd = Math.max(u.cd, 0) + u.every;
+  // a fração que sobrou conta para o próximo golpe, senão um bônus pequeno de velocidade se perderia; quem ficou esperando alvo não acumula nada
+  u.cd = (u.cd > -haste ? u.cd : 0) + u.every;
   strike(sim, u, target, (aiming ? 0.6 : 1) + (has(u, "overflow") ? 0.4 * edge(u) : 0), u.melee && !aiming);
   if (u.jewels?.length && (u.swings = (u.swings ?? 0) + 1) % COMBO === 0) spark(sim, u, "combo", target);
   if (has(u, "ricochet")) for (const e of enemies(sim).filter((e) => e !== target && !e.hidden && e.x < FIELD - 4).sort((a, b) => Math.abs(a.x - target.x) - Math.abs(b.x - target.x)).slice(0, 2)) { sim.events.push({ t: "arc", from: target.id, to: e.id, talent: "ricochet" }); hurt(sim, e, power(u) * 0.5, false, u); }
