@@ -33,7 +33,7 @@ const babaRig: Rig = {
     if (p.f % 4 < 3 && !p.lift && !p.run) b.map(-18, y - 23 - (p.f % 4 === 1 ? 1 : 0), PIGEON, PIG);
   },
   low: (b, p) => { const y = p.hip + 2, run = p.run ? p.f : -1, bx = run < 0 ? 0 : Math.sin((run / 6) * 6.283) * 5, by = run < 0 ? 0 : Math.max(0, Math.cos((run / 6) * 6.283)) * 4; b.poly([[-6 + p.x, p.hip - 2], [5 + p.x, p.hip - 2], [9, y + 3], [7 + p.sway, y + 7], [3, y + 5], [-1 + p.sway, y + 7], [-6, y + 3]], "#6b4a34"); b.limb(-13, y + 1, 10, y + 1, 1.3, 1.3, "#5ac07c", true); hen(b, -8, y + 2, -7 + bx + (p.tag === "st0" ? 6 : 0), p.lift - by - (p.tag === "st0" ? 9 : 0), "#3a8a58"); },
-  front: (b, p) => { b.limb(-4 + p.x, p.sh + 1, 5 + p.x, p.sh + 1, 1.5, 1.5, "#b82a3c", true); b.limb(1 + p.x, p.sh + 2, -4 + p.x, p.sh + 6, 1.4, 2, "#b82a3c", true); b.limb(1 + p.x, p.sh + 2, 6 + p.x, p.sh + 6, 1.4, 2, "#b82a3c", true); b.ball(1 + p.x, p.sh + 2, 1.5, 1.5, "!#f06a72"); },
+  front: (b, p) => { b.limb(-2 + p.x, p.sh + 1, 4 + p.x, p.sh + 1, 0.9, 0.9, "#b82a3c", true); b.box(-1 + p.x, p.sh + 3, 2, 2, "#b82a3c"); b.box(2 + p.x, p.sh + 3, 2, 2, "#8a1c2c"); b.box(1 + p.x, p.sh + 1, 1, 2, "#f06a72"); },
   gun: (b, x, y, a, p) => { teacup(b, x, y, a, p.tag !== "empty"); if (p.tag === "tea") { b.box(x + 1, y - 10 - (p.f % 2), 1, 2, "#e4eaf0"); b.box(x + 3, y - 12 + (p.f % 2), 1, 2, "#e4eaf0"); } },
   farItem: saucer,
 };
