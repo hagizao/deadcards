@@ -29,40 +29,40 @@ const cabinet = (g: CanvasRenderingContext2D, box: SceneBox) => drawCabinet(g, b
 
 export type Pick = { hero: number; slot: Slot | LookSlot | JewelSlot };
 
-/** O armário do time: uma placa por herói, com rosto, poder e os cinco espaços. O escolhido aparece inteiro na vitrine, já vestido, com as joias, os cosméticos e os atributos. */
-export function TeamPanel({ heroes, skins, specials, view, picked, onPick, onTree }: { heroes: HeroInfo[]; skins: HeroSkin[]; specials: boolean[]; view: View; picked: Pick; onPick: (p: Pick) => void; onTree: (hero: number) => void }) {
+/** O armário do time. Na tela grande (`wide`), os três lado a lado, cada um inteiro com os itens embaixo. Na estreita: uma placa por herói, com rosto, poder e os cinco espaços. O escolhido aparece inteiro na vitrine, já vestido, com as joias, os cosméticos e os atributos. */
+export function TeamPanel({ heroes, skins, specials, view, picked, wide, onPick, onTree }: { wide?: boolean; heroes: HeroInfo[]; skins: HeroSkin[]; specials: boolean[]; view: View; picked: Pick; onPick: (p: Pick) => void; onTree: (hero: number) => void }) {
   const t = useT(IDLE);
   return (
-    <section className="pixel-panel isolate flex min-w-0 flex-col gap-3 p-3 pixel-tan sm:p-4" aria-label={t.team}>
-      <Texture still draw={cabinet} />
-      {heroes.map((info, i) => <HeroRow key={i} info={info} skin={skins[i]} special={specials[i]} view={view} hero={i} picked={picked.hero === i ? picked.slot : null} onPick={(slot) => onPick({ hero: i, slot: slot ?? picked.slot })} onTree={() => onTree(i)} />)}
+    <section className={wide ? "grid grid-cols-3 gap-4" : "pixel-panel isolate flex min-w-0 flex-col gap-3 p-3 pixel-tan sm:p-4"} aria-label={t.team}>
+      {!wide && <Texture still draw={cabinet} />}
+      {heroes.map((info, i) => <HeroRow key={i} info={info} skin={skins[i]} special={specials[i]} view={view} hero={i} wide={wide} picked={picked.hero === i ? picked.slot : null} onPick={(slot) => onPick({ hero: i, slot: slot ?? picked.slot })} onTree={() => onTree(i)} />)}
     </section>
   );
 }
 
-function HeroRow({ info, skin, special, view, hero, picked, onPick, onTree }: { info: HeroInfo; skin: HeroSkin; special: boolean; view: View; hero: number; picked: Pick["slot"] | null; onPick: (s?: Pick["slot"]) => void; onTree: () => void }) {
+function HeroRow({ info, skin, special, view, hero, wide, picked, onPick, onTree }: { wide?: boolean; info: HeroInfo; skin: HeroSkin; special: boolean; view: View; hero: number; picked: Pick["slot"] | null; onPick: (s?: Pick["slot"]) => void; onTree: () => void }) {
   const t = useT(IDLE);
   const role = useLabel();
   const names = useT(STAT_NAMES);
   const { name, position, stats } = info, gear = view.save.gear[hero], look = view.save.worn?.[hero], adorn = view.save.adorn?.[hero], state = view.heroes[hero], down = state?.dead && view.phase !== "dead";
   const { xp, tree } = trainedOf(view.save, info.id), level = levelOf(xp), free = pointsAt(level) - spent(tree), recruit = info.id.startsWith("recruit-");
-  const set = activeSet(gear);
+  const set = activeSet(gear), whole = wide || !!picked;
   const sets = Object.values(gear).map((i) => i && setOf(i)).filter((s) => !!s);
   const lead = set ?? sets.sort((a, b) => sets.filter((s) => s === b).length - sets.filter((s) => s === a).length)[0];
   const plaque = useCallback((g: CanvasRenderingContext2D, box: SceneBox) => drawPlaque(g, box.w, box.h, skin.ring, !!picked), [skin.ring, picked]);
   const slots = (
-    <div className={`grid grid-cols-5 ${picked ? "col-span-2 gap-2 sm:col-span-1" : "w-full gap-2 sm:w-auto sm:gap-1"}`}>
+    <div className={`grid grid-cols-5 ${wide ? "gap-2" : picked ? "col-span-2 gap-2 sm:col-span-1" : "w-full gap-2 sm:w-auto sm:gap-1"}`}>
       {SLOTS.map((slot) => {
         const item = gear[slot], on = picked === slot;
         return (
           <button key={slot} type="button" aria-pressed={on} aria-label={`${name}, ${t.slots[slot]}`} title={t.slots[slot]} onClick={() => onPick(slot)}
-            className={`${slotBtn} ${picked ? "" : "sm:w-10"} ${on ? "bg-px-face" : ""}`}
+            className={`${slotBtn} ${whole ? "" : "sm:w-10"} ${on ? "bg-px-face" : ""}`}
             style={{ "--px-edge": on ? "var(--color-dl-text)" : item ? rarityOf(item.rarity).c : undefined, "--px-tint": item ? rarityOf(item.rarity).c : undefined } as React.CSSProperties}>
             {item ? <ItemIcon item={item} className="size-9" /> : <SlotShape slot={slot} />}
           </button>
         );
       })}
-      {picked && <>
+      {whole && <>
         {JEWEL_SLOTS.map((slot) => { const j = jewel(adorn?.[slot]); return <Adorn key={slot} on={picked === slot} place={t.jewelSlots[slot]} who={name} name={j && t.jewels[j.key]} tier={j && rankTier(j.rank).c} icon={j && jewelIcon(j)} shape={JEWEL_SHAPES[slot]} onClick={() => onPick(slot)} />; })}
         {LOOK_SLOTS.map((slot) => { const worn = cosmetic(look?.[slot] ?? ""); return <Adorn key={slot} on={picked === slot} place={t.lookSlots[slot]} who={name} name={worn && t.looks[worn.key]} tier={worn && lookTier(worn).c} icon={worn && lookIcon(worn)} shape={LOOK_SHAPES[slot]} onClick={() => onPick(slot)} />; })}
       </>}
@@ -70,13 +70,13 @@ function HeroRow({ info, skin, special, view, hero, picked, onPick, onTree }: { 
   );
   const about = (
     <span className="flex min-w-0 flex-1 flex-col font-pixel text-pixel text-shadow-pixel">
-      <span className={`truncate ${picked ? "font-pixel-display text-pixel-title text-px-gold" : "text-dl-text"}`} title={name}>{name}</span>
-      {!recruit && <span className="flex flex-col gap-1"><span style={{ color: levelColor(level) }}>{t.level.name(level)}</span><LevelBar xp={xp} thin />{picked && <LevelLeft xp={xp} />}</span>}
+      <span className={`truncate ${whole ? "font-pixel-display text-pixel-title text-px-gold" : "text-dl-text"}`} title={name}>{name}</span>
+      {!recruit && <span className="flex flex-col gap-1"><span style={{ color: levelColor(level) }}>{t.level.name(level)}</span><LevelBar xp={xp} thin />{whole && <LevelLeft xp={xp} />}</span>}
       {down ? <span className="text-amber-200">{t.returnsIn(state.back)}</span>
         : <span className="text-px-dim">{t.power} <span className="text-px-gold">{short(heroPower(buildOf(view.save, info, hero)))}</span></span>}
     </span>
   );
-  if (!picked) return (
+  if (!whole) return (
     <article className="relative isolate flex flex-wrap items-center gap-x-3 gap-y-2 p-3">
       <Texture still draw={plaque} />
       <button type="button" aria-pressed={false} onClick={() => onPick()}
@@ -87,17 +87,24 @@ function HeroRow({ info, skin, special, view, hero, picked, onPick, onTree }: { 
       {slots}
     </article>
   );
+  const grow = !recruit && <PixelButton gold={free > 0} className="w-full" onClick={onTree}><Branch />{free > 0 ? t.tree.free(free) : t.tree.open}</PixelButton>;
   return (
-    <article className="relative isolate flex flex-col gap-3 p-3">
+    <article className={`relative isolate flex min-w-0 flex-col gap-3 ${wide ? "@container p-4" : "p-3"}`}>
       <Texture still draw={plaque} />
-      <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
+      {wide ? <>
+        <div className="flex flex-col gap-3 @xs:flex-row">
+          <button type="button" aria-pressed={!!picked} aria-label={name} onClick={() => onPick()} className="relative isolate h-56 shrink-0 cursor-pointer transition-[filter] hover:brightness-115 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 @max-xs:w-full @xs:w-1/2"><Stand skin={skin} down={!!down} /></button>
+          <div className="flex min-w-0 flex-1 flex-col justify-center gap-3">{about}{grow}</div>
+        </div>
+        {slots}
+      </> : <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
         <div className="relative isolate w-32 max-sm:min-h-44 sm:row-span-2 sm:w-36"><Stand skin={skin} down={!!down} /></div>
         <div className="flex flex-col justify-center gap-2">
           {about}
-          {!recruit && <PixelButton gold={free > 0} className="w-full" onClick={onTree}><Branch />{free > 0 ? t.tree.free(free) : t.tree.open}</PixelButton>}
+          {grow}
         </div>
         {slots}
-      </div>
+      </div>}
       <Paper quiet seal={skin.ring} className="gap-1! font-pixel text-pixel">
         <p className="flex flex-wrap gap-x-3 text-px-paper-dim"><span className="text-px-paper-ink">{special ? t.special : role(position)}</span>{lead && <span><span className={set ? "text-px-apple-dark" : ""}>{t.sets[lead]}</span> {set ? t.setOn : t.setCount(sets.filter((s) => s === lead).length)}</span>}</p>
         <dl className="grid grid-cols-3 gap-x-6" aria-label={t.cardStats} title={t.cardStats}>
