@@ -323,7 +323,7 @@ Quando a carta veste um chapéu ou uma peça de costas, a do herói sai. O traç
 - **Quem é:** cientista explorador que morreu congelado no Ártico e continua otimista.
 - **Corpo e rosto:** corpulento, barba e cabelo ruivos volumosos, pele azulada de frio.
 - **Roupa:** casaco azul grosso, pele de animal branca e cinza jogada em um ombro, calça azul, botas felpudas com grampos de gelo, bolsas de couro e frascos no cinto.
-- **Arma e objetos:** nas costas, um artefato: a pedra azul-escura de runas acesas em ciano que ele agarrava quando morreu congelado. Ela abraça os dois ombros e desce num gancho; não é bicho nem asa. Canhão curto de gelo azul e branco e granadas de vidro.
+- **Arma e objetos:** nas costas, um artefato: a pedra azul-escura de runas acesas em ciano que ele agarrava quando morreu congelado. É um bloco quase reto atravessado nos ombros, de pontas cortadas, com um gancho descendo; não é bicho nem asa. Canhão curto de gelo azul e branco e granadas de vidro.
 - **Cores:** azul-claro, ruivo, branco da pele, ciano aceso.
 - **Não pode faltar:** barba ruiva, pele branca no ombro e a pedra azul de runas acesas nas costas.
 - **Parado:** solta fumaça de frio pela boca, bate as mãos e as runas da pedra pulsam.
