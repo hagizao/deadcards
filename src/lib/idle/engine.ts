@@ -343,7 +343,8 @@ function heroTurn(sim: Sim, u: Unit) {
   const near = foes.reduce<Unit | null>((a, e) => (!a || e.x < a.x ? e : a), null);
   // antes de chegar, quem luta de perto para e dá um tiro de longe
   const gap = near ? near.x - u.x : 0, aiming = u.melee && gap > u.range + 26 && gap <= SHOT_RANGE;
-  const goal = aiming && u.cd <= 4 ? u.x : u.melee && near ? Math.max(u.home, Math.min(266, near.x - u.range + 4)) : u.home;
+  // com o especial começado ele não para para mirar: vai até o inimigo, senão nunca solta e segura a vez dos outros
+  const goal = aiming && u.cd <= 4 && u.ability >= CAST_TICKS ? u.x : u.melee && near ? Math.max(u.home, Math.min(266, near.x - u.range + 4)) : u.home;
   const dx = Math.max(-u.speed, Math.min(u.speed, goal - u.x));
   u.x += dx;
   u.moving = Math.abs(dx) > 0.5;
