@@ -8,11 +8,13 @@ import type { Sprite } from "./sprites";
 type G = CanvasRenderingContext2D;
 export type HudText = { wave: (n: number) => string; scenes: Record<SceneKey, string>; best: string; souls: string; run: string; waves: (n: number) => string };
 /** O que muda fora da luta e o motor não sabe. */
-export type HudStats = { best: number; souls: number; runs: number; names: string[] };
+export type HudStats = { best: number; souls: number; runs: number; names: string[]; /** Parte da largura coberta pela gaveta aberta, de 0 a 1. */ covered?: number };
 export type HudHero = { name: string; face: Sprite; tall: number; ring: string; hp: number; shield: number; charge: number; dead: boolean; back: number };
 
 /** Altura do painel de baixo: os três heróis e, sob eles, uma faixa com os números. */
 export const HUD_H = 62;
+/** No palco largo os números vão para o canto de cima e sobra só a faixa dos heróis. */
+export const WIDE_H = 32;
 
 const INK = "#0a1014", CREAM = "#ffefd7", GOLD = "#dfb15e";
 const box = (g: G, x: number, y: number, w: number, h: number, c: string) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
@@ -49,9 +51,9 @@ export function waveCorner(g: G, vw: number, wave: number) {
   pixelLabel(g, n, vw - w / 2 - 1, 28, "display", CREAM);
 }
 
-export function consolePanel(g: G, vw: number, heroes: HudHero[], stats: HudStats, text: HudText, fmt: (n: number) => string, time: number) {
+export function consolePanel(g: G, vw: number, heroes: HudHero[], stats: HudStats | null, text: HudText, fmt: (n: number) => string, time: number) {
   const top = VIEW_H + 3, each = Math.floor((vw - 8) / 3);
-  box(g, 0, VIEW_H, vw, HUD_H, "#0f2128"); box(g, 0, VIEW_H, vw, 1, INK);
+  box(g, 0, VIEW_H, vw, stats ? HUD_H : WIDE_H, "#0f2128"); box(g, 0, VIEW_H, vw, 1, INK);
   heroes.forEach((h, i) => {
     const x = 2 + i * (each + 2), dim = h.dead, ready = h.charge >= 1 && !dim;
     if (i) box(g, x - 1, top + 3, 1, 23, "#1f3b45");
@@ -69,6 +71,7 @@ export function consolePanel(g: G, vw: number, heroes: HudHero[], stats: HudStat
     bar(g, bx, top + 21, bw, 5, h.charge, ready ? "#ffc84a" : "#c9852a", ready ? "#fff0b0" : "#dfb15e");
     if (ready) box(g, bx + 1 + ((time * 40) % (bw - 4)), top + 22, 2, 3, "#ffffff");
   });
+  if (!stats) return;
   // os números, na mesma coluna dos heróis: ícone, nome em cima e valor grande embaixo
   box(g, 4, top + 31, vw - 8, 1, "#1f3b45");
   const facts = [["best", text.best, fmt(stats.best), CREAM], ["souls", text.souls, fmt(stats.souls), "#8fffe0"], ["run", text.run, fmt(stats.runs), CREAM]] as const;
@@ -78,6 +81,19 @@ export function consolePanel(g: G, vw: number, heroes: HudHero[], stats: HudStat
     pixelLabel(g, fit(name, "text", each - 25), x + 24, y + 7, "text", "#a8c4c2", 1, "left");
     pixelLabel(g, fit(value, "display", each - 25), x + 24, y + 18, "display", color, 1, "left");
   });
+}
+
+/** Números no canto do palco largo. Contra o chefão (`wave`), a barra dele pede espaço: some o nome de cada um e entra a onda. */
+export function statsCorner(g: G, stats: HudStats, text: HudText, fmt: (n: number) => string, wave: number) {
+  if (wave && stats.covered) return;
+  const facts = [["best", text.best, fmt(stats.best), CREAM], ["souls", text.souls, fmt(stats.souls), "#8fffe0"], ["run", text.run, fmt(stats.runs), CREAM]] as const;
+  facts.forEach(([key, name, value, color], i) => {
+    const y = 11 + i * 14;
+    icon(g, key, 11, y);
+    pixelLabel(g, value, 21, y, "text", color, 1, "left");
+    if (!wave && !stats.covered) pixelLabel(g, name, 25 + labelWidth(value, "text"), y, "text", "#d6e3e0", 1, "left");
+  });
+  if (wave) pixelLabel(g, text.wave(wave), 5, 53, "text", CREAM, 1, "left");
 }
 
 /** Aviso no alto do palco; se não couber na fonte de título, vai na de texto. */

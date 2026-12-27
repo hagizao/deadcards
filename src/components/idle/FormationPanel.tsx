@@ -41,14 +41,15 @@ export function FormationPanel({ game, view, cards, heroes, onOpenCard, onSwap }
               <PixelButton key={key} pressed={formation.key === key} disabled={!camp} label={t.formations[key]} className="flex-1 sm:w-16 sm:flex-none" onClick={() => { setHeld(null); game.edit((s) => ({ ...s, formation: { ...s.formation, key } })); }}><Marks shape={key} /></PixelButton>
             ))}
           </div>
-          <button type="button" aria-expanded={open} aria-controls="idle-cards" onClick={() => { setHeld(null); setOpen(!open); }} className={`${pixelBtn} w-full text-dl-text sm:w-auto`}>
+          <button type="button" aria-expanded={open} aria-controls="idle-cards" onClick={() => { setHeld(null); setOpen(!open); }} className={`${pixelBtn} w-full text-dl-text sm:w-auto xl:hidden`}>
             {open ? t.hideCards : t.showCards}
             <svg viewBox="0 0 7 4" aria-hidden className={`h-2 w-3.5 fill-current ${open ? "rotate-180" : ""}`} shapeRendering="crispEdges"><path d="M0 0h7v1H6v1H5v1H4v1H3V3H2V2H1V1H0z" /></svg>
           </button>
         </div>
       </div>
 
-      {open && <div id="idle-cards" className="flex flex-col gap-4">
+      {/* na gaveta do desktop as cartas ficam sempre abertas */}
+      <div id="idle-cards" className={`flex-col gap-4 ${open ? "flex" : "hidden xl:flex"}`}>
       <p className="font-pixel text-pixel text-pretty text-px-dim">{camp ? t.formationHint : t.locked}</p>
       {/* da retaguarda à frente, como no palco; as três cartas ficam sempre lado a lado, para a altura não mudar com a formação */}
       <div className="grid grid-cols-3 gap-3 sm:gap-6">
@@ -75,7 +76,7 @@ export function FormationPanel({ game, view, cards, heroes, onOpenCard, onSwap }
           );
         })}
       </div>
-      </div>}
+      </div>
     </section>
   );
 }

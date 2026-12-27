@@ -106,6 +106,9 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-26 — Jogo idle: o filete fino com quadradinhos nos cantos vale para todos os painéis da página (`pixel-panel`): dourado no palco e no herói escolhido, petróleo nos outros e couro na mochila — uma moldura só para a página inteira.
 - 2026-12-27 — Jogo idle, disposição: no desktop, luta e formação de um lado, time e mochila do outro, para ver os três heróis e os itens sem rolar. A formação fica recolhida numa barra; os atributos aparecem só no herói escolhido (a vida já está no palco); a mochila mostra só o que serve no espaço escolhido, com "Ver tudo" — antes tudo ficava aberto e longe do que se usa junto.
 - 2026-12-27 — Jogo idle: durante a luta, a ficha do item mostra uma linha de aviso no lugar dos botões travados.
+- 2026-12-27 — Jogo idle, disposição (troca a de duas colunas): no desktop o jogo toma a largura toda e quase toda a altura da janela; time com mochila e formação ficam em duas abas presas à borda, que abrem uma gaveta por cima dele — pedido do dono: o jogo é o principal, o resto aparece quando se clica. No celular continua tudo empilhado.
+- 2026-12-27 — Palco largo: abre mais cenário dos dois lados sem mudar as distâncias da luta; os números vão para o canto de cima e embaixo fica só a faixa dos heróis.
+- 2026-12-27 — Botão "Cards Game": uma miniatura da janela do jogo (cidade de noite, lua, filete dourado com cantos), no lugar do botão vermelho com brilho, que o dono achou feio.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.

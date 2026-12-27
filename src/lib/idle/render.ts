@@ -4,7 +4,7 @@ import { FOE_FRAMES, foeArt, type FoePose } from "./foeArt";
 import { claws, release, warn } from "./foeFx";
 import { BOSS_PLAN, isRare, type FoeSkill, type RareKey } from "./foes";
 import type { BossKey } from "./items";
-import { consolePanel, HUD_H, notice, waveCorner, wavePlate, type HudHero, type HudStats, type HudText } from "./hud";
+import { consolePanel, HUD_H, notice, statsCorner, WIDE_H, waveCorner, wavePlate, type HudHero, type HudStats, type HudText } from "./hud";
 import { pixelLabel } from "./pixelLabel";
 import { SPECIALS, type Form } from "./specials";
 import { boom, dot, later, line, oval, ring, smooth, type ArtPose, type Fx, type HeroArt, type Move, type Spot } from "./heroes/kit";
@@ -77,6 +77,8 @@ function glow(g: CanvasRenderingContext2D, x: number, y: number, r: number, colo
 
 export type Renderer = { frame: (sim: Sim, events: SimEvent[], dt: number, skins: HeroSkin[], stats?: HudStats) => void; reset: () => void };
 
+/** Largura máxima do palco, em pontos: acima disso o cenário repetiria demais. */
+const MAX_W = 440;
 export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; text: StageText; /** Teto rasgado e transparente, para o widget. Na página a janela é inteira. */ torn?: boolean }): Renderer {
   let small = canvas(FIELD, VIEW_H);
   let shown = 0, pop = 0;
@@ -107,12 +109,14 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
     // em tela estreita o campo é mais curto e os bonecos ficam do mesmo tamanho: nada encolhe demais no celular
     const box = out.getBoundingClientRect();
     if (!box.width) return;
-    const hud = opts.text.hud, full = VIEW_H + (hud ? HUD_H : 0);
-    const vw = Math.max(200, Math.min(FIELD, Math.round((full * box.width) / box.height)));
+    const hud = opts.text.hud, wide = box.width / box.height > 1.5, full = VIEW_H + (hud ? (wide ? WIDE_H : HUD_H) : 0);
+    const vw = Math.max(200, Math.min(wide ? MAX_W : FIELD, Math.round((full * box.width) / box.height)));
     if (small.c.width !== vw || small.c.height !== full) small = canvas(vw, full);
     const k = Math.max(1, Math.ceil((box.width * devicePixelRatio) / vw));
     if (out.width !== vw * k) { out.width = vw * k; out.height = full * k; }
-    const g = small.g, sx = (x: number) => (x * vw) / FIELD;
+    const g = small.g, spare = Math.max(0, vw - FIELD) * 0.4;
+    // palco largo: a luta guarda as distâncias no meio, e a sobra vira caminho para entrar dos dois lados
+    const sx = (x: number) => (!spare ? (x * vw) / FIELD : x < 0 ? x : x < 30 ? x * (1 + spare / 30) : x < 180 ? x + spare : 180 + spare + ((x - 180) * (vw - 180 - spare)) / (FIELD - 180));
     time += dt;
 
     const find = (id: number) => sim.units.find((u) => u.id === id);
@@ -256,7 +260,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalAlpha = 1;
     g.clearRect(0, 0, vw, full);
-    const backdrop = () => { for (const l of art.layers) { const off = Math.floor(scroll * l.speed) % TILE; g.drawImage(l.img, -off, 0); if (TILE - off < vw) g.drawImage(l.img, TILE - off, 0); } };
+    const backdrop = () => { for (const l of art.layers) { const off = Math.floor(scroll * l.speed) % TILE; for (let x = -off; x < vw; x += TILE) g.drawImage(l.img, x, 0); } };
     backdrop();
     // no tremor o fundo parado fica por baixo, para a beira não abrir
     if (shake > 0 && !opts.calm) { g.translate(Math.round((Math.random() - 0.5) * shake * 9), Math.round((Math.random() - 0.5) * shake * 7)); backdrop(); }
@@ -460,27 +464,30 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
     if (sim.phase === "dead") { g.fillStyle = "rgba(10,6,14,0.62)"; g.fillRect(-8, -8, vw + 16, VIEW_H + 16); }
     g.globalCompositeOperation = "source-over";
 
+    // com a gaveta aberta, o que fica no alto se centra na parte do palco que sobra
+    const clear = Math.round(vw * (1 - (stats?.covered ?? 0)));
     const chief = sim.phase === "fight" ? sim.units.find((u) => u.boss && (!u.dead || (seen.get(u.id)?.fade ?? 0) > 0.05)) : undefined;
     if (chief) {
       const k = Math.max(0, chief.hp / chief.maxHp);
       if (bossId !== chief.id) { bossId = chief.id; ghost = 1; }
       ghost = k > ghost ? k : Math.max(k, ghost - dt * 0.22);
-      bossBar(g, vw, chief, ghost, time, opts.text, seen.get(chief.id)?.fade ?? 1);
+      bossBar(g, clear < vw ? clear - 42 : vw, chief, ghost, time, opts.text, seen.get(chief.id)?.fade ?? 1);
     }
     if (hud && stats) {
       const wave = Math.max(1, sim.wave + (sim.phase === "walk" ? 1 : 0));
       if (wave !== shown) { shown = wave; pop = 0.5; }
       pop = Math.max(0, pop - dt);
       // com o time caído, o alto fica livre para o resumo da tentativa
-      if (chief) waveCorner(g, vw, wave); else if (sim.phase !== "dead") wavePlate(g, vw, wave, scene, hud, pop);
+      if (wide) statsCorner(g, stats, hud, short, chief ? wave : 0); else if (chief) waveCorner(g, vw, wave);
+      if (!chief && sim.phase !== "dead") wavePlate(g, clear, wave, scene, hud, pop);
       const guest = sim.units.find((u) => !u.dead && isRare(u.kind));
-      if (!chief && sim.phase !== "dead") { if (omenNow(sim)) notice(g, vw, opts.text.omen, "#ff8a7a", time); else if (guest && isRare(guest.kind)) notice(g, vw, opts.text.rares[guest.kind], "#ffcf7a", time); }
+      if (!chief && sim.phase !== "dead") { if (omenNow(sim)) notice(g, clear, opts.text.omen, "#ff8a7a", time); else if (guest && isRare(guest.kind)) notice(g, clear, opts.text.rares[guest.kind], "#ffcf7a", time); }
       // na ordem do palco: quem está atrás à esquerda, a frente à direita
       const team = sim.units.filter((u) => u.side === "hero").sort((a, b) => b.line - a.line || a.lane - b.lane).map((u): HudHero => {
         const art = artFor(u), skin = skins[u.slot];
         return { name: stats.names[u.slot] ?? "", face: art && skin?.hero ? artSprite(skin.hero, "idle", 0) : heroSprite(skin.look, "idle", 0), tall: art?.tall ?? 30, ring: skin.ring, hp: u.hp / u.maxHp, shield: u.shield / u.maxHp, charge: charged(u), dead: u.dead, back: u.back };
       });
-      consolePanel(g, vw, team, stats, hud, short, time);
+      consolePanel(g, vw, team, wide ? null : stats, hud, short, time);
     }
 
     const og = out.getContext("2d")!;

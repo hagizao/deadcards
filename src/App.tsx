@@ -2,6 +2,7 @@ import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/
 import { Suspense, lazy, useEffect, useId, useRef, useState } from "react";
 import { DataProvider, useData } from "./lib/data";
 import { FpsMeter } from "./components/FpsMeter";
+import { GameButton } from "./components/GameButton";
 import { gpuOff } from "./lib/perf";
 import { Home } from "./views/Home";
 import { Teams } from "./views/Teams";
@@ -326,12 +327,7 @@ function Shell() {
           </button>
           <nav className="hidden flex-1 items-center justify-center gap-1 xl:flex" aria-label={t.mainNav}>
             {/* o jogo é a única entrada em pixel art do menu */}
-            <button type="button" data-nav="idle" onClick={() => go("idle")} aria-current={tab === "idle" ? "page" : undefined}
-              className={`group relative mr-2 flex min-h-11 shrink-0 pixel-btn cursor-pointer items-center gap-2 pr-4 pb-1 pl-3 font-pixel text-pixel whitespace-nowrap transition-[filter] hover:brightness-115 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 ${tab === "idle" ? "pixel-btn-gold text-px-ink" : "text-dl-text pixel-btn-apple text-shadow-pixel"}`}>
-              <span aria-hidden className="absolute inset-0 overflow-hidden"><span className="absolute inset-y-0 -left-8 w-4 pixel-glint bg-white/35" /></span>
-              <PixelApple className="relative size-6.5 shrink-0 transition-transform duration-150 group-hover:-translate-y-0.5 motion-reduce:transition-none" />
-              <span className="relative">{t.game}</span>
-            </button>
+            <GameButton label={t.game} active={tab === "idle"} onClick={() => go("idle")} />
             {TABS.map((id) => (
               <button
                 key={id}
@@ -411,7 +407,7 @@ function Shell() {
       <nav className="noir-glass-strong fixed inset-x-0 bottom-0 z-40 flex border-t border-zinc-200/15 pb-[env(safe-area-inset-bottom)] xl:hidden" aria-label={t.mainNav}>
         <button type="button" data-nav="idle" onClick={() => go("idle")} aria-current={tab === "idle" ? "page" : undefined} aria-label={t.game}
           className={`flex min-h-16 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-1 text-[10px] font-bold tracking-wider uppercase focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-zinc-100 ${tab === "idle" ? "text-dl-text" : "text-px-gold hover:text-dl-text"}`}>
-          <span className={`flex h-7 w-9 pixel-btn items-center justify-center ${tab === "idle" ? "pixel-btn-gold" : "pixel-btn-apple"}`}><PixelApple className="size-6.5 -translate-y-px" /></span>
+          <PixelApple className="size-6.5" />
           <span className="max-w-full truncate px-0.5">Game</span>
         </button>
         {TABS.map((id) => (

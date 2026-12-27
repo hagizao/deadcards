@@ -11,12 +11,12 @@ import { ItemIcon, ItemName, PixelButton } from "./pixel";
  * O palco, numa moldura de pixel. Onda, vida, carga do especial, almas e recorde são desenhados
  * nele, em pixels (lib/idle/hud.ts); aqui ficam a versão para leitor de tela e o acampamento, que tem botão.
  */
-export function Stage({ game, view, skins, names }: { game: Game; view: View; skins: HeroSkin[]; names: string[] }) {
+export function Stage({ game, view, skins, names, aside, onTeam }: { game: Game; view: View; skins: HeroSkin[]; names: string[]; aside: boolean; onTeam: () => void }) {
   const t = useT(IDLE);
   const calm = !!useReducedMotion();
   const ref = useRef<HTMLCanvasElement>(null);
-  const live = useRef({ skins, names });
-  useEffect(() => { live.current = { skins, names }; }, [skins, names]);
+  const live = useRef({ skins, names, aside });
+  useEffect(() => { live.current = { skins, names, aside }; }, [skins, names, aside]);
 
   useEffect(() => {
     const el = ref.current;
@@ -32,7 +32,7 @@ export function Stage({ game, view, skins, names }: { game: Game; view: View; sk
       const events = game.advance(gap >= 5 ? 0 : gap);
       if (sim !== game.getSim()) { sim = game.getSim(); renderer.reset(); }
       const { best, souls, runs } = game.save;
-      renderer.frame(sim, events, dt, live.current.skins, { best, souls, runs, names: live.current.names });
+      renderer.frame(sim, events, dt, live.current.skins, { best, souls, runs, names: live.current.names, covered: live.current.aside && matchMedia("(min-width: 80rem)").matches ? 496 / el.clientWidth : 0 });
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -48,7 +48,7 @@ export function Stage({ game, view, skins, names }: { game: Game; view: View; sk
 
   const { boss, save, run } = view, camp = view.phase === "dead";
   return (
-    <section aria-label={t.field} className="pixel-panel relative aspect-225/242 w-full sm:aspect-320/242" style={{ "--px-frame": "var(--color-px-gold)" } as React.CSSProperties}>
+    <section aria-label={t.field} className="pixel-panel relative aspect-225/242 w-full sm:aspect-320/242 xl:aspect-auto xl:h-[clamp(36.75rem,calc(100dvh-12.5rem),46rem)]" style={{ "--px-frame": "var(--color-px-gold)" } as React.CSSProperties}>
       <canvas ref={ref} role="img" aria-label={t.field} className="absolute inset-0 size-full" />
 
       <dl className="sr-only">
@@ -72,10 +72,13 @@ export function Stage({ game, view, skins, names }: { game: Game; view: View; sk
       )}
 
       {camp && (
-        <div className="absolute inset-x-0 top-0 flex h-[74%] flex-col items-center justify-center gap-3 px-4 text-center sm:gap-4">
+        <div className={`absolute inset-x-0 top-0 flex h-[74%] flex-col items-center justify-center gap-3 px-4 text-center sm:gap-4 xl:h-[85%] ${aside ? "xl:right-124" : ""}`}>
           <p className="font-pixel-display text-pixel-title text-balance text-dl-text text-shadow-pixel sm:text-pixel-hero">{t.fell(run.to)}</p>
           <p className="font-pixel text-pixel text-balance text-dl-text text-shadow-pixel">{run.bossDown > 0 && <strong className="font-normal text-px-gold">{t.bossDown}. </strong>}{t.summary(run.items, short(run.souls))}</p>
-          <PixelButton gold className="px-5" onClick={() => game.start()}>{t.back}</PixelButton>
+          <div className="flex flex-wrap justify-center gap-4">
+            <PixelButton gold className="px-5" onClick={() => game.start()}>{t.back}</PixelButton>
+            {!aside && <PixelButton className="px-5 max-xl:hidden" onClick={onTeam}>{t.showCards}</PixelButton>}
+          </div>
         </div>
       )}
     </section>

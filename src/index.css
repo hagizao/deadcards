@@ -131,18 +131,18 @@
   --px-shade: var(--color-px-face-shade);
   background: var(--px-face);
   box-shadow:
-    -2px 0 0 var(--px-line, var(--px-line, var(--color-px-ink))),
-    2px 0 0 var(--px-line, var(--px-line, var(--color-px-ink))),
-    0 -2px 0 var(--px-line, var(--px-line, var(--color-px-ink))),
-    0 2px 0 var(--px-line, var(--px-line, var(--color-px-ink))),
+    -2px 0 0 var(--color-px-ink),
+    2px 0 0 var(--color-px-ink),
+    0 -2px 0 var(--color-px-ink),
+    0 2px 0 var(--color-px-ink),
     inset 0 2px 0 var(--px-light),
     inset 0 -4px 0 var(--px-shade);
   &:active:not(:disabled) {
     box-shadow:
-      -2px 0 0 var(--px-line, var(--px-line, var(--color-px-ink))),
-      2px 0 0 var(--px-line, var(--px-line, var(--color-px-ink))),
-      0 -2px 0 var(--px-line, var(--px-line, var(--color-px-ink))),
-      0 2px 0 var(--px-line, var(--px-line, var(--color-px-ink))),
+      -2px 0 0 var(--color-px-ink),
+      2px 0 0 var(--color-px-ink),
+      0 -2px 0 var(--color-px-ink),
+      0 2px 0 var(--color-px-ink),
       inset 0 4px 0 var(--px-shade);
     translate: 0 2px;
   }
@@ -166,21 +166,6 @@
     color: var(--color-dl-text);
   }
 }
-/* entrada do jogo no menu: vermelho da maçã com brilho dourado */
-@utility pixel-btn-apple {
-  --px-line: var(--color-px-gold);
-  --px-face: #a82a2c;
-  --px-light: #e2574c;
-  --px-shade: #5e161e;
-}
-/* um reflexo curto que passa pelo botão de tempos em tempos */
-@utility pixel-glint {
-  animation: pixel-glint 6s steps(24) infinite;
-}
-@keyframes pixel-glint {
-  0%, 82% { transform: translateX(0) skewX(-24deg); }
-  100% { transform: translateX(260px) skewX(-24deg); }
-}
 /* fundo do jogo: nuvens passando e estrelas piscando */
 @utility pixel-drift {
   animation: pixel-drift 260s linear infinite;
@@ -191,8 +176,8 @@
 }
 @keyframes pixel-twinkle { from { opacity: 0.15; } }
 @layer utilities {
-  :root[data-fx="2"] :is(.pixel-glint, .pixel-drift, .pixel-twinkle) { animation: none; }
-  @media (prefers-reduced-motion: reduce) { .pixel-glint, .pixel-drift, .pixel-twinkle { animation: none; } }
+  :root[data-fx="2"] :is(.pixel-drift, .pixel-twinkle) { animation: none; }
+  @media (prefers-reduced-motion: reduce) { .pixel-drift, .pixel-twinkle { animation: none; } }
 }
 /* mochila: as mesmas peças, em couro */
 @utility pixel-tan {
