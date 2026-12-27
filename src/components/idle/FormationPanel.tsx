@@ -33,7 +33,7 @@ export function FormationPanel({ game, view, cards, heroes, onOpenCard, onSwap }
     <section className="flex flex-col gap-5 p-4 pixel-panel sm:p-6" aria-labelledby="idle-formation">
       <div className="flex flex-col gap-2">
         <h2 id="idle-formation" className="font-pixel-display text-pixel-title text-dl-text">{t.formation}</h2>
-        <p className="max-w-3xl font-pixel text-pixel text-pretty text-zinc-400">{camp ? t.formationHint : t.locked}</p>
+        <p className="max-w-3xl font-pixel text-pixel text-pretty text-px-dim">{camp ? t.formationHint : t.locked}</p>
       </div>
       <div className="flex flex-col gap-6 lg:flex-row">
       <div role="group" aria-label={t.formation} className="grid shrink-0 grid-cols-3 gap-4 lg:w-48 lg:grid-cols-1 lg:content-start">
@@ -57,7 +57,7 @@ export function FormationPanel({ game, view, cards, heroes, onOpenCard, onSwap }
                   return (
                     <div key={seat} className="flex min-w-0 flex-1 flex-col items-stretch gap-3">
                       <div className={`mx-auto w-full max-w-40 transition-opacity ${down ? "opacity-45" : ""} ${held === seat ? "outline-4 outline-offset-2 outline-px-gold" : ""}`}>
-                        {card ? <ScaledCard player={card} onOpen={() => onOpenCard(card.id)} /> : <div className="mx-auto flex aspect-295/430 w-full max-w-[295px] items-center justify-center font-pixel-display text-pixel-title text-zinc-400 pixel-slot">?</div>}
+                        {card ? <ScaledCard player={card} onOpen={() => onOpenCard(card.id)} /> : <div className="mx-auto flex aspect-295/430 w-full max-w-[295px] items-center justify-center font-pixel-display text-pixel-title text-px-dim pixel-slot">?</div>}
                       </div>
                       <PixelButton className="px-1!" pressed={held === seat} disabled={!camp} label={t.seat(heroes[hero].name, t.lines(line, lines))} onClick={() => move(seat)}>{held !== null && held !== seat ? t.here : t.move}</PixelButton>
                       <PixelButton className="px-1!" disabled={!camp} label={`${t.swap}: ${heroes[hero].name}`} onClick={() => onSwap(hero)}>{t.swapShort}</PixelButton>
@@ -65,7 +65,7 @@ export function FormationPanel({ game, view, cards, heroes, onOpenCard, onSwap }
                   );
                 })}
               </div>
-              <p className={`border-t-4 pt-2 text-center font-pixel text-pixel ${line === 0 ? "border-px-gold text-px-gold" : "border-dl-bevel-from text-zinc-400"}`}>{t.lines(line, lines)}</p>
+              <p className={`border-t-4 pt-2 text-center font-pixel text-pixel ${line === 0 ? "border-px-gold text-px-gold" : "border-px-rim text-px-dim"}`}>{t.lines(line, lines)}</p>
             </div>
           );
         })}

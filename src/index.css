@@ -43,14 +43,20 @@
   --text-pixel-title--line-height: 32px;
   --text-pixel-hero: 42px;
   --text-pixel-hero--line-height: 46px;
-  --text-shadow-pixel: 2px 2px 0 #0e0c14, -2px 0 0 #0e0c14, 2px 0 0 #0e0c14, 0 -2px 0 #0e0c14, 0 4px 0 #0e0c14;
-  --color-px-ink: #0e0c14;
-  --color-px-panel: #16171e;
-  --color-px-well: #0b0b10;
-  --color-px-gold: #e0b566;
-  --color-px-gold-dark: #8a6130;
+  --text-shadow-pixel: 2px 2px 0 #0a1014, -2px 0 0 #0a1014, 2px 0 0 #0a1014, 0 -2px 0 #0a1014, 0 4px 0 #0a1014;
+  --color-px-ink: #0a1014;
+  /* petróleo com latão; pixel-tan troca estas sete pelo couro da mochila */
+  --color-px-panel: #17303a;
+  --color-px-well: #0b191f;
+  --color-px-rim: #47727c;
+  --color-px-dim: #a8c4c2;
+  --color-px-face: #2f5a66;
+  --color-px-face-light: #6ea3ae;
+  --color-px-face-shade: #1a3740;
+  --color-px-gold: #f2bd57;
+  --color-px-gold-dark: #96601f;
   --color-px-soul: #8fffe0;
-  --color-px-leather: #4a2e20;
+  --color-px-leather: #7a3f24;
   --color-dl-text: #ffefd7;
   /* cor da área atual (lib/areas.ts troca por aba); fora de uma área, o bege do site */
   --color-area: #ffefd7;
@@ -86,30 +92,30 @@
 }
 
 /* Peças em pixel do jogo idle. A borda é feita de sombras, então o canto fica recortado e o contorno de foco continua aparecendo.
-   --px-edge troca a cor da moldura */
+   --px-frame troca a moldura do painel, --px-edge a do espaço e --px-tint a luz de dentro dele */
 @utility pixel-panel {
   background: var(--color-px-panel);
   box-shadow:
-    -4px 0 0 var(--px-edge, var(--color-dl-bevel-to)),
-    4px 0 0 var(--px-edge, var(--color-dl-bevel-to)),
-    0 -4px 0 var(--px-edge, var(--color-dl-bevel-to)),
-    0 4px 0 var(--px-edge, var(--color-dl-bevel-to)),
+    -4px 0 0 var(--px-frame, var(--color-px-rim)),
+    4px 0 0 var(--px-frame, var(--color-px-rim)),
+    0 -4px 0 var(--px-frame, var(--color-px-rim)),
+    0 4px 0 var(--px-frame, var(--color-px-rim)),
     inset 0 4px 0 rgb(255 255 255 / 0.05),
     inset 0 -4px 0 rgb(0 0 0 / 0.35);
 }
 @utility pixel-slot {
-  background: var(--color-px-well);
+  background: color-mix(in oklab, var(--px-tint, var(--color-px-well)) 26%, var(--color-px-well));
   box-shadow:
-    -2px 0 0 var(--px-edge, var(--color-dl-bevel-from)),
-    2px 0 0 var(--px-edge, var(--color-dl-bevel-from)),
-    0 -2px 0 var(--px-edge, var(--color-dl-bevel-from)),
-    0 2px 0 var(--px-edge, var(--color-dl-bevel-from)),
+    -2px 0 0 var(--px-edge, var(--color-px-rim)),
+    2px 0 0 var(--px-edge, var(--color-px-rim)),
+    0 -2px 0 var(--px-edge, var(--color-px-rim)),
+    0 2px 0 var(--px-edge, var(--color-px-rim)),
     inset 0 2px 0 rgb(0 0 0 / 0.6);
 }
 @utility pixel-btn {
-  --px-face: var(--color-dl-bevel-from);
-  --px-light: var(--color-dl-bevel-hover-to);
-  --px-shade: #22262c;
+  --px-face: var(--color-px-face);
+  --px-light: var(--color-px-face-light);
+  --px-shade: var(--color-px-face-shade);
   background: var(--px-face);
   box-shadow:
     -2px 0 0 var(--color-px-ink),
@@ -127,11 +133,35 @@
       inset 0 4px 0 var(--px-shade);
     translate: 0 2px;
   }
+  /* travado: o botão afunda no painel, sem perder a leitura */
+  &:disabled {
+    --px-face: color-mix(in oklab, var(--color-px-face) 35%, var(--color-px-panel));
+    --px-light: var(--color-px-face);
+    --px-shade: var(--color-px-face-shade);
+    color: var(--color-px-dim);
+  }
 }
 @utility pixel-btn-gold {
   --px-face: var(--color-px-gold);
   --px-light: #ffe6a8;
   --px-shade: var(--color-px-gold-dark);
+  /* escolhido e travado continua com cara de escolhido */
+  &:disabled[aria-pressed="true"] {
+    --px-face: var(--color-px-gold-dark);
+    --px-light: var(--color-px-gold);
+    --px-shade: #5c3812;
+    color: var(--color-dl-text);
+  }
+}
+/* mochila: as mesmas peças, em couro */
+@utility pixel-tan {
+  --color-px-panel: #38211b;
+  --color-px-well: #1a0f0d;
+  --color-px-rim: #8f5a3c;
+  --color-px-dim: #d9b79d;
+  --color-px-face: #74452f;
+  --color-px-face-light: #b9805a;
+  --color-px-face-shade: #46271a;
 }
 /* aba da mochila: couro com pesponto */
 @utility pixel-leather {

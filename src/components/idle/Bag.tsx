@@ -33,7 +33,7 @@ export function Bag({ game, view, heroes, picked, onPick }: { game: Game; view: 
   const weak = save.bag.filter((i) => slotOf(i) !== "relic" && save.gear.every((g) => { const cur = g[slotOf(i)]; return cur && itemPower(cur) >= itemPower(i); })).map((i) => i.uid);
   const taken = open && relicTaken(save, hero, open.item);
   return (
-    <section className="flex flex-col pixel-panel" aria-labelledby="idle-bag">
+    <section className="flex flex-col pixel-panel pixel-tan" aria-labelledby="idle-bag">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-4 pb-5 pixel-leather sm:px-6">
         <h2 id="idle-bag" className="font-pixel-display text-pixel-title text-dl-text">{t.bag(save.bag.length, BAG_MAX)}</h2>
         <div className="flex flex-wrap gap-4">
@@ -49,8 +49,8 @@ export function Bag({ game, view, heroes, picked, onPick }: { game: Game; view: 
             return (
               <li key={item.uid} className="flex">
                 <button type="button" aria-pressed={on} onClick={() => choose(item)}
-                  className={`relative flex aspect-square w-full min-w-0 cursor-pointer items-center justify-center pixel-slot transition-[filter] hover:brightness-150 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 ${on ? "bg-dl-bevel-from" : fits ? "" : "brightness-50"}`}
-                  style={{ "--px-edge": on ? "var(--color-dl-text)" : rarityOf(item.rarity).c } as React.CSSProperties}>
+                  className={`relative flex aspect-square w-full min-w-0 cursor-pointer items-center justify-center pixel-slot transition-[filter] hover:brightness-150 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 ${on ? "bg-px-face" : fits ? "" : "brightness-75 saturate-75"}`}
+                  style={{ "--px-edge": on ? "var(--color-dl-text)" : rarityOf(item.rarity).c, "--px-tint": rarityOf(item.rarity).c } as React.CSSProperties}>
                   <ItemIcon item={item} className="size-9" />
                   <span className="sr-only"><ItemName item={item} />, {t.slots[slotOf(item)]}{delta > 0 && `, +${short(delta)} ${t.power}`}</span>
                   {delta > 0 && !relicTaken(save, hero, item) && <svg viewBox="0 0 5 5" aria-hidden className="absolute top-0.5 right-0.5 size-3.5 fill-emerald-400" shapeRendering="crispEdges"><path d="M2 0h1v1h1v1h1v1H3v2H2V3H0V2h1V1h1z" /></svg>}
@@ -63,23 +63,23 @@ export function Bag({ game, view, heroes, picked, onPick }: { game: Game; view: 
 
         <div className="flex min-w-0 flex-col gap-6">
           <div ref={sheet} className="flex flex-col gap-3">
-            <h3 className="font-pixel text-pixel text-zinc-400">{t.options(t.slots[slot])}</h3>
+            <h3 className="font-pixel text-pixel text-px-dim">{t.options(t.slots[slot])}</h3>
             {open ? (
               <ItemSheet item={open.item} delta={open.delta} souls={save.souls} camp={camp} note={taken ? t.taken : undefined} onUpgrade={() => game.edit((s) => upgrade(s, open.item.uid))}>
                 <PixelButton gold disabled={!camp || taken} onClick={() => game.edit((s) => equip(s, hero, open.item.uid))}>{t.equip}</PixelButton>
                 <PixelButton disabled={!camp} onClick={() => game.edit((s) => scrap(s, [open.item.uid]))}>{t.scrap} <Soul /><span className="text-px-soul">{short(scrapValue(open.item))}</span></PixelButton>
               </ItemSheet>
-            ) : <p className="font-pixel text-pixel text-pretty text-zinc-300">{t.none}</p>}
+            ) : <p className="font-pixel text-pixel text-pretty text-dl-text">{t.none}</p>}
           </div>
           <div className="flex flex-col gap-3">
-            <h3 className="font-pixel text-pixel text-zinc-400">{t.wearing(info.name, t.slots[slot])}</h3>
+            <h3 className="font-pixel text-pixel text-px-dim">{t.wearing(info.name, t.slots[slot])}</h3>
             {worn ? (
               <ItemSheet item={worn} souls={save.souls} camp={camp} onUpgrade={() => game.edit((s) => upgrade(s, worn.uid))}>
                 <PixelButton disabled={!camp} onClick={() => game.edit((s) => unequip(s, hero, slot))}>{t.remove}</PixelButton>
               </ItemSheet>
-            ) : <p className="font-pixel text-pixel text-zinc-300">{t.empty}</p>}
+            ) : <p className="font-pixel text-pixel text-dl-text">{t.empty}</p>}
           </div>
-          {!camp && <p className="font-pixel text-pixel text-pretty text-zinc-400">{t.locked}</p>}
+          {!camp && <p className="font-pixel text-pixel text-pretty text-px-dim">{t.locked}</p>}
         </div>
       </div>
     </section>
@@ -97,15 +97,15 @@ function ItemSheet({ item, delta, souls, camp, note, onUpgrade, children }: { it
   return (
     <div className="flex flex-col gap-4 font-pixel text-pixel">
       <div className="flex items-start gap-4">
-        <span className="flex size-18 shrink-0 items-center justify-center pixel-slot" style={{ "--px-edge": tier.c } as React.CSSProperties}><ItemIcon item={item} className="size-13.5" /></span>
+        <span className="flex size-18 shrink-0 items-center justify-center pixel-slot" style={{ "--px-edge": tier.c, "--px-tint": tier.c } as React.CSSProperties}><ItemIcon item={item} className="size-13.5" /></span>
         <div className="flex min-w-0 flex-col gap-1">
           <p className="text-pretty" style={{ color: tier.c }}><ItemName item={item} /></p>
-          <p className="text-zinc-400">{tier.name}, {t.foundAt(item.wave).toLocaleLowerCase(locale)}</p>
+          <p className="text-px-dim">{tier.name}, {t.foundAt(item.wave).toLocaleLowerCase(locale)}</p>
           {delta !== undefined && delta !== 0 && <p className={delta > 0 ? "text-emerald-300" : "text-red-300"}>{delta > 0 ? "+" : "−"}{short(Math.abs(delta))} {t.power.toLowerCase()}</p>}
         </div>
       </div>
-      {line.length > 0 && <p className="flex flex-wrap gap-x-5 text-zinc-200">{line.map((l) => <span key={l}>{l}</span>)}</p>}
-      {(relic || set) && <p className="text-pretty text-zinc-400">{relic ? t.relicText[relic] : set && `${t.sets[set]}, ${t.setCount(3)}: ${t.setBonus[set]}`}</p>}
+      {line.length > 0 && <p className="flex flex-wrap gap-x-5 text-dl-text">{line.map((l) => <span key={l}>{l}</span>)}</p>}
+      {(relic || set) && <p className="text-pretty text-px-dim">{relic ? t.relicText[relic] : set && `${t.sets[set]}, ${t.setCount(3)}: ${t.setBonus[set]}`}</p>}
       {note && <p className="text-amber-200">{note}</p>}
       <div className="flex flex-wrap gap-4">
         {children}

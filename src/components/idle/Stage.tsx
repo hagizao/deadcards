@@ -48,7 +48,7 @@ export function Stage({ game, view, skins, names }: { game: Game; view: View; sk
 
   const { boss, save, run } = view, camp = view.phase === "dead";
   return (
-    <section aria-label={t.field} className="relative aspect-225/232 w-full pixel-panel sm:aspect-320/232">
+    <section aria-label={t.field} className="relative aspect-225/232 w-full pixel-panel sm:aspect-320/232" style={{ "--px-frame": "var(--color-px-gold)" } as React.CSSProperties}>
       <canvas ref={ref} role="img" aria-label={t.field} className="absolute inset-0 size-full" />
 
       <dl className="sr-only">
@@ -63,7 +63,7 @@ export function Stage({ game, view, skins, names }: { game: Game; view: View; sk
       {!camp && (
         <ul className="absolute top-1/3 left-3 flex flex-col gap-3" aria-live="polite">
           {view.loot.map((item) => (
-            <li key={item.uid} className="flex items-center gap-2 py-1 pr-3 pl-1 pixel-slot" style={{ "--px-edge": rarityOf(item.rarity).c } as React.CSSProperties}>
+            <li key={item.uid} className="flex items-center gap-2 py-1 pr-3 pl-1 pixel-slot" style={{ "--px-edge": rarityOf(item.rarity).c, "--px-tint": rarityOf(item.rarity).c } as React.CSSProperties}>
               <ItemIcon item={item} className="size-9" />
               <span className="font-pixel text-pixel" style={{ color: rarityOf(item.rarity).c }}><ItemName item={item} /></span>
             </li>
@@ -74,7 +74,7 @@ export function Stage({ game, view, skins, names }: { game: Game; view: View; sk
       {camp && (
         <div className="absolute inset-x-0 top-0 flex h-[77%] flex-col items-center justify-center gap-3 px-4 text-center sm:gap-4">
           <p className="font-pixel-display text-pixel-title text-balance text-dl-text text-shadow-pixel sm:text-pixel-hero">{t.fell(run.to)}</p>
-          <p className="font-pixel text-pixel text-balance text-zinc-200 text-shadow-pixel">{run.bossDown > 0 && <strong className="font-normal text-px-gold">{t.bossDown}. </strong>}{t.summary(run.items, short(run.souls))}</p>
+          <p className="font-pixel text-pixel text-balance text-dl-text text-shadow-pixel">{run.bossDown > 0 && <strong className="font-normal text-px-gold">{t.bossDown}. </strong>}{t.summary(run.items, short(run.souls))}</p>
           <PixelButton gold className="px-5" onClick={() => game.start()}>{t.back}</PixelButton>
         </div>
       )}

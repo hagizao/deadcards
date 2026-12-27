@@ -81,12 +81,12 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
           <h1 className="font-pixel-display text-pixel-title text-dl-text text-shadow-pixel sm:text-pixel-hero">{t.title}</h1>
           <span className="bg-px-gold px-2 font-pixel text-pixel text-px-ink">{t.prototype}</span>
         </div>
-        <p className="max-w-3xl font-pixel text-pixel text-pretty text-zinc-300">{t.intro}</p>
+        <p className="max-w-3xl font-pixel text-pixel text-pretty text-dl-text">{t.intro}</p>
       </header>
 
       {view.away && (
         <div role="status" className="flex flex-wrap items-center justify-between gap-4 p-4 pixel-panel">
-          <p className="max-w-3xl font-pixel text-pixel text-pretty text-zinc-300"><span className="text-px-gold">{t.away(Math.round(view.away.seconds / 60))}.</span> {t.awayText(view.away.items, short(view.away.souls), view.away.best)}</p>
+          <p className="max-w-3xl font-pixel text-pixel text-pretty text-dl-text"><span className="text-px-gold">{t.away(Math.round(view.away.seconds / 60))}.</span> {t.awayText(view.away.items, short(view.away.souls), view.away.best)}</p>
           <PixelButton onClick={() => game.closeAway()}>{t.close}</PixelButton>
         </div>
       )}
@@ -106,7 +106,7 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
       <Bag game={game} view={view} heroes={heroes} picked={picked} onPick={setPicked} />
 
       <section className="flex flex-wrap items-center gap-4" aria-label={t.tools}>
-        <span className="font-pixel text-pixel text-zinc-400">{t.tools}</span>
+        <span className="font-pixel text-pixel text-px-dim">{t.tools}</span>
         <HoldButton label={t.resetLabel} className={`${pixelBtn} text-dl-text`} onConfirm={() => game.restart()}>{t.reset}</HoldButton>
       </section>
 

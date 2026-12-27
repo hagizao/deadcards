@@ -531,16 +531,16 @@ function bossBar(g: CanvasRenderingContext2D, vw: number, u: Unit, ghost: number
   pixelLabel(g, text.bosses[key].toUpperCase(), x + w / 2, 12, "display", "#ffefd7", fade);
   const box = (bx: number, by: number, bw: number, bh: number, c: string) => dot(g, bx, by, bw, bh, c, fade);
   // moldura
-  box(x - 2, y - 2, w + 4, 13, "#0e0c14"); box(x - 1, y - 1, w + 2, 11, "#8a6130"); box(x - 1, y - 1, w + 2, 1, "#f0cf85"); box(x - 1, y + 9, w + 2, 1, "#5a3a1c"); box(x, y, w, 9, "#1c0f16");
+  box(x - 2, y - 2, w + 4, 13, "#0e0c14"); box(x - 1, y - 1, w + 2, 11, "#b07a30"); box(x - 1, y - 1, w + 2, 1, "#ffe6a8"); box(x - 1, y + 9, w + 2, 1, "#5a3a1c"); box(x, y, w, 9, "#1c0f16");
   const full = Math.round(w * k), lag = Math.round(w * ghost), hot = rage && Math.sin(time * 9) > 0;
   box(x, y, lag, 9, "#f3d9a8");
   if (full > 0) { box(x, y, full, 9, hot ? "#f0503c" : "#d0313c"); box(x, y, full, 2, hot ? "#ffb08a" : "#f4776c"); box(x, y + 6, full, 3, hot ? "#b82a30" : "#8f1c30"); box(x + full - 1, y, 1, 9, "#ffe0d0"); }
   for (let i = 1; i < 10; i++) box(x + Math.round((w * i) / 10), y + 6, 1, 3, "#0e0c14");
   // pontos em que a luta muda
-  BOSS_PLAN[key].marks.forEach((m, i) => { const mx = x + Math.round(w * m), past = u.stage > i; box(mx, y, 1, 9, "#0e0c14"); box(mx - 2, y - 4, 5, 1, "#0e0c14"); box(mx - 2, y - 3, 5, 2, past ? "#6a5238" : "#f0cf85"); box(mx - 1, y - 1, 3, 1, past ? "#6a5238" : "#f0cf85"); });
+  BOSS_PLAN[key].marks.forEach((m, i) => { const mx = x + Math.round(w * m), past = u.stage > i; box(mx, y, 1, 9, "#0e0c14"); box(mx - 2, y - 4, 5, 1, "#0e0c14"); box(mx - 2, y - 3, 5, 2, past ? "#6a5238" : "#ffe6a8"); box(mx - 1, y - 1, 3, 1, past ? "#6a5238" : "#ffe6a8"); });
   // ponta direita e medalhão com o olho
-  box(x + w + 1, y + 1, 3, 7, "#0e0c14"); box(x + w + 1, y + 2, 2, 5, "#c89a4e"); box(x + w + 3, y + 3, 3, 3, "#0e0c14"); box(x + w + 3, y + 4, 2, 1, "#f0cf85");
-  const mx = x - 8, my = y + 4; oval(g, mx, my, 11, 11, "#0e0c14", fade); oval(g, mx, my, 10, 10, "#8a6130", fade); oval(g, mx - 0.5, my - 0.5, 9, 9, "#e0b566", fade); oval(g, mx, my, 7.5, 7.5, "#150d1c", fade);
+  box(x + w + 1, y + 1, 3, 7, "#0e0c14"); box(x + w + 1, y + 2, 2, 5, "#c89a4e"); box(x + w + 3, y + 3, 3, 3, "#0e0c14"); box(x + w + 3, y + 4, 2, 1, "#ffe6a8");
+  const mx = x - 8, my = y + 4; oval(g, mx, my, 11, 11, "#0e0c14", fade); oval(g, mx, my, 10, 10, "#b07a30", fade); oval(g, mx - 0.5, my - 0.5, 9, 9, "#f2bd57", fade); oval(g, mx, my, 7.5, 7.5, "#150d1c", fade);
   const look = Math.round(Math.sin(time * 1.3) * 2), blink = time % 4 < 0.12; if (!blink) { oval(g, mx + look * 0.5, my, 5.5, u.cast ? 5.5 : 4.5, iris, fade); oval(g, mx + look, my, 2, 3, "#150d1c", fade); box(mx + look - 2, my - 3, 1, 1, "#ffffff"); } else box(mx - 5, my, 11, 1, iris);
   // escudo por baixo da vida, em gomos; exposto pisca
   let below = y + 13;

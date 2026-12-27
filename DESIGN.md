@@ -97,6 +97,7 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-26 — Jogo idle: oito lugares do Deadlock, um novo a cada chefão — vencer o chefão leva a algum lugar.
 - 2026-12-26 — Jogo idle: na formação cada herói é a carta dele em miniatura, que abre em destaque no clique; mover e trocar são botões. A mochila é uma grade com tudo à vista e uma seta no que melhora o herói escolhido.
 - 2026-12-26 — Jogo idle: o time caído espera a pessoa clicar em "Voltar à luta"; a volta automática em 20 s saiu — quem decide a hora de voltar é a pessoa.
+- 2026-12-26 — Jogo idle: as cores da página saem do cinza: petróleo com latão nos painéis, couro na mochila, topo de cada ficha na cor da carta e fundo do item na cor da raridade — cada área se acha de relance e o equipamento não some no escuro. Botão travado troca de cor em vez de ficar transparente, para continuar legível.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.

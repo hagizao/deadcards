@@ -10,10 +10,10 @@ import { rarityOf } from "../../lib/idle/view";
 type BtnProps = { onClick: () => void; children: ReactNode; gold?: boolean; disabled?: boolean; pressed?: boolean; label?: string; className?: string };
 export function PixelButton({ onClick, children, gold, disabled, pressed, label, className = "" }: BtnProps) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled} aria-pressed={pressed} aria-label={label} className={`${pixelBtn} ${gold || pressed ? "text-px-ink pixel-btn-gold" : "text-dl-text"} ${className}`}>{children}</button>
+    <button type="button" onClick={onClick} disabled={disabled} aria-pressed={pressed} aria-label={label} className={`${pixelBtn} ${gold || pressed ? "pixel-btn-gold text-px-ink" : "text-dl-text"} ${className}`}>{children}</button>
   );
 }
-export const pixelBtn = "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 pixel-btn px-3 pb-1 font-pixel text-pixel transition-[filter] hover:brightness-125 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:brightness-100";
+export const pixelBtn = "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 pixel-btn px-3 pb-1 font-pixel text-pixel transition-[filter] hover:brightness-125 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 disabled:cursor-not-allowed disabled:hover:brightness-100";
 
 /** Barra em gomos. */
 export function Meter({ label, value, max, className }: { label: string; value: number; max: number; className: string }) {
