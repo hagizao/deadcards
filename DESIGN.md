@@ -122,6 +122,11 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-27 — Jogo idle: o poder de cada herói fica no palco, em dourado com uma espada: ao lado do nome no palco largo e em linha própria no estreito, para 4 dígitos nunca cortarem o nome. De 10 mil em diante vira "10k".
 - 2026-12-27 — Jogo idle: a aura passa a vir da borda da carta, uma para cada borda e nas cores dela, e só existe em carta especial. Substitui a aura por personagem; sem escolha à mão no Editor, para carta e boneco nunca discordarem.
 - 2026-12-27 — Jogo idle: cabeça, rosto e costas viram cosméticos (71 peças) que caem nas runs, com raridade e um poder pequeno. A chance é por item que cai, de 1 em 60 (Initiate) a 1 em 10.000 (Eternus). Ficam numa coleção fora da mochila, um de cada; repetido vira almas. O que falta aparece em silhueta, com a chance escrita.
+- 2026-12-27: Cards Game, níveis por carta: sem limite, os três heróis do time ganham igual (mesmo caídos) e desistir não tira. Nível 10 em 8 h de luta, 100 em cerca de 1.040 h. O OVR da carta nunca muda; o nível é só do jogo.
+- 2026-12-27: Cards Game, árvore de habilidades: um mapa radial que nasce da maçã, seis braços com os atributos da carta, cada um na sua cor. A forma do nó diz o tipo (quadrado pequeno, octógono médio e grande, engrenagem final, losango ponte) e o brilho diz o estado (aprendido, dá para aprender, fechado). Os dois poderes finais de um braço se excluem e têm preço escrito, para mudar o jeito de jogar em vez de só somar.
+- 2026-12-27: Cards Game, Miniatura: a janela por cima dos outros programas usa o teto rasgado, que é só dela; a página continua retangular. Um palco por vez: com a miniatura aberta, a página mostra um aviso no lugar.
+- 2026-12-27: Cards Game, time caído: título e ícone da aba, um som curto e, com permissão pedida só por botão, um aviso do computador por queda. Nada recomeça sozinho.
+- 2026-12-27: Cards Game, progresso na conta: com login, uma linha discreta diz que está salvo. Dois progressos diferentes ou o jogo aberto em outro lugar param a luta e pedem uma escolha.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.
