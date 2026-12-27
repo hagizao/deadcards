@@ -46,8 +46,8 @@ function tome(b: Brush, x: number, y: number) {
   b.box(x + 4, y + 2, 2, 1, AB.gold); b.box(x + 4, y + 6, 2, 1, AB.gold); b.box(x + 3, y + 3, 1, 3, AB.gold); b.box(x + 6, y + 3, 1, 3, AB.gold); b.box(x + 4, y + 4, 2, 1, "#ff6a5c");
 }
 
-/** Escopeta de tambor: grossa e escura, com cilindro enorme e madeira no cabo e no apoio. */
-const shotgun = sculpt([[-1, 0, -5, 4, 1.9, "#7a4424"], [0, -1.5, 9, -1.5, 2.3, "#565b6b"], [9, -2.6, 18, -2.6, 1.3, "#6d7386"], [9, -0.2, 17, -0.2, 1, "#4a4e5e"], [10, 0.4, 14, 0.4, 1.6, "#8a4e2a"], [5, -1, 7, -1, 3.8, "#454a5a"], [4, -3, 8, -3, 0.7, "#a8aec0"], [4, -0.4, 8, -0.4, 0.5, "#23262f"], [10, -3.6, 17, -3.6, 0.4, "#b8becd"], [18, -3, 18, 0, 0.8, "#23262f"]]);
+/** Escopeta de tambor: curta, gorda e escura, com cilindro enorme e madeira no cabo. */
+const shotgun = sculpt([[-1, 0, -4, 4, 1.9, "#7a4424"], [0, -1.5, 6, -1.5, 2.3, "#565b6b"], [7, -2.4, 13, -2.4, 1.7, "#6d7386"], [7, 0.2, 11, 0.2, 1.2, "#4a4e5e"], [4, -1, 6, -1, 3.8, "#454a5a"], [3, -3, 7, -3, 0.7, "#a8aec0"], [3, -0.4, 7, -0.4, 0.5, "#23262f"], [8, -3.6, 12, -3.6, 0.4, "#b8becd"], [14, -3.4, 14, -1.2, 0.8, "#23262f"]]);
 
 const fist = (b: Brush, x: number, y: number, c: string) => { b.ball(x, y, 3.4, 3.2, c, true); for (let i = -1; i < 2; i++) b.box(x + i * 2, y - 1, 1, 2, mix(c, "#170d2b", 0.55)); };
 
@@ -111,7 +111,7 @@ function abramsBody(b: Brush, o: AbramsPose) {
 }
 
 export const abrams: HeroArt = grown({
-  tall: 45, wide: 15, muzzle: [22, -22],
+  tall: 45, wide: 15, muzzle: [18, -22],
   attack: { frames: 6, time: 0.6, hit: 0.2 }, near: { frames: 6, time: 0.55, hit: 0.24 }, special: { frames: 12, time: 1.5, hit: 0.8 },
   draw(b, pose, f) {
     if (pose === "run") return abramsBody(b, { phase: f / 6, dy: -at([0, 1, 2, 0, 1, 2], f), sway: at([0, 1, 1, 0, -1, -1], f), gun: 0.2 });
@@ -140,7 +140,7 @@ export const abrams: HeroArt = grown({
 
 // ---------- Grey Talon ----------
 
-const GT = { tunic: "#f0712b", cloth: "#f2ead8", skin: "#a9683f", hair: "#f4f0e6", pants: "#23493f", apron: "#a5703c", teal: "#3f7f86", quiver: "#2a2a33", jade: "#45c08a", bow: "#efe6cf", gold: "#e3a83a", shoe: "#6b3a26" };
+const GT = { tunic: "#f0712b", cloth: "#f2ead8", skin: "#a9683f", hair: "#f4f0e6", pants: "#23493f", apron: "#a5703c", teal: "#4a5c66", quiver: "#2a2a33", jade: "#45c08a", bow: "#efe6cf", gold: "#e3a83a", shoe: "#6b3a26" };
 const GT_HEAD = [
   "...HHHHH..",
   ".HHhhhhhH.",
@@ -205,7 +205,7 @@ function talonBody(b: Brush, o: TalonPose) {
   // braço que puxa a corda
   const hand: Pt = o.hand === "string" ? string : o.hand === "quiver" ? [-9 + x, -30 + dy] : o.hand === "free" ? [-14 + x, -21 + dy] : [-8 + x, -10 + dy];
   const el: Pt = o.hand === "string" ? [Math.min(-8 + x, hand[0] - 3), hand[1] + 1] : o.hand === "quiver" ? [-15 + x, -23 + dy] : [-11 + x, -15 + dy];
-  b.limb(-6 + x, -19 + dy, ...el, 3.6, 3, C.tunic, true); b.limb(...el, ...hand, 2.3, 1.7, o.hand === "string" ? C.tunic : C.skin, true); b.ball(...hand, 1.9, 1.9, C.skin);
+  b.limb(-6 + x, -19 + dy, ...el, 3.6, 3, C.cloth, true); b.limb(...el, ...hand, 2.4, 1.8, C.teal, true); b.ball(...hand, 1.9, 1.9, C.teal);
 }
 
 const arrow = (g: CanvasRenderingContext2D, x: number, y: number, a: number, alpha = 1) => {
@@ -275,8 +275,8 @@ function mound(b: Brush, f: number) {
   for (let i = 0; i < 6; i++) b.box(-13 + i * 5, -3 - ((i * 7 + f * 3) % 6), 2, 2, i % 2 ? "#9a6a42" : "#432818");
 }
 
-/** Fuzil comprido de aço azulado, com coronha e apoio de madeira. */
-const krillGun = sculpt([[-7, 2, -2, 0, 1.6, "#8a5530"], [-2, 0, 6, 0, 1.7, "#5a7aa8"], [6, -0.6, 22, -0.6, 1, "#7a9ac8"], [7, 1.2, 13, 1.2, 1, "#a8683a"], [0, -1.6, 20, -1.6, 0.4, "#c8dcf4"], [3, 2, 3, 4, 1, "#3a4a68"], [22, -0.6, 23, -0.6, 1.5, "#3a4a68"]]);
+/** Fuzil comprido de aço escuro, com coronha e apoio de madeira. */
+const krillGun = sculpt([[-7, 2, -2, 0, 1.6, "#8a5530"], [-2, 0, 6, 0, 1.7, "#4c4e5a"], [6, -0.6, 22, -0.6, 1, "#74788a"], [7, 1.2, 13, 1.2, 1, "#a8683a"], [0, -1.6, 20, -1.6, 0.4, "#b4b8c4"], [3, 2, 3, 4, 1, "#2e303a"], [22, -0.6, 23, -0.6, 1.5, "#2e303a"]]);
 type MoPose = { dy?: number; lean?: number; phase?: number | null; near?: [number, number, number, number]; far?: [number, number, number, number]; kick?: number; krillAim?: number; ground?: boolean; mound?: boolean; f?: number; head?: number };
 function moBody(b: Brush, o: MoPose) {
   const C = dressed(MK, { top: "top", pants: "legs", leather: "hat", krill: "detail", hair: "hair", fur: "skin" }, b.outfit);

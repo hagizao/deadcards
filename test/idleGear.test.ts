@@ -4,8 +4,8 @@ import { ART_HEROES, artOf } from "../src/lib/idle/heroes";
 import type { Wardrobe } from "../src/lib/idle/wardrobe";
 
 /** Quem carrega algo nas costas e quem tem algo na cabeça: é a tabela de docs/idle-herois.md. O resto não tem peça própria ali. */
-const BACK = ["Grey Talon", "Paradox", "Venator", "Pocket", "Holliday", "Ivy", "Bebop", "Mina", "Wraith", "Lash", "Viscous", "Kelvin", "Nurse Harrow", "Seven", "McGinnis", "Deadman Danny", "Dynamo", "Rat King", "Graves"];
-const HEAD = ["Abrams", "Shiv", "Billy", "Lady Geist", "Holliday", "Ivy", "Bebop", "Celeste", "Rem", "Apollo", "Calico", "Wraith", "Lash", "Warden", "Infernus", "Drifter", "Baba", "The Doorman", "Nurse Harrow", "Seven", "Violet", "Sinclair", "McGinnis", "Deadman Danny", "Rat King", "Graves"];
+const BACK = ["Grey Talon", "Paradox", "Venator", "Pocket", "Holliday", "Ivy", "Bebop", "Mina", "Wraith", "Lash", "Kelvin", "Nurse Harrow", "Seven", "McGinnis", "Deadman Danny", "Dynamo", "Rat King", "Graves"];
+const HEAD = ["Abrams", "Mirage", "Shiv", "Billy", "Lady Geist", "Holliday", "Ivy", "Bebop", "Celeste", "Rem", "Apollo", "Calico", "Wraith", "Lash", "Warden", "Infernus", "Drifter", "Baba", "The Doorman", "Nurse Harrow", "Seven", "Violet", "Sinclair", "McGinnis", "Deadman Danny", "Rat King", "Graves"];
 
 /** Tudo o que o pincel pinta, com a posição e a cor. */
 function strokes(hero: string, wear: Wardrobe, pose: "idle" | "run" = "idle") {

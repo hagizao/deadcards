@@ -50,12 +50,12 @@ Quando a carta veste um chapéu ou uma peça de costas, a do herói sai. O traç
 | Holliday | barril de pólvora | chapéu de caubói |
 | Infernus | — | fedora |
 | Ivy | asas | boina |
-| Kelvin | criatura do mar | — |
+| Kelvin | pedra com runas | — |
 | Lady Geist | — | enfeite de folhas |
 | Lash | carretel de cabo | moicano |
 | McGinnis | mochila-tambor | faixa vermelha |
 | Mina | guarda-chuva | — |
-| Mirage | — | — |
+| Mirage | — | coque |
 | Mo & Krill | — | — |
 | Nurse Harrow | capa de gola alta | touca |
 | Paige | — | — |
@@ -72,7 +72,7 @@ Quando a carta veste um chapéu ou uma peça de costas, a do herói sai. O traç
 | Victor | — | — |
 | Vindicta | — | — |
 | Violet | — | boina |
-| Viscous | cilindro de ar | — |
+| Viscous | — | — |
 | Vyper | — | — |
 | Warden | — | capacete |
 | Wraith | paletó nos ombros | chapéu com faixa |
@@ -125,11 +125,11 @@ Quando a carta veste um chapéu ou uma peça de costas, a do herói sai. O traç
 ## 3. Baba
 **1,93 m no banco · 37 px, 55 px com as pernas esticadas · média distância**
 - **Quem é:** a velha ranzinza dos pombos do Central Park, uma bruxa que nunca sai do banco.
-- **Corpo e rosto:** idosa minúscula e curvada, pele pálida, olhos pretos com o branco amarelado, cabelo branco.
-- **Roupa:** lenço vermelho na cabeça, xale roxo com gola felpuda cinza, saia marrom esfarrapada com raízes e fios.
+- **Corpo e rosto:** idosa baixinha e bem gordinha: o corpo é uma bola que transborda do banco. Bochechas cheias, óculos redondos, pele pálida, olhos pretos com o branco amarelado, cabelo branco.
+- **Roupa:** lenço vermelho na cabeça, xale roxo com gola felpuda cinza, saia marrom esfarrapada com raízes e fios. Botões dourados no xale.
 - **Arma e objetos:** sentada em um banco verde de praça cujos pés de ferro são pernas de ave com garras. Bule, xícara, bengala, novelos e pombos. Arma curta de tiro rápido.
 - **Cores:** verde do banco, vermelho do lenço, roxo, cinza dos pombos.
-- **Não pode faltar:** o banco andando com pernas de galinha e o lenço vermelho.
+- **Não pode faltar:** a barriga redonda, o banco andando com pernas de galinha e o lenço vermelho.
 - **Parado:** o banco cisca o chão, ela toma chá e um pombo fica sempre no encosto, também na corrida e no especial.
 - **Ataque básico:** arremessa o chá da xícara: três jatos âmbar em leque, duas vezes, com o pires na outra mão.
 - **Especial (Granny Long Legs):** as pernas do banco esticam até o alto da tela e ela pisa e chuta os inimigos lá de cima. O time se cura um pouco.
@@ -204,7 +204,7 @@ Quando a carta veste um chapéu ou uma peça de costas, a do herói sai. O traç
 **1,90 m · 36 px · média distância**
 - **Quem é:** porteiro impecável do hotel Baroness, um deus em início de carreira.
 - **Corpo e rosto:** alto, magro, ombros muito retos, rosto comprido e pálido, cabelo ruivo curto.
-- **Roupa:** quepe vinho redondo, jaqueta vinho curta com botões e galões dourados, ombros pontudos, luvas brancas, calça preta com listra dourada e sapato preto brilhante.
+- **Roupa:** quepe preto redondo com faixa dourada, jaqueta vinho curta com botões e galões dourados, ombros pontudos, luvas brancas, calça preta com listra dourada e sapato preto brilhante.
 - **Arma e objetos:** arma presa a uma argola de chaves, sino de recepção dourado, porta dupla escura com dourado, carrinho de malas.
 - **Cores:** vinho, dourado, preto, branco.
 - **Não pode faltar:** quepe, uniforme vinho com botões dourados e luvas brancas.
@@ -284,11 +284,11 @@ Quando a carta veste um chapéu ou uma peça de costas, a do herói sai. O traç
 - **Quem é:** ex-xerife do interior, neta de Doc Holliday, caçando O Troubadour (que é um dos nossos chefões).
 - **Corpo e rosto:** pele clara, cabelo castanho curto e bagunçado sob o chapéu.
 - **Roupa:** chapéu de caubói verde-acinzentado com faixa laranja, lenço xadrez laranja comprido, jaqueta vermelho-tijolo com estrela de xerife e gola clara, camisa azul-petróleo, calça bege, botas marrons com franjas.
-- **Arma e objetos:** revólver prateado, barril de pólvora nas costas, laço de luz e trampolim vermelho.
+- **Arma e objetos:** pistola escura e compacta, do tamanho da mão e nunca com cara de arma longa; barril de pólvora nas costas, laço de luz e trampolim vermelho.
 - **Cores:** tijolo, laranja, bege, marrom, amarelo do laço.
 - **Não pode faltar:** chapéu, lenço laranja voando e o barril nas costas.
 - **Parado:** gira o revólver no dedo e guarda; o lenço balança ao vento.
-- **Ataque básico:** dois tiros certeiros de revólver longo, com coice alto; sopra a fumaça do cano.
+- **Ataque básico:** dois tiros certeiros de pistola, com coice alto; sopra a fumaça do cano.
 - **Especial (Spirit Lasso + Powder Keg):** laça o inimigo de trás, puxa para junto dos outros, rola o barril e atira nele.
 - **Luz e partículas:** laço amarelo-claro, pavio aceso, explosão laranja. Contra O Troubadour ela pode ter uma pose própria.
 
@@ -323,10 +323,10 @@ Quando a carta veste um chapéu ou uma peça de costas, a do herói sai. O traç
 - **Quem é:** cientista explorador que morreu congelado no Ártico e continua otimista.
 - **Corpo e rosto:** corpulento, barba e cabelo ruivos volumosos, pele azulada de frio.
 - **Roupa:** casaco azul grosso, pele de animal branca e cinza jogada em um ombro, calça azul, botas felpudas com grampos de gelo, bolsas de couro e frascos no cinto.
-- **Arma e objetos:** nas costas, uma criatura marinha azul-escura com desenhos em ciano aceso. Canhão de gelo azul e branco e granadas de vidro.
+- **Arma e objetos:** nas costas, um artefato: a pedra azul-escura de runas acesas em ciano que ele agarrava quando morreu congelado. Ela abraça os dois ombros e desce num gancho; não é bicho nem asa. Canhão curto de gelo azul e branco e granadas de vidro.
 - **Cores:** azul-claro, ruivo, branco da pele, ciano aceso.
-- **Não pode faltar:** barba ruiva, pele branca no ombro e o volume azul com desenhos brilhantes nas costas.
-- **Parado:** solta fumaça de frio pela boca, bate as mãos e os desenhos das costas pulsam.
+- **Não pode faltar:** barba ruiva, pele branca no ombro e a pedra azul de runas acesas nas costas.
+- **Parado:** solta fumaça de frio pela boca, bate as mãos e as runas da pedra pulsam.
 - **Ataque básico:** três bolas de gelo que estouram em cristais.
 - **Especial (Frost Grenade):** joga uma granada de gelo no meio do time: cristais brotam do chão e a névoa fria cura todos. É a maior cura do jogo.
 - **Luz e partículas:** neve, cristais, rastro de gelo sob os pés ao andar (Ice Path) e raio branco-azulado (Arctic Beam).
@@ -336,7 +336,7 @@ Quando a carta veste um chapéu ou uma peça de costas, a do herói sai. O traç
 - **Quem é:** dama da alta sociedade que fez um pacto com um espírito para voltar a ser jovem.
 - **Corpo e rosto:** elegante e curvilínea, pele clara, cabelo branco volumoso penteado de lado, enfeite de folhas verdes, colar de esmeralda.
 - **Roupa:** vestido longo verde-esmeralda com fenda, estola enorme de pele marrom nos ombros, meia escura, salto preto e bolsinha.
-- **Arma e objetos:** calibre 38 prateado, curto, de tambor com 6 tiros e cabo branco. O braço direito é o espírito Oathkeeper: verde-neon, com garras.
+- **Arma e objetos:** revólver curto de aço escuro, de tambor com 6 tiros e cabo branco. O braço direito é o espírito Oathkeeper: verde-neon, com garras.
 - **Cores:** esmeralda, marrom da pele, branco, verde-neon.
 - **Não pode faltar:** estola gigante, cabelo branco e o braço verde aceso.
 - **Parado:** mão na cintura, o braço verde se mexe por conta própria e ela dá um tapa nele.
@@ -568,11 +568,11 @@ Quando a carta veste um chapéu ou uma peça de costas, a do herói sai. O traç
 ## 37. Victor
 **2,08 m · 40 px · curta distância, resistente**
 - **Quem é:** criatura costurada de vários corpos, que acordou no necrotério sem memória e usa a dor como arma.
-- **Corpo e rosto:** alto, musculoso e sem camisa, pele pálida de tons diferentes com costuras e grampos. Cabelo preto comprido e liso, maquiagem escura nos olhos. Um antebraço é azul e o outro é cinza-esverdeado com ataduras. Pinos no pescoço e nos ombros.
+- **Corpo e rosto:** alto, musculoso e sem camisa, pele pálida de tons diferentes com costuras e grampos. Cabelo preto comprido e liso, maquiagem escura nos olhos. Um olho é azul e o outro castanho. Um antebraço é azul e o outro é cinza-esverdeado com ataduras. Pinos no pescoço e nos ombros.
 - **Roupa:** calça preta de cintura alta com suspensórios caídos e botas pretas de fivela.
-- **Arma e objetos:** pistola de rebites grande e quadrada, ligada ao braço azul.
+- **Arma e objetos:** pistola de rebites pequena e quadrada na mão do braço azul: quem impõe respeito é o corpo.
 - **Cores:** pele pálida, preto, azul do braço, amarelo-elétrico.
-- **Não pode faltar:** cabelo preto longo, peito com costuras e o braço azul.
+- **Não pode faltar:** cabelo preto longo, ombros largos com cintura fina, peito com costuras e o braço azul.
 - **Parado:** o coração falha, uma faísca salta, o corpo dá um tranco e o cabelo cai no rosto.
 - **Ataque básico:** quatro rebites pesados, sem recuar.
 - **Especial (Shocking Reanimation):** se cair, as partes se separam no chão, um raio desce, tudo se junta e ele levanta dando choque em volta. Sem cair, usa a Aura of Suffering.

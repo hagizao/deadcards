@@ -4,21 +4,24 @@ import { belt, boom, bullet, casings, charge, dot, fire, fist, flash, grown, hea
 // ---------- Victor ----------
 
 const VOLT = "#ffe84a";
-/** Pistola cinza e quadrada com uma serra marrom correndo por cima. */
-const rivet = sculpt([[-1, 1, -3, 5, 1.5, "#2a2832"], [-2, -1, 8, -1, 2.7, "#9aa0a8"], [-1, -3, 7, -3, 0.5, "#dfe4ea"], [0, 2, 9, 2, 0.7, "#2a2832"], [8, -1, 15, -1, 1.7, "#767c86"], ...[0, 3, 6, 9, 12].map((u) => [u, -5, u + 1, -4.4, 0.7, "#9a5a30"] as const), [15, -1, 16, -1, 2.1, "#3a3844"]]);
+/** Rebitadora pequena e quadrada, cinza, com a serra enferrujada na frente do cabo. */
+const rivet = sculpt([[-1, 1, -2, 4.4, 1.3, "#2a2832"], [-1, -1, 6, -1, 1.9, "#9aa0a8"], [0, -2.4, 5.4, -2.4, 0.4, "#dfe4ea"], [7, -1.2, 10, -1.2, 1.1, "#767c86"], ...[0, 1.6, 3.2].map((v) => [1.4 - v * 0.2, 1.4 + v, 2.4 - v * 0.2, 1.4 + v, 0.6, "#a85e2e"] as const), [3, -1, 4, -1, 0.5, "#4a4e58"]]);
 const victorRig: Rig = {
-  hip: 18, sh: 29, w: 9.4, hw: 5, leg: 2.9, arm: 3.5, body: "#d4d0c0", sleeve: "#d4d0c0", fore: "#4a7ac8", hand: "#4a7ac8", pants: "#211f29", shoe: "#17151d", shoeW: 6,
-  head: { rows: ["...hhhhh...", "..hhHhhhh..", ".hhHhhhhhh.", ".hhhhhhssh.", ".hhhhsssss.", ".hhhkkskks.", ".hhhkwskws.", ".hhhssssss.", ".hhhsssss..", ".hhhssmms..", ".hhh.sss..."], colors: { h: "#17141c", H: "#454054", s: "#dcd8c8", k: "#3a3040", w: "#ffffff", m: "#7a5a5a" } },
-  near: [9, 8], far: [5, 13], aim: 0.05,
-  back: (b, p) => b.poly([[-6 + p.x, p.sh - 5], [0 + p.x, p.sh - 5], [-3 + p.x, p.sh + 7], [-9 + p.x - p.sway, p.sh + 8]], "#17141c"),
-  chest: (b, p) => { const lit = p.tag === "aura" || p.f % 4 === 2, c = lit ? VOLT : "#8a4a4a"; b.poly([[-9 + p.x, p.sh + 1], [-1 + p.x, p.sh - 1], [-2 + p.x, p.sh + 8], [-7 + p.x, p.sh + 9]], "#c0c8b4"); for (let i = 0; i < 9; i++) { b.box(0 + p.x + (i % 2), p.sh + 1 + i, 1, 1, c); if (i % 2) b.box(-1 + p.x, p.sh + 1 + i, 4, 1, c); } for (let i = 0; i < 4; i++) b.box(-6 + i * 2 + p.x, p.sh + 8, 1, 1, c); belt(b, p, 6, "#17151d", "#c9ced8"); b.limb(-5 + p.x, p.hip, -7 + p.sway, p.hip + 6, 0.6, 0.6, "!#3a3744"); },
-  hat: (b, p) => { b.box(p.x - 5, p.sh - 1, 2, 2, "#c9ced8"); b.box(p.x + 5, p.sh - 1, 2, 2, "#c9ced8"); },
+  hip: 19, sh: 30, w: 11.6, hw: 4, leg: 2.9, arm: 3.5, body: "#d4d0c0", sleeve: "#d4d0c0", fore: "#4a7ac8", hand: "#4a7ac8", pants: "#24212d", shin: "#1a1822", shoe: "#3a3238", shoeW: 6,
+  head: { rows: ["...hhhhhh...", "..hhHHhhhh..", ".hhHhhhhhhh.", ".hHhhhhhsss.", "hhhhhhsssss.", "hhhhssssssss", "hhhhkkkskkks", "hhhhkeeskuu.", "hhhhskssskss", "hhhhssssnns.", ".hhhstsmmm..", ".hhhsstsss..", ".hhh.ssss..."], colors: { h: "#17141c", H: "#4a4460", s: "#dcd8c8", k: "#5a4a5c", e: "#7a4a22", u: "#5ab0ff", n: "#b8b09c", t: "#8a4a4a", m: "#6a4048" } },
+  near: [10, 8], far: [6, 13], aim: 0.05,
+  back: (b, p) => { b.poly([[-5 + p.x, p.sh - 7], [1 + p.x, p.sh - 6], [-3 + p.x, p.sh + 6], [-10 + p.x - p.sway * 0.5, p.sh + 9], [-15 + p.x - p.sway - p.flare, p.sh + 8], [-10 + p.x, p.sh - 1]], "#17141c"); b.limb(-7 + p.x, p.sh - 3, -13 + p.x - p.sway - p.flare, p.sh + 6, 0.4, 0.4, "!#4a4460"); },
+  chest: (b, p) => { const lit = p.tag === "aura" || p.f % 4 === 2, c = lit ? VOLT : "#8a4a4a"; b.poly([[-9 + p.x, p.sh + 1], [-1 + p.x, p.sh - 1], [-2 + p.x, p.sh + 8], [-7 + p.x, p.sh + 9]], "#c0c8b4"); for (let i = 0; i < 9; i++) { b.box(0 + p.x + (i % 2), p.sh + 1 + i, 1, 1, c); if (i % 2) b.box(-1 + p.x, p.sh + 1 + i, 4, 1, c); } for (let i = 0; i < 4; i++) b.box(-6 + i * 2 + p.x, p.sh + 8, 1, 1, c); b.poly([[-5 + p.x, p.hip - 4], [5 + p.x, p.hip - 4], [5 + p.x, p.hip + 2], [-5 + p.x, p.hip + 2]], "#24212d"); b.box(-5 + p.x, p.hip - 4, 10, 1, "#3a3744"); b.box(1 + p.x, p.hip - 4, 3, 2, "#c9ced8"); },
+  // suspensório caído dos dois lados da calça
+  low: (b, p) => { for (const [d, w] of [[-4, -4], [3, 4]]) { b.limb(d + p.x, p.hip - 2, d + w + p.sway, p.hip + 4, 0.6, 0.6, "!#8f889a"); b.limb(d + w + p.sway, p.hip + 4, d + p.x * 0.5, p.hip + 8, 0.6, 0.6, "!#8f889a"); } },
+  front: (b, p) => b.limb(-1 + p.x, p.sh - 2, -3 + p.x - p.sway * 0.4, p.sh + 3, 1.6, 0.8, "#17141c"),
+  hat: (b, p) => { b.box(p.x - 1, p.sh + 1, 2, 2, "#c9ced8"); b.box(p.x + 7, p.sh + 1, 2, 2, "#c9ced8"); },
   farItem: (b, x, y) => { b.ball(x, y, 2.6, 2.4, "#8fa088"); b.box(x - 3, y - 5, 5, 2, "#efe6d0"); b.box(x - 3, y - 2, 5, 1, "#efe6d0"); },
   gun: (b, x, y, a, p) => { if (p.tag !== "aura") rivet(b, x, y, a); },
 };
 const aura = (i: number): Pose => ({ tag: "aura", near: [-9, 5 - (i % 2) * 2], far: [10, 4 + (i % 2) * 2], spread: 5, dy: 1 + (i % 2), lean: i % 2 ? 1 : -1, head: [0, -1], ...(i % 3 === 1 && { tint: (c: string) => mix(c, "#fff6a0", 0.35) }) });
 export const victor: HeroArt = grown(hero({
-  rig: victorRig, tall: 42, wide: 12, muzzle: muzzleOf(victorRig, 16, [11, 6]), ...fire(victorRig, 4, 0.18, 0.18, 1), idle: [{}, {}, { dy: 1, head: [1, 1] }, { dy: 1 }],
+  rig: victorRig, tall: 43, wide: 12, muzzle: muzzleOf(victorRig, 10, [12, 6]), ...fire(victorRig, 4, 0.18, 0.18, 1), idle: [{}, {}, { dy: 1, head: [1, 1] }, { dy: 1 }],
   cast: [{ tag: "aura", dy: 3, near: [4, 8], far: [4, 8], lean: 2 }, { tag: "aura", dy: 4, near: [3, 7], far: [3, 7], lean: 3 }, ...[0, 1, 2, 3, 4, 5, 6, 7].map(aura), { dy: 1 }],
   special: { frames: 0, time: 1.8, hit: 0.7 },
   shoot(fx, from, to) { repeat(fx, 4, 0.18, (i) => { flash(fx, from, "#ffcf6b", 6); orb(fx, from, { ...to, y: to.y + Math.sin(i * 2.7) * 3 }, { c: "#ffb04a", r: 2, time: 0.17, boom: 5, draw: (g, x, y) => { line(g, x - 10, y, x - 5, y, 1, "#ffb04a", 0.8); line(g, x - 6, y, x + 2, y, 3, "#8a8896"); dot(g, x + 1, y - 2, 3, 5, "#e4e8f0"); } }); }); },
@@ -32,7 +35,7 @@ export const victor: HeroArt = grown(hero({
 const wand = sculpt([[-3, 0, 9, 0, 0.9, "#4a4656"], [-3, -0.6, 8, -0.6, 0.3, "#8a86a0"], [9, 0, 13, 0, 1, "#ffffff"]]);
 const sinclairRig: Rig = {
   hip: 15, sh: 24, w: 6.6, hw: 4.8, leg: 2.3, arm: 2.3, body: "#f4f2f0", sleeve: "#23202a", hand: "#f8f4f0", pants: "#23202a", shoe: "#7a4a2a",
-  head: { rows: ["...tttttt..", "...tTtttt..", "...tTtttt..", "...tttttt..", "...pppppp..", ".tttttttttt", "..hhwwwww..", "..hwkwwkw..", "..hwkwwkw..", "..wwwwwww..", "..wkkwkkw..", "...wwrww..."], bare: ["...........", "...........", "...hhhhh...", "..hhhhhhh..", "..hhhhhhh..", "..hhhhhhh..", "..hhwwwww..", "..hwkwwkw..", "..hwkwwkw..", "..wwwwwww..", "..wkkwkkw..", "...wwrww..."], colors: { t: "#1f1c26", T: "#55506a", p: "#8a5ae0", h: "#17141c", w: "#faf6f2", k: "#17141c", r: "#c8384a" } },
+  head: { rows: ["...tttttt..", "...tTtttt..", "...tTtttt..", "...tttttt..", "...pppppp..", ".tttttttttt", "..hhwwwww..", "..hwkkwkk..", "..hwwkwwk..", "..wwwwwww..", "..wwkkkkk..", "...wwrww..."], bare: ["...........", "...........", "...hhhhh...", "..hhhhhhh..", "..hhhhhhh..", "..hhhhhhh..", "..hhwwwww..", "..hwkkwkk..", "..hwwkwwk..", "..wwwwwww..", "..wwkkkkk..", "...wwrww..."], colors: { t: "#1f1c26", T: "#55506a", p: "#8a5ae0", h: "#17141c", w: "#f0ddd2", k: "#17141c", r: "#c8384a" } },
   near: [8, 5], far: [5, 10], aim: -0.4,
   back: (b, p) => { const s = p.sway, f = p.flare; for (const d of [0, 5]) b.poly([[-6 + p.x + d, p.hip - 2], [-1 + p.x + d, p.hip - 2], [-5 + s + d - f, p.hip + 12], [-10 + s + d - f, p.hip + 9]], "#23202a"); },
   chest: (b, p) => { b.ball(2 + p.x, p.sh + 6, 5, 5, "#f8f6f4"); b.poly([[-7 + p.x, p.sh], [-2 + p.x, p.sh - 1], [-2 + p.x, p.hip], [-6 + p.x, p.hip]], "#23202a"); b.box(2 + p.x, p.sh + 4, 2, 2, "#e8b84a"); b.box(1 + p.x, p.sh, 4, 2, "#1f1c26"); },
@@ -63,7 +66,7 @@ const solomonRig: Rig = {
   low: (b, p) => { const s = p.sway; b.poly([[-9 + p.x, p.hip - 4], [-2 + p.x, p.hip - 4], [-5 + s, -6], [-14 + s - p.flare, -5]], "#e8dfc8"); b.poly([[-13 + s - p.flare, -10], [-5 + s, -10], [-5 + s, -6], [-14 + s - p.flare, -5]], "#8f8c8a", true); },
   chest: (b, p) => { b.poly([[-9 + p.x, p.sh + 1], [-2 + p.x, p.sh - 1], [-2 + p.x, p.hip], [-9 + p.x, p.hip]], "#e8dfc8"); b.box(1 + p.x, p.sh + 5, 1, 6, "#4a7a92"); b.limb(-4 + p.x, p.sh + 1, 5 + p.x, p.sh + 1, 2.1, 2.1, "#d8c03a", true); b.box(2 + p.x, p.sh + 2, 4, 10, "#d8c03a"); for (const d of [-4, -1, 2]) b.box(d + p.x, p.sh, 1, 3, "#2f6a5a"); for (let i = 0; i < 3; i++) b.box(2 + p.x, p.sh + 4 + i * 3, 4, 1, "#2f6a5a"); },
   // tabuleiro flutuante com peças
-  front: (b, p) => { const x = 18 + p.x * 0.5, y = p.sh + 10 + (p.f % 4 > 1 ? 1 : 0); b.poly([[x - 8, y], [x + 5, y - 2], [x + 10, y + 2], [x - 4, y + 5]], "#140d18", true); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) b.box(x - 6 + i * 3 + j * 1.6, y - i * 0.4 + j * 1.3, 3, 1, (i + j) % 2 ? "#2f5a3e" : "#efe6d0"); if (p.tag !== "cast") { b.box(x - 3, y - 5, 2, 5, "#efe6d0"); b.box(x + 2, y - 6, 3, 5, "#4a5650"); b.box(x + 3, y - 7, 1, 1, JADE); b.box(x + 6, y - 4, 2, 4, "#efe6d0"); } },
+  front: (b, p) => { const x = 18 + p.x * 0.5, y = p.sh + 10 + (p.f % 4 > 1 ? 1 : 0); b.poly([[x - 8, y], [x + 5, y - 2], [x + 10, y + 2], [x - 4, y + 5]], "#8a5a34", true); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) b.box(x - 6 + i * 3 + j * 1.6, y - i * 0.4 + j * 1.3, 3, 1, (i + j) % 2 ? "#2f5a3e" : "#efe6d0"); if (p.tag !== "cast") { b.box(x - 3, y - 5, 2, 5, "#efe6d0"); b.box(x + 2, y - 6, 3, 5, "#4a5650"); b.box(x + 3, y - 7, 1, 1, JADE); b.box(x + 6, y - 4, 2, 4, "#efe6d0"); } },
   farItem: (b, x, y) => { b.ball(x, y, 2.4, 2.2, "#1f2a24"); b.box(x, y, 2, 1, JADE); },
 };
 const PAWN = ["..ww..", ".wwwd.", "..wd..", "..wd..", ".wwwd.", "wwwwwd"], BISHOP = ["..g...", "..wd..", ".wwwd.", ".wwwd.", "..wd..", "..wd..", ".wwwd.", "wwwwwd"];
@@ -86,7 +89,7 @@ const SPEC = "#5affa0";
 const gatling = [0, 1, 2].map((s) => sculpt([[-6, 0, 7, 0, 3.4, "#5a4234"], [-5, -2.4, 6, -2.4, 0.6, "#9a7a62"], [2, 5, 2, 5, 3.2, "#3f3a40"], [2, 5, 2, 5, 1.2, "#8a8794"], ...[-2, 0, 2].map((v, i) => [8, v, 23, v, 0.7, (i + s) % 3 ? "#6f6a72" : "#d8d4dc"] as const), [12, -3, 12, 3, 0.7, "#4a3428"], [22, -3, 22, 3, 0.8, "#4a3428"], [-1, -4, -1, -8, 0.7, "#8a2c1c"], [5, -4, 5, -8, 0.7, "#8a2c1c"], [-2, -8, 6, -8, 1.2, "#f0602c"]]));
 const mcginnisRig: Rig = {
   hip: 13, sh: 23, w: 8, hw: 5.8, leg: 3, arm: 3, body: "#3a6ab8", sleeve: "#3a6ab8", fore: "#f0c8ac", hand: "#e8b82a", pants: "#4a5f8a", shin: "#4a5f8a", shoe: "#6b4830", shoeW: 6,
-  head: { rows: ["....hrro.....", "..rroohrro...", ".hrohrroohr..", ".rrhhrrhhrr..", "hhrrrrrrrrr..", ".hhhssssh....", ".hhkssksk....", ".hhwsswswS...", "..hsssssS....", "..sssssss....", "...ssmms.....", "....sss......"], bare: ["....hhhh.....", "..hhhhhhhh...", ".hhhhhhhhhh..", ".hhhhhhhhhh..", "hhhhhhhhhhh..", ".hhhssssh....", ".hhkssksk....", ".hhwsswswS...", "..hsssssS....", "..sssssss....", "...ssmms.....", "....sss......"], colors: { h: "#2a2028", r: "#e0323e", o: "#ff8a3a", s: "#f0c8ac", S: "#ffe0ca", k: "#2a1812", w: "#ffffff", m: "#b0584e" } },
+  head: { rows: ["....rr.rr....", "...hhrorhh...", "..hhhhrhhhh..", ".hhhhhhhhhh..", ".hroorrrrrr..", ".hhhssssh....", ".hhkssksk....", ".hhwsswswS...", "..hsssssS....", "..sssssss....", "...ssmms.....", "....sss......"], bare: ["....hhhh.....", "..hhhhhhhh...", ".hhhhhhhhhh..", ".hhhhhhhhhh..", "hhhhhhhhhhh..", ".hhhssssh....", ".hhkssksk....", ".hhwsswswS...", "..hsssssS....", "..sssssss....", "...ssmms.....", "....sss......"], colors: { h: "#2a2028", r: "#e0323e", o: "#ff8a3a", s: "#f0c8ac", S: "#ffe0ca", k: "#2a1812", w: "#ffffff", m: "#b0584e" } },
   near: [7, 10], far: [7, 8], grip: 2, aim: 0.05,
   pack: (b, p) => { b.ball(-10 + p.x, p.sh + 7, 6.4, 7.4, "#e8b82a", true); b.box(-16 + p.x, p.sh + 4, 12, 1, "#a87a14"); b.box(-16 + p.x, p.sh + 9, 12, 1, "#a87a14"); b.box(-11 + p.x, p.sh + 6, 3, 2, SPEC); b.limb(-9 + p.x, p.sh + 14, 0 + p.x, p.hip + 5, 1.1, 1.1, "!#3aa86a"); },
   chest: (b, p) => { b.poly([[-3 + p.x, p.sh + 3], [5 + p.x, p.sh + 3], [6 + p.x, p.hip + 5], [-3 + p.x, p.hip + 5]], "#e8b84a"); b.box(-4 + p.x, p.sh, 2, 6, "#4a5f8a"); b.box(4 + p.x, p.sh, 2, 5, "#4a5f8a"); },
@@ -120,13 +123,13 @@ export const mcginnis: HeroArt = hero({
 
 /** Turbina de foguete com nariz pontudo, miolo aceso, alça em cima e mangueira. */
 const rocketGun = sculpt([[-3, 1, -6, 6, 0.8, "#e8702a"], [-3, -1, 8, -1, 3.1, "#8a6238"], [-2, -3.4, 7, -3.4, 0.6, "#c89a62"], [0, -7, 5, -7, 0.8, "#4a3a34"], [0, -7, 0, -5, 0.7, "#4a3a34"], [5, -7, 5, -5, 0.7, "#4a3a34"], [2, -1, 5, -1, 1.5, "#ff9a2a"], [3, -1, 4, -1, 0.6, "#fff0a0"], [9, -4, 9, 2, 0.8, "#4a3a34"], [11, -1, 13, -1, 2.5, "#a8744a"], [14, -1, 16, -1, 1.6, "#c08a58"], [17, -1, 20, -1, 0.7, "#e0b080"]]);
-const jet = (b: Brush, x: number, y: number, on: boolean, f: number) => { b.limb(x, y, x, y + 13, 3, 3, "#8a6a4a", true); b.poly([[x - 4, y - 1], [x, y - 8], [x + 4, y - 1]], "#d83a2a"); b.box(x - 3, y + 4, 7, 1, "#4a3a34"); b.box(x - 3, y + 14, 7, 2, "#4a3a34"); if (on) { b.limb(x, y + 17, x, y + 22 + (f % 2) * 3, 2.6, 0.8, "#ff8a1a"); b.limb(x, y + 17, x, y + 20 + (f % 2), 1.3, 0.6, "!#fff0a0"); } };
+const jet = (b: Brush, x: number, y: number, on: boolean, f: number) => { b.limb(x, y, x, y + 13, 3, 3, "#8a7a68", true); b.poly([[x - 4, y - 1], [x, y - 8], [x + 4, y - 1]], "#b4bac6", true); b.box(x - 1, y - 6, 1, 4, "#eef2f8"); b.box(x - 3, y + 4, 7, 1, "#4a3a34"); b.box(x - 3, y + 14, 7, 2, "#4a3a34"); if (on) { b.limb(x, y + 17, x, y + 22 + (f % 2) * 3, 2.6, 0.8, "#ff8a1a"); b.limb(x, y + 17, x, y + 20 + (f % 2), 1.3, 0.6, "!#fff0a0"); } };
 const dannyRig: Rig = {
-  hip: 16, sh: 25, w: 7, hw: 4.6, leg: 2.5, arm: 2.7, body: "#26232e", sleeve: "#d09a28", hand: "#f0ead8", pants: "#f0c02a", shoe: "#6b4830", shoeW: 6,
+  hip: 16, sh: 25, w: 7, hw: 4.6, leg: 2.5, arm: 2.7, body: "#26232e", sleeve: "#2f3142", hand: "#f0ead8", pants: "#f0c02a", shoe: "#6b4830", shoeW: 6,
   head: { rows: ["...KKkkkk...", "..kKkkkkkk..", ".kkkkkkkkkk.", ".kkdddddddd.", ".kkdRRddRRd.", ".kkdRYddRYd.", ".kkbddbbdd..", ".kkbbbnbbb..", "..kbkbkbkb..", "..hhbbbbbh..", ".hhhhhhhhh.."], bare: ["...bbbbbb...", "..bbbbbbbb..", ".bbbbbbbbbb.", ".bbdddddddd.", ".bbdRRddRRd.", ".bbdRYddRYd.", ".kkbddbbdd..", ".kkbbbnbbb..", "..kbkbkbkb..", "..hhbbbbbh..", ".hhhhhhhhh.."], colors: { k: "#4a3028", K: "#a8a4a0", d: "#241a1c", R: "#ff3a1a", Y: "#ffd04a", b: "#f0ead8", n: "#4a3a34", h: "#8a5a34" } },
   near: [8, 8], far: [5, 10], aim: 0.02,
-  pack: (b, p) => { const on = p.tag !== "" || p.run; jet(b, -14 + p.x, p.sh - 1, on, p.f); jet(b, -7 + p.x, p.sh - 3, on, p.f + 1); b.poly([[-16 + p.x, p.sh + 6], [-24 + p.x, p.sh + 11], [-16 + p.x, p.sh + 11]], "#a8b0bf"); },
-  chest: (b, p) => { b.box(0 + p.x, p.sh + 1, 4, 10, "#f0c02a"); for (let i = 0; i < 4; i++) b.ball(-5 + i * 3 + p.x, p.sh + 1, 2, 1.7, "#a8744a"); belt(b, p, 5, "#6b4830", "#c9ced8"); b.box(-6 + p.x, p.sh + 6, 3, 2, "#e8702a"); },
+  pack: (b, p) => { const on = p.tag !== "" || p.run; jet(b, -14 + p.x, p.sh - 1, on, p.f); jet(b, -7 + p.x, p.sh - 3, on, p.f + 1); b.poly([[-15 + p.x, p.sh + 5], [-26 + p.x, p.sh + 10], [-25 + p.x, p.sh + 13], [-15 + p.x, p.sh + 12]], "#7a5234", true); b.limb(-21 + p.x, p.sh + 8, -21 + p.x, p.sh + 12, 0.7, 0.7, "!#f0c02a"); },
+  chest: (b, p) => { b.box(0 + p.x, p.sh + 1, 4, 10, "#f0c02a"); for (let i = 0; i < 4; i++) b.ball(-5 + i * 3 + p.x, p.sh + 1, 2.3, 1.9, i % 2 ? "#8a5c38" : "#6e4629"); belt(b, p, 5, "#6b4830", "#c9ced8"); b.box(-6 + p.x, p.sh + 6, 3, 2, "#e8702a"); },
   low: (b) => { b.ball(3, -8, 2.6, 2.6, "#26232e"); b.box(2, -9, 2, 2, "#f0c02a"); b.box(-4, -6, 3, 2, "#f0ead8"); },
   gun: (b, x, y, a, p) => { if (p.tag !== "grab" && p.tag !== "dive") rocketGun(b, x, y, a); },
 };
@@ -149,13 +152,13 @@ export const danny: HeroArt = hero({
 /** Pistola azul com uma ampola amarela acesa deitada em cima e cabos coloridos. */
 const dynGun = sculpt([[-0.7, 0.7, -2, 3.4, 1, "#2a4a78"], [-1.4, -0.7, 4.8, -0.7, 1.3, "#4a80c0"], [4.8, -0.7, 9.5, -0.7, 1, "#7aa8d8"], [0, -3.4, 6.1, -3.4, 1.3, "#ffd23a"], [0.7, -3.9, 5.4, -3.9, 0.5, "#fff8c8"], [-0.7, -3.4, -0.7, -3.4, 1.1, "#8a92a0"], [6.8, -3.4, 6.8, -3.4, 1.1, "#8a92a0"], [-1.4, -2.7, -2.7, 0.7, 0.5, "#e04a3a"], [7.5, -2.7, 8.2, -1.4, 0.5, "#e04a3a"], [9.5, -0.7, 10.2, -0.7, 1.2, "#c8f0ff"]]);
 const dynamoRig: Rig = {
-  hip: 11, sh: 26, w: 9.4, hw: 5.6, leg: 2.8, arm: 2.4, body: "#4a70ac", sleeve: "#5a80b8", hand: "#3a5a90", pants: "#c89a3a", shoe: "#6b4024",
+  hip: 11, sh: 26, w: 9.4, hw: 5.6, leg: 2.8, arm: 2.4, body: "#4a70ac", sleeve: "#9a5232", hand: "#3a5a90", pants: "#c89a3a", shoe: "#6b4024",
   head: { x: -1, rows: ["....bbbbbb....", "...bdddddBb...", "..bdddoddddb..", "..bddoOddodb..", "PPbwwwdwwwdbPP", "PPbWWWdWWWdbPP", "PPbWWWdWWWdbPP", "..bwwwdwwwdb..", "..bddoddddob..", ".BBBBBBBBBBBB.", ".bbbbbbbbbbbb."], colors: { b: "#5a80b8", B: "#a8ccf0", P: "#3a5a90", d: "#141020", o: "#d8903a", O: "#ffe0a0", w: "#f09a3a", W: "#fffbe8" } },
   near: [13, 15], far: [10, 14], aim: 0,
   pack: (b, p) => { b.box(-16 + p.x, p.hip - 5, 7, 8, "#140d18"); b.box(-15 + p.x, p.hip - 4, 5, 6, "#8a5a32"); b.box(-14 + p.x, p.hip - 7, 4, 4, "#f4f0e4"); b.box(-13 + p.x, p.hip - 6, 2, 1, "#8a8794"); },
-  chest: (b, p) => { const x = 1 + p.x, y = p.sh + 9; b.ball(x, y, 11, 9.6, "#4a74b4", true); b.ball(x + 5, y, 6, 6, "!#24407a"); b.ball(x + 5, y, 4.8, 4.8, "!#7ab0ec"); b.ball(x + 5, y, 3.4, 3.4, "!#1a2c58"); b.ball(x + 5, y, 2, 2, p.f % 2 ? "!#ffc04a" : "!#ff9a2a"); for (const [u, v] of [[-7, -3], [-8, 3], [8, -4]]) b.box(x + u, y + v, 2, 2, "#a8ccf0"); b.limb(x - 5, p.sh, x + 5, p.sh, 1.1, 1.1, "!#f09a3a"); },
+  chest: (b, p) => { const x = 1 + p.x, y = p.sh + 9; b.ball(x, y, 11, 9.6, "#4a74b4", true); b.ball(x + 5, y, 6, 6, "!#24407a"); b.ball(x + 5, y, 4.8, 4.8, "!#7ab0ec"); b.ball(x + 5, y, 3.4, 3.4, "!#1a2c58"); b.ball(x + 5, y, 2, 2, p.f % 2 ? "!#ffc04a" : "!#ff9a2a"); for (const [u, v] of [[-7, -3], [-8, 3], [8, -4]]) b.box(x + u, y + v, 2, 2, "#a8ccf0"); b.limb(x - 5, p.sh, x + 5, p.sh, 1.1, 1.1, "!#f09a3a"); /* jaqueta aberta: uma aba de cada lado do barril */ b.poly([[-12 + p.x, p.sh + 3], [-6 + p.x, p.sh - 1], [-4 + p.x, p.sh + 1], [-7 + p.x, p.sh + 9], [-5 + p.x, p.hip + 2], [-11 + p.x, p.hip + 4]], "#9a5232"); b.poly([[8 + p.x, p.sh], [12 + p.x, p.sh + 4], [13 + p.x, p.hip + 3], [10 + p.x, p.hip + 1], [11 + p.x, p.sh + 8]], "#7a3e26"); },
   low: (b, p) => { b.poly([[-10 + p.x, p.sh + 1], [-5 + p.x, p.sh], [-7 + p.x, p.hip + 5], [-12 + p.sway, p.hip + 5]], "#8a5232"); },
-  front: (b, p) => { const x = 2 + p.x, y = p.sh + 2; b.poly([[x, y], [x - 5, y - 2], [x - 5, y + 3]], "#7ad83a", true); b.poly([[x, y], [x + 5, y - 2], [x + 5, y + 3]], "#7ad83a", true); b.box(x - 1, y - 1, 2, 3, "#b8ff6a"); },
+  front: (b, p) => { const x = 2 + p.x, y = p.sh + 2; b.poly([[x, y], [x - 4, y - 1], [x - 4, y + 2]], "#7ad83a", true); b.poly([[x, y], [x + 4, y - 1], [x + 4, y + 2]], "#7ad83a", true); b.box(x - 1, y - 1, 2, 3, "#b8ff6a"); },
   gun: (b, x, y, a, p) => { if (p.tag !== "hole") dynGun(b, x, y, a); },
 };
 export const dynamo: HeroArt = hero({
@@ -179,7 +182,7 @@ const AURORA = ["#a4ffae", "#c8ffc4", "#86f59a"];
 // ---------- Rat King ----------
 
 /** Metralhadora marrom com a boca aberta feito trompete e coronha de madeira. */
-const ratGun = sculpt([[-8, 3, -2, 0, 1.8, "#6b4226"], [-2, -1, 9, -1, 2.2, "#7a6550"], [-1, -3, 8, -3, 0.4, "#b8a084"], [9, -1, 18, -1, 1.2, "#a08a70"], [18, -1, 19, -1, 1.9, "#c89a48"], [20, -3, 20, 1, 1.2, "#d8aa50"], [22, -4.6, 22, 2.6, 1.1, "#f0c868"], [3, 2, 3, 4, 1.4, "#c8962a"]]);
+const ratGun = sculpt([[-8, 3, -2, 0, 1.8, "#6b4226"], [-2, -1, 8, -1, 2.1, "#5c4434"], [-1, -3, 7, -3, 0.4, "#a08468"], [8, -1, 16, -1, 1.2, "#7a5e46"], [16, -1, 17, -1, 1.8, "#a87a3a"], [18, -3, 18, 1, 1.1, "#c09040"], [20, -4.4, 20, 2.4, 1, "#d8aa50"], [3, 2, 3, 4, 1.4, "#c8962a"]]);
 const RAT = [["........pp.", "t....ggggp.", ".t.ggggggkg", "..tgGgggggn", "...gggggg..", "...p..p.p.."], ["........pp.", ".....ggggp.", "tt.ggggggkg", "..tgGgggggn", "...gggggg..", "....pp.p..."]], RATC = { p: "#e89a9a", t: "#d88a8a", g: "#6a6674", G: "#8f8b9a", k: "#ff3a3a", n: "#ffb0b0" };
 const ratRig: Rig = {
   hip: 15, sh: 26, w: 9, hw: 6, leg: 3, arm: 3, reach: 15, body: "#5c5a66", sleeve: "#5a5664", hand: "#e8a0a0", pants: "#4e4a58", shin: "#5a5664", shoe: "#e8a0a0", shoeW: 7,
@@ -187,13 +190,13 @@ const ratRig: Rig = {
   near: [9, 8], far: [9, 8], grip: 9, aim: 0.05,
   back: (b, p) => { const s = p.sway * 1.5; b.limb(-6 + p.x, p.hip + 2, -17 + s, -3, 1.6, 1.3, "#e8a0a0", true); b.limb(-17 + s, -3, -28 + s, -5, 1.3, 0.9, "#e8a0a0", true); b.limb(-28 + s, -5, -31 + s, -11, 0.9, 0.5, "#d88a8a", true); if (p.f % 4 === 1 && !p.run) b.map(-26, -6, RAT[0], RATC); },
   packOver: true,
-  pack: (b, p) => { const s = p.sway * 1.5, f = p.flare; b.poly([[-9 + p.x, p.sh], [4 + p.x, p.sh - 1], [4 + p.x, p.hip + 5], [-1 + s, p.hip + 9], [-6 + s, p.hip + 6], [-10 + s - f, p.hip + 11], [-16 + s - f, p.hip + 6], [-13 + p.x, p.sh + 8]], "#8a2434"); for (let i = 0; i < 3; i++) b.box(-12 + i * 3 + p.x, p.sh + 6 + i * 3, 3, 1, "#c04a50"); },
+  pack: (b, p) => { const s = p.sway * 1.5, f = p.flare; b.poly([[-9 + p.x, p.sh], [4 + p.x, p.sh - 1], [4 + p.x, p.hip + 5], [-1 + s, p.hip + 11], [-5 + s, p.hip + 7], [-9 + s - f, p.hip + 13], [-13 + s - f, p.hip + 8], [-18 + s - f, p.hip + 12], [-13 + p.x, p.sh + 8]], "#9a2436"); for (let i = 0; i < 3; i++) b.box(-12 + i * 3 + p.x, p.sh + 6 + i * 3, 3, 1, "#c04a50"); },
   chest: (b, p) => { b.ball(4 + p.x, p.sh + 8, 4.6, 6, "#d0c8c0"); belt(b, p, 6, "#5a3a24", "#d8804a"); },
   front: (b, p) => { for (let i = 0; i < 5; i++) b.ball(-8 + i * 3 + p.x, p.sh + 2 + (i % 2), 2.6, 2.2, i % 2 ? "#e4e0dc" : "#f8f6f2"); },
   gun: (b, x, y, a, p) => { if (p.tag === "claw") { for (const v of [-2, 0, 2]) b.limb(...turned(x, y, a)(1, v), ...turned(x, y, a)(6, v), 0.8, 0.4, "!#fff0e0"); return; } if (p.tag === "call") return; ratGun(b, x, y, a); for (let i = 0; i < 5; i++) b.box(x + 4 - i, y + 5 + i + (p.f % 2), 2, 1, i % 2 ? "#ffd84a" : "#c8962a"); },
 };
 export const ratKing: HeroArt = grown(hero({
-  rig: ratRig, tall: 38, wide: 14, muzzle: muzzleOf(ratRig, 22, [11, 6]), idle: [{ dy: 1 }, { dy: 1, head: [0, -1] }, { dy: 2 }, { dy: 2 }], ...fire(ratRig, 4, 0.2, 0.14, 1), close: swing({ tag: "claw", far: [4, 8] }),
+  rig: ratRig, tall: 38, wide: 14, muzzle: muzzleOf(ratRig, 20, [11, 6]), idle: [{ dy: 1 }, { dy: 1, head: [0, -1] }, { dy: 2 }, { dy: 2 }], ...fire(ratRig, 4, 0.2, 0.14, 1), close: swing({ tag: "claw", far: [4, 8] }),
   cast: [{ tag: "call", dy: 2, near: [4, 6], far: [5, 4] }, { tag: "call", near: [3, 6], far: [4, -9], lean: -2, head: [-1, -2] }, { tag: "call", near: [3, 6], far: [4, -11], lean: -2, head: [-1, -3] }, ...[0, 1, 2, 3, 4].map((i): Pose => ({ tag: "call", near: [3, 7], far: [14, -2 + (i % 2)], lean: 3, spread: 4, flare: 3 })), { dy: 1 }],
   special: { frames: 0, time: 1.8, hit: 1 },
   shoot(fx, from, to) { repeat(fx, 4, 0.2, (i) => pellets(fx, from, { ...to, y: to.y + (i % 2 ? 3 : -3) }, "#ffc86a", { n: 2, spread: 6, time: 0.16, flash: 6, w: 2 })); casings(fx, from, 8, 0.1, 18); },
@@ -209,9 +212,11 @@ const LIME = "#b0ff3a";
 const lich = (b: Brush, x: number, y: number, a: number, f: number) => { const p = turned(x, y, a), l = (u: number, v: number, u1: number, v1: number, r: number, c: string) => b.limb(...p(u, v), ...p(u1, v1), r, r, `!${c}`); l(0, 0, 8, 0, 2.6, "#140d18"); l(0, 0, 7, 0, 1.6, "#5a6a4a"); b.ball(...p(9, 0), 3.2, 3, "#6a7a52", true); for (const [i, v] of [-3, -1, 1, 3].entries()) { l(11, v * 0.7, 15 + ((f + i) % 3 === 0 ? -1 : 0), v * 1.3, 1.5, "#140d18"); l(11, v * 0.7, 15 + ((f + i) % 3 === 0 ? -1 : 0), v * 1.3, 0.6, "#8a9a68"); } b.box(p(9, 0)[0] - 1, p(9, 0)[1] - 1, 2, 2, LIME); for (let i = 0; i < 5; i++) { const h = 3 + ((f * 2 + i * 3) % 4); b.box(p(-1 + i * 2, 0)[0], p(-1 + i * 2, -3)[1] - h, 2, h, i % 2 ? "#c8f03a" : "#7ad02a"); b.box(p(-1 + i * 2, 0)[0], p(-1 + i * 2, -3)[1] - 2, 1, 2, "#fbffb0"); } };
 const gravesRig: Rig = {
   hip: 13, sh: 21, w: 5.8, hw: 4, leg: 2, arm: 2.4, body: "#1f1c26", sleeve: "#8a1f30", hand: "#f8f2f0", pants: "#4a4050", shin: "#1a1720", shoe: "#1a1720", shoeW: 5,
-  head: { rows: [".WWw...WWw..", "WWwwwwwwWww.", "wwwWWwwwwww.", ".wwWwwwwww..", ".wwwwwwwsw..", ".wwwwwssss..", ".wwwwwskks..", ".wwwwwsRks..", "..wwssssss..", "...ssskks...", "....dsss...."], bare: ["............", "..wwwwwww...", ".wwWWwwwww..", ".wwWwwwwww..", ".wwwwwwwsw..", ".wwwwwssss..", ".wwwwwskks..", ".wwwwwsRks..", "..wwssssss..", "...ssskks...", "....dsss...."], colors: { w: "#d8d2e4", W: "#ffffff", s: "#c8c0cc", d: "#948a9c", k: "#1a1420", R: "#e02a3a" } },
+  head: { rows: ["............", "..wwwwwww...", ".wwWWwwwww..", ".wwWwwwwww..", ".wwwwwwwww..", "wwwwwwwsss..", "wwwwwwwskk..", "wwwwwwwsRk..", "wwwwwwssss..", "...ssskks...", "....dsss...."], bare: ["............", "..wwwwwww...", ".wwWWwwwww..", ".wwWwwwwww..", ".wwwwwwwww..", "wwwwwwwsss..", "wwwwwwwskk..", "wwwwwwwsRk..", "wwwwwwssss..", "...ssskks...", "....dsss...."], colors: { w: "#ece8f2", W: "#ffffff", s: "#d8b8b0", d: "#a8848a", k: "#1a1420", R: "#e02a3a" } },
+  // dois coques redondos no alto, com o elástico escuro
+  cap: (b, p) => { for (const [u, c] of [[5, "#d4cede"], [-2, "#ffffff"]] as const) { b.ball(u + p.x, p.sh - 9, 2.6, 2.2, c, true); b.box(u + p.x, p.sh - 10, 2, 1, "#a8a0b8"); b.box(u + 1 + p.x, p.sh - 9, 1, 1, "#a8a0b8"); } },
   near: [8, 5], far: [4, 9], aim: -0.15,
-  pack: (b, p) => { b.box(-13 + p.x, p.sh + 2, 9, 11, "#140d18"); b.box(-12 + p.x, p.sh + 3, 7, 9, "#2f2a38"); b.box(-11 + p.x, p.sh + 6, 2, 2, LIME); b.box(-8 + p.x, p.sh + 9, 2, 1, "#e02a3a"); },
+  pack: (b, p) => { b.box(-13 + p.x, p.sh + 2, 9, 11, "#140d18"); b.box(-12 + p.x, p.sh + 3, 7, 9, "#2f2a38"); b.box(-11 + p.x, p.sh + 6, 2, 2, LIME); b.box(-12 + p.x, p.sh + 5, 7, 1, "#4a4256"); b.box(-8 + p.x, p.sh + 8, 1, 3, "#8a8498"); },
   low: (b, p) => { skirt(b, p, { c: "#1f1c26", top: 4.6, w: 8, len: 7, hem: "#4a4056" }); b.box(-6 + p.sway * 0.5, p.hip + 3, 12, 1, "#4a4056"); },
   chest: (b, p) => { b.poly([[-6 + p.x, p.sh], [-2 + p.x, p.sh - 1], [-2 + p.x, p.hip], [-5 + p.x, p.hip]], "#8a1f30"); b.box(4 + p.x, p.sh, 2, 7, "#8a1f30"); b.box(0 + p.x, p.sh + 3, 3, 2, "#e8e4ec"); b.box(-4 + p.x, p.sh + 3, 1, 1, LIME); },
   front: (b, p) => { for (let i = 0; i < 3; i++) b.box(-7 + i * 2 + p.x, p.sh - 1 + (i ? 0 : 1), 1, 2, "#e4e8f0"); },
