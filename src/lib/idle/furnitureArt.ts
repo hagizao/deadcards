@@ -91,8 +91,8 @@ export function drawSign(g: G, w: number, h: number, on: boolean, kind?: SignKin
   box(g, x, y + PANE, W, 1, INK); box(g, x, y + PANE + 1, W, 1, on ? "#ffe6a8" : "#8a5a30");
 }
 /** O Baú de Aventura. (x, y) é o meio da base; `items` é o que já tem nele: com algum, a fresta brilha, e cheio transborda. */
-export function drawChest(g: G, x: number, y: number, t: number, o: { items: number; open?: boolean; lit?: boolean }) {
-  const l = x - 17, full = o.items >= 10, some = o.items > 0, wood = o.lit ? "#a86e3a" : "#8a5a30", hop = full && !o.open && t > 0 && t % 3.2 < 0.24 ? 1 : 0, top = y - 13 - hop;
+export function drawChest(g: G, x: number, y: number, t: number, o: { items: number; open?: boolean; lit?: boolean; /** De 0 a 1: a tampa se levanta um pouco e a luz escapa. */ peek?: number }) {
+  const l = x - 17, full = o.items >= 10, some = o.items > 0, wood = o.lit ? "#a86e3a" : "#8a5a30", hop = full && !o.open && t > 0 && t % 3.2 < 0.24 ? 1 : 0, lift = Math.round((o.open ? 0 : (o.peek ?? 0)) * 3), top = y - 13 - hop - lift;
   g.globalAlpha = 0.45; box(g, l - 1, y - 1, 36, 3, "#000"); g.globalAlpha = 1;
   if (some) glow(g, x, y - 14, full ? 34 : 24, "#ffc84a", (full ? 0.5 : 0.3) + Math.sin(t * 2.4) * 0.07);
   // corpo
@@ -105,6 +105,7 @@ export function drawChest(g: G, x: number, y: number, t: number, o: { items: num
     box(g, l, y - 27, 36 - 1, 11, INK); box(g, l + 1, y - 26, 33, 9, shade(wood, -0.35)); box(g, l + 1, y - 26, 33, 1, "#f0c868"); for (const bx of [l + 1, l + 30]) box(g, bx, y - 26, 4, 9, "#8a6426");
     box(g, l, y - 17, 35, 4, "#1a0f0c");
   } else {
+    if (lift) { glow(g, x, y - 15, 26, "#ffc84a", 0.13 * lift); box(g, l - 1, y - 13 - lift, 36, lift, INK); box(g, l + 1, y - 13 - lift, 32, lift, "#ffe08a"); }
     box(g, l - 1, top - 10, 36, 11, INK); box(g, l, top - 9, 34, 8, shade(wood, 0.1)); box(g, l + 1, top - 10, 32, 1, shade(wood, 0.35)); box(g, l, top - 2, 34, 1, shade(wood, -0.4));
     for (const bx of [l, l + 30]) { box(g, bx, top - 9, 4, 8, "#c0923c"); box(g, bx, top - 9, 1, 8, "#ffe6a8"); }
     if (some) box(g, l + 1, top - 1, 32, hop ? 3 : 1, "#ffe08a");

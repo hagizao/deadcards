@@ -12,7 +12,7 @@ export function DrawerTab({ label, kind, open, onClick, badge, children }: { lab
     <button type="button" aria-expanded={open} onClick={onClick}
       className={`group relative isolate flex w-30 cursor-pointer flex-col items-center gap-1.5 px-2 pt-2.5 pb-2 font-pixel text-pixel leading-none! transition-[filter] text-shadow-pixel hover:brightness-125 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 ${open ? "text-px-gold" : "text-dl-text"}`}>
       <Texture still draw={draw} />
-      <span className="flex h-9 items-center transition-transform duration-150 group-hover:-translate-y-0.5 motion-reduce:transition-none">{children}</span>
+      <span className="flex h-9 items-center transition-[translate,filter] duration-200 group-hover:-translate-y-0.5 group-hover:drop-shadow-[0_0_7px_var(--color-px-gold)] motion-reduce:transition-none">{children}</span>
       {label}
       {!!badge && <span aria-hidden className="absolute -top-2 -left-2 min-w-7 bg-px-gold px-1 text-center text-px-ink text-shadow-none">{badge}</span>}
     </button>

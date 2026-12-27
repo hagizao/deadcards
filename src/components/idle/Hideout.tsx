@@ -13,6 +13,7 @@ import { usePixelScene, type SceneBox } from "./usePixelScene";
 
 /** Largura das abas da direita e da gaveta aberta, que cobrem o cenário no desktop. */
 const TABS = 128, DRAWER = 624;
+const SPOTS: Spot[] = ["start", "tree", "shop", "rank", "chest", "team"];
 const wideScreen = () => matchMedia("(min-width: 80rem)");
 const useWide = () => useSyncExternalStore((fn) => { const m = wideScreen(); m.addEventListener("change", fn); return () => m.removeEventListener("change", fn); }, () => wideScreen().matches);
 
@@ -24,12 +25,18 @@ export function Hideout({ view, skins, names, heroes, free, aside, folded, full,
   const t = useT(IDLE), locale = useLocale(), now = useNow(), wide = useWide();
   const ref = useRef<HTMLCanvasElement>(null);
   const [hot, setHot] = useState<Spot | null>(null);
+  const heat = useRef<Record<Spot, number> & { at: number }>({ start: 0, tree: 0, shop: 0, rank: 0, chest: 0, team: 0, at: 0 });
   const { save } = view, formation = save.formation, sign = t.shop.sign, left = countdown(nextStock(now) - now), points = free > 0 ? t.tree.points(free) : undefined;
-  const chest = chestItems(chestAt(save.chest, now, false)), chestName = t.chest.title, chestCount = t.chest.count(chest, CHEST_ITEMS);
+  const chest = chestItems(chestAt(save.chest, now, false)), chestName = t.chest.short, chestCount = t.chest.count(chest, CHEST_ITEMS);
   const cover = useCallback((box: SceneBox) => (wide ? Math.round((aside ? DRAWER : folded ? 0 : TABS) / box.dot) : 0), [wide, aside, folded]);
-  const draw = useCallback((g: CanvasRenderingContext2D, box: SceneBox, time: number, calm: boolean) => drawHideout(g, box.w, box.h, time, {
-    skins, names, formation, roles: heroes, sign, calm, cover: cover(box), signs: wide ? { start: t.home.start, tree: t.tree.title, points, board: [t.shop.board, left], chest: { items: chest, label: [chestName, chestCount] }, hot, dot: box.dot } : undefined,
-  }), [skins, names, formation, heroes, sign, cover, wide, t, points, left, hot, chest, chestName, chestCount]);
+  const draw = useCallback((g: CanvasRenderingContext2D, box: SceneBox, time: number, calm: boolean) => {
+    // cada lugar acende e apaga aos poucos, em uns 200 ms
+    const h = heat.current, by = calm ? 1 : Math.min(1, Math.max(0, time - h.at) * 5);
+    h.at = time;
+    for (const k of SPOTS) h[k] = hot === k ? Math.min(1, h[k] + by) : Math.max(0, h[k] - by);
+    drawHideout(g, box.w, box.h, time, {
+    skins, names, formation, roles: heroes, sign, calm, cover: cover(box), signs: wide ? { start: t.home.start, tree: t.tree.title, points, board: [t.shop.board, left], chest: { items: chest, label: [chestName, chestCount] }, heat: h, dot: box.dot } : undefined,
+  }); }, [skins, names, formation, heroes, sign, cover, wide, t, points, left, hot, chest, chestName, chestCount]);
   const { box } = usePixelScene(ref, 225, 212, draw);
   const at = box && spots(box.w, box.h, cover(box)), dot = box?.dot ?? 1, size = signSizes({ start: t.home.start, tree: t.tree.title, points, chest: { label: [chestName, chestCount] } }), crate = at && chestAtSpot(at, size), low = wide ? BASE + 1 : 0, board = at && boardAt(at, dot);
   const place = (key: Spot) => ({ dot, onHot: (on: boolean) => setHot((h) => (on ? key : h === key ? null : h)) });
@@ -46,9 +53,9 @@ export function Hideout({ view, skins, names, heroes, free, aside, folded, full,
       {at && <>
         {wide && board && <Place {...place("rank")} x={board.x + board.w / 2} w={board.w} top={board.y} bottom={board.y + board.h} label={t.rank.title} onClick={onRank}><RankList rank={rank} guest={guest} rows={board.rows} /></Place>}
         {at.tree !== null && <Place {...place("tree")} x={at.tree} w={104} top={at.floor - 126} bottom={at.floor + low} label={points ? `${t.tree.title}, ${points}` : t.tree.title} onClick={onTree} />}
-        {wide && at.tree !== null && crate && <Place {...place("chest")} x={crate.x + crate.w / 2} w={crate.w + 4} top={at.floor + 9} bottom={at.floor + BASE + 1} label={`${chestName}, ${chestCount}`} onClick={onChest} />}
+        {wide && at.tree !== null && crate && <Place {...place("chest")} x={crate.x + crate.w / 2} w={crate.w + 4} top={at.floor + 9} bottom={at.floor + BASE + 1} label={`${t.chest.title}, ${chestCount}`} onClick={onChest} />}
         <Place {...place("shop")} x={at.shop + 96} w={156} top={at.floor - 136} bottom={at.floor + (at.tree === null ? 0 : 5)} label={`${t.shop.title}, ${t.shop.resets(left)}`} onClick={onShop} />
-        <Place dot={dot} x={at.team} w={at.tree === null ? 92 : 124} top={at.floor - 58} bottom={at.floor + (wide ? 13 : 18)} label={t.home.team} onClick={onTeam} />
+        <Place {...(wide ? place("team") : { dot })} x={at.team} w={at.tree === null ? 92 : 124} top={at.floor - 58} bottom={at.floor + (wide ? 13 : 18)} label={t.home.team} onClick={onTeam} />
         {wide && <Place {...place("start")} x={startAt(at, size)} w={size.start.w + 4} top={at.floor + BASE - 24} bottom={at.floor + BASE + 1} label={t.home.start} onClick={onStart} />}
       </>}
     </section>

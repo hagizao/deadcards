@@ -77,14 +77,14 @@ function sign(g: G, words: Sign) {
 }
 
 /** O carrinho inteiro. `x` é a esquerda da caixa do desenho e `y`, o chão. `look` é para onde ele olha: -1, 0 ou 1. */
-export function stall(g: G, x: number, y: number, t: number, words: Sign, o: { calm: boolean; talk?: boolean; look?: number }) {
+export function stall(g: G, x: number, y: number, t: number, words: Sign, o: { calm: boolean; talk?: boolean; look?: number; /** De 0 a 1: as lâmpadas do letreiro acendem todas e a luz cresce. */ heat?: number }) {
   const W = STALL.w + 26, H = STALL.h;
-  const X = Math.round(x), Y = Math.round(y), at = (u: number, v: number): [number, number] => [X + 20 + u, Y + v], beat = o.calm ? 0 : t;
+  const X = Math.round(x), Y = Math.round(y), at = (u: number, v: number): [number, number] => [X + 20 + u, Y + v], beat = o.calm ? 0 : t, heat = o.heat ?? 0;
   g.drawImage(kept("wagon", W, H, wagon), X, Y - H);
   // brasa e lâmpada pendurada
   const [bx, by] = at(56, -66); glow(g, bx, by, 26, "#ff7a2c", 0.42 + Math.sin(beat * 3.1) * 0.07 + Math.sin(beat * 7.7) * 0.04);
   const sway = Math.round(Math.sin(beat * 1.3) * 1.4), [lx, ly] = at(108 + sway, -84);
-  box(g, lx - sway, ly - 11, 1, 6, "#2a1c18"); box(g, lx - 2, ly - 6, 5, 4, "#e8dcc0"); disc(g, lx, ly, 2, 3, "#fff6d0"); glow(g, lx, ly, 34, "#ffd27a", 0.42);
+  box(g, lx - sway, ly - 11, 1, 6, "#2a1c18"); box(g, lx - 2, ly - 6, 5, 4, "#e8dcc0"); disc(g, lx, ly, 2, 3, "#fff6d0"); glow(g, lx, ly, 34, "#ffd27a", 0.42 + heat * 0.2);
   dealer(g, ...at(90, -48), beat, !!o.talk, o.look ?? 0);
   // neon: a seta aponta para o balcão, e falha de vez em quando
   const flick = !o.calm && noise(Math.floor(t * 9)) > 0.955 ? 0.35 : 1, [ax, ay] = at(-20, -92);
@@ -99,9 +99,9 @@ export function stall(g: G, x: number, y: number, t: number, words: Sign, o: { c
   // letreiro e lâmpadas, que correm em volta dele
   // o texto entra na chave: a fonte pode chegar depois do primeiro desenho
   g.drawImage(kept(`sign|${words.join("|")}|${labelWidth(words[1], "display")}`, W, H, (s) => sign(s, words)), X, Y - H);
-  const cx = X + 20 + STALL.w / 2 - 1, n = 14, on = (i: number) => o.calm || (Math.floor(t * 3) + i) % 3 !== 0;
+  const cx = X + 20 + STALL.w / 2 - 1, n = 14, on = (i: number) => o.calm || heat > 0.5 || (Math.floor(t * 3) + i) % 3 !== 0;
   for (let i = 0; i <= n; i++) { const px = Math.round(cx - 67 + (i / n) * 134), lit = on(i); box(g, px - 1, Y - 141, 2, 2, lit ? "#fff0b8" : "#a85a24"); if (lit && i % 2 === 0) glow(g, px, Y - 140, 6, "#ffb84a", 0.4); }
-  glow(g, cx, Y - 124, 60, "#ff9a3c", 0.16);
+  glow(g, cx, Y - 124, 60, "#ff9a3c", 0.16 + heat * 0.18);
 }
 
 /** O Mercador: um busto falante num pedestal de latão. (x, y) é o balcão embaixo dele. */
@@ -152,6 +152,17 @@ function rooftop(g: G, vw: number, vh: number, floor: number) {
   for (let i = 0, x = 12; x < vw; i++, x += 120 + noise(i) * 60) { box(g, x, top - 30, 12, 15, "#2e2430"); box(g, x - 1, top - 32, 14, 3, "#4a3c48"); box(g, x + 60, top - 44, 1, 28, "#1a2a30"); for (const v of [42, 37, 32]) box(g, x + 55, top - v, 11, 1, "#1a2a30"); }
 }
 
+const APPLES = [[-32, -76], [-15, -92], [10, -82], [33, -82], [2, -112], [24, -101], [-26, -100]] as const;
+/** Com o ponteiro em cima, a copa balança de leve, as maçãs acendem uma depois da outra e caem umas folhas. */
+function swayTree(g: G, x: number, y: number, t: number, heat: number) {
+  const img = kept("tree", 124, 130, appleTree), CROWN = 72, BAND = 6, lean = (row: number) => (t ? Math.round(Math.sin(t * 2.6 - row * 0.03) * 1.5 * heat * (1 - row / CROWN)) : 0);
+  if (!heat) { g.drawImage(img, x, y); return; }
+  for (let row = 0; row < CROWN; row += BAND) g.drawImage(img, 0, row, 124, BAND, x + lean(row), y + row, 124, BAND);
+  g.drawImage(img, 0, CROWN, 124, 130 - CROWN, x, y + CROWN, 124, 130 - CROWN);
+  APPLES.forEach(([dx, dy], i) => glow(g, x + 62 + dx + lean(128 + dy), y + 128 + dy, 11, "#ff6a4a", heat * (0.4 + Math.sin(t * 3 - i * 0.9) * 0.25)));
+  if (t) for (let i = 0; i < 4; i++) { const k = (t * 0.28 + i * 0.27) % 1; g.globalAlpha = heat * Math.min(1, (1 - k) * 3) * Math.min(1, k * 8); box(g, x + 24 + noise(i * 7 + 3) * 76 + Math.sin(k * 9 + i) * 5, y + 46 + k * 72, 3, 2, i % 2 ? "#4a9a80" : "#33786a"); g.globalAlpha = 1; }
+}
+
 /** A macieira, num vaso de tábuas. */
 function appleTree(g: G) {
   const x = 62, y = 128, bark = "#6b4a38", limb = (x0: number, y0: number, x1: number, y1: number, w0: number, w1: number) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0)); for (let i = 0; i <= n; i++) { const k = i / n, w = w0 + (w1 - w0) * k, px = x0 + (x1 - x0) * k + Math.sin(k * 5) * 1.5, py = y0 + (y1 - y0) * k; box(g, px - w / 2, py, w, 2, bark); box(g, px - w / 2, py, Math.max(1, w / 4), 2, "#94664c"); box(g, px + w / 2 - w / 4, py, Math.max(1, w / 4), 2, "#3f2a24"); } };
@@ -160,7 +171,7 @@ function appleTree(g: G) {
   for (let i = 0; i < 70; i++) { const a = noise(i) * 6.28, r = Math.sqrt(noise(i + 90)), px = x + Math.cos(a) * r * 46, py = y - 95 + Math.sin(a) * r * 24; box(g, px, py, 3, 1, i % 3 ? "#1b3f38" : "#4a9a80"); }
   limb(x, y - 16, x - 1, y - 62, 13, 8); limb(x - 1, y - 58, x - 24, y - 84, 6, 2); limb(x, y - 60, x + 25, y - 86, 6, 2); limb(x, y - 62, x + 3, y - 100, 6, 2); limb(x - 12, y - 72, x - 30, y - 74, 3, 1);
   for (const [dx, w] of [[-9, 5], [7, 6]]) box(g, x + dx, y - 20, w, 4, bark);
-  for (const [dx, dy] of [[-32, -76], [-15, -92], [10, -82], [33, -82], [2, -112], [24, -101], [-26, -100]]) { disc(g, x + dx, y + dy, 4, 4, "#7d1f28"); disc(g, x + dx, y + dy, 3, 3, "#cf3a34"); box(g, x + dx - 2, y + dy - 2, 2, 2, "#ff9c86"); box(g, x + dx, y + dy - 6, 1, 3, "#94664c"); }
+  for (const [dx, dy] of APPLES) { disc(g, x + dx, y + dy, 4, 4, "#7d1f28"); disc(g, x + dx, y + dy, 3, 3, "#cf3a34"); box(g, x + dx - 2, y + dy - 2, 2, 2, "#ff9c86"); box(g, x + dx, y + dy - 6, 1, 3, "#94664c"); }
   // vaso
   taper(g, x, y - 17, 46, 40, 17, "#5a3a24"); for (let i = 0; i < 6; i++) box(g, x - 20 + i * 7, y - 15, 1, 14, "#3a2418"); box(g, x - 25, y - 19, 50, 4, "#7c5232"); box(g, x - 25, y - 19, 50, 1, "#b07c4a"); box(g, x - 21, y - 9, 42, 2, "#8a8a90");
 }
@@ -169,8 +180,8 @@ function appleTree(g: G) {
 export const startAt = (s: ReturnType<typeof spots>, z: ReturnType<typeof signSizes>) => Math.max(Math.round((s.tree ?? 0) + z.tree.w / 2 + z.start.w / 2) + 5, s.team);
 
 export type HideoutView = { skins: HeroSkin[]; names: string[]; formation?: Formation; roles: { position: string }[]; sign: Sign; calm: boolean; cover: number; /** Placas do cenário; no celular os botões ficam embaixo dele. */ signs?: Signs };
-export type Spot = "start" | "tree" | "shop" | "rank" | "chest";
-export type Signs = { start: string; tree: string; /** Pontos para gastar, já escritos. */ points?: string; board: Sign; /** Itens no baú, e a placa dele: nome e quanto já tem. */ chest: { items: number; label: Sign }; /** Pixels da tela por ponto do desenho: o placar é medido em pixels. */ dot: number; /** Onde está o ponteiro ou o foco. */ hot: Spot | null };
+export type Spot = "start" | "tree" | "shop" | "rank" | "chest" | "team";
+export type Signs = { start: string; tree: string; /** Pontos para gastar, já escritos. */ points?: string; board: Sign; /** Itens no baú, e a placa dele: nome e quanto já tem. */ chest: { items: number; label: Sign }; /** Pixels da tela por ponto do desenho: o placar é medido em pixels. */ dot: number; /** De 0 a 1, o quanto cada lugar está aceso pelo ponteiro ou pelo foco. */ heat: Record<Spot, number> };
 
 export const MEDALS = ["#ffd86b", "#d5dde6", "#d99a6c"];
 /** Medidas do placar em pixels da tela: a lista é escrita na letra do site, por cima do desenho. */
@@ -203,22 +214,22 @@ export function drawHideout(g: G, vw: number, vh: number, t: number, v: HideoutV
 
   const board = v.signs && boardAt(s, v.signs.dot);
   if (board && v.signs) {
-    const { dot, hot } = v.signs, lit = hot === "rank";
+    const { dot, heat } = v.signs, lit = heat.rank > 0.5;
     g.drawImage(kept(`rank|${JSON.stringify([board, dot, lit, vw, vh])}`, vw, vh, (c) => rankBoard(c, board, s.floor, dot, lit)), 0, 0);
     // duas luminárias de braço em cima dele
-    for (const k of [0.24, 0.76]) { const lx = Math.round(board.x + board.w * k); box(g, lx, board.y - 6, 1, 6, "#2a1c18"); box(g, lx - 3, board.y - 8, 7, 3, "#4a3c48"); box(g, lx - 2, board.y - 5, 5, 1, "#fff0b8"); glow(g, lx, board.y + 6, 34, "#ffb84a", lit ? 0.42 : 0.26); }
+    for (const k of [0.24, 0.76]) { const lx = Math.round(board.x + board.w * k); box(g, lx, board.y - 6, 1, 6, "#2a1c18"); box(g, lx - 3, board.y - 8, 7, 3, "#4a3c48"); box(g, lx - 2, board.y - 5, 5, 1, "#fff0b8"); glow(g, lx, board.y + 6, 34, "#ffb84a", 0.26 + heat.rank * 0.16); }
   }
   if (s.tree !== null) {
     glow(g, s.tree, s.floor - 74, 74, "#cf3a34", 0.15 + Math.sin(beat * 1.4) * 0.03);
-    g.drawImage(kept("tree", 124, 130, appleTree), s.tree - 62, s.floor - 126);
+    swayTree(g, s.tree - 62, s.floor - 126, beat, v.signs?.heat.tree ?? 0);
     // a maçã de cima brilha
     glow(g, s.tree + 2, s.floor - 110, 14, "#ff5a4a", 0.5 + Math.sin(beat * 2.2) * 0.15);
   }
-  stall(g, s.shop, s.floor + 2, t, v.sign, { calm: v.calm, look: -1 });
+  stall(g, s.shop, s.floor + 2, t, v.sign, { calm: v.calm, look: (v.signs?.heat.shop ?? 0) > 0.5 ? 0 : -1, heat: v.signs?.heat.shop });
 
   // tapete e o time, na formação em que ele vai lutar
   const seats = SEATS[v.formation?.key ?? "1-1-1"], middle = (Math.min(...seats.map((q) => q.x)) + Math.max(...seats.map((q) => q.x))) / 2, order = orderOf(v.roles, v.formation), rowY = [s.floor + 1, s.floor + 8, s.floor + 15];
-  pool(g, s.team, s.floor + 10, 70, 13, "#ffb347", 0.42);
+  pool(g, s.team, s.floor + 10, 70, 13, "#ffb347", 0.42 + (v.signs?.heat.team ?? 0) * 0.3);
   const tags: { name: string; x: number; y: number; w: number; color: string }[] = [];
   order.map((slot, i) => ({ slot, ...seats[i] })).sort((a, b) => a.row - b.row).forEach(({ slot, x: at, row }) => {
     const skin = v.skins[slot], x = Math.round(s.team + (at - middle) * (s.tree === null ? 1.15 : 1.4)), y = rowY[row], art = artOf(skin.hero), wide = art?.wide ?? 10, tall = art?.tall ?? 36;
@@ -236,16 +247,16 @@ export function drawHideout(g: G, vw: number, vh: number, t: number, v: HideoutV
     pixelLabel(g, tag.name, tag.x, tag.y, "text", tag.color);
   });
   if (v.signs) {
-    const { hot, points, board } = v.signs, z = signSizes(v.signs);
+    const { heat, points, board } = v.signs, z = signSizes(v.signs);
     if (s.tree !== null) {
-      const { items, label } = v.signs.chest, { x, w } = chestAtSpot(s, z), lit = hot === "chest";
+      const { items, label } = v.signs.chest, { x, w } = chestAtSpot(s, z), lit = heat.chest > 0.5;
       pool(g, x + 17, s.floor + 37, 26, 6, "#ffb347", items ? 0.4 : 0.2);
-      drawChest(g, x + 17, s.floor + BASE - 1, beat, { items, lit });
+      drawChest(g, x + 17, s.floor + BASE - 1, beat, { items, lit, peek: heat.chest });
       easel(g, Math.round(x + w - z.chest.w / 2), s.floor + BASE, z.chest.w, z.chest.h, label, lit);
-      counter(g, s.shop + 94, s.floor - 28, board, hot === "shop");
+      counter(g, s.shop + 94, s.floor - 28, board, heat.shop > 0.5);
     }
-    if (s.tree !== null) stake(g, s.tree, s.floor + BASE, z.tree.w, z.tree.h, points ? [v.signs.tree, points] : [v.signs.tree], hot === "tree", !!points);
-    marquee(g, startAt(s, z), s.floor + BASE, z.start.w, z.start.h, v.signs.start, t, v.calm, hot === "start");
+    if (s.tree !== null) stake(g, s.tree, s.floor + BASE, z.tree.w, z.tree.h, points ? [v.signs.tree, points] : [v.signs.tree], heat.tree > 0.5, !!points);
+    marquee(g, startAt(s, z), s.floor + BASE, z.start.w, z.start.h, v.signs.start, t, v.calm, heat.start);
   }
 }
 
@@ -257,15 +268,15 @@ export const chestAtSpot = (s: ReturnType<typeof spots>, z: ReturnType<typeof si
 function counter(g: G, x: number, y: number, words: Sign, lit: boolean) {
   const [a, b] = words.map((s) => labelWidth(s, "text")), one = a + b + 5 <= 134, w = (one ? a + b + 5 : Math.max(a, b)) + 12, h = one ? 15 : 25, l = Math.round(x - w / 2), top = Math.round(y - h / 2);
   box(g, l - 1, top - 1, w + 2, h + 2, "#0a0708"); box(g, l, top, w, h, lit ? "#f0c068" : "#b07a30"); box(g, l, top, w, 1, "#ffe6a8"); box(g, l + 1, top + 1, w - 2, h - 2, lit ? "#6b2a24" : "#3d1a18");
-  if (one) { pixelLabel(g, words[0], l + 6, top + 8, "text", "#ffefd7", 1, "left"); pixelLabel(g, words[1], l + w - 6, top + 8, "text", "#ffd66e", 1, "right"); }
-  else { pixelLabel(g, words[0], x, top + 7, "text", "#ffefd7"); pixelLabel(g, words[1], x, top + 18, "text", "#ffd66e"); }
+  if (one) { pixelLabel(g, words[0], l + 6, top + 6, "text", "#ffefd7", 1, "left"); pixelLabel(g, words[1], l + w - 6, top + 6, "text", "#ffd66e", 1, "right"); }
+  else { pixelLabel(g, words[0], x, top + 6, "text", "#ffefd7"); pixelLabel(g, words[1], x, top + 16, "text", "#ffd66e"); }
 }
 /** Chão embaixo do carrinho, na tela da loja. */
 export const FRONT = 22;
 /** Tamanho de cada placa, pelo texto dela. */
 export function signSizes(s: Pick<Signs, "start" | "tree" | "points"> & { chest: { label: Sign } }) {
   const w = (a: string) => labelWidth(a, "text");
-  return { start: { w: w(s.start) + 46, h: 23 }, tree: { w: Math.max(w(s.tree), w(s.points ?? "")) + 18, h: s.points ? 32 : 20 }, chest: { w: Math.max(...s.chest.label.map(w)) + 14, h: 31 } };
+  return { start: { w: w(s.start) + 46, h: 23 }, tree: { w: Math.max(w(s.tree), w(s.points ?? "")) + 18, h: s.points ? 32 : 20 }, chest: { w: Math.max(...s.chest.label.map(w)) + 10, h: 27 } };
 }
 /** Placa de tábuas fincada no chão. (x, y) é o meio da base. */
 function stake(g: G, x: number, y: number, w: number, h: number, lines: string[], lit: boolean, gold: boolean) {
@@ -282,19 +293,19 @@ function stake(g: G, x: number, y: number, w: number, h: number, lines: string[]
 function easel(g: G, x: number, y: number, w: number, h: number, lines: Sign, lit: boolean) {
   const l = Math.round(x - w / 2), top = y - h;
   box(g, l + 3, y - 4, 3, 5, "#3a2418"); box(g, l + w - 6, y - 4, 3, 5, "#3a2418"); box(g, l - 1, top - 1, w + 2, h - 1, "#0a0708");
-  box(g, l, top, w, h - 3, "#a8702a"); box(g, l, top, w, 1, "#ffe6a8"); box(g, l + 1, top + 1, w - 2, h - 5, lit ? "#fff0b4" : "#f0cf72"); box(g, l + 3, top + 3, w - 6, h - 9, lit ? "#6b2a24" : "#4a1c1c");
-  const ink = (t: string, dy: number) => pixelLabel(g, t, x, top + dy, "text", "#fff3cf"); ink(lines[0], 8); pixelLabel(g, lines[1], x, top + 19, "text", "#ffd66e");
+  box(g, l, top, w, h - 3, "#a8702a"); box(g, l, top, w, 1, "#ffe6a8"); box(g, l + 1, top + 1, w - 2, h - 5, lit ? "#fff0b4" : "#f0cf72"); box(g, l + 2, top + 2, w - 4, h - 7, lit ? "#6b2a24" : "#4a1c1c");
+  const ink = (t: string, dy: number) => pixelLabel(g, t, x, top + dy, "text", "#fff3cf"); ink(lines[0], 5); pixelLabel(g, lines[1], x, top + 15, "text", "#ffd66e");
 }
 /** Letreiro de começar: a peça mais acesa da cena, com lâmpadas correndo em volta. */
-function marquee(g: G, x: number, y: number, w: number, h: number, text: string, t: number, calm: boolean, lit: boolean) {
+function marquee(g: G, x: number, y: number, w: number, h: number, text: string, t: number, calm: boolean, heat: number) {
   const l = Math.round(x - w / 2), top = y - h;
-  glow(g, x, top + h / 2, w * 0.72, "#ffb347", lit ? 0.6 : 0.36);
+  glow(g, x, top + h / 2, w * 0.72, "#ffb347", 0.36 + heat * 0.24);
   for (const dx of [8, w - 11]) box(g, l + dx, y - 2, 3, 3, "#3a2418");
-  box(g, l - 1, top - 1, w + 2, h, "#0a0708"); box(g, l, top, w, h - 2, "#d9a040"); box(g, l, top, w, 1, "#fff0c0"); box(g, l, top + h - 3, w, 1, "#8a5c26"); box(g, l + 5, top + 4, w - 10, h - 10, "#0a0708"); box(g, l + 6, top + 5, w - 12, h - 12, lit ? "#a83428" : "#7d1f28"); mist(g, l + 6, top + 5, w - 12, h - 12, "#3d0f18", 0, 0.7);
-  const n = Math.round(w / 8); for (let i = 0; i < n; i++) for (const v of [2, h - 5]) { const on = calm || (Math.floor(t * 4) + i + (v > 2 ? 1 : 0)) % 3 !== 0, bx = Math.round(l + ((i + 0.5) / n) * w); box(g, bx - 1, top + v, 2, 1, on ? "#fffbe0" : "#8a4a1c"); }
-  pixelLabel(g, text, x - 6, top + 10, "text", "#ffe6a8");
+  box(g, l - 1, top - 1, w + 2, h, "#0a0708"); box(g, l, top, w, h - 2, "#d9a040"); box(g, l, top, w, 1, "#fff0c0"); box(g, l, top + h - 3, w, 1, "#8a5c26"); box(g, l + 5, top + 4, w - 10, h - 10, "#0a0708"); box(g, l + 6, top + 5, w - 12, h - 12, heat > 0.5 ? "#a83428" : "#7d1f28"); mist(g, l + 6, top + 5, w - 12, h - 12, "#3d0f18", 0, 0.7);
+  const n = Math.round(w / 8); for (let i = 0; i < n; i++) for (const v of [2, h - 5]) { const on = calm || heat > 0.5 || (Math.floor(t * 4) + i + (v > 2 ? 1 : 0)) % 3 !== 0, bx = Math.round(l + ((i + 0.5) / n) * w); box(g, bx - 1, top + v, 2, 1, on ? "#fffbe0" : "#8a4a1c"); }
+  pixelLabel(g, text, x - 6, top + 9, "text", "#ffe6a8");
   // seta apontando para a rua
-  const ax = l + w - 19 + (calm ? 0 : Math.round(Math.sin(t * 4) * 0.8 + 0.5)), ay = top + Math.round((h - 2) / 2); box(g, ax, ay - 1, 6, 2, "#ffe6a8"); for (let i = 0; i < 4; i++) box(g, ax + 5 + i, ay - 4 + i, 1, 8 - i * 2, "#ffe6a8");
+  const ax = l + w - 19 + (calm ? 0 : Math.round(Math.sin(t * 4) * (0.8 + heat) + 0.5)), ay = top + 10; box(g, ax, ay - 1, 6, 3, "#ffe6a8"); for (let i = 0; i < 4; i++) box(g, ax + 5 + i, ay - 3 + i, 1, 7 - i * 2, "#ffe6a8");
 }
 
 /** O carrinho de perto, para a tela da loja: cabe a frente toda, com um pedaço do telhado. */
