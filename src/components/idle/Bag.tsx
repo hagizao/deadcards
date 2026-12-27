@@ -33,7 +33,7 @@ export function Bag({ game, view, heroes, picked, onPick }: { game: Game; view: 
   const weak = save.bag.filter((i) => slotOf(i) !== "relic" && save.gear.every((g) => { const cur = g[slotOf(i)]; return cur && itemPower(cur) >= itemPower(i); })).map((i) => i.uid);
   const taken = open && relicTaken(save, hero, open.item);
   return (
-    <section className="flex flex-col pixel-panel pixel-tan" aria-labelledby="idle-bag">
+    <section className="pixel-panel flex flex-col pixel-tan" aria-labelledby="idle-bag">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-4 pb-5 pixel-leather sm:px-6">
         <h2 id="idle-bag" className="font-pixel-display text-pixel-title text-dl-text">{t.bag(save.bag.length, BAG_MAX)}</h2>
         <div className="flex flex-wrap gap-4">

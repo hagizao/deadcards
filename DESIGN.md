@@ -103,6 +103,7 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-26 — Jogo idle: petróleo é a base de tudo; dourado só no que está escolhido, no poder e no botão principal; verde-alma só nas almas; couro da mochila, cor das cartas e raridades em tom baixo — as cores vivas competiam entre si.
 - 2026-12-26 — O jogo entra no menu como "Cards Game", o primeiro item, num botão em pixel art vermelho e dourado com a maçã (dourado quando aberto); no celular é o primeiro da barra, com o nome curto "Game" — pedido do dono: tem que chamar mais atenção que as outras áreas.
 - 2026-12-26 — Na página do jogo o ritual dá lugar a uma Nova York de noite em pixel art, com a maçã mordida como lua, a torre com o feixe de almas, nuvens e estrelas, tudo sob um véu escuro; parado com movimento reduzido e no efeito mínimo.
+- 2026-12-26 — Jogo idle: o filete fino com quadradinhos nos cantos vale para todos os painéis da página (`pixel-panel`): dourado no palco e no herói escolhido, petróleo nos outros e couro na mochila — uma moldura só para a página inteira.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.

@@ -5,7 +5,6 @@ import type { Game, View } from "../../lib/idle/game";
 import { createRenderer, short, type HeroSkin } from "../../lib/idle/render";
 import { IDLE } from "../../lib/idle/text";
 import { rarityOf } from "../../lib/idle/view";
-import { StageFrame } from "./StageFrame";
 import { ItemIcon, ItemName, PixelButton } from "./pixel";
 
 /**
@@ -49,9 +48,8 @@ export function Stage({ game, view, skins, names }: { game: Game; view: View; sk
 
   const { boss, save, run } = view, camp = view.phase === "dead";
   return (
-    <section aria-label={t.field} className="relative aspect-225/242 w-full bg-px-ink sm:aspect-320/242">
+    <section aria-label={t.field} className="pixel-panel relative aspect-225/242 w-full sm:aspect-320/242" style={{ "--px-frame": "var(--color-px-gold)" } as React.CSSProperties}>
       <canvas ref={ref} role="img" aria-label={t.field} className="absolute inset-0 size-full" />
-      <StageFrame />
 
       <dl className="sr-only">
         <dt>{t.wave(view.wave)}</dt><dd>{t.scenes[view.scene]}</dd>

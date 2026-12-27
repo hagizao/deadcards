@@ -97,14 +97,24 @@
 /* Peças em pixel do jogo idle. A borda é feita de sombras, então o canto fica recortado e o contorno de foco continua aparecendo.
    --px-frame troca a moldura do painel, --px-edge a do espaço e --px-tint a luz de dentro dele */
 @utility pixel-panel {
+  /* filete fino entre duas linhas de tinta, com um quadradinho em cada canto */
+  --px-line-c: var(--px-frame, var(--color-px-rim));
   background: var(--color-px-panel);
-  box-shadow:
-    -4px 0 0 var(--px-frame, var(--color-px-rim)),
-    4px 0 0 var(--px-frame, var(--color-px-rim)),
-    0 -4px 0 var(--px-frame, var(--color-px-rim)),
-    0 4px 0 var(--px-frame, var(--color-px-rim)),
-    inset 0 4px 0 rgb(255 255 255 / 0.05),
-    inset 0 -4px 0 rgb(0 0 0 / 0.35);
+  box-shadow: 0 0 0 2px var(--color-px-ink), 0 0 0 4px var(--px-line-c), 0 0 0 6px var(--color-px-ink);
+  /* a janela de troca (dialog) rola por dentro e cortaria os cantos: fica só com o filete */
+  &:not(dialog) { position: relative; }
+  &:not(dialog)::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+    pointer-events: none;
+    --dot: linear-gradient(var(--px-line-c) 0 0);
+    --ring: linear-gradient(var(--color-px-ink) 0 0);
+    background:
+      var(--dot) 2px 2px / 6px 6px, var(--dot) calc(100% - 2px) 2px / 6px 6px, var(--dot) 2px calc(100% - 2px) / 6px 6px, var(--dot) calc(100% - 2px) calc(100% - 2px) / 6px 6px,
+      var(--ring) 0 0 / 10px 10px, var(--ring) 100% 0 / 10px 10px, var(--ring) 0 100% / 10px 10px, var(--ring) 100% 100% / 10px 10px;
+    background-repeat: no-repeat;
+  }
 }
 @utility pixel-slot {
   background: color-mix(in oklab, var(--px-tint, var(--color-px-well)) 14%, var(--color-px-well));
@@ -114,10 +124,6 @@
     0 -2px 0 var(--px-edge, var(--color-px-rim)),
     0 2px 0 var(--px-edge, var(--color-px-rim)),
     inset 0 2px 0 rgb(0 0 0 / 0.6);
-}
-/* filete da moldura do palco: tinta, latão, tinta */
-@utility pixel-beam {
-  background: linear-gradient(var(--beam, to bottom), var(--color-px-ink) 0 2px, var(--color-px-gold) 0 4px, var(--color-px-ink) 0);
 }
 @utility pixel-btn {
   --px-face: var(--color-px-face);

@@ -30,7 +30,7 @@ export function FormationPanel({ game, view, cards, heroes, onOpenCard, onSwap }
     game.edit((s) => ({ ...s, formation: { key: formation.key, order: next } }));
   };
   return (
-    <section className="flex flex-col gap-5 p-4 pixel-panel sm:p-6" aria-labelledby="idle-formation">
+    <section className="pixel-panel flex flex-col gap-5 p-4 sm:p-6" aria-labelledby="idle-formation">
       <div className="flex flex-col gap-2">
         <h2 id="idle-formation" className="font-pixel-display text-pixel-title text-dl-text">{t.formation}</h2>
         <p className="max-w-3xl font-pixel text-pixel text-pretty text-px-dim">{camp ? t.formationHint : t.locked}</p>

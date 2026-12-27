@@ -75,7 +75,7 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
   const leader = swapping !== null ? cards[swapping] : undefined;
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-10">
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <h1 className="font-pixel-display text-pixel-title text-dl-text text-shadow-pixel sm:text-pixel-hero">{t.title}</h1>
@@ -85,7 +85,7 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
       </header>
 
       {view.away && (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-4 p-4 pixel-panel">
+        <div role="status" className="pixel-panel flex flex-wrap items-center justify-between gap-4 p-4">
           <p className="max-w-3xl font-pixel text-pixel text-pretty text-dl-text"><span className="text-px-gold">{t.away(Math.round(view.away.seconds / 60))}.</span> {t.awayText(view.away.items, short(view.away.souls), view.away.best)}</p>
           <PixelButton onClick={() => game.closeAway()}>{t.close}</PixelButton>
         </div>
@@ -96,7 +96,7 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
           <Stage game={game} view={view} skins={skins} names={names} />
           <FormationPanel game={game} view={view} cards={cards} heroes={heroes} onOpenCard={onOpenCard} onSwap={setSwapping} />
         </div>
-        <section className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] gap-6 xl:grid-cols-1" aria-label={t.team}>
+        <section className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] gap-8 xl:grid-cols-1" aria-label={t.team}>
           {heroes.map((h, i) => (
             <HeroPanel key={i} info={h} skin={skins[i]} special={!!cards[i]?.special} view={view} hero={i} picked={picked.hero === i ? picked.slot : null} onPick={(slot) => { setPicked({ hero: i, slot }); }} />
           ))}
@@ -130,7 +130,7 @@ function SwapDialog({ title, value, onChange, onClose }: { title: string; value:
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { ref.current?.showModal(); }, []);
   return (
-    <dialog ref={ref} onClose={onClose} aria-label={title} className="m-auto max-h-[90dvh] w-[min(56rem,calc(100vw-2rem))] p-4 text-zinc-100 pixel-panel backdrop:bg-black/70 sm:p-6">
+    <dialog ref={ref} onClose={onClose} aria-label={title} className="pixel-panel m-auto max-h-[90dvh] w-[min(56rem,calc(100vw-2rem))] p-4 text-zinc-100 backdrop:bg-black/70 sm:p-6">
       <div className="flex flex-col gap-4">
         <Picker label={title} value={value} onChange={onChange} />
         <PixelButton gold className="self-end" onClick={() => ref.current?.close()}>{t.close}</PixelButton>
