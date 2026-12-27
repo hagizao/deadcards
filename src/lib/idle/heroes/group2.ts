@@ -189,26 +189,19 @@ const celesteRig: Rig = {
   chest: (b, p) => { b.box(-1 + p.x, p.sh + 2, 2, 7, "#ff8ac8"); b.box(3 + p.x, p.sh + 2, 1, 7, "#ff8ac8"); b.box(-3 + p.x, p.sh, 6, 2, "#f4d4c4"); b.poly([[-6 + p.x, p.sh + 2], [-3 + p.x, p.sh + 1], [-3 + p.x, p.sh + 7], [-6 + p.x, p.sh + 6]], "#24202e"); },
   gun: baton,
 };
-/** Caco de prisma, comprido e colorido. */
-const shard = (g: CanvasRenderingContext2D, x: number, y: number, r: number, t: number, c: string, a = 1) => { const u = Math.cos(t) * r, v = Math.sin(t) * r; line(g, x - u, y - v, x + u, y + v, 3, c, a); line(g, x - u * 0.6, y - v * 0.6, x + u * 0.6, y + v * 0.6, 1, "#ffffff", a); };
-const HUES = ["#ff9ad0", "#a8e8ff", "#c8a0ff", "#ffe08a", "#a8ffd8"];
+const dagger = (g: CanvasRenderingContext2D, x: number, y: number, a = 1) => { line(g, x, y - 12, x, y, 3, ICE, a); line(g, x, y - 11, x, y - 1, 1, "#ffffff", a); line(g, x - 4, y - 9, x + 4, y - 9, 2, "#b48aff", a); };
 const star4 = (g: CanvasRenderingContext2D, x: number, y: number, r: number, c: string, a: number) => { dot(g, x - r, y, r * 2 + 1, 1, c, a); dot(g, x, y - r, 1, r * 2 + 1, c, a); dot(g, x - 1, y - 1, 3, 3, "#ffffff", a); };
 export const celeste: HeroArt = hero({
   rig: celesteRig, tall: 38, wide: 8, muzzle: [16, -24],
   idle: [{ aim: -0.7 }, { aim: 0.4 }, { aim: 1.5 }, { aim: 2.4 }],
   far: [{ near: [2, -4], aim: 0.4, lean: -1 }, { near: [0, -8], aim: 1.8, lean: -2 }, { near: [11, -1], aim: 0.2, lean: 2, spread: 2 }, { near: [10, 1], aim: 0.6, lean: 2, spread: 2 }, { near: [9, 4], aim: 1.4 }, {}], close: swing(),
-  cast: [{ dy: 2, near: [4, 7], far: [4, 7], aim: 0 }, { near: [-3, 3], far: [6, 2], aim: -0.4 }, ...[0, 1, 2, 3].map((i): Pose => ({ near: [6, -10 - (i % 2)], far: [10, -5 + (i % 2)], aim: i * 1.4, flare: 4, sway: i % 2, spread: -1, head: [0, -1] })), ...[0, 1, 2].map((i): Pose => ({ near: [-9, -4 - (i % 2)], far: [11, -4 + (i % 2)], aim: -0.4, flare: 5, sway: i % 2, spread: -1 })), { dy: 1, near: [4, 6], far: [4, 6] }],
+  cast: [{ dy: 2, near: [4, 7], far: [4, 7], aim: 0 }, { near: [-3, 3], far: [6, 2], aim: -0.4 }, ...[0, 1, 2, 3, 4, 5, 6].map((i): Pose => ({ near: [-9, -4 - (i % 2)], far: [10, -5 + (i % 2)], aim: i * 0.8, flare: 4, sway: i % 2, spread: -1 })), { dy: 1, near: [4, 6], far: [4, 6] }],
   special: { frames: 0, time: 1.75, hit: 0.95 }, travel: (t) => ({ x: 0, y: 17 * Math.min(1, t / 0.4) * Math.min(1, Math.max(0, (1.7 - t) / 0.3)) }),
   // a bola faz um arco, quica no chão e pula no inimigo
   shoot(fx, from, to) { const mid = { ...to, x: from.x + (to.x - from.x) * 0.6, y: to.ground - 3 }; orb(fx, from, mid, { c: ICE, r: 4, time: 0.24, arc: 24, boom: 3 }); orb(fx, mid, to, { c: ICE, r: 4, time: 0.16, arc: 12, wait: 0.24, boom: 9 }); },
-  // junta cacos de luz em volta do bastão e solta um prisma para cada aliado
-  begin(fx, { self, pals }) {
-    charge(fx, self, 0.95, "#b48aff", { r: 30 }); fx.paint(0.62, (g, k) => { const s = self(); for (let i = 0; i < 10; i++) { const a = i * 0.628 + k * 9, r = 30 - k * 8; shard(g, s.x + Math.cos(a) * r, s.y - 8 + Math.sin(a) * r * 0.6, 4, a, HUES[i % 5], Math.min(1, k * 3)); } });
-    later(fx, 0.62, 0.33, (g, k) => { const s = self(); pals().forEach((p, j) => { for (let i = 0; i < 5; i++) { const q = Math.max(0, k - i * 0.05); shard(g, s.x + (p.x - s.x) * q, s.y - 8 + (p.y - s.y + 8) * q - Math.sin(q * Math.PI) * (26 + i * 5), 4, k * 12 + i, HUES[(i + j) % 5]); } }); });
-  },
-  strike(fx, self, _foes, _main, pals) {
-    fx.paint(0.4, (g, k) => fx.glow(g, self.x, self.y, 60, "#d8c0ff", 0.8 * (1 - k)));
-    pals.forEach((p, j) => { ring(fx, p.x, p.ground, 28, HUES[j % 5]); for (let i = 0; i < 6; i++) later(fx, i * 0.05, 0.5, (g, k) => { const a = i * 1.05; star4(g, p.x + Math.cos(a) * (14 + k * 12), p.y + Math.sin(a) * (18 + k * 10), Math.round(4 * (1 - k)) + 1, HUES[(i + j) % 5], 1 - k); }); });
+  begin(fx, { self, foes }) { charge(fx, self, 0.95, "#b48aff", { r: 28 }); fx.paint(0.95, (g, k) => { const list = foes(), s = self(); const xs = list.length ? list : [s]; xs.forEach((f, j) => { for (let i = 0; i < 3; i++) { const q = Math.min(1, k * 2 - i * 0.2 - j * 0.1); if (q > 0) dagger(g, f.x - 9 + i * 9, f.y - 46 - i * 5, q); } }); }); },
+  strike(fx, _self, foes, main) {
+    fx.shake(0.25); (foes.length ? foes : main ? [main] : []).forEach((f, j) => { for (let i = 0; i < 3; i++) { const x = f.x - 9 + i * 9, w = i * 0.07 + j * 0.03; later(fx, w, 0.1, (g, k) => dagger(g, x, f.y - 46 - i * 5 + (f.ground - f.y + 46 + i * 5) * k)); later(fx, w + 0.1, 0.5, (g, k) => { dagger(g, x, f.ground + 2, 1 - k); star4(g, x, f.ground - 6 - k * 8, Math.round(5 * (1 - k)) + 1, i % 2 ? "#ff8ac8" : ICE, 1 - k); }); when(fx, w + 0.1, () => fx.burst(x, f.ground - 6, i % 2 ? "#ff8ac8" : ICE, 5, 60)); } });
   },
 });
 

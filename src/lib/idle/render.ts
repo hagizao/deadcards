@@ -472,20 +472,13 @@ function held(g: CanvasRenderingContext2D, u: Unit, x: number, y: number, tall: 
   line(g, x - 2, y - h, x + 3 * far, y - h * (1 - 0.35 * far), 1, "#1a1820"); line(g, x + 3, y - h * 0.65, x + 3 - 8 * far, y - h * (0.65 - 0.35 * far), 1, "#1a1820"); line(g, x - 1, y - h * 0.5, x - 1 + 8 * far, y - h * (0.5 - 0.3 * far), 1, "#1a1820");
 }
 
-/** Proteção em volta de um aliado: cubo de gosma, prisma de luz ou bolha de chá. */
+/** Proteção em volta de um aliado: o cubo de gosma do Viscous. */
 function guarded(g: CanvasRenderingContext2D, form: Form, x: number, y: number, art: HeroArt, time: number, a: number) {
   const w = art.wide + 7, h = art.tall + 7, top = y - h + 2, wob = Math.sin(time * 5);
   if (form === "cube") {
     dot(g, x - w, top, w * 2, h, "#3ee04a", 0.3 * a); dot(g, x - w - 1, top - 1 + (wob > 0 ? 1 : 0), w * 2 + 2, 2, "#d8ffd0", 0.95 * a); dot(g, x - w - 1, y + 1, w * 2 + 2, 2, "#188a2c", 0.95 * a);
     dot(g, x - w - 1, top, 2, h, "#8aff8a", 0.95 * a); dot(g, x + w - 1, top, 2, h, "#188a2c", 0.95 * a); dot(g, x - w + 4, top + 4, 3, 9, "#ffffff", 0.75 * a); dot(g, x - w + 4, top + 15, 3, 3, "#ffffff", 0.6 * a);
     for (let i = 0; i < 4; i++) { const q = (time * 0.5 + i / 4) % 1; oval(g, x - w + 8 + ((i * 11) % (w * 2 - 14)), y - 3 - q * (h - 10), 1 + (i % 2), 1 + (i % 2), "#d8ffd0", 0.6 * a * (1 - q)); }
-  } else if (form === "prism") {
-    const pts: [number, number][] = [[x, top - 6], [x + w, top + h * 0.28], [x + w * 0.8, y - 3], [x, y + 4], [x - w * 0.8, y - 3], [x - w, top + h * 0.28]], hues = ["#ff9ad0", "#a8e8ff", "#c8a0ff", "#ffe08a", "#a8ffd8", "#8ab0ff"];
-    g.globalAlpha = 0.2 * a; g.fillStyle = "#cfe0ff"; g.beginPath(); pts.forEach(([u, v], i) => (i ? g.lineTo(u, v) : g.moveTo(u, v))); g.fill(); g.globalAlpha = 1;
-    pts.forEach(([u, v], i) => { const [p, q] = pts[(i + 1) % 6]; line(g, u, v, p, q, 2, hues[(i + Math.floor(time * 5)) % 6], 0.95 * a); }); line(g, x, top - 6, x - w * 0.3, top + h * 0.3, 1, "#ffffff", 0.6 * a); line(g, x - w, top + h * 0.28, x - w * 0.3, top + h * 0.3, 1, "#ffffff", 0.5 * a); line(g, x - w * 0.3, top + h * 0.3, x, y + 4, 1, "#ffffff", 0.4 * a);
-  } else if (form === "tea") {
-    oval(g, x, y - h * 0.48, w, h * 0.55, "#e0963a", 0.2 * a); oval(g, x, y - h * 0.48, w + (wob > 0 ? 1 : 0), h * 0.55, "#ffcf7a", 0.95 * a, 1); oval(g, x, y - h * 0.48, w - 2, h * 0.55 - 2, "#c8742a", 0.6 * a, 1); dot(g, x - w * 0.6, y - h * 0.8, 3, 6, "#fff4d8", 0.8 * a);
-    for (let i = 0; i < 3; i++) { const q = (time * 0.6 + i / 3) % 1; dot(g, x - 7 + i * 7 + Math.sin(q * 7) * 2, top - q * 12, 1, 3, "#fff4e0", 0.7 * a * (1 - q)); }
   }
 }
 

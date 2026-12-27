@@ -1,5 +1,5 @@
 import { mix, turned, type Brush } from "../brush";
-import { ahead, belt, blade, boom, bullet, casings, charge, coat, cut, dash, dot, fire, heal, hero, later, line, muzzleOf, orb, oval, pellets, repeat, ring, sculpt, skirt, slash, swing, when, type HeroArt, type Pose, type Rig } from "./kit";
+import { ahead, belt, blade, boom, bullet, casings, charge, coat, cut, dash, dot, fire, hero, later, line, muzzleOf, orb, oval, pellets, repeat, ring, sculpt, skirt, slash, swing, when, type HeroArt, type Pose, type Rig, type Spot } from "./kit";
 
 // ---------- Mirage ----------
 
@@ -210,18 +210,34 @@ const geistRig: Rig = {
   chest: (b, p) => { b.box(1 + p.x, p.sh, 5, 4, "#eec8ae"); b.box(3 + p.x, p.sh + 2, 2, 2, "#2fe08a"); belt(b, p, 5, "#0a5a3a"); },
   // estola de pele: grande, por cima dos ombros
   front: (b, p) => { for (let i = 0; i < 7; i++) b.ball(-9 + i * 2.6 + p.x, p.sh + 3 - Math.sin((i / 6) * Math.PI) * 2.4 + (i > 4 ? 1 : 0), 2.8, 2.6, i % 2 ? "#7a5236" : "#8f6444"); b.limb(-9 + p.x, p.sh + 4, -12 + p.x - p.sway, p.sh + 9, 1.8, 1.1, "#7a5236", true); },
-  farItem: (b, x, y, p) => { b.ball(x, y, 2.6, 2.4, NEON); for (let i = -1; i < 2; i++) b.limb(x + 1, y + i, x + 6, y + i * 3 + (p.f % 2), 0.9, 0.5, `!${NEON}`); },
+  farItem: (b, x, y, p) => { if (p.tag === "bomb") { b.ball(x + 3, y - 5, 4.6, 4.6, "#1f9a48"); b.ball(x + 3, y - 5, 2.8, 2.8, `!${NEON}`); b.box(x + 1, y - 8, 2, 2, "#f0fff4"); } b.ball(x, y, 2.6, 2.4, NEON); for (let i = -1; i < 2; i++) b.limb(x + 1, y + i, x + 6, y + i * 3 + (p.f % 2), 0.9, 0.5, `!${NEON}`); },
   gun: geistGun, reach: 14,
 };
 geistRig.back = (b, p) => { if (p.far[0] < 12 + p.x) b.limb(4 + p.x, p.sh + 3, p.far[0], p.far[1], 2.4, 2, NEON); };
 export const ladyGeist: HeroArt = hero({
   rig: { ...geistRig, sleeve: "#eec8ae" }, tall: 36, wide: 10, muzzle: muzzleOf(geistRig, 12, [12, 3]), ...fire(geistRig, 2, 0.47, 0.4, 2, { head: [-1, 0] }),
-  cast: [{ lean: -1, far: [2, 2], near: [-2, 9], aim: 1 }, { lean: -2, far: [0, -4], near: [-3, 9], aim: 1 }, ...[0, 1, 2, 3, 4, 5, 6].map((i): Pose => ({ lean: 3, far: [15, -1 + (i % 2)], near: [-3, 9], aim: 1, spread: 3, flare: 2 })), { lean: 1, far: [4, 4], near: [2, 8] }],
+  // junta a essência na mão do espírito, leva para trás e arremessa
+  cast: [{ tag: "bomb", far: [10, 2], near: [-2, 9], aim: 1 }, { tag: "bomb", far: [9, 0], near: [-3, 9], aim: 1, head: [1, 0] }, { tag: "bomb", lean: -4, far: [-9, -8], near: [2, 9], aim: 1, spread: 2 }, { lean: 5, far: [15, -4], near: [-4, 9], aim: 1, spread: 5, flare: 3 }, { lean: 5, far: [14, 2], near: [-4, 9], aim: 1, spread: 5, flare: 2 }, { lean: 3, far: [11, 5], near: [-2, 9], aim: 1, spread: 3 }, { lean: 1, near: [4, 8], aim: 0.6 }, { near: [8, 6], aim: 0.2 }, {}, {}],
   special: { frames: 0, time: 1.7, hit: 1 },
   shoot(fx, from, to) { bullet(fx, from, to, "#ffe6b0", { n: 2, gap: 0.47, tail: 22, flash: 6 }); },
   punch(fx, _from, to) { slash(fx, to.x + 2, to.y, 18, NEON, { n: 3 }); fx.burst(to.x, to.y, NEON, 9, 55); },
-  begin(fx, { self, target }) { later(fx, 0.35, 1, (g, k) => { const s = self(), t = target(); if (!t) return; const x = s.x + 20, y = s.y - 5; fx.glow(g, t.x, t.y, 30, NEON, 0.7 * (1 - k * 0.5)); for (let j = 0; j < 3; j++) for (let i = 0; i < 26; i++) { const q = i / 25, w = Math.sin(q * 9 + k * 26 + j * 2.1) * 5 * Math.sin(q * Math.PI); dot(g, x + (t.x - x) * q, y + (t.y - y) * q + w, 2, 2, j === 1 ? "#eafff0" : NEON, Math.min(1, k * 6) * (1 - k * 0.4)); } }); },
-  strike(fx, self, _foes, main, pals) { if (!main) return; boom(fx, main.x, main.y, 16, NEON, "#eafff0"); fx.paint(0.5, (g, k) => fx.glow(g, self.x, self.y, 46, NEON, 0.9 * (1 - k))); heal(fx, pals.filter((q) => q.id === self.id), NEON); },
+  // bomba de essência: voa em arco, cai no pé do inimigo, pulsa e estoura
+  begin(fx, { self, target }) {
+    charge(fx, self, 0.42, NEON, { r: 20, dx: 8, dy: -6 }); let from: Spot | undefined, to: Spot | undefined;
+    later(fx, 0.52, 0.48, (g, k) => {
+      from ??= self(); to ??= target() ?? { ...from, x: from.x + 90 };
+      const x0 = from.x + 18, y0 = from.y - 12, x1 = to.x - 6, y1 = to.ground - 5, at = (q: number) => [x0 + (x1 - x0) * q, y0 + (y1 - y0) * q - Math.sin(q * Math.PI) * 30] as const;
+      const q = Math.min(1, k / 0.68), [x, y] = at(q), r = q < 1 ? 5 : 5 + Math.abs(Math.sin(k * 40)) * 2;
+      if (q < 1) for (let i = 1; i < 7; i++) { const [u, v] = at(Math.max(0, q - i * 0.035)); oval(g, u, v, 4 - i * 0.5, 4 - i * 0.5, i % 2 ? "#1f9a48" : NEON, 0.7 - i * 0.09); }
+      fx.glow(g, x, y, 22 + (q < 1 ? 0 : 14), NEON, 0.8); oval(g, x, y, r + 1, r + 1, "#0c2a18"); oval(g, x, y, r, r, NEON); oval(g, x, y, r * 0.5, r * 0.5, "#d8ffe4"); dot(g, x - 2, y - 3, 2, 2, "#f0fff4");
+    });
+  },
+  strike(fx, self, foes, main) {
+    const x = main?.x ?? foes[0]?.x ?? self.x + 90, y = (main ?? foes[0] ?? self).ground - 10;
+    fx.shake(0.45); boom(fx, x, y, 24, NEON, "#f0fff4"); ring(fx, x, y + 11, 62, NEON); fx.burst(x, y, "#1f9a48", 18, 120, { g: 120 });
+    later(fx, 0.05, 0.6, (g, k) => { for (let i = 0; i < 9; i++) { const a = i * 0.7, r = 8 + k * 26; oval(g, x + Math.cos(a) * r, y - 4 + Math.sin(a) * r * 0.6 - k * 10, 5 * (1 - k) + 1, 5 * (1 - k) + 1, i % 2 ? "#1f9a48" : NEON, 0.7 * (1 - k)); } });
+    for (const f of foes) if (f.id !== main?.id) fx.burst(f.x, f.y, NEON, 8, 60);
+  },
 });
 
 // ---------- Holliday ----------

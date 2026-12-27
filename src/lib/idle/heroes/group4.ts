@@ -1,5 +1,5 @@
 import { mix, turned, type Brush, type Pt } from "../brush";
-import { belt, blade, boom, bullet, cut, casings, dim, dot, fire, fist, flash, heal, hero, later, launcher, line, muzzleOf, orb, oval, repeat, ring, sculpt, skirt, slash, stamp, swing, volley, when, zap, type HeroArt, type Pose, type Rig } from "./kit";
+import { belt, blade, boom, bullet, casings, cut, dash, dim, dot, fire, fist, flash, heal, hero, later, launcher, line, muzzleOf, orb, oval, repeat, ring, sculpt, skirt, slam, slash, stamp, swing, volley, when, zap, type HeroArt, type Pose, type Rig } from "./kit";
 
 // ---------- Baba ----------
 
@@ -42,14 +42,12 @@ export const baba: HeroArt = hero({
   rig: babaRig, tall: 39, wide: 13, muzzle: [19, -28],
   idle: [{ tag: "tea" }, { tag: "tea", near: [12, 1], aim: -0.25 }, { tag: "tea", near: [13, 4] }, { tag: "tea" }], ...volley<Pose>(2, 0.31, { ready: { near: [8, 1], aim: -0.7, lean: -2 }, shot: [{ near: [15, -2], aim: 1.2, lean: 3, tag: "empty" }, { near: [15, 1], aim: 1, lean: 2, tag: "empty" }, { near: [11, 1], aim: 0, tag: "empty" }, { near: [8, 1], aim: -0.7, lean: -2 }], end: {} }),
   close: [{ tag: "" }, { lean: -1 }, { tag: "kick", lean: -2 }, { tag: "kick", lean: -2 }, {}, {}],
-  // o banco estica as pernas e ela serve chá para o time inteiro lá de cima
-  cast: [tall(0), tall(9), tall(18, { near: [11, 0], aim: -0.3 }), tall(24, { near: [12, -3], aim: -0.2 }), ...[0, 1, 2, 3, 4].map((i) => tall(24, { near: [14, 1 + (i % 2)], aim: 1.5, lean: 2, tag: i > 3 ? "empty" : "", sway: i % 2 })), tall(16, { tag: "empty" }), tall(6, { tag: "empty" })],
-  special: { frames: 0, time: 1.85, hit: 0.95 },
+  cast: [tall(0), tall(9), tall(18), tall(24), tall(24, { tag: "st1" }), tall(24, { tag: "st0" }), tall(24), tall(24, { tag: "st1" }), tall(24, { tag: "st0" }), tall(16), tall(6)],
+  special: { frames: 0, time: 1.85, hit: 0.95 }, travel: dash(0.45, 0.88, 1.35, 1.7, -2),
   // três jatos de chá fervendo por arremesso
   shoot(fx, from, to) { repeat(fx, 2, 0.31, () => { for (let i = 0; i < 3; i++) { const end = { ...to, x: to.x - 4 + i * 4, y: to.y + (i - 1) * 8 }; orb(fx, from, end, { c: TEA, r: 3, time: 0.2, arc: 9 - i * 3, boom: 4, draw: (g, x, y, k) => { const dx = (end.x - from.x) * 0.05, dy = (end.y - from.y) * 0.05 - Math.cos(k * Math.PI) * (9 - i * 3) * 0.16; for (let j = 3; j > 0; j--) oval(g, x - dx * j, y - dy * j, 3 - j * 0.7, 3 - j * 0.7, "#8a4a1a", 0.9); oval(g, x, y, 3, 3, TEA); dot(g, x - 1, y - 2, 2, 1, "#ffd8a0"); } }); } later(fx, 0.2, 0.6, (g, k) => { for (let i = 0; i < 4; i++) dot(g, to.x - 8 + i * 5 + Math.sin(k * 7 + i) * 2, to.y - 4 - k * 18 - (i % 2) * 4, 2, 3, "#f0ece4", 0.6 * (1 - k)); }); }); },
   punch(fx, from, to) { fist(fx, from, to); fx.burst(to.x, to.y, "#98a0b4", 7, 45, { g: 30 }); },
-  begin(fx, { self, pals }) { later(fx, 0.66, 0.85, (g, k) => { const s = self(), x0 = s.x + 17, y0 = s.y - 26, a = Math.min(1, (1 - k) * 5); pals().forEach((p, j) => { const y1 = p.ground - (p.ground - p.y) * 1.9, n = 22; for (let i = 0; i < n * Math.min(1, k * 3); i++) { const q = i / n, x = x0 + (p.x - x0) * q, y = y0 + (y1 - y0) * q - Math.sin(q * Math.PI) * (16 + j * 7), w = (i + Math.floor(k * 40)) % 5 === 0; dot(g, x, y, 3, 3, "#8a4a1a", a); dot(g, x, y, 2, 2, w ? "#ffe0b0" : TEA, a); } }); fx.glow(g, x0, y0, 16, "#ffcf7a", 0.6 * a); }); },
-  strike(fx, _self, _foes, _main, pals) { for (const p of pals) { fx.burst(p.x, p.y - 14, TEA, 14, 60, { g: 140 }); ring(fx, p.x, p.ground, 26, "#ffcf7a"); fx.paint(0.9, (g, k) => { for (let i = 0; i < 5; i++) dot(g, p.x - 12 + i * 6 + Math.sin(k * 8 + i) * 2, p.y - 6 - k * 28 - (i % 2) * 5, 2, 4, "#fff4e0", 0.7 * (1 - k)); }); } heal(fx, pals, "#ffe0a0"); },
+  strike(fx, _self, foes, main) { const all = foes.length ? foes : main ? [main] : []; for (let i = 0; i < 2; i++) all.forEach((f, j) => { when(fx, i * 0.3 + (j % 2) * 0.12, () => { slam(fx, f.x, f.ground, 34, "#c8ffd8"); fx.burst(f.x, f.y - 6, "#98a0b4", 6, 50, { g: 30 }); }); }); },
 });
 
 // ---------- Kelvin ----------
@@ -142,11 +140,11 @@ function cart(g: CanvasRenderingContext2D, x: number, ground: number, spin: numb
 export const doorman: HeroArt = hero({
   rig: doormanRig, tall: 38, wide: 9, muzzle: [24, -23], idle: [{}, {}, { lean: 2, head: [1, 1] }, { lean: 2, head: [1, 1] }],
   // fica com a garrucha na mão; só guarda para tocar a sineta e empurrar o carrinho
-  ...fire(doormanRig, 4, 0.24, 0.3, 2, { near: [10, 2], aim: 0, far: [2, 9] }),
+  ...fire(doormanRig, 2, 0.45, 0.3, 2, { near: [10, 2], aim: 0, far: [2, 9] }),
   cast: [{ tag: "bell", near: [9, 3], far: [6, -4] }, { tag: "bell", near: [9, 3], far: [11, 0] }, { tag: "bell", near: [9, 3], far: [8, -5] }, { tag: "push", near: [5, 5], far: [6, 4], lean: -3, spread: 1 }, { tag: "push", near: [14, 2], far: [12, 1], lean: 6, spread: 6, flare: 3 }, { tag: "push", near: [14, 1], far: [13, 0], lean: 6, spread: 6, flare: 3 }, { tag: "push", near: [12, 0], far: [12, -2], lean: 4, spread: 4 }, { tag: "push", near: [8, 10], far: [8, 10], lean: 5, head: [2, 2] }, { tag: "push", near: [8, 10], far: [8, 10], lean: 5, head: [2, 2] }, {}],
   special: { frames: 0, time: 1.8, hit: 0.95 },
   // tiros pesados que atravessam o inimigo
-  shoot(fx, from, to) { repeat(fx, 4, 0.24, (n) => { flash(fx, from, GOLD, 7); const end = { x: to.x + 34, y: to.y + (to.y - from.y) * 0.2 + (n % 2 ? 3 : -2) }; fx.paint(0.24, (g, k) => { const x = from.x + (end.x - from.x) * k, y = from.y + (end.y - from.y) * k; line(g, Math.max(from.x, x - 26), y, x, y, 1, "#fff0b0", 0.6); line(g, Math.max(from.x, x - 13), y, x, y, 3, GOLD, 0.8); oval(g, x, y, 3, 3, "#fff0b0"); fx.glow(g, x, y, 18, GOLD, 0.7 * (1 - k * 0.5)); }); when(fx, 0.17, () => fx.burst(to.x, to.y, GOLD, 8, 65)); }); },
+  shoot(fx, from, to) { repeat(fx, 2, 0.45, (n) => { flash(fx, from, GOLD, 7); const end = { x: to.x + 34, y: to.y + (to.y - from.y) * 0.2 + (n % 2 ? 3 : -2) }; fx.paint(0.24, (g, k) => { const x = from.x + (end.x - from.x) * k, y = from.y + (end.y - from.y) * k; line(g, Math.max(from.x, x - 26), y, x, y, 1, "#fff0b0", 0.6); line(g, Math.max(from.x, x - 13), y, x, y, 3, GOLD, 0.8); oval(g, x, y, 3, 3, "#fff0b0"); fx.glow(g, x, y, 18, GOLD, 0.7 * (1 - k * 0.5)); }); when(fx, 0.17, () => fx.burst(to.x, to.y, GOLD, 8, 65)); }); },
   begin(fx, { self, target }) {
     const s = self(); fx.paint(0.5, (g, k) => { for (let i = 0; i < 3; i++) oval(g, s.x + 14, s.y - 4, 5 + k * 20 + i * 4, 4 + k * 12 + i * 3, GOLD, (1 - k) * 0.8, 1); });
     // o carrinho aparece na frente dele, leva o empurrão e atravessa o palco

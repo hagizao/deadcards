@@ -4,7 +4,7 @@
  */
 
 /** Como alguém fica enquanto o efeito dura: o inimigo vira pedra, dorme ou vira coelho; o aliado ganha uma proteção em volta. */
-export type Form = "stone" | "sleep" | "bunny" | "cube" | "prism" | "tea";
+export type Form = "stone" | "sleep" | "bunny" | "cube";
 
 export type Special = {
   /** Atravessa o palco: mesmo quem luta de perto acerta todos, e não só os que estão colados nele. */
@@ -35,8 +35,8 @@ export const SPECIALS: Record<string, Special> = {
   Paige: { wide: true, heal: 0.6, all: 1.4 },
   Ivy: { heal: 0.6, fury: 40 },
   Viscous: { ward: 2.4, form: "cube" },
-  Celeste: { ward: 1.1, form: "prism" },
-  Baba: { heal: 0.4, ward: 0.8, form: "tea" },
+  Celeste: { wide: true, heal: 0.4, all: 1.5 },
+  Baba: { wide: true, heal: 0.4, all: 1.5 },
   Rem: { wide: true, all: 0.6, stun: 12, weak: 40, form: "sleep" },
   // controle
   Vyper: { one: 3, stun: 14, form: "stone" },
@@ -46,6 +46,7 @@ export const SPECIALS: Record<string, Special> = {
   Yamato: { wide: true, all: 2.8 },
   Bebop: { wide: true, all: 2.2 },
   Warden: { all: 2.2 },
+  "Lady Geist": { wide: true, all: 2.2 },
   Mina: { wide: true, all: 2 },
   Pocket: { all: 2 },
   "The Doorman": { wide: true, all: 2 },

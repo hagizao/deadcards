@@ -1,5 +1,5 @@
 import { mix, turned, type Brush } from "../brush";
-import { belt, boom, bullet, casings, charge, dot, fire, fist, flash, grown, heal, hero, later, line, muzzleOf, orb, oval, pellets, repeat, ring, sculpt, skirt, slam, slash, smooth, stamp, swing, volley, when, zap, type HeroArt, type Pose, type Rig } from "./kit";
+import { belt, boom, bullet, casings, charge, dot, fire, fist, flash, grown, heal, hero, later, line, muzzleOf, orb, oval, pellets, repeat, ring, sculpt, skirt, slam, slash, smooth, stamp, swing, volley, when, zap, type HeroArt, type Pose, type Rig, type Spot } from "./kit";
 
 // ---------- Victor ----------
 
@@ -93,22 +93,27 @@ const mcginnisRig: Rig = {
   low: (b) => { b.box(-6, -5, 5, 1, "#a8b8d8"); b.box(1, -5, 5, 1, "#8a9ac0"); },
   gun: (b, x, y, a, p) => { if (p.tag !== "free") gatling[p.f % 3](b, x, y, a); },
 };
-/** Espectro medicinal: fantasma verde de avental com a cruz no peito. */
-const GHOST = ["....lll....", "..lLLLLll..", ".lLwwwwwgl.", ".lwkwwkwgl.", ".lwkwwkwgl.", ".lwwwwwwgl.", "lwwwccwwwgl", "lwwccccwwgl", "lwwccccwwgl", "lwwwccwwwgl", ".lwwwwwwgl.", ".lwwwwwwgl.", ".lwwgwwggl.", "..lg.lg.l.."], GHOSTC = { l: "#1f8a5a", L: "#ffffff", w: "#b8ffd8", g: "#5affa0", k: "#0f4a32", c: "#ff4a5a" };
+/** Frasco medicinal: garrafa de vidro com rolha e aros de latão, cheia de remédio verde. */
+const FLASK = ["....kkkk....", "....koOk....", "...kbbbbk...", "....kwgk....", "....kwgk....", "...kwggGk...", "..kwggggGk..", ".kwwgggggGk.", ".kbbbbbbbbk.", ".kwggccggGk.", ".kwgccccgGk.", ".kwgccccgGk.", ".kwggccggGk.", ".kbbbbbbbbk.", ".kwggggggGk.", "..kkkkkkkk.."], FLASKC = { k: "#10301f", o: "#a86a3a", O: "#d8a06a", b: "#d8a848", w: "#eafff0", g: "#5affa0", G: "#23a862", c: "#ffffff" };
 export const mcginnis: HeroArt = hero({
   rig: mcginnisRig, tall: 35, wide: 13, muzzle: muzzleOf(mcginnisRig, 23, [8, 8], 0), ...volley<Pose>(8, 0.1, { ready: { near: [8, 9], aim: 0 }, shot: [{ near: [7, 8], aim: -0.04, lean: -1 }, { near: [8, 8], aim: 0 }], end: { near: [8, 9], aim: 0 } }),
   close: [{ lean: -2, near: [2, 11], far: [-2, 5] }, { lean: -3, near: [1, 11], far: [-6, 3] }, { lean: 5, near: [1, 11], far: [14, 0], spread: 4 }, { lean: 5, near: [1, 11], far: [13, 1], spread: 4 }, { lean: 2, far: [8, 6] }, {}],
-  // solta a metralhadora, finca o frasco no chão e chama o espectro que cura
+  // solta a metralhadora, finca no chão a garrafa de remédio que cura o time
   cast: [{ tag: "free", dy: 2, near: [6, 6], far: [6, 6], spread: 2 }, { tag: "free", dy: 1, near: [5, -7], far: [5, -8], lean: -1 }, { tag: "free", dy: 6, near: [9, 12], far: [9, 11], lean: 4, spread: 5 }, { tag: "free", dy: 6, near: [9, 12], far: [9, 11], lean: 4, spread: 5 }, ...[0, 1, 2, 3, 4].map((i): Pose => ({ tag: "free", dy: i % 2, near: [-7, -5 - (i % 2)], far: [10, -7 + (i % 2)], spread: 3, head: [0, -1] })), { tag: "free", dy: 1, near: [5, 8], far: [6, 8] }, {}],
   special: { frames: 0, time: 1.85, hit: 0.9 },
   // os canos começam devagar e vão acelerando
   shoot(fx, from, to) { let t = 0; for (let i = 0; i < 9; i++) { when(fx, t, () => bullet(fx, from, { ...to, y: to.y + Math.sin(i * 2.7) * 4 }, "#ffd98a", { flash: 5, tail: 14 })); t += Math.max(0.07, 0.17 - i * 0.025); } casings(fx, from, 8, 0.1, 22); },
   begin(fx, { self, pals }) {
-    later(fx, 0.42, 1.4, (g, k) => { const s = self(), t = k * 1.4, up = Math.min(1, t * 3), a = Math.min(1, t * 5, (1 - k) * 5), x = s.x + 26, y = s.ground - 12 - up * 26 + Math.sin(t * 6) * 2; oval(g, x, s.ground + 1, 13, 3, SPEC, 0.5 * a); fx.glow(g, x, y, 44, SPEC, 0.7 * a); stamp(g, x, y, GHOST, GHOSTC, { a: 0.92 * a, s: 2 });
-      // fios de luz ligando o espectro a cada aliado
-      if (t > 0.4) for (const [j, p] of pals().entries()) for (let i = 0; i < 16; i++) { const q = i / 16, u = x + (p.x - x) * q, v = y + (p.y - y) * q - Math.sin(q * Math.PI) * (12 + j * 5) + Math.sin(q * 8 - t * 14) * 2; dot(g, u, v, 2, 2, (i + Math.floor(t * 26)) % 4 ? SPEC : "#ffffff", 0.85 * a); } });
+    let at: Spot | undefined;
+    later(fx, 0.38, 1.44, (g, k) => {
+      at ??= self(); const t = k * 1.44, a = Math.min(1, t * 8, (1 - k) * 5), x = at.x + 24, drop = Math.max(0, 1 - t * 7) * 12, y = at.ground - 15 - drop;
+      oval(g, x, at.ground + 1, 15, 4, SPEC, 0.45 * a); fx.glow(g, x, y, 34 + Math.sin(t * 9) * 5, SPEC, 0.75 * a); stamp(g, x, y, FLASK, FLASKC, { a, s: 2 });
+      // bolhas subindo no líquido e vapor saindo do gargalo até cada aliado
+      for (let i = 0; i < 4; i++) { const q = (t * 1.3 + i / 4) % 1; dot(g, x - 5 + ((i * 5) % 11), y + 11 - q * 15, 2, 2, "#eafff0", 0.8 * a * (1 - q)); }
+      if (t > 0.35) for (const [j, p] of pals().entries()) for (let i = 0; i < 9; i++) { const q = (t * 0.9 + i / 9) % 1, r = 2 + q * 3; oval(g, x + (p.x - x) * q, y - 18 + (p.y - y + 18) * q - Math.sin(q * Math.PI) * (12 + j * 5) + Math.sin(q * 9 + i) * 2, r, r, i % 3 ? SPEC : "#c8ffe0", 0.55 * a * (1 - q * 0.6)); }
+    });
   },
-  strike(fx, self, _foes, _main, pals) { ring(fx, self.x + 26, self.ground, 80, SPEC, 0.55); for (const p of pals) { fx.burst(p.x, p.y, SPEC, 8, 45); fx.paint(0.7, (g, k) => fx.glow(g, p.x, p.y, 34, SPEC, 0.6 * (1 - k))); } for (let i = 0; i < 2; i++) when(fx, i * 0.35, () => heal(fx, pals, i ? "#eafff0" : SPEC)); },
+  strike(fx, self, _foes, _main, pals) { for (let i = 0; i < 3; i++) ring(fx, self.x + 24, self.ground, 84, SPEC, 0.55, i * 0.22); for (const p of pals) { fx.burst(p.x, p.y, SPEC, 8, 45); fx.paint(0.7, (g, k) => fx.glow(g, p.x, p.y, 34, SPEC, 0.6 * (1 - k))); } for (let i = 0; i < 2; i++) when(fx, i * 0.35, () => heal(fx, pals, i ? "#eafff0" : SPEC)); },
 });
 
 // ---------- Deadman Danny ----------
@@ -162,13 +167,14 @@ export const dynamo: HeroArt = hero({
   travel: (t) => ({ x: 0, y: 14 * Math.min(1, Math.max(0, (t - 0.1) / 0.4)) * Math.min(1, Math.max(0, (1.8 - t) / 0.35)) + (t > 0.5 && t < 1.4 ? Math.sin(t * 9) * 1.5 : 0) }),
   shoot(fx, from, to) { repeat(fx, 3, 0.26, (i) => { flash(fx, from, "#8ac8ff", 5, "#ffffff"); orb(fx, from, { ...to, y: to.y + Math.sin(i * 2.7) * 3 }, { c: "#5ab0ff", r: 3, time: 0.12, boom: 7 }); }); },
   begin(fx, { self, pals }) {
-    charge(fx, self, 0.45, "#7affd0", { r: 30 });
+    charge(fx, self, 0.45, "#b0ffb4", { r: 30 });
     // cortina de luz em anel: metade atrás do time e metade na frente
-    for (const front of [false, true]) later(fx, 0.35, 1.5, (g, k) => { const s = self(), t = k * 1.5, r = Math.max(46, ...pals().map((p) => Math.abs(p.x - s.x) + 24)) * smooth(Math.min(1, t * 2)), a = Math.min(1, t * 4, (1 - k) * 4), n = Math.round(r * 1.7); for (let i = 0; i < n; i++) { const w = (i / n) * Math.PI + (front ? 0 : Math.PI), x = s.x + Math.cos(w) * r, y = s.ground + Math.sin(w) * r * 0.2, h = (front ? 13 : 46) + Math.sin(i * 0.33 + t * 7) * (front ? 4 : 11) + Math.sin(i * 0.11 - t * 4) * (front ? 3 : 8), c = AURORA[Math.floor(i * 0.12 + t * 5) % AURORA.length]; for (let v = 0; v < 5; v++) dot(g, x, y - (h * (v + 1)) / 5, 2, Math.ceil(h / 5), c, (0.62 - v * 0.11) * a); dot(g, x, y - 1, 2, 2, "#eafff8", 0.9 * a); } if (!front) fx.glow(g, s.x, s.y, r * 1.1, "#5affc8", 0.35 * a); }, front ? "over" : "under");
+    for (const front of [false, true]) later(fx, 0.35, 1.5, (g, k) => { const s = self(), t = k * 1.5, r = Math.max(46, ...pals().map((p) => Math.abs(p.x - s.x) + 24)) * smooth(Math.min(1, t * 2)), a = Math.min(1, t * 4, (1 - k) * 4), n = Math.round(r * 1.7); for (let i = 0; i < n; i++) { const w = (i / n) * Math.PI + (front ? 0 : Math.PI), x = s.x + Math.cos(w) * r, y = s.ground + Math.sin(w) * r * 0.2, h = (front ? 13 : 46) + Math.sin(i * 0.33 + t * 7) * (front ? 4 : 11) + Math.sin(i * 0.11 - t * 4) * (front ? 3 : 8), c = AURORA[Math.floor(i * 0.12 + t * 5) % AURORA.length]; for (let v = 0; v < 5; v++) dot(g, x, y - (h * (v + 1)) / 5, 2, Math.ceil(h / 5), c, (0.62 - v * 0.11) * a); dot(g, x, y - 1, 2, 2, "#f4fff0", 0.9 * a); } if (!front) fx.glow(g, s.x, s.y, r * 1.1, "#a4ffae", 0.35 * a); }, front ? "over" : "under");
   },
-  strike(fx, self, _foes, _main, pals) { ring(fx, self.x, self.ground, 90, "#7affd0", 0.6); for (const p of pals) { fx.burst(p.x, p.y, "#a8ffe0", 9, 50); fx.paint(0.9, (g, k) => { for (let i = 0; i < 6; i++) { const q = (k + i / 6) % 1; dot(g, p.x - 12 + i * 5, p.ground - q * 46, 2, 5, AURORA[i % 3], (1 - q) * Math.min(1, (1 - k) * 4)); } }); } heal(fx, pals, "#7dffb0"); when(fx, 0.4, () => heal(fx, pals, "#a8f0ff")); },
+  strike(fx, self, _foes, _main, pals) { ring(fx, self.x, self.ground, 90, "#b0ffb4", 0.6); for (const p of pals) { fx.burst(p.x, p.y, "#c8ffc4", 9, 50); fx.paint(0.9, (g, k) => { for (let i = 0; i < 6; i++) { const q = (k + i / 6) % 1; dot(g, p.x - 12 + i * 5, p.ground - q * 46, 2, 5, AURORA[i % 3], (1 - q) * Math.min(1, (1 - k) * 4)); } }); } heal(fx, pals, "#a4ffae"); when(fx, 0.4, () => heal(fx, pals, "#d8ffd0")); },
 });
-const AURORA = ["#4affb0", "#5ae0ff", "#a88aff"];
+/** Aurora verde-clara. */
+const AURORA = ["#a4ffae", "#c8ffc4", "#86f59a"];
 
 // ---------- Rat King ----------
 
