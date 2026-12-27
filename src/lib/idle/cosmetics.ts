@@ -7,17 +7,17 @@ export type LookSlot = (typeof LOOK_SLOTS)[number];
 export const isLookSlot = (s: string): s is LookSlot => (LOOK_SLOTS as readonly string[]).includes(s);
 
 /** O que uma peça pode fazer. Os primeiros mudam a ficha do herói; os outros agem durante a luta. */
-export const STAT_PERKS = ["atk", "hp", "crit", "haste", "dodge", "magic", "care", "tempo", "armor", "souls"] as const;
-export const SKILL_PERKS = ["leech", "thorns", "regen", "ward", "boss", "finish", "opening", "stun", "rage", "grit", "blast", "aid"] as const;
+export const STAT_PERKS = ["atk", "hp", "crit", "haste", "dodge", "magic", "care", "tempo", "armor", "souls", "xp"] as const;
+export const SKILL_PERKS = ["leech", "thorns", "regen", "ward", "boss", "finish", "opening", "stun", "rage", "grit", "blast", "aid", "sharp", "long"] as const;
 export type Perk = (typeof STAT_PERKS)[number] | (typeof SKILL_PERKS)[number];
 export type Perks = Partial<Record<Perk, number>>;
 
 /** Quanto do poder do herói cada raridade vale, em pontos de cem, de Initiate a Eternus. */
 export const WORTH = [1.5, 2.5, 4, 6, 9, 14] as const;
 /** Quanto de cada efeito equivale a um ponto: é o que deixa as peças da mesma raridade parelhas. Medido em lutas simuladas. */
-const PER_POINT: Record<Perk, number> = {
+export const PER_POINT: Record<Perk, number> = {
   atk: 0.046, hp: 0.024, crit: 0.047, haste: 0.055, dodge: 0.016, magic: 0.06, care: 0.09, tempo: 0.032, armor: 0.015, souls: 0.02,
-  leech: 0.0027, thorns: 0.021, regen: 0.0004, ward: 0.032, boss: 0.35, finish: 0.17, opening: 0.4, stun: 0.055, rage: 0.16, grit: 0.025, blast: 1, aid: 0.0095,
+  leech: 0.0027, thorns: 0.021, regen: 0.0004, ward: 0.032, boss: 0.35, finish: 0.17, opening: 0.4, stun: 0.055, rage: 0.16, grit: 0.025, blast: 1, aid: 0.0095, sharp: 0.6, long: 0.3, xp: 0.02,
 };
 
 /** Raridade (0 = Initiate, 5 = Eternus), cor da peça e o que ela faz. */
@@ -71,6 +71,9 @@ export function perksOf(look?: Look): Perks {
 }
 /** Quanto as habilidades de luta e a esquiva somam no poder mostrado. O resto da ficha já entra na conta sozinho. */
 export const skillWorth = (p: Perks) => 1 + ([...SKILL_PERKS, "dodge"] as const).reduce((n, k) => n + (p[k] ?? 0) / PER_POINT[k], 0) / 100;
+
+/** Soma dois conjuntos de efeitos. */
+export const addPerks = (a: Perks, b: Perks): Perks => { const sum = { ...a }; for (const [k, v] of Object.entries(b) as [Perk, number][]) sum[k] = (sum[k] ?? 0) + v; return sum; };
 
 /** Uma em quantas: a chance de cada raridade a cada item que cai na luta. */
 export const LOOK_ODDS = [60, 150, 450, 1300, 3600, 10_000] as const;

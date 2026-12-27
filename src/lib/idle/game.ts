@@ -1,21 +1,22 @@
-import { TICKS_PER_SECOND, bossOf, createSim, omenNow, sceneOf, step, type HeroBuild, type SceneKey, type Sim, type SimEvent, type Tally } from "./engine";
+import { TICKS_PER_SECOND, bossOf, createSim, omenNow, refit, sceneOf, step, type HeroBuild, type SceneKey, type Sim, type SimEvent, type Tally } from "./engine";
 import { cosmetic, lookPrice, type LookKey } from "./cosmetics";
 import { isRare, type RareKey } from "./foes";
 import { itemPower, type BossKey, type Item } from "./items";
-import { addLook, addLoot, loadRun, newSave, storeRun, storeSave, type Save } from "./save";
+import { levelOf } from "./level";
+import { addLook, addLoot, addXp, buildOf, learn, trainedOf, loadRun, newSave, storeRun, storeSave, type Save } from "./save";
 
 /** Liga o motor ao progresso guardado: relógio, runs, itens que caem e o que a tela precisa saber. */
 
 /** Com a aba escondida o jogo continua até o time cair, por no máximo oito horas. Com o site fechado, isso vai ser papel do Baú de Aventura. */
 export const AWAY_MAX = 8 * 3600;
 
-export type HeroInfo = Omit<HeroBuild, "gear" | "look">;
+export type HeroInfo = Omit<HeroBuild, "gear" | "look" | "level" | "tree">;
 export type HeroState = { hp: number; maxHp: number; dead: boolean; /** Ondas vencidas que faltam para voltar. */ back: number };
-export type AwayReport = { seconds: number; items: number; souls: number; best: number; looks?: LookKey[] };
+export type AwayReport = { seconds: number; items: number; souls: number; best: number; looks?: LookKey[]; /** Níveis que as três cartas subiram, somados. */ levels?: number };
 /** Cosmético que acabou de cair; `souls` é o que ele virou quando era repetido. */
 export type Found = { id: number; key: LookKey; souls: number };
 /** O que a run rendeu. `finds` são os melhores itens que caíram, do mais forte para o mais fraco. */
-export type Run = { to: number; items: number; souls: number; bossDown: number; record?: boolean; /** A pessoa desistiu, em vez de o time cair. */ quit?: boolean; /** Almas que ficaram para trás na desistência. */ lost?: number; finds?: Item[]; looks?: Omit<Found, "id">[] };
+export type Run = { to: number; items: number; souls: number; bossDown: number; record?: boolean; /** A pessoa desistiu, em vez de o time cair. */ quit?: boolean; /** Almas que ficaram para trás na desistência. */ lost?: number; finds?: Item[]; /** Experiência que cada carta ganhou, em minutos. */ xp?: number; /** Nível de cada vaga quando a run começou e o de agora. */ from?: number[]; now?: number[]; looks?: Omit<Found, "id">[] };
 const FINDS = 4;
 /** Desistir custa metade das almas da run. O que a pessoa já tinha antes, os itens e o recorde não mudam. */
 export const quitCost = (run: Run) => Math.floor(run.souls / 2);
@@ -24,7 +25,7 @@ export type View = {
   save: Save; phase: Sim["phase"]; wave: number; scene: SceneKey; heroes: HeroState[]; omen: boolean; /** Visita rara viva no palco. */ rare: RareKey | null;
   boss: { key: BossKey; hp: number; maxHp: number; shield: number; maxShield: number } | null;
   loot: Item[]; found: Found[]; run: Run; /** Segundos de luta e o placar de cada vaga nesta run. */ seconds: number; tally: Tally[];
-  away: AwayReport | null;
+  away: AwayReport | null; paused: boolean;
 };
 
 const seed = () => (Math.random() * 2 ** 31) | 0;
@@ -41,7 +42,13 @@ export class Game {
   private drops = 0;
   private run = newRun();
   private clock = 0;
+  /** Segundos já jogados nesta ausência. */
+  private gone = 0;
   private view: View;
+  /** Outro lugar assumiu este progresso: aqui o jogo para. */
+  paused = false;
+  /** Avisa quem salva na conta. `now` pede para não esperar: a run acabou ou a pessoa mudou algo. */
+  onStore?: (save: Save, now: boolean) => void;
   save: Save;
 
   constructor(save: Save) {
@@ -60,7 +67,9 @@ export class Game {
     this.infos = infos;
     if (first && infos.length && !this.resume()) this.start();
   }
-  builds = (): HeroBuild[] => this.infos.map((h, i) => ({ ...h, gear: this.save.gear[i], look: this.save.worn?.[i] }));
+  builds = (): HeroBuild[] => this.infos.map((h, i) => buildOf(this.save, h, i));
+  private levels = () => this.infos.map((h) => levelOf(trainedOf(this.save, h.id).xp));
+  private store(now = false) { storeSave(this.save); this.onStore?.(this.save, now); }
 
   /** Recarregar a página volta para a última onda vencida, se o time ainda é o mesmo. */
   private resume(): boolean {
@@ -72,13 +81,14 @@ export class Game {
     const fresh = createSim(1, this.builds(), undefined, this.save.formation).units;
     this.sim.units = this.sim.units.filter((u) => u.side === "hero").map((u) => ({ ...fresh.find((f) => f.slot === u.slot), ...u }));
     this.run = old.run;
+    if (!this.over()) refit(this.sim, this.builds());
     this.push();
     return true;
   }
 
   start() {
     this.sim = createSim(seed(), this.builds(), undefined, this.save.formation);
-    this.run = newRun();
+    this.run = { ...newRun(), from: this.levels() };
     this.debt = 0;
     this.push();
   }
@@ -94,25 +104,46 @@ export class Game {
     // o custo sai depois do último abate contado, para bater com o resumo
     this.run.lost = Math.min(this.save.souls, quitCost(this.run));
     this.save = { ...this.save, souls: this.save.souls - this.run.lost };
-    storeSave(this.save);
+    this.store(true);
     storeRun({ sim: this.sim, run: this.run, team: this.infos.map((i) => i.id).join() });
     this.push();
   }
+
+  /** Aprende na hora, mesmo no meio da luta: só soma, então não muda o que já aconteceu. */
+  teach(card: string, id: string) {
+    const next = learn(this.save, card, id);
+    if (next === this.save) return;
+    this.save = next;
+    refit(this.sim, this.builds());
+    this.store(true);
+    this.push();
+  }
+
+  /** Troca o progresso inteiro pelo que veio da conta e recomeça a luta com ele. */
+  adopt(save: Save) {
+    this.save = save;
+    this.paused = false;
+    this.away = null;
+    storeSave(save);
+    storeRun(null);
+    if (this.infos.length) this.start(); else this.push();
+  }
+  pause(on: boolean) { this.paused = on; this.push(); }
 
   /** Equipamento, cartas e formação só mudam com o time no acampamento. */
   edit(change: (s: Save) => Save) {
     if (this.sim.phase !== "dead") return;
     this.save = change(this.save);
-    storeSave(this.save);
+    this.store(true);
     this.push();
   }
   closeAway() { this.away = null; this.push(); }
-  restart() { this.save = { ...newSave(), team: this.save.team }; storeSave(this.save); this.start(); }
+  restart() { this.save = { ...newSave(), team: this.save.team }; this.store(true); this.start(); }
 
   /** Um quadro da tela: avança o motor o tanto certo e devolve o que aconteceu, para desenhar. */
   advance(dt: number): SimEvent[] {
     this.clock += dt;
-    if (!this.infos.length) return [];
+    if (!this.infos.length || this.paused) return [];
     // caído, o time espera a pessoa mandar ele de volta
     if (!this.over()) {
       this.debt = Math.min(this.debt + dt * TICKS_PER_SECOND, 5 * TICKS_PER_SECOND);
@@ -121,14 +152,20 @@ export class Game {
     const events = this.collect();
     this.loot = this.loot.filter((l) => l.until > this.clock);
     this.found = this.found.filter((l) => l.until > this.clock);
-    if ((this.pushed += dt) > 0.15 || events.some((e) => e.t === "wipe" || e.t === "loot" || e.t === "cosmetic" || e.t === "boss")) this.push();
+    if ((this.pushed += dt) > 0.15 || events.some((e) => e.t === "wipe" || e.t === "loot" || e.t === "cosmetic" || e.t === "level" || e.t === "boss")) this.push();
     return events;
   }
 
-  /** O tempo que passou com a aba escondida, jogado de uma vez, com o mesmo equipamento. */
-  catchUp(seconds: number) {
-    if (seconds < 5 || !this.infos.length || this.over()) return;
-    const before = this.save, total = Math.min(seconds, AWAY_MAX);
+  /** Começa uma ausência: o limite de tempo longe conta daqui. Saída curta demais não vira resumo. */
+  leave() { this.gone = 0; if (this.away && this.away.seconds < 60) this.away = null; }
+
+  /** O tempo que passou com a aba escondida, jogado de uma vez, com o mesmo equipamento. Pode vir em pedaços. */
+  catchUp(passed: number) {
+    const seconds = Math.min(passed, AWAY_MAX - this.gone);
+    this.gone += Math.max(0, seconds);
+    if (seconds <= 0 || !this.infos.length || this.paused || this.over()) return;
+    // com a aba escondida isto roda aos poucos: o resumo da volta soma tudo
+    const before = this.save, levels = this.levels().reduce((a, b) => a + b, 0), total = seconds;
     const looks: LookKey[] = [];
     let left = total * TICKS_PER_SECOND, items = 0;
     while (left > 0 && !this.over()) {
@@ -137,8 +174,11 @@ export class Game {
       for (const e of this.collect()) { if (e.t === "loot") items++; else if (e.t === "cosmetic") looks.push(e.key); }
     }
     this.loot = [];
-    if (total >= 60) this.away = { seconds: total, items, souls: this.save.souls - before.souls, best: Math.max(0, this.save.best - before.best), looks };
-    storeSave(this.save);
+    const old = this.away;
+    this.away = {
+      seconds: total - left / TICKS_PER_SECOND + (old?.seconds ?? 0), items: items + (old?.items ?? 0), souls: this.save.souls - before.souls + (old?.souls ?? 0), best: Math.max(0, this.save.best - before.best) + (old?.best ?? 0),
+      looks: [...(old?.looks ?? []), ...looks], levels: this.levels().reduce((a, b) => a + b, 0) - levels + (old?.levels ?? 0),
+    };
     this.push();
   }
 
@@ -159,6 +199,15 @@ export class Game {
         this.run.finds = [...(this.run.finds ?? []), item].sort((a, b) => itemPower(b) - itemPower(a)).slice(0, FINDS);
       }
     }
+    for (const e of [...events]) if (e.t === "xp") {
+      const team = this.infos.filter((h) => !h.id.startsWith("recruit-")).map((h) => h.id), was = this.levels();
+      s = this.save = addXp(s, team, e.n);
+      this.run.xp = (this.run.xp ?? 0) + e.n;
+      const now = this.levels();
+      this.run.now = now;
+      now.forEach((level, slot) => { if (level > was[slot]) events.push({ t: "level", slot, level }); });
+      if (now.some((l, i) => l > was[i])) refit(this.sim, this.builds());
+    }
     for (const e of events) if (e.t === "cosmetic") {
       const souls = s.looks?.includes(e.key) ? lookPrice(cosmetic(e.key)!) : 0;
       s = addLook(s, e.key);
@@ -170,11 +219,8 @@ export class Game {
     this.run.to = Math.max(this.run.to, wave);
     if (wave > s.best) { s = { ...s, best: wave }; this.run.record = true; }
     this.run.bossDown = beaten;
-    if (s !== this.save) {
-      this.save = s;
-      if (events.some((e) => e.t === "clear" || e.t === "wipe")) storeSave(s);
-    }
-    if (events.some((e) => e.t === "clear" || e.t === "wipe")) storeRun({ sim: this.sim, run: this.run, team: this.infos.map((i) => i.id).join() });
+    this.save = s;
+    if (events.some((e) => e.t === "clear" || e.t === "wipe")) { this.store(events.some((e) => e.t === "wipe")); storeRun({ sim: this.sim, run: this.run, team: this.infos.map((i) => i.id).join() }); }
     return events;
   }
 
@@ -186,7 +232,7 @@ export class Game {
       save: this.save, phase: sim.phase, wave: Math.max(1, sim.wave + (sim.phase === "walk" ? 1 : 0)), scene: sceneOf(sim.beaten), omen: omenNow(sim), rare: rare && isRare(rare.kind) ? rare.kind : null,
       heroes: team.map((u) => ({ hp: Math.max(0, u.hp), maxHp: u.maxHp, dead: u.dead, back: u.back })),
       boss: foe ? { key: bossOf(sim.beaten), hp: foe.hp, maxHp: foe.maxHp, shield: foe.shield, maxShield: foe.maxShield } : null,
-      loot: this.loot.map((l) => l.item), found: this.found, run: { ...this.run }, seconds: sim.tick / TICKS_PER_SECOND, tally: sim.tally ?? [], away: this.away,
+      loot: this.loot.map((l) => l.item), found: this.found, run: { ...this.run }, seconds: sim.tick / TICKS_PER_SECOND, tally: sim.tally ?? [], paused: this.paused, away: this.away && this.away.seconds >= 60 ? this.away : null,
     };
   }
   private push() { this.pushed = 0; this.view = this.snapshot(); for (const fn of this.listeners) fn(); }

@@ -12,6 +12,7 @@ import { boom, dot, later, line, oval, ring, smooth, type ArtPose, type Fx, type
 import { GROUND, TILE, VIEW_H, sceneArt, stageCut } from "./scenes";
 import { artSprite, canvas, crowSprite, foeSprite, heroSprite, pianoSprite, shade, urnSprite, type HeroLook, type Sprite } from "./sprites";
 import type { Wardrobe } from "./wardrobe";
+import { ARM_COLOR, TREE, type Talent } from "./tree";
 
 /** Desenho do jogo idle: lê o estado do motor e os acontecimentos dele, e pinta tudo num canvas pequeno que é ampliado sem borrar. */
 
@@ -20,11 +21,13 @@ const ROW_Y = [148, 158, 168];
 export type HeroSkin = { look: HeroLook; /** Herói do Deadlock da carta: com desenho pronto, ele substitui o boneco genérico. */ hero?: string; /** Cor do time, no anel do chão. */ ring: string; /** O que o armário da carta mudou no boneco. */ wear?: Wardrobe; aura?: Aura };
 type Particle = { x: number; y: number; vx: number; vy: number; g: number; life: number; max: number; size: number; color: string; add?: boolean };
 type Float = { x: number; y: number; text: string; color: string; life: number; big: boolean; /** Palavra, na fonte do jogo. */ word?: boolean };
-type Shot = { x0: number; y0: number; x1: number; y1: number; life: number; max: number; color: string; kind: "bolt" | "bomb" | "crow" | "beam" };
+type Shot = { x0: number; y0: number; x1: number; y1: number; life: number; max: number; color: string; kind: "bolt" | "bomb" | "crow" | "beam" | "zap" };
+/** Cor de cada habilidade da árvore: a do braço dela. */
+const ARC = Object.fromEntries(TREE.flatMap((n) => (n.talent ? [[n.talent, ARM_COLOR[n.arm]]] : []))) as Record<Talent, string>;
 /** Golpe em andamento de um herói desenhado. O movimento começa antes do acerto e o motor diz a hora certa. */
 type Act = { pose: "attack" | "attack2" | "special"; t: number; done: boolean; dx: number };
 /** Textos que aparecem dentro do palco. */
-export type StageText = { bosses: Record<BossKey, string>; skills: Record<FoeSkill, string>; exposed: string; cut: string; returned: string; omen: string; rares: Record<RareKey, string>; hud?: HudText };
+export type StageText = { bosses: Record<BossKey, string>; skills: Record<FoeSkill, string>; exposed: string; cut: string; returned: string; level: (n: number) => string; omen: string; rares: Record<RareKey, string>; hud?: HudText };
 /** Queda de um herói: o corpo tomba e fica no chão, depois some e a alma acompanha o time até a hora de voltar. */
 type Fall = { t: number; x: number; y: number; /** Quanto o golpe joga para trás, sem sair do palco. */ back?: number; soul: number; sx: number; sy: number };
 type Seen = { fall?: Fall;  x: number; /** Zumbi levantando. */ rise?: number; hurt: number; swing: number; fade: number; hop: number; act?: Act; toss?: { x: number; y: number; t: number; time: number } };
@@ -234,6 +237,21 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
           else if (u.role === "OffCarry") { for (const f of sim.units) if (f.side === "enemy" && !f.dead) burst(px(f), top(f) + 8, light(u)?.[0] ?? "#ff9a3c", 10, 60); shake = Math.max(shake, 0.15); }
           else burst(px(u), top(u), light(u)?.[1] ?? "#fff6e0", 12, 45, { add: true, g: 0 });
           break;
+        case "arc": {
+          const a = find(e.from), b = find(e.to);
+          if (!a || !b) break;
+          const color = ARC[e.talent], zap = e.talent === "slippers" || e.talent === "rite";
+          shots.push({ x0: px(a), y0: ROW_Y[a.row] - 20, x1: px(b), y1: ROW_Y[b.row] - 20, life: zap ? 0.22 : 0.16, max: zap ? 0.22 : 0.16, color, kind: zap ? "zap" : "bolt" });
+          burst(px(b), ROW_Y[b.row] - 20, color, 5, 40, { add: true, g: 0 });
+          break;
+        }
+        case "level": {
+          const h = sim.units.find((n) => n.side === "hero" && n.slot === e.slot);
+          if (!h) break;
+          floats.push({ x: px(h), y: top(h) - 22, text: opts.text.level(e.level), color: "#ffd86b", life: 2.2, big: true, word: true });
+          burst(px(h), ROW_Y[h.row] - 6, "#ffd86b", 40, 70, { add: true, g: -40 }); ring(fx, px(h), ROW_Y[h.row], 34, "#ffe9a8", 0.6);
+          break;
+        }
         case "echo": if (u) burst(px(u), top(u), "#9fd8ff", 16, 50, { add: true, g: 0 }); break;
         case "dodge": if (u) floats.push({ x: px(u), y: top(u) - 12, text: "0", color: "#9fd8ff", life: 0.5, big: false }); break;
         case "return": if (u && s) { const c = skins[u.slot]?.ring ?? "#ffffff", from = s.fall; if (from) burst(from.sx, from.sy, c, 24, 60, { add: true, g: -30 }); s.fall = undefined; s.x = u.x; s.fade = 1; floats.push({ x: 40, y: ROW_Y[u.row] - 52, text: opts.text.returned, color: c, life: 1.4, big: true, word: true }); } break;
@@ -426,6 +444,10 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
     }
     if (urn > 0) { urn = Math.max(0, urn - dt); glow(g, Math.round(sx(74)), 92, 40, "#7fffd4", Math.min(0.7, urn)); blit(urnSprite(), sx(74), 106 - (1.1 - urn) * 14, false, Math.min(1, urn * 3)); }
 
+    // brasas de quem está queimando por dentro e as marcas da Exposição
+    if (!opts.calm) for (const d of sim.embers ?? []) { const u = find(d.to); if (u && !u.dead && Math.random() < dt * 8) add({ x: px(u) - 8 + Math.random() * 16, y: ROW_Y[u.row] - Math.random() * 26, vy: -26, life: 0.5, max: 0.5, size: 2, color: Math.random() > 0.5 ? "#c08cff" : "#f0d8ff", add: true }); }
+    for (const u of sim.units) if (u.marks && !u.dead && !u.hidden) for (let i = 0; i < u.marks; i++) { g.fillStyle = "#0a1014"; g.fillRect(Math.round(px(u)) - u.marks * 2 + i * 4 - 1, ROW_Y[u.row] + 4, 4, 4); g.fillStyle = "#c08cff"; g.fillRect(Math.round(px(u)) - u.marks * 2 + i * 4, ROW_Y[u.row] + 5, 2, 2); }
+
     shots = shots.filter((s) => (s.life -= dt) > 0);
     for (const s of shots) {
       const t = 1 - s.life / s.max, x = s.x0 + (s.x1 - s.x0) * t, y = s.y0 + (s.y1 - s.y0) * t;
@@ -434,6 +456,10 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
         for (const [w, c, a] of [[9, s.color, 0.35], [5, s.color, 0.7], [2, "#ffffff", 1]] as const) { g.globalAlpha = a * Math.min(1, s.life * 5); g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(s.x0, s.y0); g.lineTo(s.x1, s.y1); g.stroke(); }
         g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
         glow(g, s.x1, s.y1, 22, s.color, 0.6);
+      } else if (s.kind === "zap") {
+        // raio: quatro quebras que tremem a cada quadro
+        for (const [c, w] of [[s.color, 2], ["#ffffff", 1]] as const) { g.strokeStyle = c; g.lineWidth = w; g.globalAlpha = Math.min(1, s.life * 9); g.beginPath(); g.moveTo(s.x0, s.y0); for (let i = 1; i < 5; i++) g.lineTo(s.x0 + ((s.x1 - s.x0) * i) / 5, s.y0 + ((s.y1 - s.y0) * i) / 5 + (Math.random() - 0.5) * 14); g.lineTo(s.x1, s.y1); g.stroke(); }
+        g.globalAlpha = 1;
       } else if (s.kind === "crow") blit(crowSprite(Math.floor(time * 14)), x, y - Math.sin(t * Math.PI) * 14);
       else {
         const arc = s.kind === "bomb" ? Math.sin(t * Math.PI) * 22 : 0, dir = s.x1 > s.x0 ? 1 : -1;
@@ -490,7 +516,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
       // na ordem do palco: quem está atrás à esquerda, a frente à direita
       const team = sim.units.filter((u) => u.side === "hero").sort((a, b) => b.line - a.line || a.lane - b.lane).map((u): HudHero => {
         const art = artFor(u), skin = skins[u.slot];
-        return { name: stats.names[u.slot] ?? "", power: stats.powers?.[u.slot] ?? "", face: art && skin?.hero ? artSprite(skin.hero, "idle", 0, skin.wear) : heroSprite(skin.look, "idle", 0), tall: art?.tall ?? 30, ring: skin.ring, hp: u.hp / u.maxHp, shield: u.shield / u.maxHp, charge: charged(u), dead: u.dead, back: u.back };
+        return { name: stats.names[u.slot] ?? "", power: stats.powers?.[u.slot] ?? "", level: stats.levels?.[u.slot], face: art && skin?.hero ? artSprite(skin.hero, "idle", 0, skin.wear) : heroSprite(skin.look, "idle", 0), tall: art?.tall ?? 30, ring: skin.ring, hp: u.hp / u.maxHp, shield: u.shield / u.maxHp, charge: charged(u), dead: u.dead, back: u.back };
       });
       // no palco largo o resumo da run cobre a faixa dos heróis: ela fica vazia
       consolePanel(g, vw, wide && sim.phase === "dead" ? [] : team, wide ? null : stats, hud, whole, time);

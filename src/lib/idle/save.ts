@@ -1,12 +1,16 @@
 import { FORMATIONS, heroPower, type Formation, type HeroBuild } from "./engine";
 import { LOOK_SLOTS, cosmetic, lookPrice, type Look, type LookKey, type LookSlot } from "./cosmetics";
+import { levelOf, pointsAt } from "./level";
+import { barrier, resetCost, treeNode, validTree } from "./tree";
 import { RELICS, SET_KEYS, SLOTS, itemPower, relicOf, scrapValue, setOf, slotOf, upgradeCost, type Gear, type Item, type SetKey, type Slot } from "./items";
 
-/** Progresso do protótipo, guardado só neste navegador. A versão com conta e servidor vem depois. */
+/** Progresso do jogo. Fica sempre neste navegador e, com login, também na conta (sync.ts e src/idle.ts). */
 export const TEAM_SIZE = 3;
 export const BAG_MAX = 40;
 const KEY = "cardslock-idle-1";
 
+/** O que uma carta já viveu: experiência, em minutos de luta, e o que aprendeu na árvore. */
+export type Trained = { xp: number; tree: string[] };
 export type Save = {
   /** Uma carta e um equipamento por vaga: trocar o herói não mexe no equipamento da vaga. */
   team: string[]; gear: Gear[]; bag: Item[]; souls: number; best: number; uid: number;
@@ -14,10 +18,14 @@ export type Save = {
   formation?: Formation;
   /** Cosméticos que a pessoa já achou, um de cada, e o que cada vaga veste. Ficam fora da mochila: nunca são desmanchados. */
   looks?: LookKey[]; worn?: Look[];
+  /** Nível e árvore de cada carta que já lutou, pelo id dela. */
+  cards?: Record<string, Trained>;
 };
 
 export const newSave = (): Save => ({ team: [], gear: [{}, {}, {}], bag: [], souls: 0, best: 0, uid: 1 });
 
+/** Cartas com nível guardado: folga sobre o total que o site tem. */
+const CARDS_MAX = 2000;
 const DEFS = new Set([...SET_KEYS.flatMap((s) => SLOTS.slice(0, 4).map((k) => `${s}:${k}`)), ...RELICS.map((r) => `relic:${r}`)]);
 
 /** Save quebrado ou de um formato antigo recomeça do zero, em vez de derrubar a tela. */
@@ -31,7 +39,10 @@ export function parseSave(raw: string | null): Save {
     const looks = Array.isArray(s.looks) ? s.looks.filter((k) => cosmetic(k)) : [];
     // cosmético estranho some sozinho, sem levar o resto do progresso junto
     const worn = s.gear.map((_, i): Look => Object.fromEntries(LOOK_SLOTS.map((k) => [k, s.worn?.[i]?.[k]] as const).filter(([k, v]) => v && looks.includes(v) && cosmetic(v)!.slot === k)));
-    return { ...s, formation: fine ? f : undefined, ...(looks.length > 0 && { looks, worn }) };
+    // árvore que não fecha mais (o mapa mudou) devolve os pontos; a experiência fica
+    const cards = Object.entries(s.cards ?? {}).slice(0, CARDS_MAX).filter(([, c]) => Number.isFinite(c?.xp) && c.xp >= 0)
+      .map(([id, c]) => [id, { xp: c.xp, tree: validTree(c.tree, pointsAt(levelOf(c.xp))) ? c.tree : [] }] as const);
+    return { ...s, ...(s.cards && { cards: Object.fromEntries(cards) }), formation: fine ? f : undefined, ...(looks.length > 0 && { looks, worn }) };
   } catch { return newSave(); }
 }
 export const loadSave = () => { try { return parseSave(localStorage.getItem(KEY)); } catch { return newSave(); } };
@@ -66,6 +77,28 @@ export function wearLook(s: Save, hero: number, slot: LookSlot, key?: LookKey): 
     if (i === hero || (key && now[slot] === key)) delete now[slot];
     return i === hero && key ? { ...now, [slot]: key } : now;
   }) };
+}
+
+export const trainedOf = (s: Save, card: string): Trained => s.cards?.[card] ?? { xp: 0, tree: [] };
+/** Experiência igual para todas as cartas do time, de pé ou caídas. */
+export function addXp(s: Save, ids: string[], n: number): Save {
+  const cards = { ...s.cards };
+  for (const id of ids) { const now = trainedOf(s, id); cards[id] = { ...now, xp: now.xp + n }; }
+  return { ...s, cards };
+}
+/** Uma vaga pronta para lutar: a carta com o equipamento, os cosméticos, o nível e a árvore dela. */
+export const buildOf = (s: Save, info: Omit<HeroBuild, "gear" | "look" | "level" | "tree">, i: number): HeroBuild => {
+  const { xp, tree } = trainedOf(s, info.id);
+  return { ...info, gear: s.gear[i], look: s.worn?.[i], level: levelOf(xp), tree };
+};
+export function learn(s: Save, card: string, id: string): Save {
+  const now = trainedOf(s, card), node = treeNode(id);
+  if (!node || barrier(now.tree, node, pointsAt(levelOf(now.xp)))) return s;
+  return { ...s, cards: { ...s.cards, [card]: { ...now, tree: [...now.tree, id] } } };
+}
+export function forget(s: Save, card: string): Save {
+  const now = trainedOf(s, card), cost = resetCost(now.tree, levelOf(now.xp));
+  return !now.tree.length || cost > s.souls ? s : { ...s, souls: s.souls - cost, cards: { ...s.cards, [card]: { ...now, tree: [] } } };
 }
 
 /** A relíquia já está com outro herói? Cada uma só pode aparecer uma vez no time. */
@@ -111,7 +144,8 @@ export function upgrade(s: Save, uid: number): Save {
  * Melhor equipamento que cabe: por herói, compara "o mais forte em cada espaço" com cada conjunto de 3 peças fechado
  * (o bônus de conjunto entra na conta do poder) e fica com o que der mais poder.
  */
-export function equipBest(s: Save, builds: Omit<HeroBuild, "gear" | "look">[]): Save {
+export function equipBest(s: Save, heroes: Omit<HeroBuild, "gear" | "look" | "level" | "tree">[]): Save {
+  const builds = heroes.map((h, i) => buildOf(s, h, i));
   let pool = [...s.bag, ...s.gear.flatMap((g) => Object.values(g) as Item[])];
   const taken = new Set<string>();
   const gear = builds.map((b, hero): Gear => {

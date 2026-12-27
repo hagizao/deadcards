@@ -1,4 +1,5 @@
 import type { SceneKey } from "./foes";
+import { levelColor } from "./level";
 import { fit, labelWidth, pixelLabel } from "./pixelLabel";
 import { VIEW_H } from "./scenes";
 import type { Sprite } from "./sprites";
@@ -8,8 +9,8 @@ import type { Sprite } from "./sprites";
 type G = CanvasRenderingContext2D;
 export type HudText = { wave: (n: number) => string; scenes: Record<SceneKey, string>; best: string; souls: string; waves: (n: number) => string };
 /** O que muda fora da luta e o motor não sabe. */
-export type HudStats = { best: number; souls: number; names: string[]; /** Poder de cada vaga, já escrito. */ powers?: string[]; /** Parte da largura coberta pela gaveta aberta, de 0 a 1. */ covered?: number };
-export type HudHero = { name: string; power: string; face: Sprite; tall: number; ring: string; hp: number; shield: number; charge: number; dead: boolean; back: number };
+export type HudStats = { best: number; souls: number; names: string[]; /** Poder de cada vaga, já escrito. */ powers?: string[]; /** Nível da carta de cada vaga. */ levels?: (number | undefined)[]; /** Parte da largura coberta pela gaveta aberta, de 0 a 1. */ covered?: number };
+export type HudHero = { name: string; power: string; level?: number; face: Sprite; tall: number; ring: string; hp: number; shield: number; charge: number; dead: boolean; back: number };
 
 /** Altura do painel de baixo: os três heróis e, sob eles, uma faixa com os números. */
 export const HUD_H = 73;
@@ -65,6 +66,8 @@ export function consolePanel(g: G, vw: number, heroes: HudHero[], stats: HudStat
     g.save(); g.globalAlpha = dim ? 0.35 : 1;
     g.drawImage(h.face.img, h.face.fx - 8, Math.max(0, h.face.fy - h.tall - 2), 17, 23, x + 3, py, 17, 23);
     g.restore();
+    // nível, no pé do retrato
+    if (h.level) { const n = String(h.level), w = labelWidth(n, "text") + 2; box(g, x + 12 - Math.ceil(w / 2), py + 15, w, 10, INK); pixelLabel(g, n, x + 12, py + 21, "text", dim ? "#a8c4c2" : levelColor(h.level)); }
     const bx = x + 24, bw = each - 28;
     const pw = labelWidth(h.power, "text"), beside = !tall && !!h.power;
     pixelLabel(g, fit(h.name, "text", beside ? bw - pw - 13 : bw), bx, top + 8, "text", dim ? "#a8c4c2" : CREAM, 1, "left");

@@ -1,14 +1,14 @@
 import { useSyncExternalStore } from "react";
 
 /** Ajustes do jogo, guardados neste aparelho e separados do progresso: recomeçar do zero não mexe neles. */
-export type Prefs = { sound: boolean; /** 0 a 10. */ volume: number; music: boolean; /** 0 a 10. */ musicVolume: number; /** Sem tremor de tela nem partículas. */ calm: boolean; /** Abas da direita recolhidas. */ folded: boolean };
-const KEY = "cardslock-idle-prefs", BASE: Prefs = { sound: true, volume: 5, music: true, musicVolume: 5, calm: false, folded: false };
+export type Prefs = { sound: boolean; /** 0 a 10. */ volume: number; music: boolean; /** 0 a 10. */ musicVolume: number; /** Sem tremor de tela nem partículas. */ calm: boolean; /** Abas da direita recolhidas. */ folded: boolean; /** Avisar quando o time cai com a pessoa em outra janela. */ alert: boolean };
+const KEY = "cardslock-idle-prefs", BASE: Prefs = { sound: true, volume: 5, music: true, musicVolume: 5, calm: false, folded: false, alert: true };
 
 export function parsePrefs(raw: string | null): Prefs {
   try {
     const p = JSON.parse(raw ?? "") as Partial<Prefs> | null;
     const level = (v: unknown, base: number) => { const n = Number(v ?? base); return Number.isFinite(n) ? Math.max(0, Math.min(10, Math.round(n))) : base; };
-    return { sound: p?.sound !== false, volume: level(p?.volume, BASE.volume), music: p?.music !== false, musicVolume: level(p?.musicVolume, BASE.musicVolume), calm: p?.calm === true, folded: p?.folded === true };
+    return { sound: p?.sound !== false, volume: level(p?.volume, BASE.volume), music: p?.music !== false, musicVolume: level(p?.musicVolume, BASE.musicVolume), calm: p?.calm === true, folded: p?.folded === true, alert: p?.alert !== false };
   } catch { return BASE; }
 }
 let now: Prefs | undefined;

@@ -13,7 +13,9 @@ import { IDLE } from "../src/lib/idle/text";
 import { cleanWardrobe } from "../src/lib/idle/wardrobe";
 import { FRAME_PRESETS } from "../src/lib/rarity";
 import { SPECIALS } from "../src/lib/idle/specials";
-import { BAG_MAX, addLook, addLoot, equip, equipBest, newSave, parseSave, scrap, unequip, upgrade, wearLook, type Save } from "../src/lib/idle/save";
+import { levelCost, levelOf, pointsAt, strength, waveXp, xpAt } from "../src/lib/idle/level";
+import { ARM_KEYS, BIGS, FINALS, TREE, TREE_COST, barrier, spent, talentsOf, treeNode, treePerks, validTree } from "../src/lib/idle/tree";
+import { BAG_MAX, forget, learn, trainedOf, addLook, addLoot, equip, equipBest, newSave, parseSave, scrap, unequip, upgrade, wearLook, type Save } from "../src/lib/idle/save";
 
 const stats = { MIR: 85, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 };
 const team = (gear: Gear[] = [{}, {}, {}]): HeroBuild[] =>
@@ -463,7 +465,7 @@ describe("jogo idle: relógio", () => {
   });
 
   it("ajustes estragados voltam ao padrão, e o volume fica entre 0 e 10", () => {
-    const base = { sound: true, volume: 5, music: true, musicVolume: 5, calm: false, folded: false };
+    const base = { alert: true, sound: true, volume: 5, music: true, musicVolume: 5, calm: false, folded: false };
     expect(parsePrefs(null)).toEqual(base);
     expect(parsePrefs("null")).toEqual(base);
     expect(parsePrefs('{"sound":false,"volume":99,"musicVolume":-3,"calm":true}')).toEqual({ ...base, sound: false, volume: 10, musicVolume: 0, calm: true });
@@ -572,5 +574,95 @@ describe("jogo idle: cosméticos", () => {
   it("cosmético desconhecido no save sai sozinho, sem apagar o progresso", () => {
     const s = parseSave(JSON.stringify({ ...newSave(), souls: 500, looks: ["cap", "sumiu"], worn: [{ hat: "sumiu" }, { hat: "cap", face: "cap" }] }));
     expect(s).toMatchObject({ souls: 500, looks: ["cap"] satisfies LookKey[], worn: [{}, { hat: "cap" }, {}] });
+  });
+});
+
+describe("jogo idle: níveis", () => {
+  it("segue a tabela combinada: 33 min no 2, 8 h no 10, uns seis meses de trabalho no 100, e nunca acaba", () => {
+    const hours = (l: number) => xpAt(l) / 60;
+    expect(xpAt(2)).toBe(33);
+    expect(hours(5)).toBeCloseTo(2.7, 0);
+    expect(hours(10)).toBeCloseTo(8, 0);
+    expect(hours(100)).toBeGreaterThan(950); expect(hours(100)).toBeLessThan(1100);
+    expect(hours(101) - hours(100)).toBe(2);
+    for (let l = 1; l <= 1200; l++) { expect(levelOf(xpAt(l))).toBe(l); if (l > 1) { expect(levelOf(xpAt(l) - 0.01)).toBe(l - 1); expect(levelCost(l)).toBeGreaterThanOrEqual(l <= 100 ? levelCost(l - 1) : 120); } }
+    expect([pointsAt(1), pointsAt(2), pointsAt(10), pointsAt(100), pointsAt(200)]).toEqual([0, 1, 10, 109, 119]);
+    expect(strength(1)).toBe(1); expect(strength(100)).toBeCloseTo(1.495); expect(strength(200)).toBeCloseTo(1.595);
+  });
+  it("um minuto de luta vale perto de um de experiência, e time forte não fura o relógio", () => {
+    expect(waveXp(600, 1, false)).toBeCloseTo(0.9, 1);
+    expect(waveXp(600, 900, false)).toBeCloseTo(1.2);
+    expect(waveXp(99999, 1, false)).toBe(waveXp(900, 1, false));
+    expect(waveXp(600, 50, true)).toBe(2 * waveXp(600, 50, false));
+  });
+  it("as três cartas ganham igual, e a do nível alto vence a de OVR maior", () => {
+    const game = new Game(newSave());
+    game.setHeroes(["a", "b", "c"].map((id, i) => ({ id, name: id, position: ["Frontline", "Carry", "Suporte"][i], stats: { MIR: 80, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 } })));
+    for (let i = 0; i < 400; i++) game.advance(5);
+    const xp = ["a", "b", "c"].map((id) => trainedOf(game.save, id).xp);
+    expect(xp[0]).toBeGreaterThan(5); expect(new Set(xp).size).toBe(1);
+    const some = TREE.filter((n) => ["MIR", "CON"].includes(n.arm) && !n.talent).map((n) => n.id);
+    const at = (v: number, level: number, tree: string[] = []) => heroPower({ id: "x", name: "x", position: "Carry", gear: {}, level, tree, stats: { MIR: v, MAC: v, SUP: v, MOV: v, POL: v, CON: v } });
+    expect(at(80, 50, some)).toBeGreaterThan(at(90, 1));
+  });
+});
+
+describe("jogo idle: árvore", () => {
+  it("150 habilidades em seis braços iguais, todas ligadas à raiz e com nome nas três línguas", () => {
+    expect(TREE).toHaveLength(150);
+    expect(TREE_COST).toBeGreaterThan(230); expect(TREE_COST).toBeLessThan(270);
+    for (const arm of ARM_KEYS) expect(TREE.filter((n) => n.arm === arm).map((n) => n.kind).sort()).toEqual(TREE.filter((n) => n.arm === "MIR").map((n) => n.kind).sort());
+    const seen = new Set(["MIR-root"]), next = ["MIR-root"];
+    while (next.length) for (const l of treeNode(next.pop()!)!.links) if (!seen.has(l)) { seen.add(l); next.push(l); }
+    expect(seen.size).toBe(150);
+    expect(new Set(TREE.flatMap((n) => n.talent ?? []))).toEqual(new Set([...FINALS, ...BIGS]));
+    for (const l of ["pt", "en", "es"] as const) {
+      const t = IDLE[l], names = [...Object.values(t.named), ...Object.values(t.talents).map((x) => x[0]), ...Object.values(t.small)];
+      expect(names.every(Boolean)).toBe(true); expect(new Set(names).size).toBe(names.length);
+      for (const k of FINALS) expect(t.talents[k][2]).toBeTruthy();
+    }
+    // nada de uma em cima da outra
+    for (const a of TREE) for (const b of TREE) if (a.id < b.id) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(50);
+  });
+  it("só abre pelo caminho, com pontos, e um poder final por braço", () => {
+    const root = treeNode("MIR-root")!, end = treeNode("MIR-final0")!, other = treeNode("MIR-final1")!;
+    expect(barrier([], treeNode("MIR-hub0")!, 50)).toBe("far");
+    expect(barrier([], root, 0)).toBe("points");
+    expect(barrier([], root, 1)).toBeNull();
+    const path = ["MIR-root", "MIR-hub0", "MIR-hub1", "MIR-hub2"];
+    expect(barrier(path, end, 99)).toBe("gate");
+    const full = [...path, "MIR-0leftA", "MIR-0leftB", "MIR-0leftC", "MIR-0rightA", "MIR-0rightB", "MIR-0rightC", "MIR-1leftA", "MIR-1leftB", "MIR-1leftC"];
+    expect(spent(full, "MIR")).toBeGreaterThanOrEqual(15);
+    expect(barrier(full, end, 99)).toBeNull();
+    expect(barrier([...full, end.id], other, 99)).toBe("rival");
+    expect(validTree([...full, end.id], 99)).toBe(true);
+    expect(validTree([...full, end.id], 10)).toBe(false);
+    expect(validTree([end.id], 99)).toBe(false); expect(validTree(["nada"], 99)).toBe(false);
+  });
+  it("aprender gasta pontos da carta e refazer devolve, de graça até o nível 10", () => {
+    const s: Save = { ...newSave(), souls: 1000, cards: { p: { xp: xpAt(3), tree: [] }, q: { xp: xpAt(20), tree: [] } } };
+    const one = learn(learn(s, "p", "MIR-root"), "p", "MIR-hub0");
+    expect(trainedOf(one, "p").tree).toEqual(["MIR-root", "MIR-hub0"]);
+    expect(learn(one, "p", "MOV-root")).toBe(one);
+    expect(forget(one, "p")).toMatchObject({ souls: 1000, cards: { p: { tree: [] } } });
+    expect(forget(learn(s, "q", "MIR-root"), "q").souls).toBe(975);
+  });
+  it("toda habilidade melhora o herói no que promete, e os poderes finais mudam a luta", () => {
+    expect(treePerks(["MIR-root"]).atk).toBeGreaterThan(0);
+    expect(talentsOf(["MIR-final0", "MIR-root"])).toEqual(["glass"]);
+    const team = (tree: string[]) => ["Abrams", "Haze", "Kelvin"].map((hero, i): HeroBuild => ({ id: hero, name: hero, hero, tree, gear: {}, position: ["Frontline", "Carry", "Suporte"][i], stats: { MIR: 80, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 } }));
+    for (const node of TREE) if (node.kind !== "final") expect(heroPower(team([node.id])[0]) >= heroPower(team([])[0]) || !!node.perks.souls || !!node.perks.xp).toBe(true);
+    const events = (tree: string[]) => { const sim = createSim(5, team(tree)), out: SimEvent[] = []; while (sim.phase !== "dead" && sim.tick < 150000) { step(sim); out.push(...sim.events.splice(0)); } return out; };
+    for (const k of ["ricochet", "shadow", "rite", "pierce", "slippers", "returnFire"] as const) expect(events([TREE.find((n) => n.talent === k)!.id]).filter((e) => e.t === "arc" && e.talent === k).length, k).toBeGreaterThan(0);
+    expect(events([TREE.find((n) => n.talent === "echo")!.id]).some((e) => e.t === "echo")).toBe(true);
+    const down = events([TREE.find((n) => n.talent === "ghost")!.id]);
+    expect(down.filter((e) => e.t === "revive").length).toBeGreaterThan(0);
+  });
+  it("a ausência em pedaços soma tudo e para em 8 horas", () => {
+    const game = new Game(newSave());
+    game.setHeroes(["a", "b", "c"].map((id) => ({ id, name: id, position: "Frontline", stats: { MIR: 80, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 } })));
+    game.leave(); for (let i = 0; i < 90; i++) game.catchUp(1);
+    expect(Math.round(game.getView().away!.seconds)).toBe(90);
+    game.pause(true); const xp = JSON.stringify(game.save); game.catchUp(600); expect(JSON.stringify(game.save)).toBe(xp);
   });
 });

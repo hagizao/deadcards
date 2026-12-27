@@ -22,7 +22,7 @@ export const COSMETIC_TEXT: Record<"pt" | "en" | "es", CosmeticText> = {
     },
     perks: {
       atk: (v) => `+${v} de dano no ataque comum.`, hp: (v) => `+${v} de vida.`, crit: (v) => `+${v} de chance de crítico.`, haste: (v) => `+${v} de velocidade de ataque.`, dodge: (v) => `+${v} de esquiva.`, magic: (v) => `+${v} de força no especial.`, care: (v) => `+${v} de cura e escudo no especial.`,
-      tempo: (v) => `O especial carrega ${v} mais rápido.`, armor: (v) => `Leva ${v} menos dano.`, souls: (v) => `O time ganha +${v} de almas.`,
+      tempo: (v) => `O especial carrega ${v} mais rápido.`, armor: (v) => `Leva ${v} menos dano.`, souls: (v) => `O time ganha +${v} de almas.`, xp: (v) => `O time ganha +${v} de experiência.`, sharp: (v) => `+${v} de dano nos críticos.`, long: (v) => `Atordoar, enfraquecer, acelerar e proteger duram ${v} a mais.`,
       leech: (v) => `Recupera em vida ${v} do dano que causa.`, thorns: (v) => `Quem bate nele leva de volta ${v} do dano dele.`, regen: (v) => `Recupera ${v} da vida a cada 10 segundos.`, ward: (v) => `Começa cada onda com um escudo de ${v} da vida.`,
       boss: (v) => `+${v} de dano em chefões.`, finish: (v) => `+${v} de dano em inimigos com pouca vida.`, opening: (v) => `+${v} de dano em inimigos com a vida cheia.`, stun: (v) => `${v} de chance de atordoar a cada ataque.`,
       rage: (v) => `+${v} de dano quando está com menos de metade da vida.`, grit: (v) => `Leva ${v} menos dano quando está com menos de metade da vida.`, blast: (v) => `Quem ele abate explode e fere os vizinhos com ${v} do dano dele.`, aid: (v) => `A cada 3 segundos, cura o aliado mais ferido com ${v} da força de cura.`,
@@ -44,7 +44,7 @@ export const COSMETIC_TEXT: Record<"pt" | "en" | "es", CosmeticText> = {
     },
     perks: {
       atk: (v) => `+${v} basic attack damage.`, hp: (v) => `+${v} health.`, crit: (v) => `+${v} crit chance.`, haste: (v) => `+${v} attack speed.`, dodge: (v) => `+${v} dodge.`, magic: (v) => `+${v} special power.`, care: (v) => `+${v} healing and shields from the special.`,
-      tempo: (v) => `The special charges ${v} faster.`, armor: (v) => `Takes ${v} less damage.`, souls: (v) => `The team earns +${v} souls.`,
+      tempo: (v) => `The special charges ${v} faster.`, armor: (v) => `Takes ${v} less damage.`, souls: (v) => `The team earns +${v} souls.`, xp: (v) => `The team earns +${v} experience.`, sharp: (v) => `+${v} crit damage.`, long: (v) => `Stuns, weakening, haste and wards last ${v} longer.`,
       leech: (v) => `Heals for ${v} of the damage dealt.`, thorns: (v) => `Attackers take ${v} of this hero's damage back.`, regen: (v) => `Recovers ${v} of health every 10 seconds.`, ward: (v) => `Starts every wave with a shield worth ${v} of health.`,
       boss: (v) => `+${v} damage to bosses.`, finish: (v) => `+${v} damage to enemies low on health.`, opening: (v) => `+${v} damage to enemies at full health.`, stun: (v) => `${v} chance to stun on each attack.`,
       rage: (v) => `+${v} damage while below half health.`, grit: (v) => `Takes ${v} less damage while below half health.`, blast: (v) => `Kills explode, hurting nearby enemies for ${v} of this hero's damage.`, aid: (v) => `Every 3 seconds, heals the most wounded ally for ${v} of healing power.`,
@@ -66,7 +66,7 @@ export const COSMETIC_TEXT: Record<"pt" | "en" | "es", CosmeticText> = {
     },
     perks: {
       atk: (v) => `+${v} de daño en el ataque común.`, hp: (v) => `+${v} de vida.`, crit: (v) => `+${v} de probabilidad de crítico.`, haste: (v) => `+${v} de velocidad de ataque.`, dodge: (v) => `+${v} de esquiva.`, magic: (v) => `+${v} de fuerza en el especial.`, care: (v) => `+${v} de curación y escudo en el especial.`,
-      tempo: (v) => `El especial carga ${v} más rápido.`, armor: (v) => `Recibe ${v} menos daño.`, souls: (v) => `El equipo gana +${v} de almas.`,
+      tempo: (v) => `El especial carga ${v} más rápido.`, armor: (v) => `Recibe ${v} menos daño.`, souls: (v) => `El equipo gana +${v} de almas.`, xp: (v) => `El equipo gana +${v} de experiencia.`, sharp: (v) => `+${v} de daño en los críticos.`, long: (v) => `Aturdir, debilitar, acelerar y proteger duran ${v} más.`,
       leech: (v) => `Recupera en vida ${v} del daño que hace.`, thorns: (v) => `Quien lo golpea recibe ${v} de su daño.`, regen: (v) => `Recupera ${v} de la vida cada 10 segundos.`, ward: (v) => `Empieza cada oleada con un escudo de ${v} de la vida.`,
       boss: (v) => `+${v} de daño a jefes.`, finish: (v) => `+${v} de daño a enemigos con poca vida.`, opening: (v) => `+${v} de daño a enemigos con la vida llena.`, stun: (v) => `${v} de probabilidad de aturdir en cada ataque.`,
       rage: (v) => `+${v} de daño con menos de la mitad de la vida.`, grit: (v) => `Recibe ${v} menos daño con menos de la mitad de la vida.`, blast: (v) => `Los que derrota explotan y hieren a los cercanos con ${v} de su daño.`, aid: (v) => `Cada 3 segundos cura al aliado más herido con ${v} de la fuerza de curación.`,
