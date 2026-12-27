@@ -7,6 +7,7 @@ import { artOf } from "./heroes";
 import { labelWidth, pixelLabel } from "./pixelLabel";
 import { glow, type HeroSkin } from "./render";
 import { box, disc, mist, noise, pool, taper } from "./scenes";
+import { levelColor } from "./level";
 import { artSprite, canvas, heroSprite, shade } from "./sprites";
 
 /**
@@ -179,7 +180,7 @@ function appleTree(g: G) {
 /** O letreiro fica no meio, embaixo do time, sem encostar na placa da macieira. */
 export const startAt = (s: ReturnType<typeof spots>, z: ReturnType<typeof signSizes>) => Math.max(Math.round((s.tree ?? 0) + z.tree.w / 2 + z.start.w / 2) + 5, s.team);
 
-export type HideoutView = { skins: HeroSkin[]; names: string[]; formation?: Formation; roles: { position: string }[]; sign: Sign; calm: boolean; cover: number; /** Placas do cenário; no celular os botões ficam embaixo dele. */ signs?: Signs };
+export type HideoutView = { skins: HeroSkin[]; names: string[]; /** Nível e quanto da barra já encheu, por vaga. */ levels?: ({ level: number; share: number } | undefined)[]; formation?: Formation; roles: { position: string }[]; sign: Sign; calm: boolean; cover: number; /** Placas do cenário; no celular os botões ficam embaixo dele. */ signs?: Signs };
 export type Spot = "start" | "tree" | "shop" | "rank" | "chest" | "team";
 export type Signs = { start: string; tree: string; /** Pontos para gastar, já escritos. */ points?: string; board: Sign; /** Itens no baú, e a placa dele: nome e quanto já tem. */ chest: { items: number; label: Sign }; /** Pixels da tela por ponto do desenho: o placar é medido em pixels. */ dot: number; /** De 0 a 1, o quanto cada lugar está aceso pelo ponteiro ou pelo foco. */ heat: Record<Spot, number> };
 
@@ -230,7 +231,7 @@ export function drawHideout(g: G, vw: number, vh: number, t: number, v: HideoutV
   // tapete e o time, na formação em que ele vai lutar
   const seats = SEATS[v.formation?.key ?? "1-1-1"], middle = (Math.min(...seats.map((q) => q.x)) + Math.max(...seats.map((q) => q.x))) / 2, order = orderOf(v.roles, v.formation), rowY = [s.floor + 1, s.floor + 8, s.floor + 15];
   pool(g, s.team, s.floor + 10, 70, 13, "#ffb347", 0.42 + (v.signs?.heat.team ?? 0) * 0.3);
-  const tags: { name: string; x: number; y: number; w: number; color: string }[] = [];
+  const tags: { slot: number; name: string; x: number; y: number; w: number; color: string }[] = [];
   order.map((slot, i) => ({ slot, ...seats[i] })).sort((a, b) => a.row - b.row).forEach(({ slot, x: at, row }) => {
     const skin = v.skins[slot], x = Math.round(s.team + (at - middle) * (s.tree === null ? 1.15 : 1.4)), y = rowY[row], art = artOf(skin.hero), wide = art?.wide ?? 10, tall = art?.tall ?? 36;
     g.globalAlpha = 0.45; box(g, x - wide, y - 1, wide * 2, 3, "#000"); box(g, x - wide + 3, y - 2, wide * 2 - 6, 5, "#000"); g.globalAlpha = 1;
@@ -239,12 +240,14 @@ export function drawHideout(g: G, vw: number, vh: number, t: number, v: HideoutV
     const spr = art && skin.hero ? artSprite(skin.hero, "idle", Math.floor(beat * 4 + slot * 1.3) % 4, skin.wear) : heroSprite(skin.look, "idle", Math.floor(beat * 2.4 + slot * 0.5));
     g.drawImage(spr.img, x - spr.fx, y - spr.fy);
     halo(true);
-    tags.push({ name: v.names[slot], x, y: y - tall - 9 - (row === 1 ? 0 : row === 0 ? 7 : -2), w: labelWidth(v.names[slot], "text"), color: mix(skin.ring, "#ffffff", 0.55) });
+    tags.push({ slot, name: v.names[slot], x, y: y - tall - (v.levels ? 13 : 9) - (row === 1 ? 0 : row === 0 ? 7 : -2), w: labelWidth(v.names[slot], "text"), color: mix(skin.ring, "#ffffff", 0.55) });
   });
   // os nomes vêm por cima dos três, e sobem quando um cobriria o outro
   tags.sort((a, b) => b.y - a.y).forEach((tag, i) => {
-    for (const low of tags.slice(0, i)) if (Math.abs(low.x - tag.x) < (low.w + tag.w) / 2 + 3 && low.y - tag.y < 12) tag.y = low.y - 12;
+    for (const low of tags.slice(0, i)) if (Math.abs(low.x - tag.x) < (low.w + tag.w) / 2 + 3 && low.y - tag.y < (v.levels ? 16 : 12)) tag.y = low.y - (v.levels ? 16 : 12);
     pixelLabel(g, tag.name, tag.x, tag.y, "text", tag.color);
+    const lv = v.levels?.[tag.slot];
+    if (lv) { const w = Math.max(26, tag.w), l = Math.round(tag.x - w / 2), full = Math.round((w - 2) * lv.share), c = levelColor(lv.level); box(g, l, tag.y + 6, w, 4, "#0a0708"); box(g, l + 1, tag.y + 7, w - 2, 2, "#3a2a2c"); if (full) { box(g, l + 1, tag.y + 7, full, 2, c); box(g, l + 1, tag.y + 8, full, 1, shade(c, -0.2)); } }
   });
   if (v.signs) {
     const { heat, points, board } = v.signs, z = signSizes(v.signs);

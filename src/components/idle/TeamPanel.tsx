@@ -18,7 +18,7 @@ import { lookTier, rankTier, rarityOf } from "../../lib/idle/view";
 import { STAT_NAMES } from "../../lib/statNames";
 import { Branch } from "./DrawerTab";
 import { ItemIcon, PixelButton } from "./pixel";
-import { LevelBar } from "./TreeDialog";
+import { LevelBar, LevelLeft } from "./TreeDialog";
 import { levelColor, levelOf, pointsAt } from "../../lib/idle/level";
 import { buildOf, trainedOf } from "../../lib/idle/save";
 import { spent } from "../../lib/idle/tree";
@@ -71,7 +71,7 @@ function HeroRow({ info, skin, special, view, hero, picked, onPick, onTree }: { 
   const about = (
     <span className="flex min-w-0 flex-1 flex-col font-pixel text-pixel text-shadow-pixel">
       <span className={`truncate ${picked ? "font-pixel-display text-pixel-title text-px-gold" : "text-dl-text"}`} title={name}>{name}</span>
-      {!recruit && <span className="flex flex-col gap-1"><span style={{ color: levelColor(level) }}>{t.level.name(level)}</span><LevelBar xp={xp} thin /></span>}
+      {!recruit && <span className="flex flex-col gap-1"><span style={{ color: levelColor(level) }}>{t.level.name(level)}</span><LevelBar xp={xp} thin />{picked && <LevelLeft xp={xp} />}</span>}
       {down ? <span className="text-amber-200">{t.returnsIn(state.back)}</span>
         : <span className="text-px-dim">{t.power} <span className="text-px-gold">{short(heroPower(buildOf(view.save, info, hero)))}</span></span>}
     </span>

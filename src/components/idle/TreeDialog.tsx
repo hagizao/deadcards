@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useT } from "../../lib/i18n";
 import type { Game, HeroInfo, View } from "../../lib/idle/game";
 import { drawAstral, drawBeam, drawFrame, drawLeather, onPaper } from "../../lib/idle/furnitureArt";
-import { levelColor, levelOf, levelShare, pointsAt } from "../../lib/idle/level";
+import { levelColor, levelOf, levelShare, pointsAt, xpAt } from "../../lib/idle/level";
 import { heroFace, type HeroSkin } from "../../lib/idle/render";
 import { BUILDS, buildCost, forget, saveBuild, trainedOf, useBuild as applyBuild, type Trained } from "../../lib/idle/save";
 import { playSound } from "../../lib/idle/sound";
@@ -11,6 +11,7 @@ import { ARM_COLOR, ARM_KEYS, TREE, barrier, resetCost, resetPrice, spent, talen
 import { REACH, nodeArt, nodeSize, treeMap, type Look } from "../../lib/idle/treeArt";
 import { PixelButton, Perks, pixelBtn, Soul } from "./pixel";
 import { Paper, Texture } from "./Texture";
+import { countdown } from "./useNow";
 import type { SceneBox } from "./usePixelScene";
 
 const beam = (g: CanvasRenderingContext2D, box: SceneBox, time: number, calm: boolean) => drawBeam(g, box.w, box.h, time, calm);
@@ -63,6 +64,7 @@ export function TreeDialog({ game, view, heroes, skins, hero, onHero, onClose }:
             <div className="flex flex-col gap-2 max-lg:order-2">
               <p className="flex items-baseline justify-between gap-3"><span className="truncate">{info.name}</span><span className="shrink-0" style={{ color: levelColor(level) }}>{t.level.name(level)}</span></p>
               <LevelBar xp={xp} />
+              <LevelLeft xp={xp} />
               <p className={free > 0 ? "text-px-gold" : "text-px-dim"}>{free > 0 ? t.tree.free(free) : t.tree.none}</p>
               <Reset key={info.id} game={game} card={info.id} own={trainedOf(view.save, info.id)} camp={camp} souls={view.save.souls} paid={view.save.resets ?? 0} />
             </div>
@@ -147,10 +149,16 @@ function Builds({ game, card, own, camp, souls, paid }: Bill) {
 export function LevelBar({ xp, thin }: { xp: number; thin?: boolean }) {
   const t = useT(IDLE), level = levelOf(xp), share = levelShare(xp);
   return (
-    <span className={`block w-full bg-px-well ${thin ? "h-1.5" : "h-3"}`} role="progressbar" aria-label={t.level.name(level + 1)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(share * 100)}>
+    <span className={`block w-full bg-px-ink ring-1 ring-px-rim ${thin ? "h-1.5" : "h-3"}`} role="progressbar" aria-label={t.level.name(level + 1)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(share * 100)}>
       <span className="block h-full origin-left" style={{ backgroundColor: levelColor(level), transform: `scaleX(${share})` }} />
     </span>
   );
+}
+
+/** O que falta para o próximo nível, por extenso. */
+export function LevelLeft({ xp }: { xp: number }) {
+  const t = useT(IDLE);
+  return <span className="block text-px-dim">{t.level.next(countdown((xpAt(levelOf(xp) + 1) - xp) * 60_000))}</span>;
 }
 
 function NodeSheet({ node, on }: { node: TreeNode; on: boolean }) {

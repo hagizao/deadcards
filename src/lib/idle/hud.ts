@@ -10,8 +10,8 @@ import { canvas, type Sprite } from "./sprites";
 type G = CanvasRenderingContext2D;
 export type HudText = { wave: (n: number) => string; scenes: Record<SceneKey, string>; best: string; souls: string; waves: (n: number) => string; /** Nível por extenso e curto, para o palco estreito. */ level: (n: number) => string; lv: (n: number) => string };
 /** O que muda fora da luta e o motor não sabe. */
-export type HudStats = { best: number; souls: number; names: string[]; /** Nível da carta de cada vaga. */ levels?: (number | undefined)[]; /** Parte da largura coberta pela gaveta aberta, de 0 a 1. */ covered?: number; /** O alvo da run, já escrito. */ goal?: string };
-export type HudHero = { name: string; level?: number; face: Sprite; tall: number; ring: string; hp: number; shield: number; charge: number; dead: boolean; back: number };
+export type HudStats = { best: number; souls: number; names: string[]; /** Nível da carta de cada vaga. */ levels?: (number | undefined)[]; /** Quanto falta para o próximo nível de cada uma, de 0 a 1. */ shares?: (number | undefined)[]; /** Parte da largura coberta pela gaveta aberta, de 0 a 1. */ covered?: number; /** O alvo da run, já escrito. */ goal?: string };
+export type HudHero = { name: string; level?: number; share?: number; face: Sprite; tall: number; ring: string; hp: number; shield: number; charge: number; dead: boolean; back: number };
 
 /** Altura do painel de baixo: os três heróis e, sob eles, uma faixa com os números. */
 export const HUD_H = 73;
@@ -79,12 +79,14 @@ export function consolePanel(g: G, vw: number, heroes: HudHero[], stats: HudStat
     const full = h.level ? text.level(h.level) : "", level = !tall || labelWidth(full, "text") <= bw ? full : text.lv(h.level!), lw = level ? labelWidth(level, "text") : 0;
     pixelLabel(g, fit(h.name, "text", tall || !level ? bw : bw - lw - 6), bx, top + 8, "text", dim ? "#cdb8aa" : CREAM, 1, "left");
     if (level && !(tall && dim)) pixelLabel(g, level, tall ? bx : bx + bw - lw, tall ? top + 19 : top + 8, "text", dim ? "#cdb8aa" : levelColor(h.level!), 1, "left");
-    if (dim) { pixelLabel(g, fit(text.waves(h.back), "text", bw), bx, top + 19, "text", "#ffcf7a", 1, "left"); return; }
+    // vida, carga e nível empilhados, com o contorno em comum; o do nível é o mais fino e segue com quem caiu, que também ganha experiência
+    if (h.share !== undefined && h.level) bar(g, bx, top + 22 + row, bw, 4, h.share, levelColor(h.level), "#ffffff");
+    if (dim) { pixelLabel(g, fit(text.waves(h.back), "text", bw), bx, top + (tall ? 19 : 17), "text", "#ffcf7a", 1, "left"); return; }
     bar(g, bx, top + 14 + row, bw, 5, h.hp, h.hp > 0.35 ? "#35b86c" : "#d0413c", h.hp > 0.35 ? "#8fe8a8" : "#ff9a84");
     if (h.shield > 0) box(g, bx + 1, top + 15 + row, (bw - 2) * Math.min(1, h.shield), 1, "#cfe4ff");
     // carga do especial; cheia, um brilho corre nela
-    bar(g, bx, top + 20 + row, bw, 5, h.charge, ready ? "#ffc84a" : "#c9852a", ready ? "#fff0b0" : "#dfb15e");
-    if (ready) box(g, bx + 1 + ((time * 40) % (bw - 4)), top + 21 + row, 2, 3, "#ffffff");
+    bar(g, bx, top + 18 + row, bw, 5, h.charge, ready ? "#ffc84a" : "#c9852a", ready ? "#fff0b0" : "#dfb15e");
+    if (ready) box(g, bx + 1 + ((time * 40) % (bw - 4)), top + 19 + row, 2, 3, "#ffffff");
   });
   if (stats && !bare) facts(g, vw, top + 56, stats, text, fmt);
 }

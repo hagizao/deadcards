@@ -12,7 +12,7 @@ import { JewelEffect } from "./Jewel";
 import { Perks, PixelButton } from "./pixel";
 import { Stand } from "./TeamPanel";
 import { Paper, Texture } from "./Texture";
-import { LevelBar } from "./TreeDialog";
+import { LevelBar, LevelLeft } from "./TreeDialog";
 
 const cabinet = (g: CanvasRenderingContext2D, box: { w: number; h: number }) => drawCabinet(g, box.w, box.h);
 
@@ -47,7 +47,7 @@ export function HeroSheet({ game, view, slot, name, skin, level, xp, onClose }: 
           <div className="relative isolate h-36 w-28 shrink-0 sm:w-36"><Stand skin={skin} down={u.dead} /></div>
           <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 text-shadow-pixel">
             <h2 className="truncate font-pixel-display text-pixel-title text-px-gold" title={name}>{name}</h2>
-            {level && <><p style={{ color: levelColor(level) }}>{t.level.name(level)}</p><div className="max-w-60"><LevelBar xp={xp} thin /></div></>}
+            {level && <><p style={{ color: levelColor(level) }}>{t.level.name(level)}</p><div className="flex max-w-60 flex-col gap-1"><LevelBar xp={xp} thin /><LevelLeft xp={xp} /></div></>}
             <p className="text-px-dim">{s.place}: <span className="text-dl-text">{t.lines(u.line, lines)}</span></p>
             {u.dead && <p className="text-amber-200">{t.returnsIn(u.back)}</p>}
           </div>

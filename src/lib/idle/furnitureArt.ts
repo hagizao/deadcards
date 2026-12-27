@@ -47,6 +47,13 @@ export function drawLeather(g: G, w: number, h: number) {
   corner(g, w, 0, -1, 1); corner(g, w, h, -1, -1);
 }
 
+/** Estojo das cartas: veludo azul da noite num caixilho de madeira, com cantoneiras e a luz vindo de cima. */
+export function drawCase(g: G, w: number, h: number) {
+  box(g, 0, 0, w, h, "#151a30"); mist(g, 0, 0, w, Math.round(h * 0.5), "#2b3358", 0.75, 0); mist(g, 0, Math.round(h * 0.55), w, h - Math.round(h * 0.55), "#0b0d1a", 0, 0.75);
+  for (let i = 0; i < (w * h) / 60; i++) box(g, noise(i * 3 + 2) * w, noise(i * 5 + 4) * h, 1, 1 + noise(i) * 2, noise(i + 9) > 0.5 ? "#2f3760" : "#0f1326");
+  for (const [k, c] of [[0, "#23130e"], [1, "#8a5a30"], [2, "#6b4426"], [3, "#5a3820"], [4, INK], [5, INK]] as const) { box(g, k, k, w - k * 2, 1, c); box(g, k, h - k - 1, w - k * 2, 1, c); box(g, k, k, 1, h - k * 2, c); box(g, w - k - 1, k, 1, h - k * 2, c); }
+  corner(g, 1, 1, 1, 1); corner(g, w - 1, 1, -1, 1); corner(g, 1, h - 1, 1, -1); corner(g, w - 1, h - 1, -1, -1);
+}
 /** Couro da mochila e do guarda-roupa: costura dos dois lados e grão. */
 export function drawHide(g: G, w: number, h: number) {
   box(g, 0, 0, w, h, "#33201f"); mist(g, 0, 0, w, Math.min(60, h), "#4d302b", 0.6, 0); mist(g, 0, h - Math.min(80, h), w, Math.min(80, h), "#1b1014", 0, 0.7);

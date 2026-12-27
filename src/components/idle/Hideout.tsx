@@ -21,7 +21,7 @@ const useWide = () => useSyncExternalStore((fn) => { const m = wideScreen(); m.a
  * O Esconderijo: o menu entre uma run e outra, no lugar do palco. A macieira abre as habilidades, o time abre a gaveta de equipamento
  * e o carrinho abre a loja. No desktop os nomes são placas do próprio cenário; no celular os lugares são tocáveis e os botões vêm embaixo.
  */
-export function Hideout({ view, skins, names, heroes, free, aside, folded, full, rank, guest, onStart, onTree, onTeam, onShop, onChest, onRank }: { view: View; skins: HeroSkin[]; names: string[]; heroes: HeroInfo[]; /** Pontos de habilidade para gastar. */ free: number; aside: boolean; /** Abas da direita recolhidas: o cenário usa a largura toda. */ folded: boolean; full: boolean; rank: Ranking | null; guest: boolean; onStart: () => void; onTree: () => void; onTeam: () => void; onShop: () => void; onChest: () => void; onRank: () => void }) {
+export function Hideout({ view, skins, names, levels, heroes, free, aside, folded, full, rank, guest, onStart, onTree, onTeam, onShop, onChest, onRank }: { view: View; skins: HeroSkin[]; names: string[]; /** Nível e quanto da barra já encheu, por vaga; recruta não tem. */ levels: ({ level: number; share: number } | undefined)[]; heroes: HeroInfo[]; /** Pontos de habilidade para gastar. */ free: number; aside: boolean; /** Abas da direita recolhidas: o cenário usa a largura toda. */ folded: boolean; full: boolean; rank: Ranking | null; guest: boolean; onStart: () => void; onTree: () => void; onTeam: () => void; onShop: () => void; onChest: () => void; onRank: () => void }) {
   const t = useT(IDLE), locale = useLocale(), now = useNow(), wide = useWide();
   const ref = useRef<HTMLCanvasElement>(null);
   const [hot, setHot] = useState<Spot | null>(null);
@@ -35,8 +35,8 @@ export function Hideout({ view, skins, names, heroes, free, aside, folded, full,
     h.at = time;
     for (const k of SPOTS) h[k] = hot === k ? Math.min(1, h[k] + by) : Math.max(0, h[k] - by);
     drawHideout(g, box.w, box.h, time, {
-    skins, names, formation, roles: heroes, sign, calm, cover: cover(box), signs: wide ? { start: t.home.start, tree: t.tree.title, points, board: [t.shop.board, left], chest: { items: chest, label: [chestName, chestCount] }, heat: h, dot: box.dot } : undefined,
-  }); }, [skins, names, formation, heroes, sign, cover, wide, t, points, left, hot, chest, chestName, chestCount]);
+    skins, names, levels, formation, roles: heroes, sign, calm, cover: cover(box), signs: wide ? { start: t.home.start, tree: t.tree.title, points, board: [t.shop.board, left], chest: { items: chest, label: [chestName, chestCount] }, heat: h, dot: box.dot } : undefined,
+  }); }, [skins, names, levels, formation, heroes, sign, cover, wide, t, points, left, hot, chest, chestName, chestCount]);
   const { box } = usePixelScene(ref, 225, 212, draw);
   const at = box && spots(box.w, box.h, cover(box)), dot = box?.dot ?? 1, size = signSizes({ start: t.home.start, tree: t.tree.title, points, chest: { label: [chestName, chestCount] } }), crate = at && chestAtSpot(at, size), low = wide ? BASE + 1 : 0, board = at && boardAt(at, dot);
   const place = (key: Spot) => ({ dot, onHot: (on: boolean) => setHot((h) => (on ? key : h === key ? null : h)) });

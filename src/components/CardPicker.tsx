@@ -153,7 +153,7 @@ export function Picker({ label, value, onChange }: { label: string; value: strin
 }
 
 // Card tem tamanho fixo (295px); escala para caber duas lado a lado no celular.
-export function ScaledCard({ player, onOpen }: { player: Player; onOpen: () => void }) {
+export function ScaledCard({ player, onOpen }: { player: Player; onOpen?: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(295);
   useLayoutEffect(() => {
@@ -165,7 +165,7 @@ export function ScaledCard({ player, onOpen }: { player: Player; onOpen: () => v
   }, []);
   return (
     <div ref={ref} className="mx-auto w-full max-w-[295px]" style={{ height: width * 430 / 295 }}>
-      <div className="w-[295px] origin-top-left" style={{ transform: `scale(${width / 295})` }}><Card player={player} onOpen={onOpen} /></div>
+      <div className="w-[295px] origin-top-left" style={{ transform: `scale(${width / 295})` }}><Card player={player} onOpen={onOpen} calm /></div>
     </div>
   );
 }
