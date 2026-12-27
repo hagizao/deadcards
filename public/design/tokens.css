@@ -31,6 +31,20 @@
   --color-dl-bevel-hover-from: #4c5561;
   --color-dl-bevel-hover-to: #6c7d88;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  /* jogo idle, em pixel */
+  --font-pixel: 'Cardslock Pixel', 'VALVE Oracle', ui-sans-serif, sans-serif; /* jogo idle, texto: 22 px ou múltiplos de 11 */
+  --font-pixel-display: 'Cardslock Pixel Display', 'VALVE Pulp', ui-sans-serif, sans-serif; /* jogo idle, títulos: 28, 42 px ou múltiplos de 14 */
+  --text-pixel: 22px;
+  --text-pixel-title: 28px;
+  --text-pixel-hero: 42px;
+  --text-shadow-pixel: 2px 2px 0 #0e0c14, -2px 0 0 #0e0c14, 2px 0 0 #0e0c14, 0 -2px 0 #0e0c14, 0 4px 0 #0e0c14;
+  --color-px-ink: #0e0c14;
+  --color-px-panel: #16171e;
+  --color-px-well: #0b0b10;
+  --color-px-gold: #e0b566;
+  --color-px-gold-dark: #8a6130;
+  --color-px-soul: #8fffe0;
+  --color-px-leather: #4a2e20;
 
   /* src/styles/cards.css :root */
   --noir-charcoal: #09090b;

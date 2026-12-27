@@ -24,6 +24,21 @@ Fonte: [Haunt, na Deadlock Wiki](https://deadlock.wiki/Haunt). As regras ficam e
 
 **Raros:** o zumbi (da onda 4 em diante) levanta uma vez depois de cair; o lobisomem (da onda 14) é o mais rápido e bate sem parar. Os dois sempre deixam item.
 
+## Lugares
+
+Cada chefão vencido leva o time ao próximo lugar; depois do último, volta ao primeiro. O desenho de cada um fica em `scenes.ts`.
+
+| Lugar | Quem mora lá |
+| --- | --- |
+| Esgoto da Broadway | Gutter Ghoul, Underhand, Specimen |
+| Estação de trem | Past Dues, Gutter Ghoul, Underhand, Specimen |
+| Teatro | Stage Hand, Past Dues, Festival Spirit, Underhand |
+| Chinatown | Festival Spirit, Stage Hand, Gutter Ghoul, Barrel Mimic |
+| Haunted Lot | Slum Shroom, Barrel Mimic, Crabbage Pot, Gutter Ghoul |
+| Avenida do Oracle | Stage Hand, Past Dues, Underhand, Barrel Mimic |
+| Cemitério | Gutter Ghoul, Slum Shroom, Crabbage Pot, Festival Spirit |
+| Docas | Barrel Mimic, Underhand, Specimen, Crabbage Pot |
+
 ## Chefões
 
 - **Midboss:** raio do olho no mais próximo e raízes em todos. O escudo volta sozinho; quando quebra, ele fica exposto e sofre 35% a mais por 4 segundos.

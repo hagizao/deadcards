@@ -77,7 +77,7 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-12 — Efeito "Mínimo" quer dizer nada se mexendo sozinho: cartas, arte animada, moldura e o fundo do ritual (vídeo vira o pôster parado), sem desfoque em lugar nenhum; a carta só ganha vida com o mouse em cima. O site já abre nele quando o navegador está sem aceleração gráfica, e o corte automático passa a valer também para quem roda lento desde o começo (abaixo de 27 FPS). Sem placa de vídeo o site ficava em 7–10 FPS mesmo no Mínimo de antes, porque o fundo em vídeo com mistura de cor era redesenhado no processador a cada quadro.
 - 2026-12-26 — Protótipo do jogo idle em `/idle`, fora da navegação e com progresso só no navegador — serve para sentir o ritmo antes de fechar itens, recompensas e servidor.
 - 2026-12-26 — Jogo idle: palco em pixel art, com nome do chefão e avisos por cima na tipografia do site; heróis ao lado no desktop e abaixo no celular — a luta é o centro da tela e o resto continua sendo Cardslock.
-- 2026-12-26 — Jogo idle: equipamento só muda no acampamento, quando o time cai; se ninguém mexer, ele volta sozinho em 20 s — continua sendo idle, sem pedir escolha no meio da luta.
+- 2026-12-26 — Jogo idle: equipamento só muda no acampamento, quando o time cai (a volta automática que existia aqui saiu, ver abaixo) — continua sendo idle, sem pedir escolha no meio da luta.
 - 2026-12-26 — Jogo idle: os bonecos em pixel são desenhados por código e provisórios; a arte final é dos artistas do site. Só carta especial tem luz e fagulhas no palco, sem vulto atrás de quem corre.
 - 2026-12-26 — Jogo idle: cada carta vira o herói do Deadlock dela, com roupa, arma e golpes próprios (guia em `docs/idle-herois.md`); o time aparece só no anel do chão e o equipamento só no brilho da arma — a silhueta do herói é o que se reconhece primeiro. Os especiais saem em sequência, para cada um ter a sua vez.
 - 2026-12-26 — Jogo idle: todo herói atira de longe; quem luta de perto chega e troca para o golpe corpo a corpo. Um especial por vez no palco e uma habilidade só em cada especial — dá para ver o que cada um faz.
@@ -91,6 +91,12 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-26 — Jogo idle: os dois lados batem em quem está mais à frente; só golpe em área alcança os outros — dá para entender a luta de relance, e quem vai na frente vira uma escolha importante.
 - 2026-12-26 — Jogo idle: três formações escolhidas no acampamento e inimigos também em formação; a mira segue a linha, não o lugar no palco — a posição vira uma decisão, e dá para prever quem apanha.
 - 2026-12-26 — Jogo idle: quem cai deixa uma alma com o número de ondas até voltar, e quem fica de pé resiste mais — perder um herói vira tensão, não o fim da tentativa.
+- 2026-12-26 — Jogo idle: a página inteira é em pixel art, com moldura, botões e textos próprios (`pixel-panel`, `pixel-slot`, `pixel-btn`) nas cores do site — o jogo e o que está em volta dele são uma coisa só. A carta em destaque continua no visual normal: ela é a arte.
+- 2026-12-26 — Jogo idle: texto em uma fonte pixel desenhada para ler bem; a do Deadlock pixelada fica só em títulos e números grandes — encolhida, ela não se lia. Sempre em múltiplos do tamanho de origem (11 e 14 px).
+- 2026-12-26 — Jogo idle: onda, lugar, vida, carga do especial, recorde, almas e tentativa ficam dentro do palco, para ele já servir de widget; na página a janela é inteira e o teto rasgado é só do widget.
+- 2026-12-26 — Jogo idle: oito lugares do Deadlock, um novo a cada chefão — vencer o chefão leva a algum lugar.
+- 2026-12-26 — Jogo idle: na formação cada herói é a carta dele em miniatura, que abre em destaque no clique; mover e trocar são botões. A mochila é uma grade com tudo à vista e uma seta no que melhora o herói escolhido.
+- 2026-12-26 — Jogo idle: o time caído espera a pessoa clicar em "Voltar à luta"; a volta automática em 20 s saiu — quem decide a hora de voltar é a pessoa.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.
