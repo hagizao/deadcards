@@ -67,7 +67,7 @@ function glow(g: CanvasRenderingContext2D, x: number, y: number, r: number, colo
   // um golpe com conta inválida perde o brilho, não derruba o quadro (e o jogo com ele)
   if (!Number.isFinite(x + y + r) || r <= 0) return;
   const grad = g.createRadialGradient(x, y, 0, x, y, r);
-  grad.addColorStop(0, color + Math.round(a * 255).toString(16).padStart(2, "0"));
+  grad.addColorStop(0, color + Math.round(Math.max(0, Math.min(1, a)) * 255).toString(16).padStart(2, "0"));
   grad.addColorStop(1, color + "00");
   g.globalCompositeOperation = "lighter";
   g.fillStyle = grad;
@@ -105,6 +105,8 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
     shake: (n) => { shake = Math.max(shake, n); },
     toss: (id, x, y, time) => { const s = seen.get(id); if (s) s.toss = { x, y, t: 0, time }; },
   };
+  /** Tira os efeitos de quem parou no meio do golpe. O que pinta o fundo some aos poucos, senão o palco clareia de um quadro para o outro. */
+  const dropPaints = (id: number) => { paints = paints.filter((p) => p.owner !== id || p.under); for (const p of paints) if (p.owner === id) p.life = Math.min(p.life, p.max * 0.18); };
   const paintAll = (g: CanvasRenderingContext2D, under: boolean) => { for (const p of paints) if (p.under === under) { g.save(); owner = p.owner; p.draw(g, 1 - p.life / p.max); g.restore(); } owner = 0; };
 
   const frame: Renderer["frame"] = (sim, events, dt, skins, stats) => {
@@ -114,6 +116,8 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
     const hud = opts.text.hud, wide = box.width / box.height > 1.5, full = VIEW_H + (hud ? (wide ? WIDE_H : HUD_H) : 0);
     const vw = Math.max(200, Math.min(wide ? MAX_W : FIELD, Math.round((full * box.width) / box.height)));
     if (small.c.width !== vw || small.c.height !== full) small = canvas(vw, full);
+    // o escuro dos especiais cobre o palco todo, na largura que ele tem agora
+    fx.width = vw;
     const k = Math.max(1, Math.ceil((box.width * devicePixelRatio) / vw));
     if (out.width !== vw * k) { out.width = vw * k; out.height = full * k; }
     const g = small.g, spare = Math.max(0, vw - FIELD) * 0.4;
@@ -142,7 +146,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
     const startAct = (u: Unit, s: Seen, art: HeroArt, pose: Act["pose"], t = 0) => {
       const m = mark(u);
       s.act = { pose, t, done: false, dx: m ? Math.max(10, Math.min(px(m) - (m.boss ? 34 : 16) - art.wide * 0.6, vw - 46) - px(u)) : 40 };
-      if (pose === "special") paints = paints.filter((p) => p.owner !== u.id);
+      if (pose === "special") dropPaints(u.id);
       if (pose === "special") art.begin?.(fx, { self: () => spot(u), target: () => { const n = mark(u); return n && spot(n); }, foes: () => inSight().filter((e) => !u.melee || SPECIALS[u.hero]?.wide || e.x - u.x < 90).map(spot), pals: () => sim.units.filter((h) => h.side === "hero" && !h.dead).map(spot) });
     };
     const light = (u?: Unit) => (u?.side === "hero" ? skins[u.slot]?.light : undefined);
@@ -155,7 +159,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
       if (s.rise) s.rise = Math.max(0, s.rise - dt);
       const art = artFor(u);
       if (art) {
-        if (u.dead) { s.act = undefined; paints = paints.filter((p) => p.owner !== u.id); }
+        if (u.dead) { s.act = undefined; dropPaints(u.id); }
         if (s.act && (s.act.t += dt) >= moveOf(art, s.act).time) s.act = undefined;
         if (sim.phase === "fight" && !u.dead) {
           // o motor conta os décimos que faltam: o preparo começa a tempo de o acerto cair junto com o dano
