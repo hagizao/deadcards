@@ -13,7 +13,7 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **Equipamento:** não troca a roupa nem a arma do herói. O conjunto aparece como brilho na arma e um detalhe pequeno. Assim o Abrams continua sendo o Abrams com qualquer item.
 - **Poses:** parado (4 quadros), andando (6), ataque básico (6 a 28, conforme o ritmo da arma), especial (8 a 12), levando dano (1) e caído (2).
 - **Ataque básico:** curto e legível, porque repete o tempo todo. **Especial:** é o momento do herói, com luz e partículas.
-- **O que o especial faz:** é do herói, não da função da carta; os números ficam em `src/lib/idle/specials.ts`. Quem não está lá usa o especial da função.
+- **O que o especial faz:** é do herói, não da função da carta; os números ficam em `src/lib/idle/specials.ts`. Os 44 estão na tabela de [equilíbrio](#equilíbrio-dos-especiais).
 - **Suporte de verdade:** Kelvin, Dynamo, McGinnis, Nurse Harrow, Paige e Ivy curam; Celeste e Baba ferem os inimigos e curam um pouco; Viscous protege com escudo; Rem adormece e enfraquece os inimigos. Quem só cura espera alguém se ferir.
 - **Controle:** Vyper petrifica, Haze adormece e Sinclair transforma em coelho. O inimigo muda de desenho e fica parado, ou pulando, de verdade.
 - **Tamanho no palco:** Abrams, Victor e Rat King são 12% maiores que os outros.
@@ -612,6 +612,63 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **Luz e partículas:** lua crescente branca no corte carregado (Power Slash), corte vermelho que cura (Crimson Slash) e gancho que a puxa até o alvo (Flying Slash).
 
 ---
+
+## Equilíbrio dos especiais
+
+Os números valem para qualquer função da carta e ficam em `src/lib/idle/specials.ts`. Dano em golpes comuns; cura em curas de suporte.
+
+- Quem acerta todos bate menos em cada um; quem segura o inimigo bate menos que quem só fere; quem fere e cura faz cada coisa pela metade.
+- Os grandes ultimates (Bebop, Seven, Mina, Rem, Abrams, Lash) demoram mais a voltar.
+- Controle em um alvo dura até 1,5 s; em todos, até 1,2 s. Chefão fica preso no máximo 1 s, e só 0,4 s quando o controle é em grupo.
+- Inimigo enfraquecido bate 60% mais fraco.
+- A carta de suporte cura mais; a de dano (Carry) fere mais no especial.
+
+| Herói | Dano | Cura | Controle | Recarga |
+|---|---|---|---|---|
+| Abrams | 1,7 em todos | 0,5 em si | para 1 s | 9,5 s |
+| Apollo | 3,1 em todos | – | – | 8,5 s |
+| Baba | 1,5 em todos | 0,35 no time | para 0,4 s | 8,5 s |
+| Bebop | 3,8 em todos | – | – | 10 s |
+| Billy | 1,9 em todos | – | para 0,8 s | 8,5 s |
+| Calico | 2,4 em todos | 0,7 em si | – | 8 s |
+| Celeste | 1,6 em todos | 0,35 no time | – | 8,5 s |
+| Deadman Danny | 4 no alvo + 1,1 em todos | – | para 1 s | 9 s |
+| Drifter | 2,5 em todos | 0,7 em si | – | 8,5 s |
+| Dynamo | – | 0,95 no time | – | 8 s |
+| Graves | 6,8 no alvo | – | – | 8 s |
+| Grey Talon | 3,1 em todos | – | – | 8,5 s |
+| Haze | 3,3 no alvo | – | para 1,5 s | 7 s |
+| Holliday | 2,4 no alvo + 1,7 em todos | – | para 0,8 s | 8 s |
+| Infernus | 3,2 em todos | – | – | 9 s |
+| Ivy | – | 0,5 no time | acelera o time 4 s | 8 s |
+| Kelvin | – | 1,15 no time | – | 8,5 s |
+| Lady Geist | 2,6 em todos | – | – | 7 s |
+| Lash | 2,1 em todos | – | para 1 s | 9,5 s |
+| McGinnis | – | 0,95 no time | – | 8 s |
+| Mina | 3,5 em todos | – | – | 9,5 s |
+| Mirage | 2,2 em todos | – | para 0,6 s | 8 s |
+| Mo & Krill | 3,6 no alvo | 0,5 em si | para 1,4 s | 9 s |
+| Nurse Harrow | – | 0,75 no time | – | 6,5 s |
+| Paige | 1,5 em todos | 0,45 no time | – | 9 s |
+| Paradox | 4,2 no alvo | – | para 1,2 s | 8 s |
+| Pocket | 2,9 em todos | – | – | 8 s |
+| Rat King | 2,4 em todos | – | enfraquece 1,5 s | 8,5 s |
+| Rem | 0,9 em todos | – | para 1,2 s, enfraquece 5 s | 9,5 s |
+| Seven | 3,7 em todos | – | – | 10 s |
+| Shiv | 3,6 no alvo + 1,6 em todos (×1,8 em quem tem pouca vida) | – | – | 8,5 s |
+| Silver | 4× 1,7 no alvo | 0,8 em si | – | 8,5 s |
+| Sinclair | 1,6 em todos | – | enfraquece 3,2 s | 8 s |
+| Solomon | 2,6 em todos | – | para 0,5 s | 8,5 s |
+| The Doorman | 2,5 em todos | – | para 0,4 s | 8,5 s |
+| Venator | 3× 2,8 no alvo | – | – | 8,5 s |
+| Victor | 2 em todos | 1 em si | – | 8 s |
+| Vindicta | 7 no alvo (×1,6 em quem tem pouca vida) | – | – | 9 s |
+| Violet | 3× 2,8 no alvo | – | – | 8,5 s |
+| Viscous | – | escudo de 1,25 no mais ferido | – | 8 s |
+| Vyper | 3,8 no alvo | – | para 1,4 s | 7,5 s |
+| Warden | 2,6 em todos | – | – | 7 s |
+| Wraith | 3,2 no alvo + 1 em todos | – | para 1,2 s | 8,5 s |
+| Yamato | 3,6 em todos | – | – | 9 s |
 
 ## Ordem para desenhar
 

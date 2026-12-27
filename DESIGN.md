@@ -84,6 +84,7 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-26 — Jogo idle: tentativas longas, em geral acima de uma hora, sempre começando na onda 1 — a pessoa não precisa voltar ao site a cada 15 minutos.
 - 2026-12-26 — Jogo idle: cada arma atira no ritmo real do Deadlock (rajada, automática, tiro único ou feixe) e com o projétil do herói — quem joga reconhece o herói também pelo jeito de atirar.
 - 2026-12-26 — Jogo idle: o especial é do herói, em qualquer função da carta, e dez deles são suportes de verdade (cura, escudo ou enfraquecer); pedra, sono, coelho e escudo mudam o desenho de quem sofre o efeito — dá para ler a luta sem texto.
+- 2026-12-26 — Jogo idle: cada herói tem dano, cura, controle e recarga próprios; time sem suporte cai antes, e chefão nunca fica preso mais de 1 segundo — escolher heróis importa, mas nenhum é obrigatório nem trava a luta.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.
