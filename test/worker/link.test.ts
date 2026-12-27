@@ -150,8 +150,12 @@ describe("juntar contas", () => {
     const save = (xp: number) => JSON.stringify({ cards: { p1: { xp, tree: [] } } });
     const put = (id: string, xp: number) => env.DB.prepare("INSERT INTO idle_saves (user_id, save_json, rev, updated_at) VALUES (?, ?, 'r', 1)").bind(id, save(xp)).run();
     await put(a.userId, 10); await put(b.userId, 900);
+    const week = (id: string, n: number, wave: number) => env.DB.prepare("INSERT INTO idle_weeks (week, user_id, wave, at) VALUES (?, ?, ?, 1)").bind(n, id, wave).run();
+    await week(a.userId, 1, 50); await week(b.userId, 1, 30); await week(a.userId, 2, 10); await week(b.userId, 2, 70); await week(b.userId, 3, 5);
     const link = await start(a.cookie);
     expect(await (await post("finish", `${b.cookie}; ${link}`, { confirm: true })).json()).toMatchObject({ merged: true });
     expect(await env.DB.prepare("SELECT save_json FROM idle_saves WHERE user_id = ?").bind(a.userId).first("save_json")).toBe(save(900));
+    const { results } = await env.DB.prepare("SELECT week, wave FROM idle_weeks WHERE user_id = ? ORDER BY week").bind(a.userId).all();
+    expect(results).toEqual([{ week: 1, wave: 50 }, { week: 2, wave: 70 }, { week: 3, wave: 5 }]);
   });
 });
