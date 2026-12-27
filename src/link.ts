@@ -104,6 +104,10 @@ export async function accountLink(env: Env, request: Request, step: string): Pro
         last_day = MAX(t.last_day, s.last_day), best = MAX(t.best, s.best), cycles = t.cycles + s.cycles, updated_at = unixepoch()
       FROM daily_streaks AS s WHERE t.user_id = ?1 AND s.user_id = ?2`).bind(target, source),
     env.DB.prepare("UPDATE OR IGNORE daily_streaks SET user_id = ?1 WHERE user_id = ?2").bind(target, source),
+    // Cards Game: fica o save de quem lutou mais
+    env.DB.prepare(`DELETE FROM idle_saves AS t WHERE t.user_id = ?1 AND EXISTS (SELECT 1 FROM idle_saves s WHERE s.user_id = ?2
+      AND (SELECT TOTAL(json_extract(value, '$.xp')) FROM json_each(s.save_json, '$.cards')) > (SELECT TOTAL(json_extract(value, '$.xp')) FROM json_each(t.save_json, '$.cards')))`).bind(target, source),
+    env.DB.prepare("UPDATE OR IGNORE idle_saves SET user_id = ?1 WHERE user_id = ?2").bind(target, source),
     // artista: o selo, as cartas com a arte e as curtidas dadas e recebidas vêm junto (o que repete fica e some com a conta apagada)
     env.DB.prepare("INSERT OR IGNORE INTO artists (user_id, created_at) SELECT ?1, created_at FROM artists WHERE user_id = ?2").bind(target, source),
     env.DB.prepare("UPDATE card_artists SET user_id = ?1 WHERE user_id = ?2").bind(target, source),

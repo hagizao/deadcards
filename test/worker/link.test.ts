@@ -144,4 +144,14 @@ describe("juntar contas", () => {
     expect(await SELF.fetch(`http://test/api/users/${a.userId}`).then((r) => r.json())).toMatchObject({ card: { name: "Card B" } });
     expect(await ids("SELECT json_extract(snapshot, '$.name') AS v FROM profile_card_history WHERE user_id = ?", a.userId)).toEqual(["Card B"]);
   });
+
+  it("juntar contas fica com o save do Cards Game de quem lutou mais", async () => {
+    const a = await login("conta-a", ["twitch"]), b = await login("conta-b", ["google"]);
+    const save = (xp: number) => JSON.stringify({ cards: { p1: { xp, tree: [] } } });
+    const put = (id: string, xp: number) => env.DB.prepare("INSERT INTO idle_saves (user_id, save_json, rev, updated_at) VALUES (?, ?, 'r', 1)").bind(id, save(xp)).run();
+    await put(a.userId, 10); await put(b.userId, 900);
+    const link = await start(a.cookie);
+    expect(await (await post("finish", `${b.cookie}; ${link}`, { confirm: true })).json()).toMatchObject({ merged: true });
+    expect(await env.DB.prepare("SELECT save_json FROM idle_saves WHERE user_id = ?").bind(a.userId).first("save_json")).toBe(save(900));
+  });
 });

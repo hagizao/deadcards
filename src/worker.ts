@@ -13,6 +13,8 @@ import { artCredit, imgUrl, parse, playerFromRow } from "./rows";
 import { packTypes, packs } from "./packs";
 import { daily } from "./daily";
 import { DAILY_PATH } from "./lib/daily";
+import { idle } from "./idle";
+import { IDLE_PATH } from "./lib/idle/fair";
 import { artSubmissions } from "./artSubmissions";
 import { isSharePath, sharePage } from "./share";
 import { ART_SUBMISSIONS_PATH } from "./lib/artSubmissions";
@@ -488,6 +490,7 @@ export default {
       if (!(await currentUser(env, request))?.admin) return bad("sem permissão", 403);
       return codes(env, request, url.pathname.slice("/api/codes/".length));
     }
+    if (url.pathname === IDLE_PATH) return idle(env, request);
     if (url.pathname === DAILY_PATH || url.pathname.startsWith(`${DAILY_PATH}/`)) return daily(env, request, url.pathname.slice(DAILY_PATH.length + 1));
     if (url.pathname === "/api/packs" || url.pathname.startsWith("/api/packs/")) return packs(env, request, url.pathname.slice("/api/packs/".length));
     if (url.pathname === "/api/pack-types" || url.pathname.startsWith("/api/pack-types/")) {

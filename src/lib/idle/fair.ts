@@ -1,0 +1,61 @@
+import { itemPower, scrapValue, upgradeCost, type Item } from "./items";
+import { newSave, parseSave, type Save } from "./save";
+
+/** Conferências do servidor: o save chega do navegador da pessoa, então só vale o que cabe no tempo que passou. */
+export const IDLE_PATH = "/api/idle";
+export const SAVE_MAX = 400_000;
+/** Dia em que o jogo nasceu: ninguém pode ter lutado mais que isto antes de criar o save na conta. */
+export const BORN = Date.UTC(2026, 11, 1);
+
+export type IdleGet = { user: string | null; save: Save | null; rev: string | null };
+/** `base` é a gravação em que esta se apoia, e `rev`, o nome desta. `fresh` troca o save da conta por outro, escolhido pela pessoa. */
+export type IdlePut = { save: Save; base: string | null; rev: string; fresh?: boolean };
+
+const items = (s: Save): Item[] => [...s.bag, ...s.gear.flatMap((g) => Object.values(g))];
+/** Só os campos que o jogo conhece: nada além deles entra no banco. */
+export function cleanSave(raw: unknown): Save | null {
+  const text = JSON.stringify(raw ?? null);
+  if (text.length > SAVE_MAX) return null;
+  const s = parseSave(text), sent = raw as Partial<Save> | null;
+  // o que não é um save volta zerado: melhor recusar que apagar o progresso da conta
+  if (!sent || typeof sent !== "object" || s.uid !== sent.uid || s.souls !== sent.souls || s.best !== sent.best || items(s).length !== items(sent as Save).length) return null;
+  const whole = (n: number) => Number.isInteger(n) && n >= 0;
+  if (!whole(s.best) || !whole(s.uid) || !(s.souls >= 0) || s.team.length > 3 || !s.team.every((id) => typeof id === "string" && id.length <= 80)) return null;
+  const all = items(s);
+  if (all.length > 80 || new Set(all.map((i) => i.uid)).size !== all.length || !all.every((i) => whole(i.uid) && whole(i.lvl) && whole(i.wave) && i.uid < s.uid && i.wave <= Math.max(1, s.best) + 1)) return null;
+  if (Object.keys(s.cards ?? {}).some((id) => id.length > 80)) return null;
+  const slim = ({ uid, def, rarity, wave, lvl }: Item): Item => ({ uid, def, rarity, wave, lvl });
+  return {
+    team: s.team, souls: s.souls, best: s.best, uid: s.uid, bag: s.bag.map(slim), ...(s.cards && { cards: s.cards }),
+    gear: s.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, slim(i)]))),
+    ...(s.formation && { formation: { key: s.formation.key, ...(s.formation.order && { order: s.formation.order }) } }), ...(s.looks && { looks: [...new Set(s.looks)], worn: s.worn }),
+  };
+}
+
+/** Tetos por minuto de relógio, com boa folga sobre o time mais forte medido nas simulações. */
+const MAX = { xp: 3, souls: 4000, items: 6, looks: 1, waves: 30 };
+/** Tudo o que a pessoa juntou, em almas: as que tem, o que pôs nos itens e o que eles valem desmanchados. */
+const wealth = (s: Save) => s.souls + items(s).reduce((n, i) => {
+  let put = scrapValue({ ...i, lvl: 0 });
+  for (let l = 0; l < Math.min(i.lvl, 500); l++) put += upgradeCost({ ...i, lvl: l });
+  return n + put;
+}, 0);
+
+/** O que não fecha entre o save guardado e o novo, ou `null`. Recusado não se perde: o tempo passa e o mesmo save cabe. */
+export function unfair(before: Save, next: Save, minutes: number): string | null {
+  // recomeçar do zero volta a contagem de itens: compara com o começo
+  const old = next.uid < before.uid ? newSave() : before, had = new Map(items(old).map((i) => [i.uid, i]));
+  let xp = 0;
+  for (const [id, c] of Object.entries(next.cards ?? {})) { const more = c.xp - (old.cards?.[id]?.xp ?? 0); if (more > minutes * MAX.xp) return "xp"; xp += Math.max(0, more); }
+  if (xp > minutes * MAX.xp * 3) return "xp";
+  if (next.uid - old.uid > minutes * MAX.items) return "items";
+  if (next.best - old.best > minutes * MAX.waves) return "best";
+  const looks = (next.looks ?? []).filter((k) => !old.looks?.includes(k)).length;
+  if (looks > minutes * MAX.looks) return "looks";
+  for (const i of items(next)) {
+    const was = had.get(i.uid);
+    if (was ? was.def !== i.def || was.rarity !== i.rarity || was.wave !== i.wave || i.lvl < was.lvl : i.uid < old.uid) return "item";
+    if (!Number.isFinite(itemPower(i)) || i.lvl > 500) return "item";
+  }
+  return wealth(next) - wealth(old) > minutes * MAX.souls ? "souls" : null;
+}
