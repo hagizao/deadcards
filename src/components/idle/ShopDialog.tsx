@@ -146,6 +146,7 @@ function DevShop({ game }: { game: Game }) {
     <div role="group" aria-label={t.title} className="flex flex-wrap items-center gap-3 border-2 border-dashed border-px-apple-light bg-px-ink p-3 lg:absolute lg:bottom-3 lg:left-3 lg:z-10 lg:max-w-[40%]">
       <PixelButton onClick={() => game.devShop()}>{t.restock}</PixelButton>
       <PixelButton onClick={() => game.devShop(1_000_000)}>{t.souls}</PixelButton>
+      <PixelButton onClick={() => game.devUnlock()}>{t.unlock}</PixelButton>
       <span className="text-px-dim">{t.note}</span>
     </div>
   );

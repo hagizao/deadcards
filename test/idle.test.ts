@@ -18,7 +18,7 @@ import { ARM_KEYS, BIGS, FINALS, TALENT_WORTH, TREE, TREE_COST, barrier, spent, 
 import { JEWELS, JEWEL_SLOTS, type Worn } from "../src/lib/idle/jewels";
 import { PRICE, dayOf, nextStock, stockOf, type Offer } from "../src/lib/idle/shop";
 import { cleanSave, unfair } from "../src/lib/idle/fair";
-import { buy, refusal, shelf, wearJewel, BAG_MAX, forget, learn, trainedOf, addLook, addLoot, equip, equipBest, newSave, parseSave, scrap, unequip, upgrade, wearLook, type Save } from "../src/lib/idle/save";
+import { unlockAll, buy, refusal, shelf, wearJewel, BAG_MAX, forget, learn, trainedOf, addLook, addLoot, equip, equipBest, newSave, parseSave, scrap, unequip, upgrade, wearLook, type Save } from "../src/lib/idle/save";
 
 const stats = { MIR: 85, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 };
 const team = (gear: Gear[] = [{}, {}, {}]): HeroBuild[] =>
@@ -670,6 +670,13 @@ describe("jogo idle: joias e loja", () => {
     expect(cleanSave(ok)).toMatchObject({ jewels: [sold.key], shop: { bought: [sold.id] } });
     expect(unfair(before, { ...ok, jewels: [other] }, 1, NOW)).toBe("shop");
     expect(unfair(before, { ...ok, jewels: [other] }, 1, NOW, true)).toBeNull();
+    // liberar tudo passa só no servidor local, cabe na mochila e não tira nada
+    const all = unlockAll(before);
+    expect(unfair(before, all, 1, NOW, true)).toBeNull();
+    expect(unfair(before, all, 1, NOW)).not.toBeNull();
+    expect(all.bag.length).toBeLessThanOrEqual(BAG_MAX);
+    expect(all.bag.slice(0, before.bag.length)).toEqual(before.bag);
+    expect(parseSave(JSON.stringify(all)).looks).toHaveLength(COSMETICS.length);
     expect(unfair({ ...before, souls: 0 }, { ...before, souls: 0, jewels: [sold.key] }, 1, NOW)).toBe(sold.price > 4000 ? "souls" : null);
   });
   it("o jogo abre no Esconderijo, e só luta quando a pessoa manda", () => {

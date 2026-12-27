@@ -44,16 +44,16 @@ const wealth = (s: Save) => s.souls + items(s).reduce((n, i) => {
 }, 0) + (s.jewels ?? []).reduce((n, k) => n + jewelPrice(k), 0);
 
 /** O que não fecha entre o save guardado e o novo, ou `null`. Recusado não se perde: o tempo passa e o mesmo save cabe. */
-export function unfair(before: Save, next: Save, minutes: number, now = Date.now(), /** Servidor local: o botão de teste da loja troca o estoque e dá almas, então os dois passam. */ testing = false): string | null {
+export function unfair(before: Save, next: Save, minutes: number, now = Date.now(), /** Servidor local: os botões de teste da loja trocam o estoque, dão almas e liberam os itens, então isso passa. */ testing = false): string | null {
   // recomeçar do zero volta a contagem de itens: compara com o começo
   const old = next.uid < before.uid ? newSave() : before, had = new Map(items(old).map((i) => [i.uid, i]));
   let xp = 0;
   for (const [id, c] of Object.entries(next.cards ?? {})) { const more = c.xp - (old.cards?.[id]?.xp ?? 0); if (more > minutes * MAX.xp) return "xp"; xp += Math.max(0, more); }
   if (xp > minutes * MAX.xp * 3) return "xp";
-  if (next.uid - old.uid > minutes * MAX.items) return "items";
+  if (!testing && next.uid - old.uid > minutes * MAX.items) return "items";
   if (next.best - old.best > minutes * MAX.waves) return "best";
   const looks = (next.looks ?? []).filter((k) => !old.looks?.includes(k)).length;
-  if (looks > minutes * MAX.looks) return "looks";
+  if (!testing && looks > minutes * MAX.looks) return "looks";
   // joia só vem da loja: tem que ter estado à venda em algum dia desde a última gravação (um dia de folga para relógio torto)
   const bought = (next.jewels ?? []).filter((k) => !before.jewels?.includes(k));
   if (bought.length && !testing) {

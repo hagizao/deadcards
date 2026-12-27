@@ -1,6 +1,6 @@
 import { FORMATIONS, heroPower, type Formation, type HeroBuild } from "./engine";
-import { LOOK_SLOTS, cosmetic, lookPrice, type Look, type LookKey, type LookSlot } from "./cosmetics";
-import { JEWEL_SLOTS, jewel, type JewelKey, type JewelSlot, type Worn } from "./jewels";
+import { COSMETICS, LOOK_SLOTS, cosmetic, lookPrice, type Look, type LookKey, type LookSlot } from "./cosmetics";
+import { JEWELS, JEWEL_SLOTS, jewel, type JewelKey, type JewelSlot, type Worn } from "./jewels";
 import { levelOf, pointsAt } from "./level";
 import { dayOf, gearOf, stockOf, type Offer } from "./shop";
 import { barrier, resetCost, treeNode, validTree } from "./tree";
@@ -115,6 +115,12 @@ export function buy(s: Save, id: string, now: number): Save {
   return o.kind === "jewel" ? { ...paid, jewels: [...(s.jewels ?? []), o.key] } : o.kind === "look" ? addLook(paid, o.key) : addLoot(paid, gearOf(o, s.best));
 }
 /** Botão de teste: outro estoque para o mesmo dia. */
+/** Botão de teste: todos os cosméticos e joias, e um Eternus de cada equipamento até a mochila encher. Nada do que a pessoa tem sai. */
+export function unlockAll(s: Save): Save {
+  const have = new Set([...s.bag, ...s.gear.flatMap((g) => Object.values(g) as Item[])].filter((i) => i.rarity === "eternus").map((i) => i.def));
+  const more = [...DEFS].filter((def) => !have.has(def)).slice(0, Math.max(0, BAG_MAX - s.bag.length)).map((def, i): Item => ({ uid: s.uid + i, def, rarity: "eternus", wave: Math.max(1, s.best), lvl: 0 }));
+  return { ...s, looks: COSMETICS.map((c) => c.key), jewels: JEWELS.map((j) => j.key), bag: [...s.bag, ...more], uid: s.uid + more.length };
+}
 export const restock = (s: Save, now: number): Save => { const day = dayOf(now); return { ...s, shop: { day, salt: (s.shop?.day === day ? s.shop.salt ?? 0 : 0) + 1, bought: [] } }; };
 
 export const trainedOf = (s: Save, card: string): Trained => s.cards?.[card] ?? { xp: 0, tree: [] };

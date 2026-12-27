@@ -3,7 +3,7 @@ import { cosmetic, lookPrice, type LookKey } from "./cosmetics";
 import { isRare, type RareKey } from "./foes";
 import { itemPower, type BossKey, type Item } from "./items";
 import { levelOf } from "./level";
-import { addLook, addLoot, addXp, buildOf, buy, learn, restock, trainedOf, loadRun, newSave, storeRun, storeSave, type Save } from "./save";
+import { addLook, addLoot, addXp, buildOf, buy, learn, restock, trainedOf, loadRun, newSave, storeRun, storeSave, unlockAll, type Save } from "./save";
 
 /** Liga o motor ao progresso guardado: relógio, runs, itens que caem e o que a tela precisa saber. */
 
@@ -163,6 +163,8 @@ export class Game {
   }
   /** Botão de teste: troca o estoque da loja, e `souls` enche o bolso. */
   devShop(souls = 0) { this.save = restock({ ...this.save, souls: this.save.souls + souls }, Date.now()); this.store(true); this.push(); }
+  /** Botão de teste: libera todos os itens. */
+  devUnlock() { this.save = unlockAll(this.save); this.store(true); this.push(); }
   closeAway() { this.away = null; this.push(); }
   restart() { this.save = { ...newSave(), team: this.save.team }; this.store(true); storeRun(null); this.rest(); this.push(); }
 
