@@ -24,7 +24,7 @@ type Act = { pose: "attack" | "attack2" | "special"; t: number; done: boolean; d
 /** Textos que aparecem dentro do palco. */
 export type StageText = { bosses: Record<BossKey, string>; skills: Record<FoeSkill, string>; exposed: string; cut: string; returned: string };
 /** Queda de um herói: o corpo tomba e fica no chão, depois some e a alma acompanha o time até a hora de voltar. */
-type Fall = { t: number; x: number; y: number; soul: number; sx: number; sy: number };
+type Fall = { t: number; x: number; y: number; /** Quanto o golpe joga para trás, sem sair do palco. */ back?: number; soul: number; sx: number; sy: number };
 type Seen = { fall?: Fall;  x: number; /** Zumbi levantando. */ rise?: number; hurt: number; swing: number; fade: number; hop: number; act?: Act; toss?: { x: number; y: number; t: number; time: number } };
 type Painted = { life: number; max: number; draw: (g: CanvasRenderingContext2D, k: number) => void; under: boolean; owner: number };
 
@@ -370,14 +370,15 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
     const fallen = (u: Unit, s: Seen, body: Sprite, tall: number, wide: number, ring: string) => {
       const y = ROW_Y[u.row], f = (s.fall ??= { t: 9, x: px(u), y: 0, soul: sim.phase === "dead" ? 0 : 1, sx: sx(u.home), sy: y - 66 }), heavy = wide >= 12, before = f.t;
       f.t = Math.max(f.t + dt, opts.calm ? 1 : 0);
+      const back = (f.back ??= heavy ? 0 : Math.max(-10, Math.min(22, f.x - tall * 0.6 - 3)));
       if (sim.phase === "walk") f.x -= dt * 62;
       const T = heavy ? 0.78 : 0.56, k = Math.min(1, f.t / T), bounce = f.t > T && f.t < T + 0.2 ? Math.sin(((f.t - T) / 0.2) * Math.PI) * (heavy ? 2 : 5) : 0;
       const tip = heavy ? (k < 0.5 ? smooth(k * 2) * 0.12 : 0.12 + 0.88 * ((k - 0.5) * 2) ** 2) : smooth(k), dir = heavy ? 1 : -1;
-      const bx = f.x - (heavy ? 0 : 22 * k) - dir * tall * 0.4 * tip, up = heavy ? 5 * tip - Math.sin(Math.min(1, k * 2) * Math.PI) * 2 : 5 * tip + Math.sin(k * Math.PI) * 15 + f.y * (1 - k) + bounce;
-      if (before < T && f.t >= T) { shake = Math.max(shake, heavy ? 0.32 : 0.16); for (let i = 0; i < 14; i++) add({ x: f.x - (heavy ? 0 : 22) + (Math.random() - 0.5) * tall, y: y - 1, vx: (Math.random() - 0.5) * 60, vy: -10 - Math.random() * 16, g: 40, life: 0.5, max: 0.5, size: 2, color: "#b8aa9a" }); }
+      const bx = f.x - back * k - dir * tall * 0.4 * tip, up = heavy ? 5 * tip - Math.sin(Math.min(1, k * 2) * Math.PI) * 2 : 5 * tip + Math.sin(k * Math.PI) * 15 + f.y * (1 - k) + bounce;
+      if (before < T && f.t >= T) { shake = Math.max(shake, heavy ? 0.32 : 0.16); for (let i = 0; i < 14; i++) add({ x: f.x - back + (Math.random() - 0.5) * tall, y: y - 1, vx: (Math.random() - 0.5) * 60, vy: -10 - Math.random() * 16, g: 40, life: 0.5, max: 0.5, size: 2, color: "#b8aa9a" }); }
       // com o time todo no chão os corpos ficam; com a luta de pé, a alma se solta
       if (f.t > 1.5 && (sim.phase !== "dead" || f.soul > 0)) f.soul = Math.min(1, f.soul + dt * 1.4);
-      const left = 1 - f.soul, cx = f.x - (heavy ? 0 : 22 * k);
+      const left = 1 - f.soul, cx = f.x - back * k;
       if (left > 0) {
         g.globalAlpha = 0.4 * left; g.fillStyle = "#000000"; g.fillRect(Math.round(cx - wide - (tall * 0.5 - wide) * tip), y - 1, Math.round(wide * 2 + (tall - wide * 2) * tip), 4); g.globalAlpha = 1;
         blit(body, bx, y - up, f.t < 0.1, left, dir * tip * (Math.PI / 2));
