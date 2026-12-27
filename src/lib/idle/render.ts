@@ -1,4 +1,4 @@
-import { FIELD, SCENES, mainTarget, omenNow, sceneOf, type SceneKey, type Sim, type SimEvent, type Unit } from "./engine";
+import { FIELD, SCENES, focus, omenNow, sceneOf, type SceneKey, type Sim, type SimEvent, type Unit } from "./engine";
 import { artOf } from "./heroes";
 import { FOE_FRAMES, foeArt, type FoePose } from "./foeArt";
 import { claws, release, warn } from "./foeFx";
@@ -209,7 +209,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
     };
     const inSight = () => sim.units.filter((e) => e.side === "enemy" && !e.dead && !e.hidden && e.x < FIELD - 4);
     /** Quem leva o golpe forte, pela mesma regra do motor. */
-    const mark = (u: Unit) => mainTarget(u, inSight());
+    const mark = (u: Unit) => focus(u, inSight());
     /** De onde sai o golpe de um inimigo: olho, boca ou arma. */
     const tipOf = (u: Unit): Spot => { const a = foeArt(u.kind, u.tier), me = spot(u); return { ...me, x: me.x + a.muzzle[0], y: ROW_Y[u.row] + a.muzzle[1] - tossed(u).y }; };
     const startAct = (u: Unit, s: Seen, art: HeroArt, pose: Act["pose"], t = 0) => {
@@ -418,14 +418,12 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
       if (!skin) continue;
       const running = sim.phase === "walk" || u.moving, special = skin.light;
       if (special && !u.dead) {
-        // carta especial: luz nas cores da arte, rastro na corrida e fagulhas em volta
+        // carta especial: luz nas cores da arte e fagulhas em volta
         const pulse = 0.36 + Math.sin(time * 3 + u.slot) * 0.1 + (entrance > 0 ? entrance * 0.5 : 0) + (swing ? 0.25 : 0);
         glow(g, Math.round(x), y - 18, 34, special[0], Math.min(0.9, pulse));
         glow(g, Math.round(x), y - 3, 20, special[1], Math.min(0.9, pulse));
         if (!opts.calm && Math.random() < dt * 16) add({ x: x - 14 + Math.random() * 26, y: y - 2, vx: running ? -26 : 0, vy: -16 - Math.random() * 18, life: 1, max: 1, size: Math.random() > 0.6 ? 2 : 1, color: special[Math.random() > 0.5 ? 1 : 0], add: true });
         for (let i = 0; i < 2; i++) { const a = time * 2.6 + i * Math.PI; g.fillStyle = shade(special[i], 0.4); g.fillRect(Math.round(x + Math.cos(a) * 17), Math.round(y - 20 + Math.sin(a) * 6), 2, 2); }
-        if (running && art && skin.hero) for (let i = 2; i > 0; i--) blit(artSprite(skin.hero, "run", ((now?.f ?? 0) + 6 - i) % 6), x - i * 7, y, true, 0.1);
-        else if (running) for (let i = 2; i > 0; i--) blit(heroSprite(skin.look, "run", tick + 4 - i), x - i * 6, y, true, 0.1);
       }
       if (art && skin.hero) {
         if (!now) { blit(artSprite(skin.hero, "idle", 0), x + art.tall * 0.4, y - 4, false, 0.75, -Math.PI / 2); continue; }

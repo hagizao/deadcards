@@ -10,19 +10,19 @@ Fonte: [Haunt, na Deadlock Wiki](https://deadlock.wiki/Haunt). As regras ficam e
 
 ## Espécies
 
-| Espécie | Tiers | Quem procura | Golpe forte |
-| --- | --- | --- | --- |
-| Gutter Ghoul | I a III | quem está na frente | lixo tóxico |
-| Underhand | I a III | quem está mais ferido | raio que varre o chão |
-| Specimen | I e II | quem está na frente | a II explode ao morrer |
-| Stage Hand | I a III | qualquer um | raio |
-| Past Dues | I e II | quem bate mais forte | livros que dão sono |
-| Festival Spirit | II e III | quem está atrás | fogos |
-| Slum Shroom | II e III | quem está na frente | minas que cortam a cura pela metade |
-| Barrel Mimic | II e III | quem está na frente | carrega 4 segundos e explode |
-| Crabbage Pot | I a III | quem está na frente | espinhos |
+| Espécie | Tiers | Golpe forte |
+| --- | --- | --- |
+| Gutter Ghoul | I a III | lixo tóxico |
+| Underhand | I a III | raio que varre o chão |
+| Specimen | I e II | a II explode ao morrer |
+| Stage Hand | I a III | raio |
+| Past Dues | I e II | livros que dão sono |
+| Festival Spirit | II e III | fogos |
+| Slum Shroom | II e III | minas que cortam a cura pela metade |
+| Barrel Mimic | II e III | carrega 4 segundos e explode |
+| Crabbage Pot | I a III | espinhos |
 
-**Raros:** o zumbi (da onda 4 em diante) levanta uma vez depois de cair; o lobisomem (da onda 14) passa pelo tanque e vai em quem está mais ferido. Os dois sempre deixam item.
+**Raros:** o zumbi (da onda 4 em diante) levanta uma vez depois de cair; o lobisomem (da onda 14) é o mais rápido e bate sem parar. Os dois sempre deixam item.
 
 ## Chefões
 
@@ -30,17 +30,12 @@ Fonte: [Haunt, na Deadlock Wiki](https://deadlock.wiki/Haunt). As regras ficam e
 - **O Troubadour:** a última canção, em todos, e o bando de corvos.
 - Nas marcas da barra ele muda: primeiro chama ajudantes, depois se enfurece.
 
-## Quem os heróis atacam
+## Quem ataca quem
 
-A setinha em cima do inimigo tem a cor do herói que mira nele.
-
-| Função | Alvo do ataque comum |
-| --- | --- |
-| Frontline | o mais próximo; também atrai parte dos tiros feitos nos outros |
-| Flex | quem prepara golpe, ou o mais fraco ao alcance |
-| OffCarry | onde há mais inimigos juntos |
-| Carry | o mais fraco, sem ficar trocando à toa |
-| Suporte | o mesmo do tanque |
+- Todo inimigo, inclusive raro e chefão, bate no herói que está mais à frente na fila. Se ele cai, o próximo da fila vira o alvo.
+- A fila é Frontline, Flex, OffCarry, Carry e Suporte.
+- Todo herói bate no inimigo mais à frente, no ataque comum e no especial. A setinha em cima do inimigo tem a cor do herói que mira nele.
+- Golpe em área continua pegando mais gente: explosão, raio que varre, espinhos, os golpes grandes do tier III e parte dos golpes de chefão.
 
 ## Atributos da carta
 

@@ -1,6 +1,6 @@
 import type { Stats } from "../types";
-import { BOSSES, activeSet, gearBonus, pick, rand, randInt, relicOf, rarityRank, rollBossLoot, rollItem, type BossKey, type Gear, type Item, type RelicKey, type Rng, type SetKey, depth } from "./items";
-import { BOSS_PLAN, FAMILIES, RARES, SCENES, TIERS, camp, isRare, type Family, type FamilyKey, type FoeSkill, type Hunt, type SceneKey, type Tier, type RareKey } from "./foes";
+import { BOSSES, activeSet, gearBonus, rand, randInt, relicOf, rarityRank, rollBossLoot, rollItem, type BossKey, type Gear, type Item, type RelicKey, type Rng, type SetKey, depth } from "./items";
+import { BOSS_PLAN, FAMILIES, RARES, SCENES, TIERS, camp, isRare, type Family, type FamilyKey, type FoeSkill, type SceneKey, type Tier, type RareKey } from "./foes";
 import { SPECIALS, SPECIAL_TICKS, type Form, type Special } from "./specials";
 
 /**
@@ -38,7 +38,7 @@ export type Unit = {
   /** Décimos com a cura pela metade. */
   sore: number;
   /** Só inimigos. */
-  tier: Tier; hunt: Hunt; /** Golpe da família ou do chefão. */ skill: FoeSkill | "";
+  tier: Tier; /** Golpe da família ou do chefão. */ skill: FoeSkill | "";
   /** Golpe sendo preparado: quanto falta e quanto dura o preparo. */
   cast: FoeSkill | ""; charge: number; chargeMax: number;
   /** Chefão: em que parte da luta está e por quantos décimos ficou exposto, sem escudo. */
@@ -112,7 +112,7 @@ const soulsAt = (wave: number) => Math.pow(1.07, depth(wave));
 export const sceneOf = (beaten: number): SceneKey => SCENES[beaten % SCENES.length];
 export const bossOf = (beaten: number): BossKey => BOSSES[beaten % BOSSES.length];
 
-const blank = { shield: 0, maxShield: 0, crit: 0, dodge: 0, taken: 1, ability: 0, stun: 0, immortal: 0, hidden: 0, moving: false, dead: false, splash: false, boss: false, slot: -1, role: "", pool: 0, set: null, relic: null, relicRank: 0, hits: 0, relicCd: 0, used: false, stack: 0, hero: "", fury: 0, weak: 0, form: "" as const, formFor: 0, magic: 0, care: 0, tempo: 1, aim: 0, sore: 0, tier: 1 as Tier, hunt: "front" as Hunt, skill: "" as const, cast: "" as const, charge: 0, chargeMax: 0, stage: 0, open: 0 };
+const blank = { shield: 0, maxShield: 0, crit: 0, dodge: 0, taken: 1, ability: 0, stun: 0, immortal: 0, hidden: 0, moving: false, dead: false, splash: false, boss: false, slot: -1, role: "", pool: 0, set: null, relic: null, relicRank: 0, hits: 0, relicCd: 0, used: false, stack: 0, hero: "", fury: 0, weak: 0, form: "" as const, formFor: 0, magic: 0, care: 0, tempo: 1, aim: 0, sore: 0, tier: 1 as Tier, skill: "" as const, cast: "" as const, charge: 0, chargeMax: 0, stage: 0, open: 0 };
 
 /**
  * O que cada atributo da carta faz na luta (não é o OVR que conta):
@@ -164,14 +164,14 @@ export function createSim(seed: number, team: HeroBuild[], start: { wave: number
 const heroes = (sim: Sim) => sim.units.filter((u) => u.side === "hero" && !u.dead);
 const enemies = (sim: Sim) => sim.units.filter((u) => u.side === "enemy" && !u.dead);
 
-type FoeBase = { hp: number; atk: number; every: number; range: number; melee?: boolean; speed: number; hunt: Hunt; skill?: FoeSkill };
+type FoeBase = { hp: number; atk: number; every: number; range: number; melee?: boolean; speed: number; skill?: FoeSkill };
 function addFoe(sim: Sim, kind: string, base: FoeBase, tier: Tier, i: number, boss = false): Unit {
   const maxHp = Math.round(base.hp * hpAt(sim.wave));
   const u: Unit = {
     ...blank, side: "enemy", kind, boss, tier, id: sim.nextId++, x: FIELD + 14 + i * 20, home: 0, row: boss ? 1 : (Math.round(i) * 2 + sim.wave) % 3,
     hp: maxHp, maxHp, atk: base.atk * atkAt(sim.wave), every: base.every, cd: randInt(sim.rng, 2, 8), range: base.range, melee: !!base.melee, speed: base.speed,
     // o tier I não tem golpe próprio
-    hunt: base.hunt, skill: tier > 1 || boss ? base.skill ?? "" : "", ability: boss ? 40 : randInt(sim.rng, 25, 70),
+    skill: tier > 1 || boss ? base.skill ?? "" : "", ability: boss ? 40 : randInt(sim.rng, 25, 70),
   };
   sim.units.push(u);
   return u;
@@ -186,7 +186,7 @@ function spawnWave(sim: Sim) {
   sim.burn = [];
   if (sim.wave === sim.bossAt) {
     const boss = bossOf(sim.beaten);
-    const u = addFoe(sim, boss, boss === "midboss" ? { hp: 520, atk: 8, every: 17, range: 135, speed: 1.8, hunt: "front" } : { hp: 480, atk: 7, every: 11, range: 122, speed: 2.2, hunt: "any" }, 3, 0, true);
+    const u = addFoe(sim, boss, boss === "midboss" ? { hp: 520, atk: 8, every: 17, range: 135, speed: 1.8 } : { hp: 480, atk: 7, every: 11, range: 122, speed: 2.2 }, 3, 0, true);
     if (boss === "midboss") u.maxShield = u.shield = Math.round(u.maxHp * 0.1);
     sim.events.push({ t: "boss", boss });
     return;
@@ -326,45 +326,19 @@ const BOSS_STUN = { one: 10, all: 4 };
 const WARD_TICKS = 50;
 const shape = (u: Unit, form: Form | undefined, ticks: number) => { if (form && !u.dead) { u.form = form; u.formFor = ticks; } };
 
-/** Quem leva o golpe forte: quem para o inimigo corta um golpe sendo preparado, quem executa procura o quase morto, os outros vão no mais forte. */
-export function mainTarget(u: Unit, foes: Unit[]): Unit | undefined {
-  const s = SPECIALS[u.hero], near = u.melee && !s?.wide ? foes.filter((e) => Math.abs(e.x - u.x) < 60) : foes, list = near.length ? near : foes;
-  const best = (score: (e: Unit) => number) => list.reduce<Unit | undefined>((a, e) => (!a || score(e) > score(a) ? e : a), undefined);
-  if (s?.stun && s.one) { const busy = list.filter((e) => e.charge > 0); if (busy.length) return busy.reduce((a, e) => (e.hp > a.hp ? e : a)); }
-  if (s?.finish) return best((e) => (e.hp < e.maxHp * 0.35 ? 1e9 : 0) + e.hp);
-  return u.melee ? best((e) => -e.x) : best((e) => e.hp);
-}
+/** Quem segura a frente do time: é nele que todos os inimigos batem. Conta o lugar na fila, não o passo do momento, para o alvo não ficar pulando. */
+export const vanguard = (team: Unit[]): Unit => team.reduce((a, h) => (h.home > a.home ? h : a));
 
-/**
- * Em quem cada função bate no ataque comum. O tanque segura quem chegou mais perto; o Flex caça quem está preparando golpe ou quase caindo ao alcance dele;
- * o OffCarry acerta onde tem mais gente junta; o Carry termina quem está mais fraco; o suporte ajuda no alvo do tanque.
- */
-export function focus(u: Unit, foes: Unit[], team: Unit[]): Unit | undefined {
+/** Em quem os heróis batem, no ataque comum e no especial: o inimigo mais à frente. Só troca quando outro passa de verdade na frente dele. */
+export function focus(u: Unit, foes: Unit[]): Unit | undefined {
   if (!foes.length) return undefined;
-  const near = foes.reduce((a, e) => (e.x < a.x ? e : a));
-  if (u.role === "Frontline") return near;
-  const best = (score: (e: Unit) => number) => foes.reduce((a, e) => (score(e) > score(a) ? e : a));
-  // um lobisomem no meio do time vem antes de tudo
-  const wolf = foes.find((e) => e.kind === "werewolf" && e.x < 190);
-  if (wolf && !u.melee) return wolf;
-  if (u.role === "Suporte") { const tank = team.find((h) => h !== u && h.melee && h.aim), same = tank && foes.find((e) => e.id === tank.aim); return same ?? near; }
-  const kept = foes.find((e) => e.id === u.aim);
-  if (u.role === "OffCarry") {
-    const crowd = (e: Unit) => foes.filter((f) => Math.abs(f.x - e.x) < 34).length;
-    const top = best((e) => crowd(e) * 1000 - e.x);
-    return kept && crowd(kept) >= crowd(top) ? kept : top;
-  }
-  const busy = foes.filter((e) => e.charge > 0).sort((a, b) => a.hp - b.hp)[0];
-  if (u.role === "Flex") return busy ?? best((e) => -e.hp);
-  // Carry: não troca de alvo à toa, só por quem está perto de cair
-  const low = best((e) => -e.hp);
-  return kept && low.hp > kept.hp * 0.6 ? kept : low;
+  const near = foes.reduce((a, e) => (e.x < a.x ? e : a)), kept = foes.find((e) => e.id === u.aim);
+  return kept && kept.x - near.x < 10 ? kept : near;
 }
 
 function ability(sim: Sim, u: Unit, foes: Unit[]) {
   const own = SPECIALS[u.hero], reach = u.melee && !own?.wide ? foes.filter((e) => Math.abs(e.x - u.x) < 60) : foes;
-  // o mesmo alvo que a tela mostra: na frente para quem luta de perto, o de mais vida para os outros
-  const main = mainTarget(u, foes)!;
+  const main = focus(u, foes)!;
   sim.events.push({ t: "ability", id: u.id, to: main.id });
   if (own) return heroSpecial(sim, u, own, reach, main);
   if (u.role === "Suporte") {
@@ -457,7 +431,7 @@ function heroTurn(sim: Sim, u: Unit) {
   }
   if (u.fury > 0) u.cd -= 0.4;
   if (--u.cd > 0 || u.ability < CAST_TICKS) return;
-  const target = focus(u, alive.filter((e) => !e.dead && e.x - u.x <= (aiming ? SHOT_RANGE : u.range)), heroes(sim));
+  const target = focus(u, alive.filter((e) => !e.dead && e.x - u.x <= (aiming ? SHOT_RANGE : u.range)));
   if (!target) return;
   u.aim = target.id;
   u.cd = Math.max(u.cd, 0) + u.every;
@@ -478,36 +452,26 @@ function stagger(sim: Sim, u: Unit) {
   sim.events.push({ t: "interrupt", id: u.id });
 }
 
-const pickPrey = (sim: Sim, hunt: Hunt, alive: Unit[]): Unit => {
-  const most = (score: (h: Unit) => number) => alive.reduce((a, h) => (score(h) > score(a) ? h : a));
-  const front = most((h) => h.x);
-  const prey = hunt === "front" ? front : hunt === "back" ? most((h) => -h.x) : hunt === "weak" ? most((h) => -h.hp / h.maxHp) : hunt === "strong" ? most((h) => h.atk / h.every) : pick(sim.rng, alive);
-  // tanque de pé puxa para si boa parte do que ia para os outros
-  const tank = alive.find((h) => h.role === "Frontline");
-  return tank && prey !== tank && rand(sim.rng) < 0.45 ? tank : prey;
-};
-
 /** Solta o golpe preparado. `n` é a força, em golpes comuns do inimigo. */
 function unleash(sim: Sim, u: Unit, alive: Unit[], rage: number) {
-  const skill = u.cast as FoeSkill, big = u.tier === 3, front = alive.reduce((a, h) => (h.x > a.x ? h : a)), burn = (sim.burn ??= []);
+  const skill = u.cast as FoeSkill, big = u.tier === 3, front = vanguard(alive), burn = (sim.burn ??= []);
   u.cast = "";
   const base = u.atk * rage, hit: Unit[] = [], later = (h: Unit, wait: number, n: number) => { if (!hit.includes(h)) hit.push(h); burn.push({ at: sim.tick + wait, to: h.id, n: base * n }); };
-  const prey = pickPrey(sim, u.hunt, alive);
   switch (skill) {
     // poça: fere aos poucos; a do tier III pega o time todo
-    case "sludge": for (const h of big ? alive : [prey]) for (let i = 0; i < 4; i++) later(h, 5 + i * 4, big ? 0.3 : 0.45); break;
+    case "sludge": for (const h of big ? alive : [front]) for (let i = 0; i < 4; i++) later(h, 5 + i * 4, big ? 0.3 : 0.45); break;
     // raio que varre os dois da frente
-    case "laser": for (const h of [...alive].sort((a, b) => b.x - a.x).slice(0, big ? 3 : 2)) for (let i = 0; i < 3; i++) later(h, 1 + i * 2, big ? 0.45 : 0.38); break;
+    case "laser": for (const h of [...alive].sort((a, b) => b.home - a.home).slice(0, big ? 3 : 2)) for (let i = 0; i < 3; i++) later(h, 1 + i * 2, big ? 0.45 : 0.38); break;
     case "boom": for (const h of alive) if (u.x - h.x < (big ? 150 : 90)) later(h, 0, big ? 2.2 : 1.8); break;
-    // livros em cima de um herói, que cochila
-    case "books": for (let i = 0; i < 6; i++) later(prey, 2 + i, 0.25); prey.stun = Math.max(prey.stun, 9); break;
-    case "rockets": for (let i = 0; i < (big ? 5 : 3); i++) later(pick(sim.rng, alive), 4 + i * 2, 0.6); break;
-    case "mines": for (const h of big ? alive : [prey]) { later(h, 6, big ? 0.7 : 1.1); h.sore = 50; } break;
+    // livros em cima de quem está na frente, que cochila
+    case "books": for (let i = 0; i < 6; i++) later(front, 2 + i, 0.25); front.stun = Math.max(front.stun, 9); break;
+    case "rockets": for (let i = 0; i < (big ? 5 : 3); i++) later(front, 4 + i * 2, 0.6); break;
+    case "mines": for (const h of big ? alive : [front]) { later(h, 6, big ? 0.7 : 1.1); h.sore = 50; } break;
     case "thorns": for (const h of alive) if (h === front || u.x - h.x < 70) later(h, 0, big ? 1.6 : 1.3); break;
     // chefões
     case "beam": for (let i = 0; i < 6; i++) later(front, i * 3, 0.55); break;
     case "slam": for (const h of alive) later(h, 0, h === front ? 1.5 : 0.9); break;
-    case "serenade": for (const h of alive) for (let i = 0; i < 3; i++) later(h, 2 + i * 4, 0.36); prey.stun = Math.max(prey.stun, 8); break;
+    case "serenade": for (const h of alive) for (let i = 0; i < 3; i++) later(h, 2 + i * 4, 0.36); front.stun = Math.max(front.stun, 8); break;
     case "crows": u.hidden = 16; sim.events.push({ t: "vanish", id: u.id }); return;
   }
   sim.events.push({ t: "skill", id: u.id, skill, to: hit.map((h) => h.id) });
@@ -539,7 +503,7 @@ function enemyTurn(sim: Sim, u: Unit, rage: number) {
   if (u.weak > 0) rage *= 0.4;
   const alive = heroes(sim);
   if (!alive.length) return;
-  const front = alive.reduce((a, h) => (h.x > a.x ? h : a));
+  const front = vanguard(alive);
   if (u.hidden > 0) {
     // o Troubadour volta do bando de corvos atacando todo mundo
     if (--u.hidden === 0) for (const h of alive) { sim.events.push({ t: "crows", from: u.id, to: h.id }); hurt(sim, h, u.atk * 0.9 * rage); }
@@ -550,9 +514,7 @@ function enemyTurn(sim: Sim, u: Unit, rage: number) {
     if (u.open > 0) { if (--u.open === 0) u.shield = u.maxShield; }
     else u.shield = Math.min(u.maxShield, u.shield + u.maxShield * 0.006);
   }
-  // o lobisomem passa pela linha da frente até a presa
-  const prey = u.kind === "werewolf" ? alive.reduce((a, h) => (h.hp / h.maxHp < a.hp / a.maxHp ? h : a)) : front;
-  const dist = u.x - prey.x;
+  const dist = u.x - front.x;
   u.moving = !u.cast && (dist > u.range || u.x > FIELD - 30);
   if (u.moving) u.x -= Math.min(u.speed, Math.max(u.speed * 0.3, dist - u.range + 1));
   if (u.cast) {
@@ -569,8 +531,7 @@ function enemyTurn(sim: Sim, u: Unit, rage: number) {
   }
   if (--u.cd > 0 || dist > u.range + 4) return;
   u.cd += u.every;
-  const target = u.kind === "werewolf" ? prey : u.melee ? front : pickPrey(sim, u.hunt, alive);
-  strike(sim, u, target, rage);
+  strike(sim, u, front, rage);
 }
 
 /** Avança um décimo de segundo. */

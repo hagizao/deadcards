@@ -11,37 +11,35 @@ export type SceneKey = (typeof SCENES)[number];
 
 /** Golpe preparado, com aviso na tela. Parar o inimigo (sono, pedra, atordoar) cancela. */
 export type FoeSkill = "sludge" | "laser" | "boom" | "books" | "rockets" | "mines" | "thorns" | "beam" | "slam" | "serenade" | "crows";
-/** Em quem o inimigo bate: quem está na frente, quem está atrás, o mais ferido, o mais forte ou qualquer um. */
-export type Hunt = "front" | "back" | "weak" | "strong" | "any";
 
 export type Family = {
   tiers: Tier[];
   /** Sobre a medida do tier. */
   hp: number; atk: number;
-  every: number; range: number; melee?: boolean; speed: number; hunt: Hunt; skill?: FoeSkill;
+  every: number; range: number; melee?: boolean; speed: number; skill?: FoeSkill;
   /** O tier II é bem diferente do I. */
-  second?: { range: number; melee: boolean; hunt: Hunt };
+  second?: { range: number; melee: boolean };
 };
 
 export const FAMILIES = {
   // saco de lixo de braços compridos; joga lixo tóxico
-  ghoul: { tiers: [1, 2, 3], hp: 1, atk: 1, every: 11, range: 20, melee: true, speed: 3.2, hunt: "front", skill: "sludge" },
-  // ladrão encapuzado que voa; procura quem está mais ferido
-  underhand: { tiers: [1, 2, 3], hp: 0.85, atk: 1.05, every: 15, range: 118, speed: 2.8, hunt: "weak", skill: "laser" },
+  ghoul: { tiers: [1, 2, 3], hp: 1, atk: 1, every: 11, range: 20, melee: true, speed: 3.2, skill: "sludge" },
+  // ladrão encapuzado que voa e atira de longe
+  underhand: { tiers: [1, 2, 3], hp: 0.85, atk: 1.05, every: 15, range: 118, speed: 2.8, skill: "laser" },
   // mão que anda nos dedos; pequena e rápida, a II explode ao morrer
-  specimen: { tiers: [1, 2], hp: 0.75, atk: 0.75, every: 8, range: 17, melee: true, speed: 4.2, hunt: "front" },
+  specimen: { tiers: [1, 2], hp: 0.75, atk: 0.75, every: 8, range: 17, melee: true, speed: 4.2 },
   // marionete de bailarina guiada por uma mão preta
-  stagehand: { tiers: [1, 2, 3], hp: 0.95, atk: 1.1, every: 15, range: 122, speed: 2.4, hunt: "any", skill: "laser" },
+  stagehand: { tiers: [1, 2, 3], hp: 0.95, atk: 1.1, every: 15, range: 122, speed: 2.4, skill: "laser" },
   // livro voador; a II é uma pilha de livros com carimbo e só bate de perto
-  pastdue: { tiers: [1, 2], hp: 0.9, atk: 1, every: 13, range: 112, speed: 3, hunt: "strong", skill: "books", second: { range: 22, melee: true, hunt: "front" } },
+  pastdue: { tiers: [1, 2], hp: 0.9, atk: 1, every: 13, range: 112, speed: 3, skill: "books", second: { range: 22, melee: true } },
   // lanterna de papel que solta fogos
-  lantern: { tiers: [2, 3], hp: 0.85, atk: 1, every: 14, range: 130, speed: 2.2, hunt: "back", skill: "rockets" },
+  lantern: { tiers: [2, 3], hp: 0.85, atk: 1, every: 14, range: 130, speed: 2.2, skill: "rockets" },
   // cogumelo de chapéu; as minas dele cortam a cura pela metade
-  shroom: { tiers: [2, 3], hp: 1.15, atk: 0.9, every: 14, range: 94, speed: 1.7, hunt: "front", skill: "mines" },
+  shroom: { tiers: [2, 3], hp: 1.15, atk: 0.9, every: 14, range: 94, speed: 1.7, skill: "mines" },
   // barril com porrete; carrega 4 segundos e explode em volta
-  barrel: { tiers: [2, 3], hp: 1.25, atk: 1.1, every: 15, range: 23, melee: true, speed: 2.1, hunt: "front", skill: "boom" },
+  barrel: { tiers: [2, 3], hp: 1.25, atk: 1.1, every: 15, range: 23, melee: true, speed: 2.1, skill: "boom" },
   // planta de vaso; espeta quem chega perto
-  crabbage: { tiers: [1, 2, 3], hp: 1.1, atk: 0.95, every: 14, range: 92, speed: 1.8, hunt: "front", skill: "thorns" },
+  crabbage: { tiers: [1, 2, 3], hp: 1.1, atk: 0.95, every: 14, range: 92, speed: 1.8, skill: "thorns" },
 } satisfies Record<string, Family>;
 export type FamilyKey = keyof typeof FAMILIES;
 
@@ -52,10 +50,10 @@ export const TIERS: Record<Tier, { hp: number; atk: number; speed: number; souls
   3: { hp: 165, atk: 12, speed: 0.75, souls: 4.4 },
 };
 
-/** Visitas de vez em quando. O zumbi levanta uma vez; o lobisomem passa pela frente e vai em quem está mais ferido. */
+/** Visitas de vez em quando. O zumbi levanta uma vez; o lobisomem é o mais rápido e bate sem parar. */
 export const RARES = {
-  zombie: { hp: 2, atk: 1.2, every: 14, range: 18, melee: true, speed: 1.7, hunt: "front" as Hunt, souls: 6, from: 4, chance: 0.07 },
-  werewolf: { hp: 3.4, atk: 1.15, every: 8, range: 20, melee: true, speed: 5.4, hunt: "weak" as Hunt, souls: 12, from: 14, chance: 0.05 },
+  zombie: { hp: 2, atk: 1.2, every: 14, range: 18, melee: true, speed: 1.7, souls: 6, from: 4, chance: 0.07 },
+  werewolf: { hp: 3.4, atk: 1.15, every: 8, range: 20, melee: true, speed: 5.4, souls: 12, from: 14, chance: 0.05 },
 };
 export type RareKey = keyof typeof RARES;
 export const isRare = (kind: string): kind is RareKey => kind in RARES;

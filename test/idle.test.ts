@@ -302,15 +302,35 @@ describe("jogo idle: inimigos e atributos", () => {
     expect(gain("Frontline")).toBeGreaterThan(gain("Carry") + 0.05);
   });
 
-  it("cada função escolhe o alvo do seu jeito", () => {
+  it("todo herói bate no inimigo mais à frente, sem ficar trocando por diferença pequena", () => {
     const sim = createSim(4, team());
     while (sim.phase !== "fight") step(sim);
-    const [tank, carry, sup] = sim.units.filter((u) => u.side === "hero"), foe = sim.units.find((u) => u.side === "enemy")!;
-    const near = { ...foe, id: 901, x: 120, hp: 90, maxHp: 100 }, weak = { ...foe, id: 902, x: 200, hp: 10, maxHp: 100 }, foes = [weak, near];
-    tank.aim = near.id; carry.aim = 0; tank.melee = true;
-    expect(focus(tank, foes, [tank, carry, sup])?.id).toBe(near.id);
-    expect(focus(carry, foes, [tank, carry, sup])?.id).toBe(weak.id);
-    expect(focus(sup, foes, [tank, carry, sup])?.id).toBe(near.id);
+    const hs = sim.units.filter((u) => u.side === "hero"), foe = sim.units.find((u) => u.side === "enemy")!;
+    const near = { ...foe, id: 901, x: 120, hp: 90 }, weak = { ...foe, id: 902, x: 200, hp: 1 }, beside = { ...foe, id: 903, x: 115 };
+    for (const h of hs) {
+      h.aim = 0;
+      expect(focus(h, [weak, near])?.id).toBe(near.id);
+      h.aim = near.id;
+      expect(focus(h, [weak, near, beside])?.id).toBe(near.id);
+      expect(focus(h, [weak, near, { ...beside, x: 80 }])?.id).toBe(beside.id);
+    }
+  });
+
+  it("todo ataque comum dos inimigos vai em quem está na frente; se ele cai, o próximo assume", () => {
+    const wrong: string[] = [], fronts = new Set<string>();
+    for (let seed = 1; seed <= 3; seed++) {
+      const sim = createSim(seed, team());
+      for (let i = 0; i < 60_000 && sim.phase !== "dead"; i++) {
+        const alive = sim.units.filter((u) => u.side === "hero" && !u.dead).sort((a, b) => b.home - a.home);
+        step(sim);
+        const events = sim.events.splice(0);
+        // no instante em que alguém cai o alvo muda no meio do passo
+        if (events.some((e) => e.t === "die" && alive.some((h) => h.id === e.id))) continue;
+        for (const e of events) if (e.t === "attack" && sim.units.find((u) => u.id === e.from)?.side === "enemy") { fronts.add(alive[0].role); if (e.to !== alive[0].id) wrong.push(`${seed}/${sim.wave}`); }
+      }
+    }
+    expect(wrong).toEqual([]);
+    expect(fronts.size).toBeGreaterThan(1);
   });
 
   it("controle interrompe golpe em preparo, e o chefão chama ajuda e fica exposto sem escudo", () => {
