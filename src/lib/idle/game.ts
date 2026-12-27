@@ -3,11 +3,13 @@ import { cosmetic, lookPrice, type LookKey } from "./cosmetics";
 import { isRare, type RareKey } from "./foes";
 import { itemPower, type BossKey, type Item } from "./items";
 import { levelOf } from "./level";
-import { addLook, addLoot, addXp, buildOf, buy, learn, restock, trainedOf, loadRun, newSave, storeRun, storeSave, unlockAll, type Save } from "./save";
+import { nextGoal, weekOf, type Count } from "./goals";
+import { claimAll, openChest, settle, tally, today, type Haul } from "./rewards";
+import { addLook, addLoot, addXp, applyPlan, buildOf, ruled, buy, learn, restock, trainedOf, loadRun, newSave, storeRun, storeSave, unlockAll, type Save } from "./save";
 
 /** Liga o motor ao progresso guardado: relógio, runs, itens que caem e o que a tela precisa saber. */
 
-/** Com a aba escondida o jogo continua até o time cair, por no máximo oito horas. Com o site fechado, isso vai ser papel do Baú de Aventura. */
+/** Com a aba escondida o jogo continua até o time cair, por no máximo oito horas. Com o site fechado, quem rende é o Baú de Aventura. */
 export const AWAY_MAX = 8 * 3600;
 
 export type HeroInfo = Omit<HeroBuild, "gear" | "look" | "jewels" | "level" | "tree">;
@@ -16,7 +18,7 @@ export type AwayReport = { seconds: number; items: number; souls: number; best: 
 /** Cosmético que acabou de cair; `souls` é o que ele virou quando era repetido. */
 export type Found = { id: number; key: LookKey; souls: number };
 /** O que a run rendeu. `finds` são os melhores itens que caíram, do mais forte para o mais fraco. */
-export type Run = { to: number; items: number; souls: number; bossDown: number; record?: boolean; /** A pessoa desistiu, em vez de o time cair. */ quit?: boolean; /** Almas que ficaram para trás na desistência. */ lost?: number; finds?: Item[]; /** Experiência que cada carta ganhou, em minutos. */ xp?: number; /** Nível de cada vaga quando a run começou e o de agora. */ from?: number[]; now?: number[]; looks?: Omit<Found, "id">[] };
+export type Run = { to: number; /** Recorde de quando ela começou. */ best?: number; items: number; souls: number; bossDown: number; record?: boolean; /** A pessoa desistiu, em vez de o time cair. */ quit?: boolean; /** Almas que ficaram para trás na desistência. */ lost?: number; finds?: Item[]; /** Experiência que cada carta ganhou, em minutos. */ xp?: number; /** Nível de cada vaga quando a run começou e o de agora. */ from?: number[]; now?: number[]; looks?: Omit<Found, "id">[]; /** Itens que a regra da mochila desmanchou. */ scrapped?: number; /** Trocas preparadas que foram feitas quando ela acabou. */ swapped?: number };
 const FINDS = 4;
 /** Desistir custa metade das almas da run. O que a pessoa já tinha antes, os itens e o recorde não mudam. */
 export const quitCost = (run: Run) => Math.floor(run.souls / 2);
@@ -25,7 +27,7 @@ export type View = {
   save: Save; phase: Sim["phase"]; wave: number; scene: SceneKey; heroes: HeroState[]; omen: boolean; /** Visita rara viva no palco. */ rare: RareKey | null;
   boss: { key: BossKey; hp: number; maxHp: number; shield: number; maxShield: number } | null;
   loot: Item[]; found: Found[]; run: Run; /** Segundos de luta e o placar de cada vaga nesta run. */ seconds: number; tally: Tally[];
-  away: AwayReport | null; paused: boolean; /** No Esconderijo, entre uma run e outra. */ home: boolean;
+  away: AwayReport | null; paused: boolean; /** No Esconderijo, entre uma run e outra. */ home: boolean; /** O próximo alvo de onda desta run. */ goal: ReturnType<typeof nextGoal>;
 };
 
 const seed = () => (Math.random() * 2 ** 31) | 0;
@@ -67,6 +69,8 @@ export class Game {
   setHeroes(infos: HeroInfo[]) {
     const first = !this.infos.length;
     this.infos = infos;
+    // o tempo com o site fechado vai para o baú
+    if (first && infos.length) this.save = today(settle(this.save, Date.now(), false), Date.now());
     if (first && infos.length) { if (this.resume()) this.home = false; else this.rest(); }
     this.push();
   }
@@ -94,6 +98,8 @@ export class Game {
   /** Time parado, pronto para a próxima run. */
   private rest() {
     this.home = true;
+    // a página pode ter fechado com trocas preparadas e a run no meio
+    this.save = applyPlan(this.save).save;
     this.sim = createSim(seed(), this.builds(), undefined, this.save.formation);
     this.sim.phase = "dead";
     this.run = newRun();
@@ -101,9 +107,10 @@ export class Game {
 
   start() {
     if (this.paused) return;
+    this.save = settle(this.save, Date.now(), false);
     this.home = false;
     this.sim = createSim(seed(), this.builds(), undefined, this.save.formation);
-    this.run = { ...newRun(), from: this.levels() };
+    this.run = { ...newRun(), from: this.levels(), best: this.save.best };
     this.debt = 0;
     this.push();
   }
@@ -137,7 +144,7 @@ export class Game {
 
   /** Troca o progresso inteiro pelo que veio da conta e volta para o Esconderijo. */
   adopt(save: Save) {
-    this.save = save;
+    this.save = save = today(settle(save, Date.now(), false), Date.now());
     this.paused = false;
     this.away = null;
     storeSave(save);
@@ -154,6 +161,23 @@ export class Game {
     this.save = change(this.save);
     this.store(true);
     this.push();
+  }
+  /** O que não muda a luta pode ser mexido com o time na rua: trancar, desmanchar, preparar trocas, guardar builds e receber prêmios. */
+  tidy(change: (s: Save) => Save) {
+    if (this.paused) return;
+    const next = change(this.save);
+    if (next === this.save) return;
+    this.save = next;
+    this.store(true);
+    this.push();
+  }
+  claim() { this.tidy((s) => claimAll(s, Date.now())); }
+  /** Abre o baú e devolve o que veio, para mostrar. */
+  chest(): Haul | null {
+    if (this.paused) return null;
+    const { save, haul } = openChest(settle(this.save, Date.now(), !this.over()), Date.now());
+    if (haul) { this.save = save; this.store(true); this.push(); }
+    return haul;
   }
   /** Compra na loja, também com o time lutando: o estoque vira e a run pode durar horas. */
   buy(id: string) {
@@ -222,13 +246,15 @@ export class Game {
     let s = this.save;
     for (const e of events) {
       if (e.t === "souls") { s = { ...s, souls: s.souls + e.n }; this.run.souls += e.n; }
-      else if (e.t === "loot") { this.loot = [...this.loot, { item: { ...e.item, uid: s.uid }, until: this.clock + 4 }].slice(-3); 
-        const held = s.souls, item = { ...e.item, uid: s.uid };
+      else if (e.t === "loot") {
+        const held = s.souls, item = { ...e.item, uid: s.uid }, dust = ruled(s, item);
+        if (!dust) this.loot = [...this.loot, { item, until: this.clock + 4 }].slice(-3);
         s = addLoot(s, e.item);
         // com a mochila cheia, o item que sobra vira almas: também é ganho da run
         this.run.souls += s.souls - held;
         this.run.items++;
-        this.run.finds = [...(this.run.finds ?? []), item].sort((a, b) => itemPower(b) - itemPower(a)).slice(0, FINDS);
+        if (dust) this.run.scrapped = (this.run.scrapped ?? 0) + 1;
+        else this.run.finds = [...(this.run.finds ?? []), item].sort((a, b) => itemPower(b) - itemPower(a)).slice(0, FINDS);
       }
     }
     for (const e of [...events]) if (e.t === "xp") {
@@ -250,7 +276,15 @@ export class Game {
     const { wave, beaten } = this.sim;
     this.run.to = Math.max(this.run.to, wave);
     if (wave > s.best) { s = { ...s, best: wave }; this.run.record = true; }
+    const did: Partial<Record<Count, number>> = { bosses: Math.max(0, beaten - this.run.bossDown) }, count = (k: Count) => { did[k] = (did[k] ?? 0) + 1; }, ours = new Set(this.sim.units.filter((u) => u.side === "hero").map((u) => u.id));
+    for (const e of events) if (e.t === "clear") count("waves"); else if (e.t === "loot") count("items"); else if (e.t === "ability" && ours.has(e.id)) count("specials"); else if (e.t === "die" && !ours.has(e.id)) count("kills");
+    s = tally(s, did, Date.now());
+    const week = weekOf(Date.now());
+    if (wave > 0 && !this.over() && (s.week?.id !== week || wave > s.week.best)) s = { ...s, week: { id: week, best: wave } };
     this.run.bossDown = beaten;
+    if (events.some((e) => e.t === "clear" || e.t === "wipe")) s = settle(s, Date.now(), true);
+    // o time voltou: as trocas que a pessoa deixou preparadas acontecem agora
+    if (s.plan && events.some((e) => e.t === "wipe")) { const { save, done } = applyPlan(s); s = save; if (done) this.run.swapped = done; }
     this.save = s;
     if (events.some((e) => e.t === "clear" || e.t === "wipe")) { this.store(events.some((e) => e.t === "wipe")); storeRun({ sim: this.sim, run: this.run, team: this.infos.map((i) => i.id).join() }); }
     return events;
@@ -264,7 +298,7 @@ export class Game {
       save: this.save, phase: sim.phase, wave: Math.max(1, sim.wave + (sim.phase === "walk" ? 1 : 0)), scene: sceneOf(sim.beaten), omen: omenNow(sim), rare: rare && isRare(rare.kind) ? rare.kind : null,
       heroes: team.map((u) => ({ hp: Math.max(0, u.hp), maxHp: u.maxHp, dead: u.dead, back: u.back })),
       boss: foe ? { key: bossOf(sim.beaten), hp: foe.hp, maxHp: foe.maxHp, shield: foe.shield, maxShield: foe.maxShield } : null,
-      loot: this.loot.map((l) => l.item), found: this.found, run: { ...this.run }, seconds: sim.tick / TICKS_PER_SECOND, tally: sim.tally ?? [], paused: this.paused, home: this.home, away: this.away && this.away.seconds >= 60 ? this.away : null,
+      loot: this.loot.map((l) => l.item), found: this.found, run: { ...this.run }, seconds: sim.tick / TICKS_PER_SECOND, tally: sim.tally ?? [], paused: this.paused, home: this.home, goal: this.home ? nextGoal(0, this.save.best) : nextGoal(this.run.best ?? this.save.best, Math.max(1, sim.wave)), away: this.away && this.away.seconds >= 60 ? this.away : null,
     };
   }
   private push() { this.pushed = 0; this.view = this.snapshot(); for (const fn of this.listeners) fn(); }

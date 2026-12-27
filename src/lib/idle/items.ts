@@ -31,7 +31,7 @@ export const BOSS_DROP: Record<BossKey, { set: SetKey; relic: RelicKey }> = {
 const COMMON_RELICS = RELICS.filter((r) => !Object.values(BOSS_DROP).some((b) => b.relic === r));
 
 /** `def`: "baxter:head" para peça de conjunto, "relic:piano" para relíquia. `wave`: onda em que caiu, que dá a força. */
-export type Item = { uid: number; def: string; rarity: RarityKey; wave: number; lvl: number };
+export type Item = { uid: number; def: string; rarity: RarityKey; wave: number; lvl: number; /** Trancado: nunca é desmanchado. */ lock?: true };
 export type Gear = Partial<Record<Slot, Item>>;
 
 export const slotOf = (item: Item): Slot => (item.def.startsWith("relic:") ? "relic" : (item.def.split(":")[1] as Slot));
