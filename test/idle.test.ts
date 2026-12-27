@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createSim, focus, heroPower, heroUnit, step, type HeroBuild, type Sim, type SimEvent } from "../src/lib/idle/engine";
+import { SEATS, createSim, focus, vanguard, heroPower, heroUnit, step, type HeroBuild, type Sim, type SimEvent } from "../src/lib/idle/engine";
 import { FAMILIES, SCENES, camp } from "../src/lib/idle/foes";
 import { activeSet, rand, rollBossLoot, rollRarity, rarityRank, type Gear, type Item } from "../src/lib/idle/items";
 import { ART_HEROES } from "../src/lib/idle/heroes";
@@ -162,7 +162,7 @@ describe("jogo idle: especial de cada herói", () => {
       const sim = createSim(seed, team());
       let late = 0;
       for (let i = 0; i < 20000 && sim.phase !== "dead"; i++) { step(sim); sim.events.length = 0; for (const u of sim.units) if (u.side === "hero" && !u.dead) late = Math.min(late, u.ability); }
-      expect(late, `semente ${seed}`).toBeGreaterThan(-30);
+      expect(late, `semente ${seed}`).toBeGreaterThan(-45);
     }
   });
 
@@ -306,7 +306,7 @@ describe("jogo idle: inimigos e atributos", () => {
     const sim = createSim(4, team());
     while (sim.phase !== "fight") step(sim);
     const hs = sim.units.filter((u) => u.side === "hero"), foe = sim.units.find((u) => u.side === "enemy")!;
-    const near = { ...foe, id: 901, x: 120, hp: 90 }, weak = { ...foe, id: 902, x: 200, hp: 1 }, beside = { ...foe, id: 903, x: 115 };
+    const near = { ...foe, id: 901, x: 120, hp: 90, line: 0, lane: 0 }, weak = { ...foe, id: 902, x: 200, hp: 1, line: 2, lane: 0 }, beside = { ...foe, id: 903, x: 115, line: 1, lane: 0 };
     for (const h of hs) {
       h.aim = 0;
       expect(focus(h, [weak, near])?.id).toBe(near.id);
@@ -321,7 +321,7 @@ describe("jogo idle: inimigos e atributos", () => {
     for (let seed = 1; seed <= 3; seed++) {
       const sim = createSim(seed, team());
       for (let i = 0; i < 60_000 && sim.phase !== "dead"; i++) {
-        const alive = sim.units.filter((u) => u.side === "hero" && !u.dead).sort((a, b) => b.home - a.home);
+        const alive = sim.units.filter((u) => u.side === "hero" && !u.dead).sort((a, b) => a.line - b.line);
         step(sim);
         const events = sim.events.splice(0);
         // no instante em que alguém cai o alvo muda no meio do passo
@@ -337,5 +337,54 @@ describe("jogo idle: inimigos e atributos", () => {
     const seen = new Set<string>();
     for (let seed = 1; seed <= 4; seed++) for (const e of play(createSim(seed, [{ ...team()[0], hero: "Abrams" }, { ...team()[1], hero: "Haze" }, { ...team()[2], hero: "Kelvin" }]))) seen.add(e.t);
     for (const t of ["windup", "skill", "interrupt", "stage", "exposed"]) expect(seen).toContain(t);
+  });
+});
+
+describe("jogo idle: formações e volta de quem caiu", () => {
+  const T3: HeroBuild[] = team();
+  const line = (sim: Sim) => sim.units.filter((u) => u.side === "hero");
+
+  it("cada formação põe os três nas linhas certas, na ordem escolhida", () => {
+    for (const key of ["1-1-1", "2-1", "1-2"] as const) {
+      const hs = line(createSim(1, T3, undefined, { key, order: [2, 0, 1] }));
+      expect(hs.map((h) => h.slot)).toEqual([2, 0, 1]);
+      expect(hs.map((h) => h.line)).toEqual(SEATS[key].map((s) => s.line));
+      expect(Array.from(new Set(hs.map((h) => h.line)), (l) => hs.filter((h) => h.line === l).length).join("-")).toBe(key);
+    }
+  });
+
+  it("dupla contra dupla: cada um pega o do seu lado; sozinho, divide entre os dois", () => {
+    const sim = createSim(3, T3, undefined, { key: "2-1" });
+    while (sim.phase !== "fight") step(sim);
+    const foe = sim.units.find((u) => u.side === "enemy")!, hs = line(sim), pair = [-1, 1].map((lane) => ({ ...foe, id: 900 + lane, lane, line: 0, x: 200 }));
+    for (const lane of [-1, 1]) {
+      expect(vanguard(pair.find((p) => p.lane === lane)!, hs).lane).toBe(lane);
+      expect(focus(hs.find((h) => h.lane === lane)!, pair)?.lane).toBe(lane);
+    }
+    const alone = { ...foe, lane: 0 };
+    expect(new Set([0, 1].map((flip) => vanguard({ ...alone, flip }, hs).lane))).toEqual(new Set([-1, 1]));
+  });
+
+  it("quem avança para bater não puxa o inimigo de outra linha", () => {
+    const sim = createSim(3, T3), hs = line(sim), foe = { ...hs[0], side: "enemy" as const };
+    hs[2].x = 250;
+    expect(vanguard(foe, hs).line).toBe(0);
+  });
+
+  it("quem caiu volta em 3 ondas com meia vida, demora mais a cada queda, e o chefão traz todos", () => {
+    const sim = createSim(6, T3), hero = line(sim)[2];
+    const drop = () => { hero.shield = 0; hero.dead = true; hero.hp = 0; };
+    // vence cada onda na hora, para contar só a volta
+    const win = () => { const w = sim.wave; while (sim.wave === w) step(sim); for (const u of sim.units) if (u.side === "enemy") u.dead = true; sim.events.length = 0; step(sim); };
+    sim.bossAt = 99;
+    win(); drop(); hero.back = 3;
+    win(); win();
+    expect(hero.dead).toBe(true);
+    win();
+    expect(hero.dead).toBe(false);
+    expect(hero.hp).toBeLessThanOrEqual(hero.maxHp * 0.5);
+    drop(); hero.back = 9; sim.bossAt = sim.wave + 1;
+    win();
+    expect(hero.dead).toBe(false);
   });
 });

@@ -11,7 +11,7 @@ export const CAMP_SECONDS = 20;
 export const AWAY_MAX = 8 * 3600;
 
 export type HeroInfo = Omit<HeroBuild, "gear">;
-export type HeroState = { hp: number; maxHp: number; dead: boolean };
+export type HeroState = { hp: number; maxHp: number; dead: boolean; /** Ondas vencidas que faltam para voltar. */ back: number };
 export type AwayReport = { seconds: number; runs: number; items: number; souls: number; best: number };
 export type View = {
   save: Save; phase: Sim["phase"]; wave: number; scene: SceneKey; heroes: HeroState[]; omen: boolean; /** Visita rara viva no palco. */ rare: RareKey | null;
@@ -61,7 +61,7 @@ export class Game {
     if (!old || old.team !== this.infos.map((i) => i.id).join()) return false;
     this.sim = old.sim;
     // luta guardada por uma versão antiga: completa o que falta com a carta de hoje
-    const fresh = createSim(1, this.builds()).units;
+    const fresh = createSim(1, this.builds(), undefined, this.save.formation).units;
     this.sim.units = this.sim.units.filter((u) => u.side === "hero").map((u) => ({ ...fresh.find((f) => f.slot === u.slot), ...u }));
     this.run = old.run;
     this.push();
@@ -69,7 +69,7 @@ export class Game {
   }
 
   start() {
-    this.sim = createSim(seed(), this.builds());
+    this.sim = createSim(seed(), this.builds(), undefined, this.save.formation);
     this.save = { ...this.save, runs: this.save.runs + 1 };
     this.run = { to: 1, items: 0, souls: 0, bossDown: 0 };
     this.back = CAMP_SECONDS;
@@ -151,7 +151,7 @@ export class Game {
     const team = sim.units.filter((u) => u.side === "hero").sort((a, b) => a.slot - b.slot);
     return {
       save: this.save, phase: sim.phase, wave: Math.max(1, sim.wave + (sim.phase === "walk" ? 1 : 0)), scene: sceneOf(sim.beaten), omen: omenNow(sim), rare: rare && isRare(rare.kind) ? rare.kind : null,
-      heroes: team.map((u) => ({ hp: Math.max(0, u.hp), maxHp: u.maxHp, dead: u.dead })),
+      heroes: team.map((u) => ({ hp: Math.max(0, u.hp), maxHp: u.maxHp, dead: u.dead, back: u.back })),
       boss: foe ? { key: bossOf(sim.beaten), hp: foe.hp, maxHp: foe.maxHp, shield: foe.shield, maxShield: foe.maxShield } : null,
       loot: this.loot.map((l) => l.item), run: { ...this.run }, back: this.back === null ? null : Math.ceil(this.back), away: this.away,
     };

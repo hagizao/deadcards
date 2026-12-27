@@ -1,5 +1,5 @@
 import { strings } from "../i18n";
-import type { SceneKey } from "./engine";
+import type { FormationKey, SceneKey } from "./engine";
 import type { Stats } from "../types";
 import type { FoeSkill, RareKey } from "./foes";
 import type { BossKey, RelicKey, SetKey, Slot } from "./items";
@@ -16,12 +16,15 @@ type Text = {
   equip: string; remove: string; upgrade: string; scrap: string; taken: string; foundAt: (n: number) => string; setCount: (n: number) => string; setOn: string;
   stats: { atk: string; hp: string; crit: string; haste: string; dodge: string };
   away: (min: number) => string; awayText: (runs: number, items: number, souls: string, best: number) => string; reset: string; resetLabel: string; tools: string; recruit: string;
+  returned: string; returnsIn: (n: number) => string; formation: string; formationHint: string; formations: Record<FormationKey, string>; lines: (at: number, of: number) => string; seat: (name: string, line: string) => string;
 };
 
 const RELIC_NAMES = { cheatDeath: "Cheat Death", luckyShot: "Lucky Shot", echoShard: "Echo Shard", piano: "Mystical Piano", sacrifice: "Cultist Sacrifice", goose: "Golden Goose Egg", rejuvenator: "Rejuvenator" };
 
 export const IDLE = strings<Text>({
   pt: {
+    returned: "Voltou!", returnsIn: (n) => `Caiu. Volta em ${n} ${n === 1 ? "onda" : "ondas"}`, formation: "Formação", formationHint: "Os inimigos batem na linha da frente. Com dois nela, eles dividem os golpes. Toque em dois heróis para trocar os lugares.",
+    formations: { "1-1-1": "Em fila", "2-1": "Dois na frente", "1-2": "Dois atrás" }, lines: (i, of) => (i === 0 ? "Frente" : i === of - 1 ? "Trás" : "Meio"), seat: (n, l) => `${n}, ${l}. Trocar de lugar`,
     title: "Maçã Amaldiçoada", prototype: "Protótipo", intro: "Seu time luta sozinho, onda atrás de onda. Quando ele cair, arrume o equipamento e mande de volta.",
     wave: (n) => `Onda ${n}`, best: "Recorde", souls: "Almas", run: "Tentativa", field: "Campo de batalha", team: "Time",
     scenes: { sewer: "Esgoto da Broadway", theater: "Teatro", lot: "Haunted Lot" }, bosses: { midboss: "Midboss", troubadour: "O Troubadour" }, omen: "Algo grande se aproxima", shield: "Escudo",
@@ -43,6 +46,8 @@ export const IDLE = strings<Text>({
     reset: "Recomeçar do zero", resetLabel: "Apagar o progresso do protótipo e recomeçar do zero", tools: "Ferramentas de teste", recruit: "Recruta",
   },
   en: {
+    returned: "Back!", returnsIn: (n) => `Down. Back in ${n} ${n === 1 ? "wave" : "waves"}`, formation: "Formation", formationHint: "Enemies hit the front line. With two on it, they split the blows. Tap two heroes to swap their places.",
+    formations: { "1-1-1": "Single file", "2-1": "Two in front", "1-2": "Two behind" }, lines: (i, of) => (i === 0 ? "Front" : i === of - 1 ? "Back" : "Middle"), seat: (n, l) => `${n}, ${l}. Swap places`,
     title: "The Cursed Apple", prototype: "Prototype", intro: "Your team fights on its own, wave after wave. When it falls, sort out the gear and send it back in.",
     wave: (n) => `Wave ${n}`, best: "Best", souls: "Souls", run: "Run", field: "Battlefield", team: "Team",
     scenes: { sewer: "Broadway Sewer", theater: "Theater", lot: "Haunted Lot" }, bosses: { midboss: "Midboss", troubadour: "The Troubadour" }, omen: "Something big is coming", shield: "Shield",
@@ -64,6 +69,8 @@ export const IDLE = strings<Text>({
     reset: "Start over", resetLabel: "Erase the prototype progress and start over", tools: "Test tools", recruit: "Recruit",
   },
   es: {
+    returned: "¡Volvió!", returnsIn: (n) => `Cayó. Vuelve en ${n} ${n === 1 ? "oleada" : "oleadas"}`, formation: "Formación", formationHint: "Los enemigos golpean la línea de adelante. Con dos en ella, se reparten los golpes. Toca dos héroes para cambiar sus lugares.",
+    formations: { "1-1-1": "En fila", "2-1": "Dos adelante", "1-2": "Dos atrás" }, lines: (i, of) => (i === 0 ? "Frente" : i === of - 1 ? "Atrás" : "Medio"), seat: (n, l) => `${n}, ${l}. Cambiar de lugar`,
     title: "La Manzana Maldita", prototype: "Prototipo", intro: "Tu equipo pelea solo, oleada tras oleada. Cuando caiga, arregla el equipamiento y mándalo de vuelta.",
     wave: (n) => `Oleada ${n}`, best: "Récord", souls: "Almas", run: "Intento", field: "Campo de batalla", team: "Equipo",
     scenes: { sewer: "Alcantarilla de Broadway", theater: "Teatro", lot: "Haunted Lot" }, bosses: { midboss: "Midboss", troubadour: "El Troubadour" }, omen: "Algo grande se acerca", shield: "Escudo",

@@ -22,8 +22,10 @@ type Shot = { x0: number; y0: number; x1: number; y1: number; life: number; max:
 /** Golpe em andamento de um herói desenhado. O movimento começa antes do acerto e o motor diz a hora certa. */
 type Act = { pose: "attack" | "attack2" | "special"; t: number; done: boolean; dx: number };
 /** Textos que aparecem dentro do palco. */
-export type StageText = { bosses: Record<BossKey, string>; skills: Record<FoeSkill, string>; exposed: string; cut: string };
-type Seen = { x: number; /** Zumbi levantando. */ rise?: number; hurt: number; swing: number; fade: number; hop: number; act?: Act; toss?: { x: number; y: number; t: number; time: number } };
+export type StageText = { bosses: Record<BossKey, string>; skills: Record<FoeSkill, string>; exposed: string; cut: string; returned: string };
+/** Queda de um herói: o corpo tomba e fica no chão, depois some e a alma acompanha o time até a hora de voltar. */
+type Fall = { t: number; x: number; y: number; soul: number; sx: number; sy: number };
+type Seen = { fall?: Fall;  x: number; /** Zumbi levantando. */ rise?: number; hurt: number; swing: number; fade: number; hop: number; act?: Act; toss?: { x: number; y: number; t: number; time: number } };
 type Painted = { life: number; max: number; draw: (g: CanvasRenderingContext2D, k: number) => void; under: boolean; owner: number };
 
 // fonte 3x5: cada número são 5 linhas de 3 bits
@@ -284,7 +286,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
         }
         case "heal": { const b = find(e.to); if (b) { floats.push({ x: px(b), y: top(b) - 14, text: `+${short(e.n)}`, color: "#7dffb0", life: 0.9, big: false }); for (let i = 0; i < 4; i++) add({ x: px(b) - 8 + Math.random() * 16, y: ROW_Y[b.row] - 4, vy: -26, life: 0.7, max: 0.7, color: "#7dffb0", add: true }); } break; }
         case "ward": { const b = find(e.to); if (b) floats.push({ x: px(b), y: top(b) - 14, text: `+${short(e.n)}`, color: "#8fd8ff", life: 0.9, big: false }); break; }
-        case "die": if (u && s) { s.fade = 1; burst(px(u), top(u) + 8, u.side === "hero" ? "#ff7d6b" : foeArt(u.kind, u.tier).bits, u.boss ? 70 : 10 + u.tier * 4, u.boss ? 95 : 55); if (u.side === "enemy") burst(px(u), top(u) + 8, sceneArt(scene).glow, 6, 40, { add: true, g: 0 }); if (u.boss) { shake = 0.7; white = 0.35; } } break;
+        case "die": if (u && s) { if (u.side === "hero") { const from = spot(u); s.fall = { t: 0, x: from.x, y: Math.max(0, from.ground - (artFor(u)?.tall ?? 36) * 0.5 - from.y), soul: 0, sx: from.x, sy: 0 }; shake = Math.max(shake, 0.22); burst(px(u), top(u) + 12, "#ffffff", 10, 80); } s.fade = 1; burst(px(u), top(u) + 8, u.side === "hero" ? "#ff7d6b" : foeArt(u.kind, u.tier).bits, u.boss ? 70 : 10 + u.tier * 4, u.boss ? 95 : 55); if (u.side === "enemy") burst(px(u), top(u) + 8, sceneArt(scene).glow, 6, 40, { add: true, g: 0 }); if (u.boss) { shake = 0.7; white = 0.35; } } break;
         case "souls": if (u) for (let i = 0; i < (u.boss ? 16 : 4); i++) add({ x: px(u) + Math.random() * 10 - 5, y: top(u) + 8, vx: -20 - Math.random() * 40, vy: -40 - Math.random() * 25, life: 0.9, max: 0.9, size: 2, color: "#5ff0e0", add: true }); break;
         case "ability":
           if (!u || !s) break;
@@ -303,7 +305,8 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
           break;
         case "echo": if (u) burst(px(u), top(u), "#9fd8ff", 16, 50, { add: true, g: 0 }); break;
         case "dodge": if (u) floats.push({ x: px(u), y: top(u) - 12, text: "0", color: "#9fd8ff", life: 0.5, big: false }); break;
-        case "revive": case "immortal": if (u && s) { s.fade = 1; burst(px(u), top(u) + 6, e.t === "revive" ? "#ffd86b" : "#ffffff", 40, 70, { add: true, g: -20 }); white = Math.max(white, 0.2); } break;
+        case "return": if (u && s) { const c = skins[u.slot]?.ring ?? "#ffffff", from = s.fall; if (from) burst(from.sx, from.sy, c, 24, 60, { add: true, g: -30 }); s.fall = undefined; s.x = u.x; s.fade = 1; floats.push({ x: 40, y: ROW_Y[u.row] - 52, text: opts.text.returned, color: c, life: 1.4, big: true, word: true }); } break;
+        case "revive": case "immortal": if (u && s) { if (e.t === "revive") s.fall = undefined; s.fade = 1; burst(px(u), top(u) + 6, e.t === "revive" ? "#ffd86b" : "#ffffff", 40, 70, { add: true, g: -20 }); white = Math.max(white, 0.2); } break;
         case "eat": if (u) burst(px(u), top(u) + 8, "#d3303c", 18, 40); break;
         case "vanish": if (u) for (let i = 0; i < 8; i++) shots.push({ x0: px(u), y0: top(u) + i * 5, x1: px(u) - 60 + Math.random() * 120, y1: 10 + Math.random() * 60, life: 0.7, max: 0.7, color: "#23202c", kind: "crow" }); break;
         case "crows": { const a = find(e.from), b = find(e.to); if (a && b) for (let i = 0; i < 2; i++) shots.push({ x0: px(a), y0: top(a) - 6 + i * 12, x1: px(b), y1: top(b) + i * 6, life: 0.35 + i * 0.1, max: 0.45, color: "#23202c", kind: "crow" }); break; }
@@ -363,6 +366,35 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
       g.globalAlpha = 1;
     };
 
+    /** O golpe joga para trás; quem é largo cai de joelhos e tomba de cara no chão. */
+    const fallen = (u: Unit, s: Seen, body: Sprite, tall: number, wide: number, ring: string) => {
+      const y = ROW_Y[u.row], f = (s.fall ??= { t: 9, x: px(u), y: 0, soul: sim.phase === "dead" ? 0 : 1, sx: sx(u.home), sy: y - 66 }), heavy = wide >= 12, before = f.t;
+      f.t = Math.max(f.t + dt, opts.calm ? 1 : 0);
+      if (sim.phase === "walk") f.x -= dt * 62;
+      const T = heavy ? 0.78 : 0.56, k = Math.min(1, f.t / T), bounce = f.t > T && f.t < T + 0.2 ? Math.sin(((f.t - T) / 0.2) * Math.PI) * (heavy ? 2 : 5) : 0;
+      const tip = heavy ? (k < 0.5 ? smooth(k * 2) * 0.12 : 0.12 + 0.88 * ((k - 0.5) * 2) ** 2) : smooth(k), dir = heavy ? 1 : -1;
+      const bx = f.x - (heavy ? 0 : 22 * k) - dir * tall * 0.4 * tip, up = heavy ? 5 * tip - Math.sin(Math.min(1, k * 2) * Math.PI) * 2 : 5 * tip + Math.sin(k * Math.PI) * 15 + f.y * (1 - k) + bounce;
+      if (before < T && f.t >= T) { shake = Math.max(shake, heavy ? 0.32 : 0.16); for (let i = 0; i < 14; i++) add({ x: f.x - (heavy ? 0 : 22) + (Math.random() - 0.5) * tall, y: y - 1, vx: (Math.random() - 0.5) * 60, vy: -10 - Math.random() * 16, g: 40, life: 0.5, max: 0.5, size: 2, color: "#b8aa9a" }); }
+      // com o time todo no chão os corpos ficam; com a luta de pé, a alma se solta
+      if (f.t > 1.5 && (sim.phase !== "dead" || f.soul > 0)) f.soul = Math.min(1, f.soul + dt * 1.4);
+      const left = 1 - f.soul, cx = f.x - (heavy ? 0 : 22 * k);
+      if (left > 0) {
+        g.globalAlpha = 0.4 * left; g.fillStyle = "#000000"; g.fillRect(Math.round(cx - wide - (tall * 0.5 - wide) * tip), y - 1, Math.round(wide * 2 + (tall - wide * 2) * tip), 4); g.globalAlpha = 1;
+        blit(body, bx, y - up, f.t < 0.1, left, dir * tip * (Math.PI / 2));
+        if (f.soul > 0 && !opts.calm && Math.random() < dt * 60) add({ x: cx + (Math.random() - 0.5) * tall, y: y - 6, vy: -34 - Math.random() * 20, life: 0.7, max: 0.7, size: 2, color: Math.random() > 0.4 ? ring : "#ffffff", add: true });
+      }
+      if (f.soul <= 0) { f.sx = cx; f.sy = y - 8; return; }
+      // a alma sobe e segue no lugar dele, com o número de ondas que faltam
+      const go = Math.min(1, dt * 2.4), bob = opts.calm ? 0 : Math.sin(time * 3 + u.slot * 2) * 2;
+      f.sx += (sx(u.home) - 4 - f.sx) * go; f.sy += (y - 66 - f.sy) * go;
+      const ex = Math.round(f.sx), ey = Math.round(f.sy + bob), a = f.soul * 0.9, wag = opts.calm ? 0 : Math.round(Math.sin(time * 9 + u.slot));
+      glow(g, ex, ey, 15, ring, 0.55 * a);
+      g.globalAlpha = a;
+      dot(g, ex - 3, ey - 3, 7, 6, ring); dot(g, ex - 2, ey - 5, 5, 10, ring); dot(g, ex - 1 + wag, ey - 8, 3, 4, ring); dot(g, ex + wag, ey - 10, 1, 2, ring); dot(g, ex - 1, ey - 2, 3, 5, "#ffffff");
+      g.globalAlpha = 1;
+      if (sim.phase !== "dead" && u.back > 0) pixelText(g, String(u.back), ex, ey + 9, "#ffffff");
+    };
+
     const tick = Math.floor(time * 8), front = Math.max(...sim.units.filter((h) => h.side === "hero" && !h.dead).map((h) => h.x), -99);
     for (const u of [...sim.units].sort((a, b) => a.row - b.row || a.id - b.id)) {
       const s = seen.get(u.id);
@@ -371,7 +403,8 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
       if (u.side === "enemy" && s.fade <= 0) continue;
       const art = artFor(u), now = art && !u.dead ? artFrame(u, s, art) : undefined;
       const wide = art ? art.wide : u.side === "enemy" ? foeArt(u.kind, u.tier).wide : 10;
-      if (art && now) {
+      if (u.side === "hero" && u.dead) { /* a queda desenha a própria sombra */ }
+      else if (art && now) {
         const ex = Math.round(x + now.x), k = Math.max(0.35, 1 - now.y / 160), w = Math.round(wide * k);
         g.globalAlpha = 0.42 * k; g.fillStyle = "#000000"; g.fillRect(ex - w, y - 1, w * 2, 3); g.fillRect(ex - w + 3, y - 2, w * 2 - 6, 5);
         // anel na cor do time: a roupa é sempre a do herói
@@ -416,6 +449,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
 
       const skin = skins[u.slot];
       if (!skin) continue;
+      if (u.dead) { fallen(u, s, art && skin.hero ? artSprite(skin.hero, "attack2", 0) : heroSprite(skin.look, "down", 0), art?.tall ?? 36, art?.wide ?? 10, skin.ring); continue; }
       const running = sim.phase === "walk" || u.moving, special = skin.light;
       if (special && !u.dead) {
         // carta especial: luz nas cores da arte e fagulhas em volta
@@ -426,7 +460,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
         for (let i = 0; i < 2; i++) { const a = time * 2.6 + i * Math.PI; g.fillStyle = shade(special[i], 0.4); g.fillRect(Math.round(x + Math.cos(a) * 17), Math.round(y - 20 + Math.sin(a) * 6), 2, 2); }
       }
       if (art && skin.hero) {
-        if (!now) { blit(artSprite(skin.hero, "idle", 0), x + art.tall * 0.4, y - 4, false, 0.75, -Math.PI / 2); continue; }
+        if (!now) continue;
         // o brilho do equipamento fica na ponta da arma, na cor da raridade
         if (skin.look.glow && now.pose !== "special") glow(g, Math.round(x + art.muzzle[0] - 4), y + art.muzzle[1] + 4, 11, skin.look.glow, 0.45 + Math.sin(time * 4) * 0.12);
         blit(artSprite(skin.hero, now.pose, now.f), x + now.x, y - now.y);
@@ -440,7 +474,6 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
         if (sim.phase !== "dead" && now.y < 4) bar(g, x + now.x, y - art.tall - 10, 24, u.hp / u.maxHp, u.hp / u.maxHp < 0.3 ? "#ffb02e" : "#5fe08a", u.maxShield ? u.shield / u.maxShield : 0);
         continue;
       }
-      if (u.dead) { blit(heroSprite(skin.look, "down", 0), x - 4, y - 5, false, 0.75, -Math.PI / 2); continue; }
       const pose = swing ? "attack" : running ? "run" : "idle";
       blit(heroSprite(skin.look, pose, pose === "idle" ? Math.floor(time * 2.4 + u.slot * 0.5) : tick), x, y - hop, s.hurt > 0);
       if (u.immortal > 0) { g.globalAlpha = 0.6; g.strokeStyle = "#ffffff"; g.lineWidth = 1; g.beginPath(); g.ellipse(Math.round(x), y - 18, 17, 25, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }

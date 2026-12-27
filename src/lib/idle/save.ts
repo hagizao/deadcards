@@ -1,4 +1,4 @@
-import { heroPower, type HeroBuild } from "./engine";
+import { FORMATIONS, heroPower, type Formation, type HeroBuild } from "./engine";
 import { RELICS, SET_KEYS, SLOTS, itemPower, relicOf, scrapValue, setOf, slotOf, upgradeCost, type Gear, type Item, type SetKey, type Slot } from "./items";
 
 /** Progresso do protótipo, guardado só neste navegador. A versão com conta e servidor vem depois. */
@@ -9,6 +9,8 @@ const KEY = "cardslock-idle-1";
 export type Save = {
   /** Uma carta e um equipamento por vaga: trocar o herói não mexe no equipamento da vaga. */
   team: string[]; gear: Gear[]; bag: Item[]; souls: number; best: number; runs: number; uid: number;
+  /** Quem fica em cada linha. Sem isso, um atrás do outro, com quem segura a frente na frente. */
+  formation?: Formation;
 };
 
 export const newSave = (): Save => ({ team: [], gear: [{}, {}, {}], bag: [], souls: 0, best: 0, runs: 0, uid: 1 });
@@ -21,7 +23,9 @@ export function parseSave(raw: string | null): Save {
     const s = JSON.parse(raw ?? "") as Save;
     const items = [...s.bag, ...s.gear.flatMap((g) => Object.values(g) as Item[])];
     const ok = s.gear.length === TEAM_SIZE && Array.isArray(s.team) && [s.souls, s.best, s.runs, s.uid].every(Number.isFinite) && items.every((i) => DEFS.has(i.def) && Number.isFinite(itemPower(i)));
-    return ok ? s : newSave();
+    if (!ok) return newSave();
+    const f = s.formation, fine = f && FORMATIONS.includes(f.key) && (!f.order || (Array.isArray(f.order) && [...f.order].sort().join() === "0,1,2"));
+    return fine ? s : { ...s, formation: undefined };
   } catch { return newSave(); }
 }
 export const loadSave = () => { try { return parseSave(localStorage.getItem(KEY)); } catch { return newSave(); } };

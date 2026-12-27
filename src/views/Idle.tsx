@@ -7,7 +7,7 @@ import { STAT_KEYS } from "../lib/cardKinds";
 import { getPlayerOvr, isMainCard, isRetired, useLabel } from "../lib/cards";
 import { useData } from "../lib/data";
 import { useLocale, useT } from "../lib/i18n";
-import { FAVOR, heroPower } from "../lib/idle/engine";
+import { FAVOR, FORMATIONS, SEATS as SPOTS, heroPower, orderOf, type FormationKey } from "../lib/idle/engine";
 import { Game, type HeroInfo, type View } from "../lib/idle/game";
 import { SLOTS, activeSet, itemBonus, itemPower, relicOf, scrapValue, setOf, slotOf, upgradeCost, type Bonus, type Item, type Slot } from "../lib/idle/items";
 import { createRenderer, short, type HeroSkin } from "../lib/idle/render";
@@ -96,7 +96,10 @@ export function Idle() {
       )}
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <Stage game={game} view={view} skins={skins} />
+        <div className="flex min-w-0 flex-col gap-6">
+          <Stage game={game} view={view} skins={skins} />
+          <FormationPanel game={game} view={view} cards={cards} heroes={heroes} />
+        </div>
         <section className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] gap-3 xl:grid-cols-1" aria-label={t.team}>
           {builds.map((b, i) => (
             <HeroPanel key={i} card={cards[i]} view={view} hero={i} power={heroPower(b)} name={b.name} position={b.position} stats={b.stats} picked={picked.hero === i ? picked.slot : null}
@@ -137,7 +140,7 @@ function Stage({ game, view, skins }: { game: Game; view: View; skins: HeroSkin[
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const renderer = createRenderer(el, { calm, text: { bosses: t.bosses, skills: t.skills, exposed: t.exposed, cut: t.cut } });
+    const renderer = createRenderer(el, { calm, text: { bosses: t.bosses, skills: t.skills, exposed: t.exposed, cut: t.cut, returned: t.returned } });
     let raf = 0, last = performance.now(), sim = game.getSim();
     const loop = (now: number) => {
       // o horário do primeiro quadro pode ser um pouco antes do início: nunca anda para trás
@@ -260,6 +263,7 @@ function HeroPanel({ card, view, hero, power, name, position, stats, picked, onP
           <span className="text-xs text-zinc-400">{t.power}</span>
         </div>
       </div>
+      {state?.dead && !camp && <p role="status" className="text-sm font-bold text-amber-200">{t.returnsIn(state.back)}</p>}
       <Meter label={`${name}: ${t.stats.hp}`} value={state?.hp ?? 0} max={state?.maxHp ?? 1} color="bg-emerald-400" className="h-2 w-full" />
 
       <dl className="grid grid-cols-6 gap-1 rounded-lg bg-black/30 px-1 py-2 text-center" aria-label={t.cardStats} title={t.cardStats}>
@@ -291,6 +295,64 @@ function HeroPanel({ card, view, hero, power, name, position, stats, picked, onP
         <button type="button" className={smallBtn} disabled={!camp} onClick={onSwap}>{t.swap}</button>
       </div>
     </article>
+  );
+}
+
+/** Bolinhas da formação, com a frente à direita, como no palco. */
+const Dots = ({ shape }: { shape: FormationKey }) => (
+  <span aria-hidden className="flex flex-row-reverse items-center gap-1.5">
+    {shape.split("-").map((n, line) => (
+      <span key={line} className="flex flex-col gap-1.5">{Array.from({ length: Number(n) }, (_, i) => <span key={i} className={`size-2.5 rounded-full ${line === 0 ? "bg-dl-text" : "bg-zinc-400"}`} />)}</span>
+    ))}
+  </span>
+);
+
+/** Quem fica em qual linha. Só muda com o time no acampamento. */
+function FormationPanel({ game, view, cards, heroes }: { game: Game; view: View; cards: (Player | undefined)[]; heroes: HeroInfo[] }) {
+  const t = useT(IDLE);
+  const [picked, setHeld] = useState<number | null>(null);
+  const camp = view.phase === "dead", held = camp ? picked : null, formation = view.save.formation ?? { key: "1-1-1" as const }, order = orderOf(heroes, formation), spots = SPOTS[formation.key], lines = formation.key.split("-").length;
+  const tap = (seat: number) => {
+    if (held === null) { setHeld(seat); game.hold(); return; }
+    setHeld(null);
+    if (held === seat) return;
+    const next = [...order];
+    [next[held], next[seat]] = [next[seat], next[held]];
+    game.edit((s) => ({ ...s, formation: { key: formation.key, order: next } }));
+  };
+  return (
+    <section className="noir-glass flex flex-col gap-4 rounded-2xl p-4 sm:p-6" aria-labelledby="idle-formation">
+      <div className="flex flex-col gap-1">
+        <h2 id="idle-formation" className="text-xl font-bold text-white">{t.formation}</h2>
+        <p className="max-w-2xl text-base text-pretty text-zinc-400">{camp ? t.formationHint : t.locked}</p>
+      </div>
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center">
+        <div role="group" aria-label={t.formation} className="grid grid-cols-3 gap-2">
+          {FORMATIONS.map((key) => (
+            <button key={key} type="button" aria-pressed={formation.key === key} disabled={!camp} onClick={() => { setHeld(null); game.edit((s) => ({ ...s, formation: { ...s.formation, key } })); }}
+              className={`flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg bg-black/45 p-2 text-center transition-colors hover:bg-zinc-100/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-100 active:bg-zinc-100/15 disabled:cursor-not-allowed disabled:opacity-60 ${formation.key === key ? "ring-2 ring-dl-text" : ""}`}>
+              <span className="flex h-8 items-center"><Dots shape={key} /></span>
+              <span className="text-sm font-bold text-zinc-100">{t.formations[key]}</span>
+              <span className="text-xs text-zinc-400 tabular-nums">{key}</span>
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-row-reverse items-center justify-center gap-2 sm:gap-4">
+          {Array.from({ length: lines }, (_, line) => (
+            <div key={line} className="flex min-w-0 flex-1 flex-col items-center gap-2 sm:flex-none">
+              {spots.map((s, seat) => s.line === line && (
+                <button key={seat} type="button" aria-pressed={held === seat} aria-label={t.seat(heroes[order[seat]].name, t.lines(line, lines))} disabled={!camp} onClick={() => tap(seat)}
+                  className={`flex w-full min-w-0 cursor-pointer flex-col items-center gap-1 rounded-lg p-2 transition-colors hover:bg-zinc-100/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-100 active:bg-zinc-100/15 disabled:cursor-not-allowed disabled:opacity-60 sm:w-28 ${held === seat ? "bg-zinc-100/10 ring-2 ring-dl-text" : ""}`}>
+                  <HeroFace hero={cards[order[seat]]?.hero ?? "?"} className="size-12 ring-1 ring-zinc-200/15" />
+                  <span className="w-full truncate text-center text-sm font-bold text-zinc-100">{heroes[order[seat]].name}</span>
+                </button>
+              ))}
+              <span className={`text-sm ${line === 0 ? "font-bold text-dl-text" : "text-zinc-400"}`}>{t.lines(line, lines)}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 
