@@ -17,7 +17,7 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **Suporte de verdade:** Kelvin, Dynamo, McGinnis, Nurse Harrow, Paige e Ivy curam; Celeste e Baba ferem os inimigos e curam um pouco; Viscous protege com escudo; Rem adormece e enfraquece os inimigos. Quem só cura espera alguém se ferir.
 - **Controle:** Vyper petrifica, Haze adormece e Sinclair transforma em coelho. O inimigo muda de desenho e fica parado, ou pulando, de verdade.
 - **Tamanho no palco:** Abrams, Victor e Rat King são 12% maiores que os outros.
-- **Carta especial:** o mesmo boneco, com o rastro de luz que já existe no protótipo.
+- **Carta especial:** o mesmo boneco, com luz e fagulhas nas cores da arte, sem vulto atrás de quem corre.
 - **Movimento reduzido:** sem tremor de tela e com menos partículas.
 
 ## Índice
@@ -72,7 +72,7 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 - **Arma e objetos:** sentada em um banco verde de praça cujos pés de ferro são pernas de ave com garras. Bule, xícara, bengala, novelos e pombos. Arma curta de tiro rápido.
 - **Cores:** verde do banco, vermelho do lenço, roxo, cinza dos pombos.
 - **Não pode faltar:** o banco andando com pernas de galinha e o lenço vermelho.
-- **Parado:** o banco cisca o chão, ela toma chá e um pombo pousa no encosto e sai.
+- **Parado:** o banco cisca o chão, ela toma chá e um pombo fica sempre no encosto, também na corrida e no especial.
 - **Ataque básico:** arremessa o chá da xícara: três jatos âmbar em leque, duas vezes, com o pires na outra mão.
 - **Especial (Granny Long Legs):** as pernas do banco esticam até o alto da tela e ela pisa e chuta os inimigos lá de cima. O time se cura um pouco.
 - **Luz e partículas:** penas cinza, pombos-espírito roxos, vapor do bule e fios de lã roxa.
