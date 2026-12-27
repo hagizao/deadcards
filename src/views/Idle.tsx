@@ -146,6 +146,14 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
   const trained = useMemo(() => Object.entries(save.cards ?? {}).map(([id, c]) => ({ card: players.find((p) => p.id === id), level: levelOf(c.xp) })).filter((c): c is TrainedCard => !!c.card && c.level > 1).sort((a, b) => b.level - a.level).slice(0, 12), [save.cards, players]);
   const leader = swapping !== null ? cards[swapping] : undefined;
 
+  // o resumo de quem voltou: em tela cheia ele fica por cima do palco, senão ninguém veria
+  const away = view.away && (
+    <div role="status" className={`pixel-panel flex flex-wrap items-center justify-between gap-4 p-4 ${full ? "xl:absolute xl:inset-x-4 xl:bottom-4 xl:z-30" : ""}`}>
+      <p className="max-w-3xl font-pixel text-pixel text-pretty text-dl-text"><span className="text-px-gold">{t.away(Math.round(view.away.seconds / 60))}.</span> {t.awayText(view.away.items, short(view.away.souls), view.away.best)}{!!view.away.looks?.length && <span className="text-px-gold"> {t.look.away(view.away.looks.map((k) => t.looks[k]).join(", "))}</span>}{!!view.away.levels && <span className="text-px-gold"> {t.level.away(view.away.levels)}</span>}</p>
+      <PixelButton onClick={() => game.closeAway()}>{t.close}</PixelButton>
+    </div>
+  );
+
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-x-8 gap-y-3 xl:flex-row xl:items-center">
@@ -157,15 +165,11 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
         <AccountNote state={cloud} />
       </header>
 
-      {view.away && (
-        <div role="status" className="pixel-panel flex flex-wrap items-center justify-between gap-4 p-4">
-          <p className="max-w-3xl font-pixel text-pixel text-pretty text-dl-text"><span className="text-px-gold">{t.away(Math.round(view.away.seconds / 60))}.</span> {t.awayText(view.away.items, short(view.away.souls), view.away.best)}{!!view.away.looks?.length && <span className="text-px-gold"> {t.look.away(view.away.looks.map((k) => t.looks[k]).join(", "))}</span>}{!!view.away.levels && <span className="text-px-gold"> {t.level.away(view.away.levels)}</span>}</p>
-          <PixelButton onClick={() => game.closeAway()}>{t.close}</PixelButton>
-        </div>
-      )}
+      {!full && away}
 
       {/* no desktop o jogo toma a largura toda, e time e formação ficam numa gaveta que sai da borda dele; no celular vêm embaixo */}
-      <div ref={board} className={`flex flex-col gap-6 ${full ? "overflow-y-auto overscroll-contain bg-px-ink p-2" : "relative"} ${full === "window" ? "fixed inset-0 z-100" : ""}`}>
+      <div ref={board} className={`flex flex-col gap-6 ${full ? "overflow-y-auto overscroll-contain bg-px-ink p-2 *:shrink-0" : "relative"} ${full === "window" ? "fixed inset-0 z-100" : ""}`}>
+        {full && away}
         {mini.win ? (
           <>
             <section className="pixel-panel flex min-h-80 flex-col items-center justify-center gap-4 p-6 text-center xl:h-[clamp(36.75rem,calc(100dvh-12.5rem),46rem)]" aria-label={t.field}>

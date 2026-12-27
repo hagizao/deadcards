@@ -74,7 +74,7 @@ export function Stage({ game, view, skins, names, levels, aside, full, mini, onH
 
   const { boss, save, run } = view, camp = view.phase === "dead";
   return (
-    <section aria-label={t.field} className={mini ? "relative size-full" : `pixel-panel relative aspect-225/253 w-full sm:aspect-320/253 xl:aspect-auto ${full ? "xl:h-[calc(100dvh-1rem)]" : "xl:h-[clamp(36.75rem,calc(100dvh-12.5rem),46rem)]"}`} style={{ "--px-frame": "var(--color-px-gold)" } as React.CSSProperties}>
+    <section aria-label={t.field} className={mini ? "relative size-full" : `pixel-panel relative aspect-225/253 w-full sm:aspect-320/253 xl:aspect-auto xl:max-h-none ${full ? "max-h-[calc(100dvh-6.5rem)] xl:h-[calc(100dvh-1rem)]" : "max-h-[max(20rem,calc(100dvh-9rem))] xl:h-[clamp(36.75rem,calc(100dvh-12.5rem),46rem)]"}`} style={{ "--px-frame": "var(--color-px-gold)" } as React.CSSProperties}>
       <canvas ref={ref} role="img" aria-label={t.field} className="absolute inset-0 size-full" />
 
       <dl className="sr-only">

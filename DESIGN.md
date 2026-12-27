@@ -140,6 +140,7 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-27: Cards Game, abas Time e Formação seguem os materiais da loja: armário de madeira com uma placa por herói e o escolhido de corpo inteiro na vitrine, já vestido; mochila e coleções em couro com a ficha em papel; formação em cima de um mapa de papel.
 - 2026-12-27: Cards Game, menu lateral: placas de madeira penduradas em corrente, cada uma com uma janelinha no material da tela que ela abre (couro, mapa, céu noturno, veludo). A aberta ganha moldura de latão.
 - 2026-12-27: Cards Game, barra dos heróis: placas de madeira com veludo na cor do time, foto sem número por cima e o nível à direita. O dano saiu da barra; clicar no herói abre uma ficha em papel com ataque, habilidade secundária, defesa, efeitos e o que ele fez na run, tirados das contas da luta.
+- 2026-12-27: Cards Game, abaixo do desktop o palco e o Esconderijo nunca passam da altura da janela, e em tela cheia o botão de começar a run fica sempre à vista.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.

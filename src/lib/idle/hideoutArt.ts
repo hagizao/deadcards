@@ -190,6 +190,7 @@ export function drawHideout(g: G, vw: number, vh: number, t: number, v: HideoutV
   // tapete e o time, na formação em que ele vai lutar
   const seats = SEATS[v.formation?.key ?? "1-1-1"], middle = (Math.min(...seats.map((q) => q.x)) + Math.max(...seats.map((q) => q.x))) / 2, order = orderOf(v.roles, v.formation), rowY = [s.floor + 1, s.floor + 8, s.floor + 15];
   pool(g, s.team, s.floor + 10, 70, 13, "#ffb347", 0.42);
+  const tags: { name: string; x: number; y: number; w: number; color: string }[] = [];
   order.map((slot, i) => ({ slot, ...seats[i] })).sort((a, b) => a.row - b.row).forEach(({ slot, x: at, row }) => {
     const skin = v.skins[slot], x = Math.round(s.team + (at - middle) * (s.tree === null ? 1.15 : 1.4)), y = rowY[row], art = artOf(skin.hero), wide = art?.wide ?? 10, tall = art?.tall ?? 36;
     g.globalAlpha = 0.45; box(g, x - wide, y - 1, wide * 2, 3, "#000"); box(g, x - wide + 3, y - 2, wide * 2 - 6, 5, "#000"); g.globalAlpha = 1;
@@ -198,7 +199,12 @@ export function drawHideout(g: G, vw: number, vh: number, t: number, v: HideoutV
     const spr = art && skin.hero ? artSprite(skin.hero, "idle", Math.floor(beat * 4 + slot * 1.3) % 4, skin.wear) : heroSprite(skin.look, "idle", Math.floor(beat * 2.4 + slot * 0.5));
     g.drawImage(spr.img, x - spr.fx, y - spr.fy);
     halo(true);
-    pixelLabel(g, v.names[slot], x, y - tall - 9 - (row === 1 ? 0 : row === 0 ? 7 : -2), "text", mix(skin.ring, "#ffffff", 0.55));
+    tags.push({ name: v.names[slot], x, y: y - tall - 9 - (row === 1 ? 0 : row === 0 ? 7 : -2), w: labelWidth(v.names[slot], "text"), color: mix(skin.ring, "#ffffff", 0.55) });
+  });
+  // os nomes vêm por cima dos três, e sobem quando um cobriria o outro
+  tags.sort((a, b) => b.y - a.y).forEach((tag, i) => {
+    for (const low of tags.slice(0, i)) if (Math.abs(low.x - tag.x) < (low.w + tag.w) / 2 + 3 && low.y - tag.y < 12) tag.y = low.y - 12;
+    pixelLabel(g, tag.name, tag.x, tag.y, "text", tag.color);
   });
   if (v.signs) {
     const { hot, points, board } = v.signs, z = signSizes(v.signs);
