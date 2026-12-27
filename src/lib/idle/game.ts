@@ -24,7 +24,7 @@ const FINDS = 4;
 export const quitCost = (run: Run) => Math.floor(run.souls / 2);
 const newRun = (): Run => ({ to: 1, items: 0, souls: 0, bossDown: 0, record: false, finds: [] });
 export type View = {
-  save: Save; phase: Sim["phase"]; wave: number; scene: SceneKey; heroes: HeroState[]; omen: boolean; /** Visita rara viva no palco. */ rare: RareKey | null;
+  save: Save; /** Sobe a cada estilhaço que sai de um desmanche. */ lucky: number; phase: Sim["phase"]; wave: number; scene: SceneKey; heroes: HeroState[]; omen: boolean; /** Visita rara viva no palco. */ rare: RareKey | null;
   boss: { key: BossKey; hp: number; maxHp: number; shield: number; maxShield: number } | null;
   loot: Item[]; found: Found[]; run: Run; /** Segundos de luta e o placar de cada vaga nesta run. */ seconds: number; tally: Tally[];
   away: AwayReport | null; paused: boolean; /** No Esconderijo, entre uma run e outra. */ home: boolean; /** O próximo alvo de onda desta run. */ goal: ReturnType<typeof nextGoal>;
@@ -42,6 +42,9 @@ export class Game {
   private loot: { item: Item; until: number }[] = [];
   private found: (Found & { until: number })[] = [];
   private drops = 0;
+  /** Quantas vezes um desmanche deu Estilhaço do Maelstrom desde que a página abriu. */
+  private lucky = 0;
+  private luck(before: Save) { if ((this.save.shards ?? 0) > (before.shards ?? 0)) this.lucky++; }
   private run = newRun();
   private clock = 0;
   /** Segundos já jogados nesta ausência. */
@@ -158,7 +161,9 @@ export class Game {
   edit(change: (s: Save) => Save) {
     // parado aqui, o jogo está em outro lugar: mexer neste progresso apagaria o de lá
     if (this.sim.phase !== "dead" || this.paused) return;
-    this.save = change(this.save);
+    const before = this.save;
+    this.save = change(before);
+    this.luck(before);
     this.store(true);
     this.push();
   }
@@ -167,7 +172,9 @@ export class Game {
     if (this.paused) return;
     const next = change(this.save);
     if (next === this.save) return;
+    const before = this.save;
     this.save = next;
+    this.luck(before);
     this.store(true);
     this.push();
   }
@@ -242,7 +249,7 @@ export class Game {
   private over = () => this.sim.phase === "dead";
 
   private collect(): SimEvent[] {
-    const events = this.sim.events.splice(0);
+    const events = this.sim.events.splice(0), before = this.save;
     let s = this.save;
     for (const e of events) {
       if (e.t === "souls") { s = { ...s, souls: s.souls + e.n }; this.run.souls += e.n; }
@@ -286,6 +293,7 @@ export class Game {
     // o time voltou: as trocas que a pessoa deixou preparadas acontecem agora
     if (s.plan && events.some((e) => e.t === "wipe")) { const { save, done } = applyPlan(s); s = save; if (done) this.run.swapped = done; }
     this.save = s;
+    this.luck(before);
     if (events.some((e) => e.t === "clear" || e.t === "wipe")) { this.store(events.some((e) => e.t === "wipe")); storeRun({ sim: this.sim, run: this.run, team: this.infos.map((i) => i.id).join() }); }
     return events;
   }
@@ -295,7 +303,7 @@ export class Game {
     const rare = sim.units.find((u) => !u.dead && isRare(u.kind));
     const team = sim.units.filter((u) => u.side === "hero").sort((a, b) => a.slot - b.slot);
     return {
-      save: this.save, phase: sim.phase, wave: Math.max(1, sim.wave + (sim.phase === "walk" ? 1 : 0)), scene: sceneOf(sim.beaten), omen: omenNow(sim), rare: rare && isRare(rare.kind) ? rare.kind : null,
+      save: this.save, lucky: this.lucky, phase: sim.phase, wave: Math.max(1, sim.wave + (sim.phase === "walk" ? 1 : 0)), scene: sceneOf(sim.beaten), omen: omenNow(sim), rare: rare && isRare(rare.kind) ? rare.kind : null,
       heroes: team.map((u) => ({ hp: Math.max(0, u.hp), maxHp: u.maxHp, dead: u.dead, back: u.back })),
       boss: foe ? { key: bossOf(sim.beaten), hp: foe.hp, maxHp: foe.maxHp, shield: foe.shield, maxShield: foe.maxShield } : null,
       loot: this.loot.map((l) => l.item), found: this.found, run: { ...this.run }, seconds: sim.tick / TICKS_PER_SECOND, tally: sim.tally ?? [], paused: this.paused, home: this.home, goal: this.home ? nextGoal(0, this.save.best) : nextGoal(this.run.best ?? this.save.best, Math.max(1, sim.wave)), away: this.away && this.away.seconds >= 60 ? this.away : null,

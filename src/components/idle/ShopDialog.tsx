@@ -14,7 +14,7 @@ import { lookIcon } from "../../lib/idle/sprites";
 import { IDLE } from "../../lib/idle/text";
 import { rankTier } from "../../lib/idle/view";
 import { JewelEffect } from "./Jewel";
-import { ItemBonus, ItemIcon, ItemName, LookPerks, PixelButton, Soul } from "./pixel";
+import { ItemBonus, ItemIcon, ItemName, LookPerks, PixelButton, Shard, Soul } from "./pixel";
 import { GRAIN, Paper, Texture } from "./Texture";
 import { countdown, useNow } from "./useNow";
 import { usePixelScene, type SceneBox } from "./usePixelScene";
@@ -92,11 +92,12 @@ function Front({ speech }: { speech: string }) {
 
 function OfferIcon({ offer: o, best, className }: { offer: Offer; best: number; className: string }) {
   if (o.kind === "gear") return <ItemIcon item={{ ...gearOf(o, best), uid: 0 }} className={className} />;
+  if (o.kind === "shard") return <span className={`flex items-center justify-center ${className}`}><Shard big /></span>;
   return <img src={o.kind === "jewel" ? jewelIcon(jewel(o.key)!) : lookIcon(cosmetic(o.key)!)} alt="" className={`pixelated ${className}`} />;
 }
 function OfferName({ offer: o, best }: { offer: Offer; best: number }) {
   const t = useT(IDLE);
-  return o.kind === "gear" ? <ItemName item={{ ...gearOf(o, best), uid: 0 }} /> : <>{o.kind === "jewel" ? t.jewels[o.key] : t.looks[o.key]}</>;
+  return o.kind === "gear" ? <ItemName item={{ ...gearOf(o, best), uid: 0 }} /> : <>{o.kind === "shard" ? t.ore.shard : o.kind === "jewel" ? t.jewels[o.key] : t.looks[o.key]}</>;
 }
 
 function OfferCard({ offer: o, best, why, on, onClick }: { offer: Offer; best: number; why: ReturnType<typeof refusal>; on: boolean; onClick: () => void }) {
@@ -119,7 +120,7 @@ function OfferCard({ offer: o, best, why, on, onClick }: { offer: Offer; best: n
 function Sheet({ offer: o, view, camp, onBuy }: { offer: Offer; view: View; camp: boolean; onBuy: () => void }) {
   const t = useT(IDLE), locale = useLocale(), { save } = view, tier = rankTier(o.rank), why = refusal(save, o), gem = o.kind === "jewel" ? jewel(o.key)! : null, item = o.kind === "gear" ? { ...gearOf(o, save.best), uid: 0 } : null;
   const relic = item ? relicOf(item) : null, set = item && setOf(item);
-  const kind = gem ? t.shop.kinds.jewel[gem.slot] : item ? `${t.shop.kinds.gear}, ${t.slots[slotOf(item)].toLocaleLowerCase(locale)}` : t.shop.kinds.look;
+  const kind = gem ? t.shop.kinds.jewel[gem.slot] : item ? `${t.shop.kinds.gear}, ${t.slots[slotOf(item)].toLocaleLowerCase(locale)}` : o.kind === "shard" ? t.forge.tab : t.shop.kinds.look;
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-5">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -129,8 +130,8 @@ function Sheet({ offer: o, view, camp, onBuy }: { offer: Offer; view: View; camp
           <p className="flex flex-wrap gap-x-4 empty:hidden"><ItemBonus item={item} /></p>
           <p className="text-pretty">{relic ? t.relicText[relic] : set && `${t.sets[set]}, ${t.setCount(3)}: ${t.setBonus[set]}`}</p>
           <p className="text-px-paper-dim">{t.shop.gearAt(item.wave)}</p>
-        </> : <p className="text-pretty">{gem ? <JewelEffect jewel={gem} /> : o.kind === "look" && <LookPerks look={cosmetic(o.key)!} />}</p>}
-        {why === "bought" && !camp && <p className="text-pretty text-px-apple-dark">{t.shop.wearLater}</p>}
+        </> : <p className="text-pretty">{gem ? <JewelEffect jewel={gem} /> : o.kind === "look" ? <LookPerks look={cosmetic(o.key)!} /> : t.forge.shopShard}</p>}
+        {why === "bought" && !camp && o.kind !== "shard" && <p className="text-pretty text-px-apple-dark">{t.shop.wearLater}</p>}
       </div>
       <PixelButton gold className="shrink-0 sm:min-w-48" disabled={!!why || view.paused} onClick={onBuy}>
         {why === "bought" ? t.shop.bought : why === "owned" ? t.shop.owned : why === "full" ? t.shop.full : why === "poor" ? t.shop.short((o.price - save.souls).toLocaleString(locale)) : <>{t.shop.buy}<Soul />{o.price.toLocaleString(locale)}</>}

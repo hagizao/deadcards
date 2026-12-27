@@ -1,6 +1,6 @@
 import { CHEST_EACH, CHEST_FULL, CONTRACTS, MARKS, chestAt, chestItems, chestSouls, contractPay, contractsOf, markPay, markReached, type Count, type Life, type Mark } from "./goals";
 import { rollItem, type Item, type Rng } from "./items";
-import { addLoot, upgrade, type Save } from "./save";
+import { keep, upgrade, type Save } from "./save";
 import { dayOf } from "./shop";
 
 /** Contagem e pagamento do que goals.ts define. Cada função devolve o save novo, ou o mesmo quando não há o que fazer. */
@@ -55,6 +55,6 @@ export function openChest(s: Save, now: number): { save: Save; haul: Haul | null
   // itens de quem foi longe, mas sem alcançar a melhor luta da pessoa
   const wave = Math.max(1, Math.round(s.best * 0.85)), souls = chestSouls(n, s.best), items: Item[] = [];
   let save: Save = { ...at, souls: at.souls + souls, chest: { min: chest.min >= CHEST_FULL ? 0 : chest.min - n * CHEST_EACH, at: now, n: chest.n + 1 } };
-  for (let i = 0; i < n; i++) { const drop = rollItem(r, wave); items.push({ ...drop, uid: save.uid }); save = addLoot(save, drop); }
+  for (let i = 0; i < n; i++) { const drop = rollItem(r, wave); items.push({ ...drop, uid: save.uid }); save = keep(save, drop); }
   return { save: tally(save, { chests: 1 }, now), haul: { items, souls } };
 }

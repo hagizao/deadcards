@@ -12,7 +12,7 @@ export type GoalText = {
 
 const PT: GoalText = {
   goal: { record: (l) => `${l} para o recorde`, mark: (l, at) => `${l} para a onda ${at}`, missed: (l) => `Faltou pouco: ${l} para bater o recorde.` },
-  chest: { title: "Baú de Aventura", short: "Baú", count: (n, of) => `${n}/${of} itens`, next: (m) => `Próximo item em ${m}`, full: "Baú cheio", open: "Abrir o baú", what: "Com o time parado ou o site fechado, seus heróis saem em busca de itens e almas. Cabem 10 itens, e ele enche em 8 horas. Níveis só vêm da luta.", got: "O que o time trouxe", souls: (n) => `+${n} almas`, bag: "Tudo foi para a mochila. Se ela encheu, os mais fracos viraram almas." },
+  chest: { title: "Baú de Aventura", short: "Baú", count: (n, of) => `${n}/${of} itens`, next: (m) => `Próximo item em ${m}`, full: "Baú cheio", open: "Abrir o baú", what: "Com o time parado ou o site fechado, seus heróis saem em busca de itens e almas. Cabem 10 itens, e ele enche em 8 horas. Níveis só vêm da luta.", got: "O que o time trouxe", souls: (n) => `+${n} almas`, bag: "O que não coube na mochila foi para o inventário." },
   goals: {
     tab: "Contratos", ready: (n) => `${n} ${n === 1 ? "pronto" : "prontos"}`, title: "Contratos e conquistas", today: "Contratos de hoje", resets: (l) => `Trocam em ${l}`, claim: "Receber", claimAll: "Receber tudo", paid: "Recebido", marks: "Conquistas", done: "Completa", note: "Contrato pronto e não recebido é pago sozinho quando o dia vira.",
     tasks: { waves: (n) => `Vença ${n} ondas`, bosses: (n) => `Derrote ${n} chefões`, kills: (n) => `Abata ${n} inimigos`, specials: (n) => `Solte ${n} especiais`, items: (n) => `Ache ${n} itens na luta`, upgrades: (n) => `Melhore itens ${n} vezes`, chests: () => "Abra o Baú de Aventura" },
@@ -24,7 +24,7 @@ const PT: GoalText = {
 };
 const EN: GoalText = {
   goal: { record: (l) => `${l} to your best`, mark: (l, at) => `${l} to wave ${at}`, missed: (l) => `So close: ${l} short of a new best.` },
-  chest: { title: "Adventure Chest", short: "Chest", count: (n, of) => `${n}/${of} items`, next: (m) => `Next item in ${m}`, full: "Chest full", open: "Open the chest", what: "While the team rests or the site is closed, your heroes go out for items and souls. It holds 10 items and fills in 8 hours. Levels only come from fighting.", got: "What the team brought", souls: (n) => `+${n} souls`, bag: "Everything went to the bag. If it was full, the weakest became souls." },
+  chest: { title: "Adventure Chest", short: "Chest", count: (n, of) => `${n}/${of} items`, next: (m) => `Next item in ${m}`, full: "Chest full", open: "Open the chest", what: "While the team rests or the site is closed, your heroes go out for items and souls. It holds 10 items and fills in 8 hours. Levels only come from fighting.", got: "What the team brought", souls: (n) => `+${n} souls`, bag: "Whatever did not fit in the backpack went to the inventory." },
   goals: {
     tab: "Contracts", ready: (n) => `${n} ready`, title: "Contracts and achievements", today: "Today's contracts", resets: (l) => `New ones in ${l}`, claim: "Claim", claimAll: "Claim all", paid: "Claimed", marks: "Achievements", done: "Complete", note: "A finished contract you did not claim is paid when the day turns.",
     tasks: { waves: (n) => `Clear ${n} waves`, bosses: (n) => `Beat ${n} bosses`, kills: (n) => `Take down ${n} enemies`, specials: (n) => `Use ${n} specials`, items: (n) => `Find ${n} items in battle`, upgrades: (n) => `Upgrade items ${n} times`, chests: () => "Open the Adventure Chest" },
@@ -36,7 +36,7 @@ const EN: GoalText = {
 };
 const ES: GoalText = {
   goal: { record: (l) => `${l} para el récord`, mark: (l, at) => `${l} para la oleada ${at}`, missed: (l) => `Faltó poco: ${l} para superar el récord.` },
-  chest: { title: "Cofre de Aventura", short: "Cofre", count: (n, of) => `${n}/${of} objetos`, next: (m) => `Próximo objeto en ${m}`, full: "Cofre lleno", open: "Abrir el cofre", what: "Con el equipo parado o el sitio cerrado, tus héroes salen a buscar objetos y almas. Caben 10 objetos y se llena en 8 horas. Los niveles solo vienen de la pelea.", got: "Lo que trajo el equipo", souls: (n) => `+${n} almas`, bag: "Todo fue a la mochila. Si se llenó, los más débiles se volvieron almas." },
+  chest: { title: "Cofre de Aventura", short: "Cofre", count: (n, of) => `${n}/${of} objetos`, next: (m) => `Próximo objeto en ${m}`, full: "Cofre lleno", open: "Abrir el cofre", what: "Con el equipo parado o el sitio cerrado, tus héroes salen a buscar objetos y almas. Caben 10 objetos y se llena en 8 horas. Los niveles solo vienen de la pelea.", got: "Lo que trajo el equipo", souls: (n) => `+${n} almas`, bag: "Lo que no cupo en la mochila fue al inventario." },
   goals: {
     tab: "Contratos", ready: (n) => `${n} ${n === 1 ? "listo" : "listos"}`, title: "Contratos y logros", today: "Contratos de hoy", resets: (l) => `Cambian en ${l}`, claim: "Recibir", claimAll: "Recibir todo", paid: "Recibido", marks: "Logros", done: "Completo", note: "Un contrato listo sin recibir se paga solo cuando cambia el día.",
     tasks: { waves: (n) => `Vence ${n} oleadas`, bosses: (n) => `Derrota a ${n} jefes`, kills: (n) => `Abate a ${n} enemigos`, specials: (n) => `Usa ${n} especiales`, items: (n) => `Encuentra ${n} objetos en la pelea`, upgrades: (n) => `Mejora objetos ${n} veces`, chests: () => "Abre el Cofre de Aventura" },

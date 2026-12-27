@@ -1,5 +1,5 @@
 import { COSMETICS, type LookKey } from "./cosmetics";
-import { RELICS, SET_KEYS, SLOTS, BOSS_DROP, pick, rand, type Item, type Rng } from "./items";
+import { RELICS, SET_KEYS, SLOTS, BOSS_DROP, gearPrice, pick, rand, type Item, type Rng } from "./items";
 import { JEWELS, jewel, type JewelKey, type JewelSlot } from "./jewels";
 import { RARITY_KEYS } from "../rarityBands";
 
@@ -20,11 +20,11 @@ export const SHOP_ODDS = [41.2, 27, 17, 9, 4.2, 1.6] as const;
  * poucas horas, e a de Eternus pede de 165 a 195.
  */
 export const PRICE = [12_000, 45_000, 150_000, 500_000, 1_400_000, 3_500_000] as const;
-/** Equipamento também cai na luta, então custa bem menos. Aqui vai só até Ascendant: cobrar por um Eternus que a pessoa pode achar seria um mau negócio. */
-export const GEAR_PRICE = [0, 8_000, 25_000, 80_000, 250_000] as const;
+/** A peça lendária não vai mais para o balcão: no lugar dela vem um Estilhaço do Maelstrom, um pouco mais barato. Três viram a lendária que a pessoa escolher, na forja. */
+export const SHARD_PRICE = 3_000_000;
 
 export type Offer = { id: string; rank: number; price: number } & (
-  | { kind: "jewel"; key: JewelKey } | { kind: "look"; key: LookKey } | { kind: "gear"; def: string });
+  | { kind: "jewel"; key: JewelKey } | { kind: "look"; key: LookKey } | { kind: "gear"; def: string } | { kind: "shard" });
 
 function rollRank(r: Rng) {
   let x = rand(r) * 100;
@@ -33,7 +33,7 @@ function rollRank(r: Rng) {
 }
 const RELICS_SOLD = RELICS.filter((r) => !Object.values(BOSS_DROP).some((b) => b.relic === r));
 
-/** O que está à venda no dia. `salt` só muda no botão de teste: dá outro estoque para o mesmo dia. */
+/** O que está à venda no dia. O preço do equipamento é o da onda 1; `shelf` acerta para a onda da pessoa. `salt` só muda no botão de teste: dá outro estoque para o mesmo dia. */
 export function stockOf(day: number, salt = 0): Offer[] {
   const r: Rng = { s: Math.imul(day, 0x9e3779b1) ^ Math.imul(salt + 1, 0x85ebca6b) }, seen = new Set<string>();
   /** Sorteia a raridade e, dentro dela, uma peça que ainda não saiu hoje. */
@@ -44,9 +44,9 @@ export function stockOf(day: number, salt = 0): Offer[] {
   const look = () => { const { key, rank } = fresh(COSMETICS); return { kind: "look" as const, key, rank, price: PRICE[rank] }; };
   const gear = () => {
     const rank = Math.max(1, Math.min(4, rollRank(r)));
-    return { kind: "gear" as const, def: rand(r) < 0.3 ? `relic:${pick(r, RELICS_SOLD)}` : `${pick(r, SET_KEYS)}:${pick(r, SLOTS.slice(0, 4))}`, rank, price: GEAR_PRICE[rank] };
+    return { kind: "gear" as const, def: rand(r) < 0.3 ? `relic:${pick(r, RELICS_SOLD)}` : `${pick(r, SET_KEYS)}:${pick(r, SLOTS.slice(0, 4))}`, rank, price: gearPrice(rank, 1) };
   };
-  return [gem("neck"), gem("ring"), look(), gear()].map((o, i) => ({ id: `${day}.${salt}.${i}`, ...o }));
+  return [gem("neck"), gem("ring"), look(), gear()].map((o, i) => ({ id: `${day}.${salt}.${i}`, ...(o.rank === 5 ? { kind: "shard" as const, rank: 5, price: SHARD_PRICE } : o) }));
 }
 
 /** O equipamento da loja vem na força da melhor onda da pessoa. */

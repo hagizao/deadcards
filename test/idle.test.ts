@@ -18,7 +18,7 @@ import { ARM_KEYS, BIGS, FINALS, TALENT_WORTH, TREE, TREE_COST, barrier, resetPr
 import { JEWELS, JEWEL_SLOTS, type Worn } from "../src/lib/idle/jewels";
 import { PRICE, dayOf, nextStock, stockOf, type Offer } from "../src/lib/idle/shop";
 import { cleanSave, unfair } from "../src/lib/idle/fair";
-import { unlockAll, buy, refusal, shelf, wearJewel, bagRoom, growPack, packCost, forget, learn, trainedOf, addLook, addLoot, equip, equipBest, newSave, parseSave, scrap, unequip, upgrade, wearLook, type Save } from "../src/lib/idle/save";
+import { VAULT_MAX, unlockAll, buy, refusal, shelf, wearJewel, bagRoom, growPack, packCost, forget, learn, trainedOf, addLook, addLoot, equip, equipBest, newSave, parseSave, scrap, unequip, upgrade, wearLook, type Save } from "../src/lib/idle/save";
 
 const stats = { MIR: 85, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 };
 const team = (gear: Gear[] = [{}, {}, {}]): HeroBuild[] =>
@@ -646,7 +646,7 @@ describe("jogo idle: joias e loja", () => {
     expect(stockOf(dayOf(NOW))).toEqual(stockOf(dayOf(NOW)));
     expect(dayOf(Date.UTC(2026, 11, 28, 2, 59))).toBe(dayOf(Date.UTC(2026, 11, 28, 3)) - 1);
     expect(nextStock(NOW)).toBe(Date.UTC(2026, 11, 29, 3));
-    for (let d = 0; d < 300; d++) { const s = stockOf(20000 + d), keys = s.flatMap((o) => (o.kind === "gear" ? [] : [o.key])); expect(s).toHaveLength(4); expect(new Set(keys).size).toBe(3); }
+    for (let d = 0; d < 300; d++) { const s = stockOf(20000 + d), keys = s.flatMap((o) => (o.kind === "gear" || o.kind === "shard" ? [] : [o.key])); expect(s).toHaveLength(4); expect(new Set(keys).size).toBe(keys.length); expect(s.every((o) => o.kind === "shard" || o.rank < 5)).toBe(true); }
   });
   it("quanto mais rara, menos aparece: Eternus fica perto de 1 em 20 dias", () => {
     const seen = [0, 0, 0, 0, 0, 0], days = 20_000;
@@ -662,8 +662,8 @@ describe("jogo idle: joias e loja", () => {
     expect(buy(one, gem.id, NOW)).toBe(one);
     expect(buy(rich(gem.price - 1), gem.id, NOW).jewels).toBeUndefined();
     expect(buy(rich(), gem.id, NOW + 86_400_000).jewels).toBeUndefined();
-    expect(buy(rich(), gear.id, NOW).bag[0]).toMatchObject({ wave: 40, uid: 1 });
-    const full = { ...rich(), uid: 99, bag: Array.from({ length: 10 }, (_, i) => item(i + 1, "rats:chest")) };
+    expect(buy(rich(), gear.id, NOW).vault![0]).toMatchObject({ wave: 40, uid: 1 });
+    const full = { ...rich(), uid: 999, vault: Array.from({ length: VAULT_MAX }, (_, i) => item(i + 1, "rats:chest")) };
     expect(buy(full, gear.id, NOW)).toBe(full);
     // no dia seguinte o balcão volta a vender
     expect(refusal({ ...one, jewels: undefined }, shelf(one, NOW + 86_400_000)[0])).toBeNull();
@@ -684,11 +684,11 @@ describe("jogo idle: joias e loja", () => {
     expect(cleanSave(ok)).toMatchObject({ jewels: [sold.key], shop: { bought: [sold.id] } });
     expect(unfair(before, { ...ok, jewels: [other] }, 1, NOW)).toBe("shop");
     expect(unfair(before, { ...ok, jewels: [other] }, 1, NOW, true)).toBeNull();
-    // liberar tudo passa só no servidor local, cabe na mochila e não tira nada
+    // liberar tudo passa só no servidor local, cabe no inventário e não tira nada
     const all = unlockAll(before);
     expect(unfair(before, all, 1, NOW, true)).toBeNull();
     expect(unfair(before, all, 1, NOW)).not.toBeNull();
-    expect(all.bag.length).toBeLessThanOrEqual(bagRoom(all));
+    expect(all.vault!.length).toBeLessThanOrEqual(VAULT_MAX);
     expect(all.bag.slice(0, before.bag.length)).toEqual(before.bag);
     expect(parseSave(JSON.stringify(all)).looks).toHaveLength(COSMETICS.length);
     expect(unfair({ ...before, souls: 0 }, { ...before, souls: 0, jewels: [sold.key] }, 1, NOW)).toBe(sold.price > 4000 ? "souls" : null);

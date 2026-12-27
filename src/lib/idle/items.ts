@@ -41,7 +41,8 @@ export const relicOf = (item?: Item): RelicKey | null => (item?.def.startsWith("
 /** 0 = Initiate ... 5 = Eternus. */
 export const rarityRank = (k: RarityKey) => RARITY_KEYS.length - 1 - RARITY_KEYS.indexOf(k);
 const RARITY_MULT = [1, 1.15, 1.35, 1.6, 1.95, 2.4];
-const RARITY_ODDS = [48, 28, 14, 6.5, 2.8, 0.7];
+/** Um Eternus é lendário: cai perto de uma vez a cada cem horas de luta. O caminho certo até ele é a forja. */
+const RARITY_ODDS = [48, 28, 14.5, 6.6, 2.893, 0.007];
 
 export function rollRarity(r: Rng, minRank = 0): RarityKey {
   const odds = RARITY_ODDS.map((o, i) => (i < minRank ? 0 : o));
@@ -100,4 +101,33 @@ export function activeSet(gear: Gear): SetKey | null {
 
 /** Cada melhoria custa 8% a mais que a anterior, em cima de um preço que acompanha a onda do item. */
 export const upgradeCost = (i: Item) => Math.round(200 * Math.pow(1.07, depth(i.wave)) * Math.pow(1.08, i.lvl));
-export const scrapValue = (i: Item) => Math.round(6 * Math.pow(1.07, depth(i.wave)) * RARITY_MULT[rarityRank(i.rarity)] * (1 + i.lvl * 0.5));
+/** Nenhum equipamento passa deste nível. */
+export const LVL_MAX = 99;
+/** Almas já postas nas melhorias do item. */
+const invested = (i: Item) => (200 * Math.pow(1.07, depth(i.wave)) * (Math.pow(1.08, i.lvl) - 1)) / 0.08;
+
+/**
+ * Quanto cada raridade custa na loja, na força da onda 1. Medido com 53 itens caindo por hora: vender tudo rende perto de 40% do que
+ * a luta já dá em almas, então os preços não podem ser altos.
+ */
+const GEAR_BASE = [10, 25, 60, 150, 500, 25_000] as const;
+export const gearPrice = (rank: number, wave: number) => Math.round(GEAR_BASE[rank] * Math.pow(1.07, depth(Math.max(1, wave))));
+/** Vender paga metade do preço da loja e do que foi posto em melhorias. Desmanchar paga um quarto, mais o minério. */
+export const SELL = 0.5, SMELT = 0.25;
+const part = (i: Item, share: number) => Math.max(1, Math.round((gearPrice(rarityRank(i.rarity), i.wave) + invested(i)) * share));
+export const sellValue = (i: Item) => part(i, SELL);
+export const scrapValue = (i: Item) => part(i, SMELT);
+
+/** Ferro Ixiano que sai de cada raridade: tudo dá algum. */
+export const IRON = [1, 2, 4, 8, 20, 100] as const;
+/** Um Estilhaço do Maelstrom a cada tantos desmanches de cada raridade. Initiate e Arcanist nunca dão; Eternus sempre dá. */
+export const SHARD_ODDS = [0, 0, 10_000, 2500, 500, 1] as const;
+/** As melhorias aumentam a chance: no nível 25 ela dobra. */
+export const shardChance = (rank: number, lvl = 0) => (SHARD_ODDS[rank] ? Math.min(1, (1 + lvl / 25) / SHARD_ODDS[rank]) : 0);
+export type Smelt = { souls: number; iron: number; shards: number };
+/** O que sai do desmanche. O sorteio é do próprio item: recarregar a página não dá outra chance. */
+export function smelt(i: Item): Smelt {
+  const rank = rarityRank(i.rarity), r: Rng = { s: Math.imul(i.uid + 1, 0x9e3779b1) ^ Math.imul(i.wave + 7, 0x85ebca6b) };
+  rand(r);
+  return { souls: scrapValue(i), iron: IRON[rank], shards: rand(r) < shardChance(rank, i.lvl) ? 1 : 0 };
+}

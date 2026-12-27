@@ -3,9 +3,9 @@ import { COSMETICS, LOOK_SLOTS, cosmetic, lookPrice, type Look, type LookKey, ty
 import { JEWELS, JEWEL_SLOTS, jewel, type JewelKey, type JewelSlot, type Worn } from "./jewels";
 import { levelOf, pointsAt } from "./level";
 import { cleanGoals, type Chest, type Daily, type Life, type Mark, type Week } from "./goals";
-import { dayOf, gearOf, stockOf, type Offer } from "./shop";
+import { dayOf, gearOf, jewelPrice, stockOf, type Offer } from "./shop";
 import { barrier, resetCost, treeNode, validTree } from "./tree";
-import { RELICS, SET_KEYS, SLOTS, itemPower, rarityRank, relicOf, scrapValue, setOf, slotOf, upgradeCost, type Gear, type Item, type SetKey, type Slot } from "./items";
+import { IRON, LVL_MAX, RELICS, SELL, SET_KEYS, SLOTS, SMELT, gearPrice, itemPower, rand, rarityRank, relicOf, sellValue, setOf, shardChance, slotOf, smelt, upgradeCost, type Gear, type Item, type SetKey, type Slot, type Smelt } from "./items";
 
 /** Progresso do jogo. Fica sempre neste navegador e, com login, também na conta (sync.ts e src/idle.ts). */
 export const TEAM_SIZE = 3;
@@ -25,6 +25,11 @@ export function growPack(s: Save): Save {
   const cost = packCost(s);
   return cost === null || cost > s.souls ? s : { ...s, souls: s.souls - cost, pack: packLevel(s) + 1 };
 }
+/** O inventário guarda o que a pessoa quer manter. Não cresce nem precisa de almas. */
+export const VAULT_MAX = 300;
+export const vaultOf = (s: Save): Item[] => s.vault ?? [];
+/** Tudo o que está guardado, fora o que o time veste. */
+export const storedOf = (s: Save): Item[] => [...vaultOf(s), ...s.bag];
 const KEY = "cardslock-idle-1";
 
 /** Builds que cada carta guarda. */
@@ -36,6 +41,10 @@ export type Plan = Partial<Record<Slot, number>>;
 export type Save = {
   /** Uma carta e um equipamento por vaga: trocar o herói não mexe no equipamento da vaga. */
   team: string[]; gear: Gear[]; bag: Item[]; souls: number; best: number; uid: number;
+  /** O inventário: para onde vai o que sai da mochila. */
+  vault?: Item[];
+  /** Ferro Ixiano e Estilhaços do Maelstrom, os minérios da forja. */
+  iron?: number; shards?: number;
   /** Quem fica em cada linha. Sem isso, um atrás do outro, com quem segura a frente na frente. */
   formation?: Formation;
   /** Cosméticos que a pessoa já achou, um de cada, e o que cada vaga veste. Ficam fora da mochila: nunca são desmanchados. */
@@ -69,7 +78,7 @@ const DEFS = new Set([...SET_KEYS.flatMap((s) => SLOTS.slice(0, 4).map((k) => `$
 export function parseSave(raw: string | null): Save {
   try {
     const s = JSON.parse(raw ?? "") as Save;
-    const items = [...s.bag, ...s.gear.flatMap((g) => Object.values(g) as Item[])];
+    const items = [...s.bag, ...(Array.isArray(s.vault) ? s.vault : []), ...s.gear.flatMap((g) => Object.values(g) as Item[])];
     const ok = s.gear.length === TEAM_SIZE && Array.isArray(s.team) && [s.souls, s.best, s.uid].every(Number.isFinite) && items.every((i) => DEFS.has(i.def) && Number.isFinite(itemPower(i)));
     if (!ok) return newSave();
     const f = s.formation, fine = f && FORMATIONS.includes(f.key) && (!f.order || (Array.isArray(f.order) && [...f.order].sort().join() === "0,1,2"));
@@ -90,7 +99,10 @@ export function parseSave(raw: string | null): Save {
     const resets = Number.isInteger(s.resets) && s.resets! > 0 && s.resets! <= RESETS_MAX ? s.resets : undefined;
     // save de antes dos níveis de mochila: começa no nível em que cabe tudo o que a pessoa já tinha
     const pack = Number.isInteger(s.pack) ? Math.min(PACK_MAX, Math.max(1, s.pack!)) : Math.min(PACK_MAX, Math.max(1, Math.ceil(s.bag.length / 10)));
-    return { ...s, ...cleanGoals(s), pack, plan: tidyPlan(plan), rule, resets, jewels: jewels.length ? jewels : undefined, adorn: jewels.length ? adorn : undefined, shop, ...(s.cards && { cards: Object.fromEntries(cards) }), formation: fine ? f : undefined, ...(looks.length > 0 && { looks, worn }) };
+    const count = (n: unknown) => (Number.isInteger(n) && (n as number) > 0 ? (n as number) : undefined);
+    // save de antes do limite: o que passou de 99 fica em 99
+    const cap = (i: Item) => (i.lvl > LVL_MAX ? { ...i, lvl: LVL_MAX } : i);
+    return { ...s, ...cleanGoals(s), bag: s.bag.map(cap), vault: Array.isArray(s.vault) && s.vault.length ? s.vault.map(cap) : undefined, gear: s.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, cap(i)])) as Gear), iron: count(s.iron), shards: count(s.shards), pack, plan: tidyPlan(plan), rule, resets, jewels: jewels.length ? jewels : undefined, adorn: jewels.length ? adorn : undefined, shop, ...(s.cards && { cards: Object.fromEntries(cards) }), formation: fine ? f : undefined, ...(looks.length > 0 && { looks, worn }) };
   } catch { return newSave(); }
 }
 export const loadSave = () => { try { return parseSave(localStorage.getItem(KEY)); } catch { return newSave(); } };
@@ -110,24 +122,33 @@ export const outclassed = (s: Save, i: Item) => slotOf(i) !== "relic" && !i.lock
 /** A regra da pessoa manda desmanchar este item? */
 export const ruled = (s: Save, i: Item, rule = s.rule ?? 0) => rarityRank(i.rarity) < rule && outclassed(s, i);
 
-/** Guarda o que caiu. O que a regra da pessoa manda desmanchar, ou o item mais fraco da mochila cheia, vira almas. */
+/** Soma ao progresso o que saiu de um desmanche. */
+const gain = (s: Save, { souls, iron, shards }: Smelt): Save => ({ ...s, souls: s.souls + souls, iron: (s.iron ?? 0) + iron, ...(shards > 0 && { shards: (s.shards ?? 0) + shards }) });
+
+/** Guarda o que caiu. O que a regra da pessoa manda desmanchar, ou o item mais fraco da mochila cheia, vira almas e minério. */
 export function addLoot(s: Save, drop: Omit<Item, "uid">): Save {
   const item = { ...drop, uid: s.uid };
-  if (ruled(s, item)) return { ...s, souls: s.souls + scrapValue(item), uid: s.uid + 1 };
+  if (ruled(s, item)) return gain({ ...s, uid: s.uid + 1 }, smelt(item));
   const bag = [...s.bag, { ...drop, uid: s.uid }];
-  let souls = s.souls;
+  let next: Save = { ...s, bag, uid: s.uid + 1 };
   if (bag.length > bagRoom(s)) {
     // o que acabou de cair nunca está trancado: sempre sobra um para sair
     const worst = bag.filter((i) => !i.lock && !planned(s, i.uid)).reduce((a, b) => (itemPower(b) < itemPower(a) ? b : a));
     bag.splice(bag.indexOf(worst), 1);
-    souls += scrapValue(worst);
+    next = gain(next, smelt(worst));
   }
-  return { ...s, bag, souls, uid: s.uid + 1 };
+  return next;
 }
 
-/** Guarda um cosmético. Repetido vira almas. */
+/** Guarda algo que a pessoa ganhou ou comprou: na mochila ou, com ela cheia, no inventário. Só desmancha se não couber em nenhum dos dois. */
+export function keep(s: Save, drop: Omit<Item, "uid">, vault = false): Save {
+  const item = { ...drop, uid: s.uid };
+  return (vault || s.bag.length >= bagRoom(s)) && !ruled(s, item) && vaultOf(s).length < VAULT_MAX ? { ...s, vault: [...vaultOf(s), item], uid: s.uid + 1 } : addLoot(s, drop);
+}
+
+/** Guarda um cosmético. Repetido vira almas e, se for lendário, um estilhaço. */
 export function addLook(s: Save, key: LookKey): Save {
-  return s.looks?.includes(key) ? { ...s, souls: s.souls + lookPrice(cosmetic(key)!) } : { ...s, looks: [...(s.looks ?? []), key] };
+  return s.looks?.includes(key) ? gain(s, { souls: lookPrice(cosmetic(key)!), iron: IRON[cosmetic(key)!.rank], shards: cosmetic(key)!.rank === 5 ? 1 : 0 }) : { ...s, looks: [...(s.looks ?? []), key] };
 }
 /** Veste a peça em um herói (se outro estava com ela, sai de lá) ou, sem peça, esvazia o lugar. */
 export function wearLook(s: Save, hero: number, slot: LookSlot, key?: LookKey): Save {
@@ -150,12 +171,12 @@ export function wearJewel(s: Save, hero: number, slot: JewelSlot, key?: JewelKey
 }
 
 /** O balcão de hoje para esta pessoa. */
-export const shelf = (s: Save, now: number): Offer[] => { const day = dayOf(now); return stockOf(day, s.shop?.day === day ? s.shop.salt : 0); };
-/** Por que não dá para levar: já comprou hoje, já tem a peça, mochila cheia ou faltam almas. */
+export const shelf = (s: Save, now: number): Offer[] => { const day = dayOf(now); return stockOf(day, s.shop?.day === day ? s.shop.salt : 0).map((o) => (o.kind === "gear" ? { ...o, price: gearPrice(o.rank, s.best) } : o)); };
+/** Por que não dá para levar: já comprou hoje, já tem a peça, inventário cheio ou faltam almas. */
 export function refusal(s: Save, o: Offer): "bought" | "owned" | "full" | "poor" | null {
   if (s.shop?.bought.includes(o.id)) return "bought";
   if (o.kind === "jewel" ? s.jewels?.includes(o.key) : o.kind === "look" && s.looks?.includes(o.key)) return "owned";
-  if (o.kind === "gear" && s.bag.length >= bagRoom(s)) return "full";
+  if (o.kind === "gear" && vaultOf(s).length >= VAULT_MAX) return "full";
   return s.souls < o.price ? "poor" : null;
 }
 /** Compra uma oferta de hoje. Oferta de ontem, repetida ou sem almas não muda nada. */
@@ -163,15 +184,15 @@ export function buy(s: Save, id: string, now: number): Save {
   const o = shelf(s, now).find((x) => x.id === id), day = dayOf(now);
   if (!o || refusal(s, o)) return s;
   const today = s.shop?.day === day ? s.shop : { day, bought: [] }, paid: Save = { ...s, souls: s.souls - o.price, shop: { ...today, bought: [...today.bought, id] } };
-  return o.kind === "jewel" ? { ...paid, jewels: [...(s.jewels ?? []), o.key] } : o.kind === "look" ? addLook(paid, o.key) : addLoot(paid, gearOf(o, s.best));
+  return o.kind === "jewel" ? { ...paid, jewels: [...(s.jewels ?? []), o.key] } : o.kind === "look" ? addLook(paid, o.key) : o.kind === "shard" ? { ...paid, shards: (s.shards ?? 0) + 1 } : keep(paid, gearOf(o, s.best), true);
+}
+/** Botão de teste: todos os cosméticos e joias, a mochila no último nível, minério para a forja e um Eternus de cada equipamento no inventário. Nada do que a pessoa tem sai. */
+export function unlockAll(s: Save): Save {
+  const have = new Set([...storedOf(s), ...s.gear.flatMap((g) => Object.values(g) as Item[])].filter((i) => i.rarity === "eternus").map((i) => i.def));
+  const more = [...DEFS].filter((def) => !have.has(def)).slice(0, Math.max(0, VAULT_MAX - vaultOf(s).length)).map((def, i): Item => ({ uid: s.uid + i, def, rarity: "eternus", wave: Math.max(1, s.best), lvl: 0 }));
+  return { ...s, pack: PACK_MAX, looks: COSMETICS.map((c) => c.key), jewels: JEWELS.map((j) => j.key), vault: [...vaultOf(s), ...more], iron: Math.max(s.iron ?? 0, 50_000), shards: Math.max(s.shards ?? 0, 9), uid: s.uid + more.length };
 }
 /** Botão de teste: outro estoque para o mesmo dia. */
-/** Botão de teste: todos os cosméticos e joias, a mochila no último nível e um Eternus de cada equipamento até a mochila encher. Nada do que a pessoa tem sai. */
-export function unlockAll(s: Save): Save {
-  const have = new Set([...s.bag, ...s.gear.flatMap((g) => Object.values(g) as Item[])].filter((i) => i.rarity === "eternus").map((i) => i.def));
-  const more = [...DEFS].filter((def) => !have.has(def)).slice(0, Math.max(0, packRoom(PACK_MAX) - s.bag.length)).map((def, i): Item => ({ uid: s.uid + i, def, rarity: "eternus", wave: Math.max(1, s.best), lvl: 0 }));
-  return { ...s, pack: PACK_MAX, looks: COSMETICS.map((c) => c.key), jewels: JEWELS.map((j) => j.key), bag: [...s.bag, ...more], uid: s.uid + more.length };
-}
 export const restock = (s: Save, now: number): Save => { const day = dayOf(now); return { ...s, shop: { day, salt: (s.shop?.day === day ? s.shop.salt ?? 0 : 0) + 1, bought: [] } }; };
 
 export const trainedOf = (s: Save, card: string): Trained => s.cards?.[card] ?? { xp: 0, tree: [] };
@@ -219,13 +240,12 @@ export const relicTaken = (s: Save, hero: number, item: Item) => {
 };
 
 export function equip(s: Save, hero: number, uid: number): Save {
-  const item = s.bag.find((i) => i.uid === uid);
+  const item = storedOf(s).find((i) => i.uid === uid);
   if (!item || relicTaken(s, hero, item)) return s;
-  const slot = slotOf(item);
-  const old = s.gear[hero][slot];
-  const bag = s.bag.filter((i) => i !== item);
-  if (old) bag.push(old);
-  return { ...s, bag, gear: s.gear.map((g, i) => (i === hero ? { ...g, [slot]: item } : g)) };
+  const slot = slotOf(item), old = s.gear[hero][slot];
+  // o que sai fica no lugar de onde veio o que entra
+  const swap = (list: Item[]) => (list.includes(item) ? [...list.filter((i) => i !== item), ...(old ? [old] : [])] : list);
+  return { ...s, bag: swap(s.bag), ...(s.vault && { vault: swap(s.vault) }), gear: s.gear.map((g, i) => (i === hero ? { ...g, [slot]: item } : g)) };
 }
 
 export function unequip(s: Save, hero: number, slot: Slot): Save {
@@ -233,17 +253,58 @@ export function unequip(s: Save, hero: number, slot: Slot): Save {
   if (!item) return s;
   const gear = { ...s.gear[hero] };
   delete gear[slot];
-  return { ...s, bag: [...s.bag, item], gear: s.gear.map((g, i) => (i === hero ? gear : g)) };
+  return { ...s, vault: [...vaultOf(s), item], gear: s.gear.map((g, i) => (i === hero ? gear : g)) };
 }
 
-export function scrap(s: Save, uids: number[]): Save {
-  const gone = s.bag.filter((i) => !i.lock && uids.includes(i.uid));
-  return { ...s, ...(s.plan && { plan: tidyPlan(s.plan.map((p) => Object.fromEntries(Object.entries(p).filter(([, uid]) => !gone.some((i) => i.uid === uid))))) }), bag: s.bag.filter((i) => !gone.includes(i)), souls: s.souls + gone.reduce((a, i) => a + scrapValue(i), 0) };
+/** Tira itens da mochila e do inventário, junto com as trocas preparadas deles. Trancado não sai. */
+function take(s: Save, uids: readonly number[]): { save: Save; gone: Item[] } {
+  const want = new Set(uids), gone = storedOf(s).filter((i) => !i.lock && want.has(i.uid)), stay = (list: Item[]) => list.filter((i) => !gone.includes(i));
+  return { gone, save: { ...s, ...(s.plan && { plan: tidyPlan(s.plan.map((p) => Object.fromEntries(Object.entries(p).filter(([, uid]) => !gone.some((i) => i.uid === uid))))) }), bag: stay(s.bag), ...(s.vault && { vault: stay(s.vault) }) } };
+}
+/** O que sai se todos estes forem desmanchados. */
+export const smeltAll = (list: readonly Item[]): Smelt => list.map(smelt).reduce((a, b) => ({ souls: a.souls + b.souls, iron: a.iron + b.iron, shards: a.shards + b.shards }), { souls: 0, iron: 0, shards: 0 });
+export function scrap(s: Save, uids: readonly number[]): Save {
+  const { save, gone } = take(s, uids);
+  return gone.length ? gain(save, smeltAll(gone)) : s;
+}
+export function sell(s: Save, uids: readonly number[]): Save {
+  const { save, gone } = take(s, uids);
+  return gone.length ? { ...save, souls: save.souls + gone.reduce((a, i) => a + sellValue(i), 0) } : s;
+}
+/** Repetidos: de cada item guardado fica o mais forte. Trancado, preparado e lendário nunca entram, e o que o time veste não conta. */
+export function repeats(s: Save): Item[] {
+  const best = new Map<string, Item>();
+  for (const i of storedOf(s)) { const b = best.get(i.def); if (!b || itemPower(i) > itemPower(b)) best.set(i.def, i); }
+  return storedOf(s).filter((i) => best.get(i.def) !== i && !i.lock && !planned(s, i.uid) && i.rarity !== "eternus");
+}
+/** Passa a mochila para o inventário, os mais fortes primeiro. O que não couber fica nela. */
+export function stash(s: Save): Save {
+  const room = Math.max(0, VAULT_MAX - vaultOf(s).length), order = [...s.bag].sort((a, b) => itemPower(b) - itemPower(a)), go = order.slice(0, room);
+  return go.length ? { ...s, bag: s.bag.filter((i) => !go.includes(i)), vault: [...vaultOf(s), ...go] } : s;
+}
+/** Quantos deste item a pessoa tem, e onde estão. */
+export const copiesOf = (s: Save, def: string) => { const n = (list: Item[]) => list.filter((i) => i.def === def).length, team = n(s.gear.flatMap((g) => Object.values(g))), bag = n(s.bag), vault = n(vaultOf(s)); return { team, bag, vault, all: team + bag + vault }; };
+/** A mesma conta para todos de uma vez, para as grades. */
+export function copies(s: Save): Map<string, number> {
+  const all = new Map<string, number>();
+  for (const i of [...storedOf(s), ...s.gear.flatMap((g) => Object.values(g))]) all.set(i.def, (all.get(i.def) ?? 0) + 1);
+  return all;
+}
+
+/** Joia vendida ou desmanchada: ela sai da coleção e de quem a usava. */
+export const jewelSale = (key: JewelKey) => Math.round(jewelPrice(key) * SELL);
+/** O sorteio sai da joia e de quantos itens a pessoa já teve. */
+const jewelSmelt = (s: Save, key: JewelKey): Smelt => { const { rank } = jewel(key)!, r = { s: Math.imul(s.uid + 1, 0x27d4eb2f) ^ JEWELS.findIndex((j) => j.key === key) }; rand(r); return { souls: Math.round(jewelPrice(key) * SMELT), iron: IRON[rank], shards: rand(r) < shardChance(rank) ? 1 : 0 }; };
+export const jewelScrap = (key: JewelKey) => ({ souls: Math.round(jewelPrice(key) * SMELT), iron: IRON[jewel(key)!.rank], shards: jewel(key)!.rank === 5 ? 1 : 0 });
+export function dropJewel(s: Save, key: JewelKey, how: "sell" | "scrap"): Save {
+  if (!s.jewels?.includes(key)) return s;
+  const left: Save = { ...s, jewels: s.jewels.filter((k) => k !== key), adorn: s.adorn?.map((w) => Object.fromEntries(Object.entries(w).filter(([, k]) => k !== key))) };
+  return how === "sell" ? { ...left, souls: s.souls + jewelSale(key) } : gain(left, jewelSmelt(s, key));
 }
 
 export const toggleLock = (s: Save, uid: number): Save => {
   const flip = (i: Item): Item => { if (i.uid !== uid) return i; const { lock, ...rest } = i; return lock ? rest : { ...rest, lock: true }; };
-  return { ...s, bag: s.bag.map(flip), gear: s.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, flip(i)])) as Gear) };
+  return { ...s, bag: s.bag.map(flip), ...(s.vault && { vault: s.vault.map(flip) }), gear: s.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, flip(i)])) as Gear) };
 };
 
 /** Prepara a troca de um lugar para quando a run acabar, ou desfaz a que já estava lá. */
@@ -279,11 +340,11 @@ export function applyPlan(s: Save): { save: Save; done: number } {
 }
 
 export function upgrade(s: Save, uid: number): Save {
-  const item = [...s.bag, ...s.gear.flatMap((g) => Object.values(g))].find((i) => i?.uid === uid);
-  if (!item || upgradeCost(item) > s.souls) return s;
+  const item = [...storedOf(s), ...s.gear.flatMap((g) => Object.values(g))].find((i) => i?.uid === uid);
+  if (!item || item.lvl >= LVL_MAX || upgradeCost(item) > s.souls) return s;
   const up = (i: Item) => (i.uid === uid ? { ...i, lvl: i.lvl + 1 } : i);
   return {
-    ...s, souls: s.souls - upgradeCost(item), bag: s.bag.map(up),
+    ...s, souls: s.souls - upgradeCost(item), bag: s.bag.map(up), ...(s.vault && { vault: s.vault.map(up) }),
     gear: s.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, up(i)])) as Gear),
   };
 }
@@ -294,7 +355,7 @@ export function upgrade(s: Save, uid: number): Save {
  */
 export function equipBest(s: Save, heroes: Omit<HeroBuild, "gear" | "look" | "jewels" | "level" | "tree">[]): Save {
   const builds = heroes.map((h, i) => buildOf(s, h, i));
-  let pool = [...s.bag, ...s.gear.flatMap((g) => Object.values(g) as Item[])];
+  let pool = [...storedOf(s), ...s.gear.flatMap((g) => Object.values(g) as Item[])];
   const taken = new Set<string>();
   const gear = builds.map((b, hero): Gear => {
     // a relíquia que a pessoa escolheu fica: o efeito dela não aparece no número de poder
@@ -317,5 +378,7 @@ export function equipBest(s: Save, heroes: Omit<HeroBuild, "gear" | "look" | "je
     if (won.relic) taken.add(won.relic.def);
     return won;
   });
-  return { ...s, gear, bag: pool };
+  // o que sobrou volta para onde estava; o que saiu do time vai para o inventário
+  const inBag = new Set(s.bag), vault = pool.filter((i) => !inBag.has(i));
+  return { ...s, gear, bag: pool.filter((i) => inBag.has(i)), ...((s.vault || vault.length > 0) && { vault }) };
 }

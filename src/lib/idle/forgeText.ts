@@ -1,0 +1,57 @@
+import type { ForgeGroup } from "./forge";
+
+/** Textos do inventário, da venda e da forja, nas três línguas. Entram em `IDLE` por text.ts. */
+export type ForgeText = {
+  ore: { iron: string; shard: string; shards: (n: number) => string };
+  store: {
+    title: (n: number, max: number) => string; pack: (n: number, max: number) => string; tidy: string; tidyHint: string; tidyAsk: (n: number) => string; tidyNone: string; moveAll: (n: number) => string; yes: string; no: string;
+    have: (n: number) => string; where: { team: (n: number) => string; bag: (n: number) => string; vault: (n: number) => string }; sell: string; top: string; gone: string; for: (slot: string) => string; everything: string;
+  };
+  bulk: { open: string; title: string; where: Record<"all" | "bag" | "vault" | "chest", string>; show: string; quick: string; upTo: (tier: string) => string; repeats: string; clear: string; none: string; picked: (n: number) => string; sell: (n: number) => string; scrap: (n: number) => string; hint: string; rare: string; empty: string };
+  forge: {
+    tab: string; title: string; hint: string; groups: Record<ForgeGroup, string>; make: string; owned: string; full: string; need: string; pick: string; how: string; howText: (odds: { archon: string; oracle: string; ascendant: string }) => string; made: string;
+    found: (n: number) => string; ready: string; strength: (wave: number) => string; shopShard: string;
+  };
+};
+
+export const FORGE_TEXT: Record<"pt" | "en" | "es", ForgeText> = {
+  pt: {
+    ore: { iron: "Ferro Ixiano", shard: "Estilhaço do Maelstrom", shards: (n) => (n === 1 ? "Estilhaço do Maelstrom" : "Estilhaços do Maelstrom") },
+    store: {
+      title: (n, m) => `Inventário ${n}/${m}`, pack: (n, m) => `Mochila ${n}/${m}`, tidy: "Guardar e desmanchar repetidos", tidyHint: "Tudo vai para o inventário e, de cada item, fica o mais forte. Trancados e lendários nunca saem.", tidyAsk: (n) => `${n} ${n === 1 ? "repetido vira" : "repetidos viram"}`, tidyNone: "Nenhum repetido. Os itens só vão para o inventário.", moveAll: (n) => `Guardar ${n} no inventário`, yes: "Confirmar", no: "Cancelar",
+      have: (n) => `Você tem ${n}`, where: { team: (n) => `${n} no time`, bag: (n) => `${n} na mochila`, vault: (n) => `${n} no inventário` }, sell: "Vender", top: "Nível máximo", gone: "Já saiu", for: (s) => `Guardados: ${s}`, everything: "Tudo guardado",
+    },
+    bulk: { open: "Vender vários", title: "Vender ou desmanchar", where: { all: "Tudo", bag: "Mochila", vault: "Inventário", chest: "Do baú" }, show: "Mostrar", quick: "Marcar", upTo: (x) => `Até ${x}`, repeats: "Repetidos", clear: "Nenhum", none: "Clique nos itens para marcar.", picked: (n) => `${n} ${n === 1 ? "marcado" : "marcados"}`, sell: (n) => `Vender ${n}`, scrap: (n) => `Desmanchar ${n}`, hint: "Vender paga metade do preço da loja. Desmanchar paga um quarto e dá minério.", rare: "Tem item lendário marcado.", empty: "Nada guardado aqui." },
+    forge: {
+      tab: "Forja", title: "Forja Ixiana", hint: "Escolha a peça lendária e junte o minério.", groups: { gear: "Armas e roupas", relic: "Relíquias", jewel: "Joias", look: "Cosméticos" }, make: "Forjar", owned: "Já é sua", full: "Inventário cheio", need: "Precisa de", pick: "Escolha uma peça para ver o que ela faz.", how: "De onde vem o minério",
+      howText: (o) => `Todo item desmanchado dá Ferro Ixiano, e os mais raros dão mais. O Estilhaço do Maelstrom sai de 1 em ${o.archon} Archon, 1 em ${o.oracle} Oracle e 1 em ${o.ascendant} Ascendant, e as melhorias do item aumentam essa chance. Um lendário sempre dá um. Às vezes ele também aparece na loja.`,
+      made: "Forjado! Já está guardado com você.", found: (n) => `Você achou um Estilhaço do Maelstrom! ${n > 3 ? `Agora são ${n}` : `${n} de 3`}.`, ready: "Dá para forjar uma peça lendária.", strength: (n) => `Sai na força da onda ${n}, o seu recorde.`, shopShard: "Três deles viram, na forja, a peça lendária que você escolher.",
+    },
+  },
+  en: {
+    ore: { iron: "Ixian Iron", shard: "Maelstrom Shard", shards: (n) => (n === 1 ? "Maelstrom Shard" : "Maelstrom Shards") },
+    store: {
+      title: (n, m) => `Inventory ${n}/${m}`, pack: (n, m) => `Backpack ${n}/${m}`, tidy: "Store and scrap duplicates", tidyHint: "Everything goes to the inventory, keeping the strongest of each item. Locked and legendary items never leave.", tidyAsk: (n) => `${n} ${n === 1 ? "duplicate becomes" : "duplicates become"}`, tidyNone: "No duplicates. The items just move to the inventory.", moveAll: (n) => `Store ${n} in the inventory`, yes: "Confirm", no: "Cancel",
+      have: (n) => `You have ${n}`, where: { team: (n) => `${n} on the team`, bag: (n) => `${n} in the backpack`, vault: (n) => `${n} in the inventory` }, sell: "Sell", top: "Max level", gone: "Already gone", for: (s) => `Stored: ${s}`, everything: "Everything stored",
+    },
+    bulk: { open: "Sell several", title: "Sell or scrap", where: { all: "All", bag: "Backpack", vault: "Inventory", chest: "From the chest" }, show: "Show", quick: "Mark", upTo: (x) => `Up to ${x}`, repeats: "Duplicates", clear: "None", none: "Click the items to mark them.", picked: (n) => `${n} marked`, sell: (n) => `Sell ${n}`, scrap: (n) => `Scrap ${n}`, hint: "Selling pays half the shop price. Scrapping pays a quarter and gives ore.", rare: "A legendary item is marked.", empty: "Nothing stored here." },
+    forge: {
+      tab: "Forge", title: "Ixian Forge", hint: "Choose the legendary piece and gather the ore.", groups: { gear: "Weapons and gear", relic: "Relics", jewel: "Jewelry", look: "Cosmetics" }, make: "Forge", owned: "Already yours", full: "Inventory full", need: "Needs", pick: "Choose a piece to see what it does.", how: "Where ore comes from",
+      howText: (o) => `Every scrapped item gives Ixian Iron, and rarer ones give more. A Maelstrom Shard comes from 1 in ${o.archon} Archon, 1 in ${o.oracle} Oracle and 1 in ${o.ascendant} Ascendant items, and upgrades raise that chance. A legendary always gives one. Sometimes it also shows up in the shop.`,
+      made: "Forged! It is stored with you.", found: (n) => `You found a Maelstrom Shard! ${n > 3 ? `You have ${n} now` : `${n} of 3`}.`, ready: "You can forge a legendary piece.", strength: (n) => `Comes at the strength of wave ${n}, your best.`, shopShard: "Three of them become the legendary piece of your choice at the forge.",
+    },
+  },
+  es: {
+    ore: { iron: "Hierro ixiano", shard: "Esquirla del Maelstrom", shards: (n) => (n === 1 ? "Esquirla del Maelstrom" : "Esquirlas del Maelstrom") },
+    store: {
+      title: (n, m) => `Inventario ${n}/${m}`, pack: (n, m) => `Mochila ${n}/${m}`, tidy: "Guardar y desarmar repetidos", tidyHint: "Todo va al inventario y de cada objeto queda el más fuerte. Los bloqueados y legendarios nunca salen.", tidyAsk: (n) => `${n} ${n === 1 ? "repetido se vuelve" : "repetidos se vuelven"}`, tidyNone: "No hay repetidos. Los objetos solo van al inventario.", moveAll: (n) => `Guardar ${n} en el inventario`, yes: "Confirmar", no: "Cancelar",
+      have: (n) => `Tienes ${n}`, where: { team: (n) => `${n} en el equipo`, bag: (n) => `${n} en la mochila`, vault: (n) => `${n} en el inventario` }, sell: "Vender", top: "Nivel máximo", gone: "Ya salió", for: (s) => `Guardados: ${s}`, everything: "Todo lo guardado",
+    },
+    bulk: { open: "Vender varios", title: "Vender o desarmar", where: { all: "Todo", bag: "Mochila", vault: "Inventario", chest: "Del cofre" }, show: "Mostrar", quick: "Marcar", upTo: (x) => `Hasta ${x}`, repeats: "Repetidos", clear: "Ninguno", none: "Haz clic en los objetos para marcarlos.", picked: (n) => `${n} ${n === 1 ? "marcado" : "marcados"}`, sell: (n) => `Vender ${n}`, scrap: (n) => `Desarmar ${n}`, hint: "Vender paga la mitad del precio de la tienda. Desarmar paga un cuarto y da mineral.", rare: "Hay un objeto legendario marcado.", empty: "Nada guardado aquí." },
+    forge: {
+      tab: "Forja", title: "Forja ixiana", hint: "Elige la pieza legendaria y junta el mineral.", groups: { gear: "Armas y ropa", relic: "Reliquias", jewel: "Joyas", look: "Cosméticos" }, make: "Forjar", owned: "Ya es tuya", full: "Inventario lleno", need: "Necesita", pick: "Elige una pieza para ver qué hace.", how: "De dónde sale el mineral",
+      howText: (o) => `Todo objeto desarmado da Hierro ixiano, y los más raros dan más. La Esquirla del Maelstrom sale de 1 de cada ${o.archon} Archon, 1 de cada ${o.oracle} Oracle y 1 de cada ${o.ascendant} Ascendant, y las mejoras del objeto suben esa probabilidad. Un legendario siempre da una. A veces también aparece en la tienda.`,
+      made: "¡Forjado! Ya está guardado contigo.", found: (n) => `¡Encontraste una Esquirla del Maelstrom! ${n > 3 ? `Ahora son ${n}` : `${n} de 3`}.`, ready: "Puedes forjar una pieza legendaria.", strength: (n) => `Sale con la fuerza de la oleada ${n}, tu récord.`, shopShard: "Tres de ellas se vuelven, en la forja, la pieza legendaria que elijas.",
+    },
+  },
+};
