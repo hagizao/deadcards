@@ -132,6 +132,10 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-27: Cards Game, preços: a peça Eternus custa 3,5 milhões de almas, de 165 a 195 horas de quem só junta, e cada oferta de joia ou cosmético tem 0,8% de chance de ser uma (perto de um dia em cada vinte).
 - 2026-12-27: Cards Game, joias: 28 colares e 28 anéis, um de cada por herói, vendidos só na loja. Cada um é uma frase "quando isto, faz aquilo", para dar vontade de combinar com o herói; a silhueta mostra os que faltam.
 - 2026-12-27: Cards Game, árvore: saíram as bolinhas azuis em volta dos nós. Cada bifurcação tem dois lados com efeitos diferentes e o mesmo valor em pontos, e não há duas habilidades iguais em seguida.
+- 2026-12-27: Cards Game, loja com quatro ofertas (um colar, um anel, um cosmético e um equipamento), a pedido do dono. A chance de Eternus por oferta dobrou para 1,6%, para continuar perto de um dia em cada vinte.
+- 2026-12-27: Cards Game, melhoria de equipamento: cada nível custa 8% a mais que o anterior e o preço de partida subiu cerca de onze vezes, porque a arma subia rápido demais.
+- 2026-12-27: Cards Game, placas do Esconderijo: no desktop os botões são peças do cenário (placa de tábuas, letreiro de lâmpadas e cavalete), e não botões por cima dele. No celular continuam embaixo da cena, para o dedo.
+- 2026-12-27: Cards Game, loja e árvore trocam o painel azul liso por material: viga de madeira com lâmpadas no alto, armário com nichos de veludo na loja, céu noturno e couro na árvore, e papel para a ficha do que foi escolhido. O dono achou o azul liso feio.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.
