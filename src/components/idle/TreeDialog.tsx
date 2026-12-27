@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useT } from "../../lib/i18n";
 import type { Game, HeroInfo, View } from "../../lib/idle/game";
+import { drawAstral, drawBeam, drawFrame, drawLeather, onPaper } from "../../lib/idle/furnitureArt";
 import { levelColor, levelOf, levelShare, pointsAt } from "../../lib/idle/level";
 import { heroFace, type HeroSkin } from "../../lib/idle/render";
 import { forget, trainedOf } from "../../lib/idle/save";
@@ -8,8 +9,14 @@ import { playSound } from "../../lib/idle/sound";
 import { IDLE } from "../../lib/idle/text";
 import { ARM_COLOR, ARM_KEYS, TREE, barrier, resetCost, spent, talentsOf, treeNode, treePerks, type Arm, type TreeNode } from "../../lib/idle/tree";
 import { REACH, nodeArt, nodeSize, treeMap, type Look } from "../../lib/idle/treeArt";
-import PixelBackdrop from "./PixelBackdrop";
 import { PixelButton, Perks, pixelBtn, Soul } from "./pixel";
+import { Paper, Texture } from "./Texture";
+import type { SceneBox } from "./usePixelScene";
+
+const beam = (g: CanvasRenderingContext2D, box: SceneBox, time: number, calm: boolean) => drawBeam(g, box.w, box.h, time, calm);
+const leather = (g: CanvasRenderingContext2D, box: SceneBox) => drawLeather(g, box.w, box.h);
+const astral = (g: CanvasRenderingContext2D, box: SceneBox) => drawAstral(g, box.w, box.h);
+const frame = (g: CanvasRenderingContext2D, box: SceneBox) => drawFrame(g, box.w, box.h);
 
 const armCost = Object.fromEntries(ARM_KEYS.map((a) => [a, TREE.reduce((n, t) => n + (t.arm === a ? t.cost : 0), 0)])) as Record<Arm, number>;
 const MAX_ZOOM = 1.5;
@@ -26,9 +33,10 @@ export function TreeDialog({ game, view, heroes, skins, hero, onHero, onClose }:
   const node = picked ? treeNode(picked) : undefined, why = node && barrier(tree, node, points), cost = resetCost(tree, level);
   const learn = () => { if (node && !why && !recruit) { game.teach(info.id, node.id); playSound("loot"); } };
   return (
-    <dialog ref={setEl} onClose={onClose} aria-label={t.tree.title} className="m-0 hidden size-full max-h-none max-w-none flex-col bg-px-ink p-0 font-pixel text-pixel text-dl-text open:flex">
-      <header className="z-10 flex flex-wrap items-center gap-x-6 gap-y-3 border-b-2 border-px-rim bg-px-panel p-3 sm:px-4">
-        <h2 className="font-pixel-display text-pixel-title text-shadow-pixel max-sm:sr-only">{t.tree.title}</h2>
+    <dialog ref={setEl} onClose={onClose} aria-label={t.tree.title} className="m-0 hidden size-full max-h-none max-w-none flex-col bg-px-ink p-0 font-pixel text-pixel text-dl-text pixel-tan open:flex">
+      <header className="relative isolate z-10 flex flex-wrap items-center gap-x-6 gap-y-3 px-3 pt-3 pb-7 sm:px-4">
+        <Texture draw={beam} />
+        <h2 className="font-pixel-display text-pixel-title text-px-gold text-shadow-pixel max-sm:sr-only">{t.tree.title}</h2>
         <div className="flex min-w-0 flex-1 gap-3" role="group" aria-label={t.team}>
           {heroes.map((h, i) => {
             const own = trainedOf(view.save, h.id), l = levelOf(own.xp), left = pointsAt(l) - spent(own.tree), on = i === hero;
@@ -48,7 +56,9 @@ export function TreeDialog({ game, view, heroes, skins, hero, onHero, onClose }:
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <TreeView key={info.id} tree={tree} points={points} picked={picked} onPick={(id) => { setPicked(id); setAsking(false); }} />
 
-        <aside className="flex max-h-[46%] shrink-0 flex-col gap-4 overflow-y-auto overscroll-contain border-px-rim bg-px-panel p-4 max-lg:border-t-2 lg:max-h-none lg:w-104 lg:gap-5 lg:border-l-2 lg:p-5">
+        <aside className="relative isolate flex max-h-[46%] shrink-0 flex-col lg:max-h-none lg:w-md">
+          <Texture still draw={leather} />
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-8 py-6 lg:gap-5">
           {recruit ? <p className="text-pretty text-px-dim">{t.tree.recruit}</p> : <>
             {/* no celular a ficha do nó vem antes: é por ela que a pessoa veio */}
             <div className="flex flex-col gap-2 max-lg:order-2">
@@ -57,12 +67,12 @@ export function TreeDialog({ game, view, heroes, skins, hero, onHero, onClose }:
               <p className={free > 0 ? "text-px-gold" : "text-px-dim"}>{free > 0 ? t.tree.free(free) : t.tree.none}</p>
             </div>
 
-            <div aria-live="polite" className="flex flex-col gap-3 lg:min-h-76 lg:border-t-2 lg:border-px-rim lg:pt-5">
-              {node ? <NodeSheet node={node} on={why === "owned"} /> : <p className="text-pretty text-px-dim">{t.tree.pick}</p>}
-              {node && why === "owned" && <p className="text-px-gold">{t.tree.learned}</p>}
-              {node && why && why !== "owned" && <p className="text-pretty text-amber-200">{why === "points" ? t.tree.missing(node.cost - free) : t.tree.blocked[why]}</p>}
+            <Paper seal={node ? ARM_COLOR[node.arm] : "#d9a040"} className="shrink-0 lg:min-h-76">
+              {node ? <NodeSheet node={node} on={why === "owned"} /> : <p className="text-pretty">{t.tree.pick}</p>}
+              {node && why === "owned" && <p className="text-px-paper-dim">{t.tree.learned}</p>}
+              {node && why && why !== "owned" && <p className="text-pretty text-px-apple-dark">{why === "points" ? t.tree.missing(node.cost - free) : t.tree.blocked[why]}</p>}
               {node && why !== "owned" && <PixelButton gold disabled={!!why} onClick={learn}>{t.tree.learn(t.tree.points(node.cost))}</PixelButton>}
-            </div>
+            </Paper>
 
             {tree.length > 0 && (
               <div className="flex flex-col gap-3 border-t-2 border-px-rim pt-4 max-lg:order-3">
@@ -81,6 +91,7 @@ export function TreeDialog({ game, view, heroes, skins, hero, onHero, onClose }:
             )}
             <p className="mt-auto text-pretty text-px-dim max-lg:order-4">{t.tree.hint}</p>
           </>}
+          </div>
         </aside>
       </div>
     </dialog>
@@ -104,12 +115,12 @@ function NodeSheet({ node, on }: { node: TreeNode; on: boolean }) {
       <div className="flex items-center gap-4">
         <img src={nodeArt(node, on ? "on" : "ready")} alt="" className="shrink-0 pixelated" style={{ width: nodeSize(node.kind), height: nodeSize(node.kind) }} />
         <div className="flex min-w-0 flex-col gap-1">
-          <h3 className="font-pixel-display text-pixel-title text-balance" style={{ color }}>{talent ? talent[0] : node.name ? t.named[node.name] : t.small[perk]}</h3>
-          <p className="text-px-dim">{t.arms[node.arm]}, {t.kinds[node.kind].toLowerCase()}</p>
+          <h3 className="font-pixel-display text-pixel-title text-balance" style={{ color: onPaper(color) }}>{talent ? talent[0] : node.name ? t.named[node.name] : t.small[perk]}</h3>
+          <p className="text-px-paper-dim">{t.arms[node.arm]}, {t.kinds[node.kind].toLowerCase()}</p>
         </div>
       </div>
       <p className="text-pretty">{talent ? talent[1] : <Perks perks={node.perks} />}</p>
-      {talent?.[2] && <p className="text-pretty text-px-apple-light">{t.tree.price}: {talent[2]}</p>}
+      {talent?.[2] && <p className="text-pretty text-px-apple-dark">{t.tree.price}: {talent[2]}</p>}
     </>
   );
 }
@@ -119,7 +130,7 @@ function TreeView({ tree, points, picked, onPick }: { tree: string[]; points: nu
   const t = useT(IDLE);
   const box = useRef<HTMLDivElement>(null), world = useRef<HTMLDivElement>(null), wood = useRef<HTMLCanvasElement>(null);
   const pose = useRef<Pose>({ x: 0, y: 0, k: 0 });
-  const fit = useCallback(() => { const b = box.current!; return Math.min(b.clientWidth, b.clientHeight) / (REACH * 2 + 20); }, []);
+  const fit = useCallback(() => { const b = box.current!; return Math.min(b.clientWidth, b.clientHeight) / (REACH * 2 + 190); }, []);
   /** Põe o mapa no lugar pedido, sem deixar ele sumir da tela. */
   const place = useCallback((p: Pose, glide = false) => {
     const b = box.current!, w = world.current!, k = Math.max(Math.min(fit(), 1), Math.min(MAX_ZOOM, p.k)), lim = REACH * k * 0.92, room = (size: number) => Math.max(0, lim - size / 2 + 60);
@@ -186,15 +197,14 @@ function TreeView({ tree, points, picked, onPick }: { tree: string[]; points: nu
   const states = useMemo(() => new Map(TREE.map((n): [string, Look] => { const b = barrier(tree, n, points); return [n.id, b === "owned" ? "on" : b === null ? "ready" : "off"]; })), [tree, points]);
   const focusable = picked ?? "MIR-root";
   return (
-    <div ref={box} role="group" aria-label={t.tree.map} className="relative min-h-0 flex-1 cursor-grab touch-none overflow-hidden select-none active:cursor-grabbing">
-      <PixelBackdrop />
-      <div aria-hidden className="absolute inset-0 bg-px-ink/45" />
+    <div ref={box} role="group" aria-label={t.tree.map} className="relative isolate min-h-0 flex-1 cursor-grab touch-none overflow-hidden select-none active:cursor-grabbing">
+      <Texture still draw={astral} />
       <div ref={world} className="absolute top-0 left-0 size-0 origin-top-left">
         <canvas ref={wood} aria-hidden className="absolute max-w-none pixelated" style={{ left: -REACH, top: -REACH, width: REACH * 2, height: REACH * 2 }} />
         {ARM_KEYS.map((arm, a) => {
           const turn = ((-90 + a * 60) * Math.PI) / 180;
           return (
-            <p key={arm} className="pointer-events-none absolute flex flex-col items-center whitespace-nowrap text-shadow-pixel" style={{ left: Math.cos(turn) * 850, top: Math.sin(turn) * (Math.abs(Math.sin(turn)) > 0.9 ? 878 : 850), transformOrigin: `${50 - Math.sign(Math.round(Math.cos(turn) * 9)) * 50}% 50%`, transform: `translate(${-50 + Math.sign(Math.round(Math.cos(turn) * 9)) * 50}%, -50%) scale(var(--label))`, color: ARM_COLOR[arm] }}>
+            <p key={arm} className="pointer-events-none absolute flex flex-col items-center whitespace-nowrap text-shadow-pixel" style={{ left: Math.cos(turn) * 850, top: Math.sin(turn) * (Math.abs(Math.sin(turn)) > 0.9 ? 912 : 850), transformOrigin: `${50 - Math.sign(Math.round(Math.cos(turn) * 9)) * 50}% 50%`, transform: `translate(${-50 + Math.sign(Math.round(Math.cos(turn) * 9)) * 50}%, -50%) scale(var(--label))`, color: ARM_COLOR[arm] }}>
               {t.arms[arm]}<span className="text-dl-text">{t.tree.spent(spent(tree, arm), armCost[arm])}</span>
             </p>
           );
@@ -213,7 +223,8 @@ function TreeView({ tree, points, picked, onPick }: { tree: string[]; points: nu
           );
         })}
       </div>
-      <div className="absolute bottom-4 left-4 flex gap-3">
+      <Texture still draw={frame} className="" />
+      <div className="absolute bottom-9 left-9 flex gap-3">
         <button type="button" aria-label={t.tree.zoomOut} title={t.tree.zoomOut} onClick={() => zoom(1 / 1.4, 0, 0, true)} className={`${pixelBtn} w-11`}><Sign d="M0 4h9v2H0z" /></button>
         <button type="button" aria-label={t.tree.zoomIn} title={t.tree.zoomIn} onClick={() => zoom(1.4, 0, 0, true)} className={`${pixelBtn} w-11`}><Sign d="M4 0h2v4h4v2H6v4H4V6H0V4h4z" /></button>
         <button type="button" aria-label={t.tree.fit} title={t.tree.fit} onClick={() => place({ x: 0, y: 0, k: 0 }, true)} className={`${pixelBtn} w-11`}><Sign d="M0 0h4v2H2v2H0zM6 0h4v4H8V2H6zM0 6h2v2h2v2H0zM8 6h2v4H6V8h2z" /></button>

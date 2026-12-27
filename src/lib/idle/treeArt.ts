@@ -31,17 +31,17 @@ export function nodeArt(n: TreeNode, look: Look): string {
   const icon = iconOf(n), key = `${n.kind}|${n.arm}|${look}|${icon}`, hit = urls.get(key);
   if (hit) return hit;
   const [size, zoom] = SIZE[n.kind], { c, g } = canvas(size, size), color = ARM_COLOR[n.arm], mid = (size - 1) / 2, r = size / 2 - 0.5;
-  const rim = look === "on" ? color : look === "ready" ? mix(color, "#47727c", 0.25) : "#365660";
+  const rim = look === "on" ? color : look === "ready" ? mix(color, "#d9a040", 0.25) : "#6b5160";
   const ring = n.kind === "final" || n.kind === "big" || n.kind === "strong" ? 3 : 2;
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const dx = x - mid, dy = y - mid, at = (k: number) => inside(n.kind, dx, dy, r - k);
     if (!at(0)) continue;
     // contorno, aro com luz em cima, sombra e o fundo
-    const face = look === "on" ? mix(color, "#0b191f", 0.62 + (dy / size) * 0.3) : look === "ready" ? mix("#122831", color, 0.1) : "#0d1d24";
+    const face = look === "on" ? mix(color, "#160d18", 0.58 + (dy / size) * 0.3) : look === "ready" ? mix("#33203a", color, 0.14) : "#21162a";
     g.fillStyle = !at(1) ? INK : !at(ring) ? (dy + dx * 0.4 < -size * 0.12 ? mix(rim, "#fff3cf", look === "off" ? 0.12 : 0.45) : dy > size * 0.24 ? mix(rim, INK, 0.35) : rim) : !at(ring + 1) ? mix(face, INK, 0.55) : face;
     g.fillRect(x, y, 1, 1);
   }
-  const dim = (hex: string) => (look === "off" ? mix(hex, "#29464f", 0.66) : look === "ready" ? mix(hex, "#1b3640", 0.12) : hex);
+  const dim = (hex: string) => (look === "off" ? mix(hex, "#5a4558", 0.5) : look === "ready" ? mix(hex, "#33203a", 0.08) : hex);
   const inks: Record<string, string> = { "#": dim(color), o: dim(mix(color, "#fff3cf", 0.55)), d: dim(mix(color, "#170d2b", 0.5)), w: dim(CREAM) };
   const rows = icon.split("/"), left = Math.round((size - rows[0].length * zoom) / 2), top = Math.round((size - rows.length * zoom) / 2);
   for (const shadow of [true, false]) rows.forEach((row, y) => [...row].forEach((ch, x) => {
@@ -70,7 +70,7 @@ function path(a: P, b: P, seed: number, bend: number): P[] {
   const far = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(far), nx = -(b[1] - a[1]) / far, ny = (b[0] - a[0]) / far, off = (noise(seed) - 0.5) * bend * far;
   return Array.from({ length: n + 1 }, (_, i) => { const t = i / n, s = Math.sin(t * Math.PI) * off + Math.sin(t * 9 + seed) * 0.8; return [a[0] + (b[0] - a[0]) * t + nx * s, a[1] + (b[1] - a[1]) * t + ny * s] as const; });
 }
-const WOOD = ["#241824", "#4a2f35", "#6d463f", "#94664c"] as const;
+const WOOD = ["#3a2430", "#6b4238", "#946040", "#c98f4e"] as const;
 
 /** A maçã amaldiçoada: vermelha, mordida e soltando almas. */
 function apple(g: G, x: number, y: number) {
