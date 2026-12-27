@@ -120,6 +120,8 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-27 — Jogo idle: a aura de cada carta vem do personagem, nunca da borda ou da arte dela (fogo só no Infernus). Em carta comum ela é discreta; em especial, inteira.
 - 2026-12-27 — Editor: o Armário do Cards Game, no formulário da carta, troca cores de roupa, cabelo e pele, chapéu, rosto, costas e aura, com prévia animada. A escolha fica na própria carta.
 - 2026-12-27 — Jogo idle: o poder de cada herói fica no palco, em dourado com uma espada: ao lado do nome no palco largo e em linha própria no estreito, para 4 dígitos nunca cortarem o nome. De 10 mil em diante vira "10k".
+- 2026-12-27 — Jogo idle: a aura passa a vir da borda da carta, uma para cada borda e nas cores dela, e só existe em carta especial. Substitui a aura por personagem; sem escolha à mão no Editor, para carta e boneco nunca discordarem.
+- 2026-12-27 — Jogo idle: cabeça, rosto e costas viram cosméticos (71 peças) que caem nas runs, com raridade e um poder pequeno. A chance é por item que cai, de 1 em 60 (Initiate) a 1 em 10.000 (Eternus). Ficam numa coleção fora da mochila, um de cada; repetido vira almas. O que falta aparece em silhueta, com a chance escrita.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.
