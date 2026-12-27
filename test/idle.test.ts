@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createSim, heroPower, step, type HeroBuild, type Sim, type SimEvent } from "../src/lib/idle/engine";
 import { activeSet, rand, rollBossLoot, rollRarity, rarityRank, type Gear, type Item } from "../src/lib/idle/items";
+import { SPECIALS } from "../src/lib/idle/specials";
 import { BAG_MAX, addLoot, equip, equipBest, newSave, parseSave, scrap, unequip, upgrade, type Save } from "../src/lib/idle/save";
 
 const stats = { MIR: 85, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 };
@@ -70,6 +71,67 @@ describe("jogo idle: luta", () => {
     const log = play(createSim(11, team([{ relic: item(1, "relic:cheatDeath") }, { relic: item(2, "relic:rejuvenator") }, {}])));
     expect(log.filter((e) => e.t === "immortal")).toHaveLength(1);
     expect(log.filter((e) => e.t === "revive")).toHaveLength(1);
+  });
+});
+
+/** Luta com o herói no meio até ele soltar o especial; devolve a luta e o que aconteceu naquele instante. */
+function castOf(hero: string, position = "Carry", seed = 5, life = 0.6) {
+  const builds = team();
+  builds[1] = { ...builds[1], position, hero };
+  const sim = createSim(seed, builds);
+  for (let i = 0; i < 6000; i++) {
+    for (const u of sim.units) if (u.side === "hero") u.hp = u.maxHp * life;
+    step(sim);
+    const events = sim.events.splice(0), cast = events.find((e) => e.t === "ability" && sim.units.find((u) => u.id === e.id)?.hero === hero);
+    if (cast?.t === "ability") return { sim, events, main: sim.units.find((u) => u.id === cast.to)! };
+  }
+  throw new Error(`${hero} não soltou o especial`);
+}
+
+describe("jogo idle: especial de cada herói", () => {
+  it("pelo menos 10 heróis ajudam o time de verdade, em qualquer função da carta", () => {
+    const helpers = Object.keys(SPECIALS).filter((k) => SPECIALS[k].heal || SPECIALS[k].ward || SPECIALS[k].fury || (SPECIALS[k].weak && SPECIALS[k].all! < 1));
+    expect(helpers.length).toBeGreaterThanOrEqual(10);
+    for (const hero of helpers) for (const position of ["Frontline", "Carry", "Suporte"]) {
+      const { sim } = castOf(hero, position), helped = sim.units.some((u) => (u.side === "hero" ? u.shield > 0 || u.fury > 0 : u.weak > 0));
+      expect(helped || !!SPECIALS[hero].heal, `${hero} ${position}`).toBe(true);
+    }
+  });
+
+  it("Kelvin cura mais que a Paige, e só ela fere os inimigos junto", () => {
+    // todos feridos o tempo todo, para a cura não ser cortada pela vida cheia
+    const healed = (hero: string) => castOf(hero, "Carry", 5, 0.3).events.reduce((n, e) => (e.t === "heal" ? n + e.n : n), 0);
+    expect(healed("Paige")).toBeGreaterThan(0);
+    expect(healed("Kelvin")).toBeGreaterThan(healed("Paige") * 1.5);
+    expect(SPECIALS.Kelvin.all ?? SPECIALS.Kelvin.one).toBeUndefined();
+    expect(castOf("Paige").events.some((e) => e.t === "damage" && e.side === "enemy")).toBe(true);
+  });
+
+  it("Vyper petrifica e Haze adormece: o alvo fica parado de 1 a 1,5 segundo", () => {
+    for (const [hero, form] of [["Vyper", "stone"], ["Haze", "sleep"]] as const) {
+      // procura uma luta em que o alvo sobrevive ao golpe
+      const { sim, main } = Array.from({ length: 30 }, (_, i) => castOf(hero, "Suporte", i + 1)).find((c) => !c.main.dead && c.main.form === form)!;
+      const x = main.x;
+      let held = 0;
+      while (main.form === form && !main.dead && held < 99) { step(sim); held++; expect(main.x).toBe(x); expect(sim.events.splice(0).some((e) => e.t === "attack" && e.from === main.id)).toBe(false); }
+      expect(held).toBeLessThanOrEqual(15);
+      if (!main.dead) expect(held).toBeGreaterThanOrEqual(10);
+    }
+  });
+
+  it("Violet solta três golpes, um depois do outro", () => {
+    const { sim } = castOf("Violet");
+    expect(sim.due).toHaveLength(2);
+    for (let i = 0; i < 7; i++) step(sim);
+    expect(sim.due).toHaveLength(0);
+  });
+
+  it("luta salva antes dos especiais novos continua de onde parou", () => {
+    const sim = createSim(5, team());
+    for (let i = 0; i < 300; i++) step(sim);
+    const old = JSON.parse(JSON.stringify(sim, (k, v) => (["hero", "fury", "weak", "form", "formFor", "due"].includes(k) ? undefined : v))) as Sim;
+    for (let i = 0; i < 2000 && old.phase !== "dead"; i++) step(old);
+    expect(old.units.every((u) => Number.isFinite(u.hp) && Number.isFinite(u.cd))).toBe(true);
   });
 });
 

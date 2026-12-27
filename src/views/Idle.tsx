@@ -56,7 +56,7 @@ export function Idle() {
   const cards = useMemo(() => SEATS.map((_, i) => players.find((p) => p.id === save.team[i]) ?? players.find((p) => p.id === starters[i])), [players, save.team, starters]);
   // vaga sem carta (site sem dados) vira um recruta básico, para o jogo nunca ficar sem time
   const heroes = useMemo(() => cards.map((p, i): HeroInfo => (p
-    ? { id: p.id, name: p.name, position: p.position, stats: p.stats }
+    ? { id: p.id, name: p.name, position: p.position, stats: p.stats, hero: p.hero }
     : { id: `recruit-${i}`, name: t.recruit, position: SEATS[i], stats: { MIR: 60, MAC: 60, SUP: 60, MOV: 60, POL: 60, CON: 60 } })), [cards, t.recruit]);
   useEffect(() => { game.setHeroes(heroes); }, [game, heroes]);
 
