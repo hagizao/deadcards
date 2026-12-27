@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { useLocale, useT } from "../../lib/i18n";
 import { heroPower } from "../../lib/idle/engine";
+import { drawHide, onPaper } from "../../lib/idle/furnitureArt";
 import type { Game, HeroInfo, View } from "../../lib/idle/game";
 import { SLOTS, itemPower, relicOf, scrapValue, setOf, slotOf, upgradeCost, type Item, type Slot } from "../../lib/idle/items";
 import { short } from "../../lib/idle/render";
@@ -8,6 +9,9 @@ import { BAG_MAX, buildOf, equip, equipBest, relicTaken, scrap, unequip, upgrade
 import { IDLE } from "../../lib/idle/text";
 import { rarityOf } from "../../lib/idle/view";
 import { ItemBonus, ItemIcon, ItemName, PixelButton, Soul } from "./pixel";
+import { Paper, Texture } from "./Texture";
+
+const hide = (g: CanvasRenderingContext2D, box: { w: number; h: number }) => drawHide(g, box.w, box.h);
 
 /** Mochila ao lado do time: mostra o que serve no espaço escolhido, e tudo se a pessoa pedir. A seta marca o que deixa o herói escolhido mais forte. */
 export function Bag({ game, view, heroes, picked, onPick }: { game: Game; view: View; heroes: HeroInfo[]; picked: { hero: number; slot: Slot }; onPick: (p: { hero: number; slot: Slot }) => void }) {
@@ -35,7 +39,8 @@ export function Bag({ game, view, heroes, picked, onPick }: { game: Game; view: 
   const shown = all ? items : fitting;
   const taken = open && relicTaken(save, hero, open.item);
   return (
-    <section className="pixel-panel flex flex-col pixel-tan" aria-labelledby="idle-bag">
+    <section className="pixel-panel isolate flex flex-col pixel-tan" aria-labelledby="idle-bag">
+      <Texture still draw={hide} />
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 pixel-leather">
         <h2 id="idle-bag" className="font-pixel text-pixel text-dl-text">{t.bag(save.bag.length, BAG_MAX)}</h2>
         <div className="flex flex-wrap items-center gap-4">
@@ -91,21 +96,21 @@ function ItemSheet({ item, delta, sameSet, souls, camp, note, onUpgrade, childre
   const locale = useLocale();
   const tier = rarityOf(item.rarity), relic = relicOf(item), set = setOf(item), cost = upgradeCost(item);
   return (
-    <div className="flex flex-col gap-3 font-pixel text-pixel">
+    <Paper quiet={delta === undefined} seal={tier.c} className="font-pixel text-pixel">
       <div className="flex items-start gap-4">
         <span className="flex size-14 shrink-0 items-center justify-center pixel-slot" style={{ "--px-edge": tier.c, "--px-tint": tier.c } as React.CSSProperties}><ItemIcon item={item} className="size-9" /></span>
         <div className="flex min-w-0 flex-col">
-          <p className="text-pretty" style={{ color: tier.c }}><ItemName item={item} /></p>
-          <p className="flex flex-wrap gap-x-3 text-px-dim">{tier.name}, {t.foundAt(item.wave).toLocaleLowerCase(locale)}{delta !== undefined && delta !== 0 && <span className={delta > 0 ? "text-emerald-300" : "text-red-300"}>{delta > 0 ? "+" : "−"}{short(Math.abs(delta))} {t.power.toLowerCase()}</span>}</p>
-          <p className="flex flex-wrap gap-x-3 text-dl-text empty:hidden"><ItemBonus item={item} /></p>
+          <p className="text-pretty" style={{ color: onPaper(tier.c) }}><ItemName item={item} /></p>
+          <p className="flex flex-wrap gap-x-3 text-px-paper-dim">{tier.name}, {t.foundAt(item.wave).toLocaleLowerCase(locale)}{delta !== undefined && delta !== 0 && <span className={delta > 0 ? "text-emerald-900" : "text-px-apple-dark"}>{delta > 0 ? "+" : "−"}{short(Math.abs(delta))} {t.power.toLowerCase()}</span>}</p>
+          <p className="flex flex-wrap gap-x-3 empty:hidden"><ItemBonus item={item} /></p>
         </div>
       </div>
-      {(relic || set) && !sameSet && <p className="text-pretty text-px-dim">{relic ? t.relicText[relic] : set && `${t.sets[set]}, ${t.setCount(3)}: ${t.setBonus[set]}`}</p>}
-      {note && <p className="text-amber-200">{note}</p>}
+      {(relic || set) && !sameSet && <p className="text-pretty text-px-paper-dim">{relic ? t.relicText[relic] : set && `${t.sets[set]}, ${t.setCount(3)}: ${t.setBonus[set]}`}</p>}
+      {note && <p className="text-px-apple-dark">{note}</p>}
       {camp && <div className="flex flex-wrap gap-3">
         {children}
         <PixelButton disabled={cost > souls} onClick={onUpgrade}>{t.upgrade} <Soul /><span className="text-px-soul">{short(cost)}</span></PixelButton>
       </div>}
-    </div>
+    </Paper>
   );
 }

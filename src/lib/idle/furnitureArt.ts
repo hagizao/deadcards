@@ -47,6 +47,45 @@ export function drawLeather(g: G, w: number, h: number) {
   corner(g, w, 0, -1, 1); corner(g, w, h, -1, -1);
 }
 
+/** Couro da mochila e do guarda-roupa: costura dos dois lados e grão. */
+export function drawHide(g: G, w: number, h: number) {
+  box(g, 0, 0, w, h, "#33201f"); mist(g, 0, 0, w, Math.min(60, h), "#4d302b", 0.6, 0); mist(g, 0, h - Math.min(80, h), w, Math.min(80, h), "#1b1014", 0, 0.7);
+  for (let i = 0; i < (w * h) / 70; i++) { const x = noise(i * 3) * w, y = noise(i * 5 + 1) * h; box(g, x, y, 1 + noise(i) * 2, 1, noise(i + 9) > 0.5 ? "#3f2927" : "#291819"); }
+  for (let y = 4; y < h - 4; y += 5) for (const x of [1, w - 2]) box(g, x, y, 1, 3, "#a87a3c");
+}
+/** Placa de um herói no armário: madeira com veludo na cor do time do lado do rosto. Escolhida, a moldura é de latão. */
+export function drawPlaque(g: G, w: number, h: number, tint: string, on: boolean) {
+  box(g, 0, 0, w, h, INK); box(g, 1, 1, w - 2, h - 2, on ? BRASS : "#7c4e28"); box(g, 1, 1, w - 2, 1, on ? "#fff0c0" : "#b87c40"); box(g, 1, 1, 1, h - 2, on ? "#ffe6a8" : "#a06a36"); box(g, 2, 2, w - 4, h - 4, INK);
+  planks(g, 3, 3, w - 6, h - 6, "#3a231b", 200);
+  const cloth = mix("#2a1216", tint, on ? 0.3 : 0.2), W = Math.round(w * 0.55);
+  for (let x = 0; x < W; x++) { const fold = Math.sin(x * 0.55) * 0.5 + Math.sin(x * 0.21 + 1) * 0.5; g.globalAlpha = 1 - (x / W) ** 2; box(g, 3 + x, 3, 1, h - 6, shade(cloth, fold * 0.14)); }
+  g.globalAlpha = 1; mist(g, 3, h - 12, w - 6, 9, INK, 0, 0.5);
+}
+/** Vitrine do herói escolhido: cortina na cor do time, lâmpada em cima e o tablado onde ele pisa. Devolve onde fica o pé. */
+export function drawStand(g: G, w: number, h: number, tint: string): { x: number; y: number } {
+  const cx = Math.round(w * 0.43), floor = h - 8, cloth = mix("#2a1216", tint, 0.34), lamp = mix(tint, "#ffd9a0", 0.55);
+  box(g, 0, 0, w, h, INK); box(g, 1, 1, w - 2, h - 2, "#8a5c26"); box(g, 1, 1, w - 2, 1, "#ffe6a8"); box(g, 1, 1, 1, h - 2, BRASS); box(g, 2, 2, w - 4, h - 4, INK);
+  for (let x = 3; x < w - 3; x++) { const fold = Math.sin(x * 0.55) * 0.5 + Math.sin(x * 0.21 + 1) * 0.5, side = Math.abs(x - cx) / w; box(g, x, 3, 1, floor - 3, shade(cloth, fold * 0.16 - side * side * 0.9)); }
+  mist(g, 3, 3, w - 6, 8, INK, 0.85, 0);
+  g.save(); g.beginPath(); g.rect(3, 3, w - 6, floor - 3); g.clip(); glow(g, cx, 6, h * 0.8, lamp, 0.4); glow(g, cx, floor, w * 0.5, lamp, 0.3); g.restore();
+  box(g, cx - 1, 2, 2, 2, "#5c3812"); taper(g, cx, 3, 5, 11, 4, "#8a5c26"); box(g, cx - 5, 6, 11, 1, BRASS); box(g, cx - 2, 7, 5, 2, "#fff6d0");
+  box(g, 3, floor, w - 6, h - floor - 3, "#6b4426"); box(g, 3, floor, w - 6, 1, "#d39a56"); box(g, 3, floor + 2, w - 6, 1, "#4a2d1c"); pool(g, cx, floor + 1, 15, 2, "#23130e", 0.9);
+  return { x: cx, y: floor + 1 };
+}
+/** Mapa da batalha, em papel: morros, mata e o caminho tracejado do time até o X dos inimigos, à direita. */
+export function drawMap(g: G, w: number, h: number) {
+  drawPaper(g, w, h, "#b04a34");
+  const ink = "#c4a066", W = w - 10, H = h - 10;
+  // curvas de nível em dois morros
+  for (const [mx, my, big] of [[0.2, 0.62, 30], [0.78, 0.34, 26]] as const) for (let r = 6; r < big; r += 6) for (let i = 0; i < r * 7; i++) { const a = (i / (r * 7)) * Math.PI * 2, R = r + Math.sin(a * 3 + mx * 9) * 2.4, x = 5 + W * mx + Math.cos(a) * R * 1.5, y = 5 + H * my + Math.sin(a) * R; if (i % 9 < 7 && x > 5 && x < w - 7 && y > 5 && y < h - 7) box(g, x, y, 1, 1, ink); }
+  // mata
+  for (let i = 0; i < 9; i++) { const x = 9 + noise(i * 7 + 2) * (W - 14), y = 9 + noise(i * 11 + 5) * (H - 12); box(g, x, y, 1, 4, ink); box(g, x - 2, y, 5, 1, ink); box(g, x - 1, y - 2, 3, 1, ink); }
+  // caminho e X
+  const y0 = h - 11; for (let x = 12; x < w - 22; x += 6) box(g, x, y0 + Math.sin(x * 0.07) * 2, 3, 1, "#8c5a34");
+  for (let k = -3; k <= 3; k++) { box(g, w - 15 + k, y0 + k, 2, 1, "#a83426"); box(g, w - 15 + k, y0 - k, 2, 1, "#a83426"); }
+  for (const [x, y, sx, sy] of [[1, 1, 1, 1], [w - 4, 1, -1, 1], [1, h - 4, 1, -1], [w - 4, h - 4, -1, -1]] as const) { disc(g, x + 2 * sx, y + 2 * sy, 2, 2, "#5c3812"); box(g, x + 2 * sx - 1, y + 2 * sy - 1, 2, 2, BRASS); }
+}
+
 /** Cor clara do jogo escurecida até dar leitura em cima do papel. */
 export const onPaper = (color: string) => `color-mix(in oklab, ${color} 42%, var(--color-px-paper-ink))`;
 

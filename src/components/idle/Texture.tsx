@@ -12,7 +12,7 @@ export function Texture({ draw, still, className = "-z-10" }: { draw: (g: Canvas
 }
 
 /** Ficha de papel: o que foi escolhido na loja ou na árvore, com uma faixa na cor da raridade ou do braço. */
-export function Paper({ seal, className = "", children }: { seal: string; className?: string; children: ReactNode }) {
+export function Paper({ seal, quiet, className = "", children }: { seal: string; /** Não avisa o leitor de tela quando muda. */ quiet?: boolean; className?: string; children: ReactNode }) {
   const draw = useCallback((g: CanvasRenderingContext2D, box: SceneBox) => drawPaper(g, box.w, box.h, seal), [seal]);
-  return <div aria-live="polite" className={`relative isolate flex flex-col gap-3 px-6 pt-5 pb-6 text-px-paper-ink ${className}`}><Texture still draw={draw} />{children}</div>;
+  return <div aria-live={quiet ? undefined : "polite"} className={`relative isolate flex flex-col gap-3 px-6 pt-5 pb-6 text-px-paper-ink ${className}`}><Texture still draw={draw} />{children}</div>;
 }

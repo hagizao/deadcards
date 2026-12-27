@@ -136,6 +136,8 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-27: Cards Game, melhoria de equipamento: cada nível custa 8% a mais que o anterior e o preço de partida subiu cerca de onze vezes, porque a arma subia rápido demais.
 - 2026-12-27: Cards Game, placas do Esconderijo: no desktop os botões são peças do cenário (placa de tábuas, letreiro de lâmpadas e cavalete), e não botões por cima dele. No celular continuam embaixo da cena, para o dedo.
 - 2026-12-27: Cards Game, loja e árvore trocam o painel azul liso por material: viga de madeira com lâmpadas no alto, armário com nichos de veludo na loja, céu noturno e couro na árvore, e papel para a ficha do que foi escolhido. O dono achou o azul liso feio.
+- 2026-12-27: Cards Game, item raro na loja: o enfeite cresce com a raridade. Oracle ganha luz em leque, Ascendant moldura na cor dela e estrelas, Eternus um brilho que corre pela moldura. As três primeiras ficam lisas, para o raro se destacar. Com movimento reduzido, tudo fica parado.
+- 2026-12-27: Cards Game, abas Time e Formação seguem os materiais da loja: armário de madeira com uma placa por herói e o escolhido de corpo inteiro na vitrine, já vestido; mochila e coleções em couro com a ficha em papel; formação em cima de um mapa de papel.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.

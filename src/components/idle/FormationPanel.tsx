@@ -2,10 +2,15 @@ import { useState } from "react";
 import { ScaledCard } from "../CardPicker";
 import { useT } from "../../lib/i18n";
 import { FORMATIONS, SEATS as SPOTS, orderOf, type FormationKey } from "../../lib/idle/engine";
+import { drawCabinet, drawMap } from "../../lib/idle/furnitureArt";
 import type { Game, HeroInfo, View } from "../../lib/idle/game";
 import { IDLE } from "../../lib/idle/text";
 import type { Player } from "../../lib/types";
 import { PixelButton, pixelBtn } from "./pixel";
+import { Texture } from "./Texture";
+
+const table = (g: CanvasRenderingContext2D, box: { w: number; h: number }) => drawCabinet(g, box.w, box.h);
+const map = (g: CanvasRenderingContext2D, box: { w: number; h: number }) => drawMap(g, box.w, box.h);
 
 /** Três bonecos, um por lugar da frente para trás: escudo, rifle e cajado. Olham para a direita, como no palco. */
 const BODIES = [
@@ -28,7 +33,7 @@ export const Marks = ({ shape }: { shape: FormationKey }) => {
   );
 };
 
-/** Barra com a forma do time; aberta, mostra quem fica em qual linha, com a carta de cada um. Clicar na carta abre ela em destaque; mudar só com o time no acampamento. */
+/** Mesa de guerra: a forma do time em cima e o mapa com as cartas embaixo. Aberta, mostra quem fica em qual linha, com a carta de cada um. Clicar na carta abre ela em destaque; mudar só com o time no acampamento. */
 export function FormationPanel({ game, view, cards, heroes, onOpenCard, onSwap }: { game: Game; view: View; cards: (Player | undefined)[]; heroes: HeroInfo[]; onOpenCard: (id: string) => void; onSwap: (hero: number) => void }) {
   const t = useT(IDLE);
   const [open, setOpen] = useState(false);
@@ -43,14 +48,15 @@ export function FormationPanel({ game, view, cards, heroes, onOpenCard, onSwap }
     game.edit((s) => ({ ...s, formation: { key: formation.key, order: next } }));
   };
   return (
-    <section className="pixel-panel flex flex-col gap-4 p-3 sm:px-4" aria-labelledby="idle-formation">
+    <section className="pixel-panel isolate flex flex-col gap-4 p-4 pixel-tan sm:p-5" aria-labelledby="idle-formation">
+      <Texture still draw={table} />
       {/* recolhida: só a forma do time; as cartas abrem quando a pessoa quer mexer */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <h2 id="idle-formation" className="font-pixel text-pixel text-dl-text">{t.formation}: <span className="text-px-gold">{t.formations[formation.key]}</span></h2>
-        <div className="flex flex-1 flex-wrap items-center justify-between gap-3 sm:justify-end">
-          <div role="group" aria-label={t.formation} className="flex w-full gap-3 sm:w-auto">
+        <h2 id="idle-formation" className="flex w-full flex-wrap items-baseline justify-between gap-x-4 font-pixel text-pixel text-dl-text"><span className="font-pixel-display text-pixel-title text-px-gold text-shadow-pixel">{t.formation}</span> <span className="text-shadow-pixel">{t.formations[formation.key]}</span></h2>
+        <div className="flex flex-1 flex-wrap items-center justify-between gap-3">
+          <div role="group" aria-label={t.formation} className="flex w-full gap-3 sm:w-auto sm:flex-1">
             {FORMATIONS.map((key) => (
-              <PixelButton key={key} pressed={formation.key === key} disabled={!camp} label={t.formations[key]} className="flex-1 px-1! py-1 sm:w-26 sm:flex-none" onClick={() => { setHeld(null); game.edit((s) => ({ ...s, formation: { ...s.formation, key } })); }}><Marks shape={key} /></PixelButton>
+              <PixelButton key={key} pressed={formation.key === key} disabled={!camp} label={t.formations[key]} className="flex-1 px-1! py-1.5" onClick={() => { setHeld(null); game.edit((s) => ({ ...s, formation: { ...s.formation, key } })); }}><Marks shape={key} /></PixelButton>
             ))}
           </div>
           <button type="button" aria-expanded={open} aria-controls="idle-cards" onClick={() => { setHeld(null); setOpen(!open); }} className={`${pixelBtn} w-full text-dl-text sm:w-auto xl:hidden`}>
@@ -61,8 +67,9 @@ export function FormationPanel({ game, view, cards, heroes, onOpenCard, onSwap }
       </div>
 
       {/* na gaveta do desktop as cartas ficam sempre abertas */}
-      <div id="idle-cards" className={`flex-col gap-4 ${open ? "flex" : "hidden xl:flex"}`}>
-      <p className="font-pixel text-pixel text-pretty text-px-dim">{camp ? t.formationHint : t.locked}</p>
+      <div id="idle-cards" className={`relative isolate flex-col gap-4 px-4 pt-5 pb-10 sm:px-5 ${open ? "flex" : "hidden xl:flex"}`}>
+      <Texture still draw={map} />
+      <p className="font-pixel text-pixel text-pretty text-px-paper-ink">{camp ? t.formationHint : t.locked}</p>
       {/* da retaguarda à frente, como no palco; as três cartas ficam sempre lado a lado, para a altura não mudar com a formação */}
       <div className="grid grid-cols-3 gap-3 sm:gap-6">
         {Array.from({ length: lines }, (_, i) => lines - 1 - i).map((line) => {
@@ -74,7 +81,7 @@ export function FormationPanel({ game, view, cards, heroes, onOpenCard, onSwap }
                   const hero = order[seat], card = cards[hero], down = view.heroes[hero]?.dead && !camp;
                   return (
                     <div key={seat} className="flex min-w-0 flex-1 flex-col items-stretch gap-3">
-                      <div className={`mx-auto w-full max-w-40 transition-opacity ${down ? "opacity-45" : ""} ${held === seat ? "outline-4 outline-offset-2 outline-px-gold" : ""}`}>
+                      <div className={`mx-auto w-full max-w-40 transition-opacity ${down ? "opacity-45" : ""} ${held === seat ? "outline-4 outline-offset-2 outline-px-apple" : ""}`}>
                         {card ? <ScaledCard player={card} onOpen={() => onOpenCard(card.id)} /> : <div className="mx-auto flex aspect-295/430 w-full max-w-[295px] items-center justify-center font-pixel-display text-pixel-title text-px-dim pixel-slot">?</div>}
                       </div>
                       <PixelButton className="px-1!" pressed={held === seat} disabled={!camp} label={t.seat(heroes[hero].name, t.lines(line, lines))} onClick={() => move(seat)}>{held !== null && held !== seat ? t.here : t.move}</PixelButton>
@@ -83,7 +90,7 @@ export function FormationPanel({ game, view, cards, heroes, onOpenCard, onSwap }
                   );
                 })}
               </div>
-              <p className={`border-t-4 pt-2 text-center font-pixel text-pixel ${line === 0 ? "border-px-gold text-px-gold" : "border-px-rim text-px-dim"}`}>{t.lines(line, lines)}</p>
+              <p className={`border-t-4 pt-2 text-center font-pixel text-pixel ${line === 0 ? "border-px-apple text-px-apple-dark" : "border-px-paper-dim text-px-paper-dim"}`}>{t.lines(line, lines)}</p>
             </div>
           );
         })}
