@@ -11,13 +11,13 @@ import { playSound, soundOf } from "../../lib/idle/sound";
 import { IDLE } from "../../lib/idle/text";
 import { drawDesk, drawNight } from "../../lib/idle/trainingArt";
 import { TRAINING } from "../../lib/idle/trainingText";
-import { treeNode } from "../../lib/idle/tree";
-import { nodeArt } from "../../lib/idle/treeArt";
+import type { Arm } from "../../lib/idle/tree";
 import { rarityOf } from "../../lib/idle/view";
 import { Cart, ChestIcon, Podium, Scroll } from "./DrawerTab";
 import { ItemIcon, ItemName, PixelButton } from "./pixel";
 import { Stand } from "./TeamPanel";
 import { Texture } from "./Texture";
+import { TreeTour } from "./TreeTour";
 import { canMini } from "./useMini";
 import { usePixelScene, type SceneBox } from "./usePixelScene";
 
@@ -28,7 +28,6 @@ import { usePixelScene, type SceneBox } from "./usePixelScene";
 const STEPS = ["team", "fight", "gear", "level", "leave", "chest", "rest"] as const;
 type Step = (typeof STEPS)[number];
 const GIFT: Item = { uid: 1, def: "baxter:weapon", rarity: "oracle", wave: 1, lvl: 0 };
-const ROOTS = [["atk", "MIR"], ["hp", "CON"], ["magic", "POL"]] as const;
 type Draw = (g: CanvasRenderingContext2D, box: SceneBox, t: number, calm: boolean) => void;
 
 export function Training({ heroes, skins, names, home, onClose, onStart }: { heroes: HeroInfo[]; skins: HeroSkin[]; names: string[]; /** No Esconderijo, o fim do treino já começa a primeira run. */ home: boolean; onClose: () => void; onStart: () => void }) {
@@ -36,7 +35,7 @@ export function Training({ heroes, skins, names, home, onClose, onStart }: { her
   const [el, setEl] = useState<HTMLDialogElement | null>(null);
   useEffect(() => { el?.showModal(); }, [el]);
   const [step, setStep] = useState<Step>("team"), at = STEPS.indexOf(step);
-  const [dropped, setDropped] = useState(false), [taken, setTaken] = useState(false), [worn, setWorn] = useState(false), [node, setNode] = useState<string | null>(null);
+  const [dropped, setDropped] = useState(false), [taken, setTaken] = useState(false), [worn, setWorn] = useState(false), [node, setNode] = useState<Arm | null>(null), [touring, setTouring] = useState(true);
   const [away, setAway] = useState<"tab" | "mini" | null>(null), [tried, setTried] = useState<string[]>([]);
   const [night, setNight] = useState<"before" | "running" | "full" | "open">("before"), [hours, setHours] = useState(0);
   const [more, setMore] = useState<"shop" | "goals" | "rank" | null>(null);
@@ -64,7 +63,7 @@ export function Training({ heroes, skins, names, home, onClose, onStart }: { her
     team: t.team,
     fight: taken ? t.doom : dropped ? t.drop : t.fight,
     gear: worn ? t.stronger : t.fell,
-    level: node ? t.learned : t.level,
+    level: node ? t.learned : touring ? t.level : t.branch,
     leave: away ? (away === "tab" ? t.tabSays : t.miniSays) : t.leave,
     chest: { before: t.off, running: t.filling, full: t.full, open: t.opened }[night],
     rest: more ? t.more[more] : t.rest,
@@ -79,6 +78,16 @@ export function Training({ heroes, skins, names, home, onClose, onStart }: { her
     chest: night === "before" ? [t.shut, () => { setNight("running"); playSound("down"); }] : night === "open" ? [t.next, next] : [t.open, () => { setNight("open"); playSound("cosmetic"); }, night === "running"],
     rest: [home ? t.start : t.close, finish],
   };
+  const leaveBy = (k: "tab" | "mini") => { setAway(k); setTried((v) => (v.includes(k) ? v : [...v, k])); playSound("coin"); };
+  // clicar na cena faz a próxima coisa, e o que ainda estava acontecendo termina na hora
+  const nudge = (e: React.MouseEvent) => {
+    if ((e.target as Element).closest("button") || step === "rest") return;
+    if (step === "fight") { if (taken) next(); else if (dropped) pick(); else setDropped(true); }
+    else if (step === "level" && !node) setTouring(false);
+    else if (step === "leave" && tried.length < 2) leaveBy(tried.includes("tab") ? "mini" : "tab");
+    else if (step === "chest" && night === "running") { setHours(8); setNight("full"); playSound("loot"); }
+    else act[step][1]();
+  };
   const [label, run, off] = act[step], speech = says[step];
   const seated = useMemo(() => heroes.map(({ position }) => ({ position })), [heroes]);
   const hideout = useCallback<Draw>((g, box, time, still) => drawHideout(g, box.w, box.h, time, { skins, names, roles: seated, sign: idle.shop.sign, calm: still, cover: 0 }), [skins, names, seated, idle]);
@@ -90,10 +99,11 @@ export function Training({ heroes, skins, names, home, onClose, onStart }: { her
       <header className="flex shrink-0 items-center gap-4 px-4 py-3">
         <h2 className="font-pixel-display text-pixel-title text-px-gold max-sm:sr-only">{t.title}</h2>
         <ol aria-label={t.step(at + 1, STEPS.length)} className="flex flex-1 gap-1.5">{STEPS.map((s, i) => <li key={s} className={`h-2 flex-1 ${i < at ? "bg-px-gold" : i === at ? "bg-dl-text" : "bg-px-rim/50"}`} />)}</ol>
-        <PixelButton onClick={() => el?.close()}>{at === STEPS.length - 1 ? t.close : t.skip}</PixelButton>
+        {/* pula só este passo; Esc sai do treino */}
+        <PixelButton onClick={() => (at === STEPS.length - 1 ? el?.close() : next())}>{at === STEPS.length - 1 ? t.close : t.skip}</PixelButton>
       </header>
 
-      <div className="relative min-h-0 flex-1 overflow-hidden">
+      <div role="presentation" onClick={nudge} className={`relative min-h-0 flex-1 overflow-hidden ${step === "rest" ? "" : "cursor-pointer"}`}>
         {step === "team" && <Scene tall={205} wide={212} draw={hideout} />}
         {step === "fight" && <>
           <Fight heroes={heroes} skins={skins} names={names} calm={calm} doomed={taken} onDrop={() => setDropped(true)} onFall={next} />
@@ -113,23 +123,13 @@ export function Training({ heroes, skins, names, home, onClose, onStart }: { her
             </div>
           </div>
         )}
-        {step === "level" && (
-          <div className="flex size-full items-center justify-center bg-radial from-px-leather to-px-ink p-4 sm:gap-x-14">
-            <div className="flex items-start gap-x-3 sm:gap-x-14">{ROOTS.map(([key, arm]) => { const root = treeNode(`${arm}-root`), on = node === key; return root && (
-              <button key={key} type="button" aria-pressed={on} disabled={!!node} onClick={() => { setNode(key); playSound("cosmetic"); }}
-                className={`flex w-24 cursor-pointer flex-col items-center gap-3 text-center transition-[filter,opacity] hover:brightness-125 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 disabled:cursor-default disabled:hover:brightness-100 motion-reduce:transition-none sm:w-36 ${node && !on ? "opacity-35" : ""}`}>
-                <img src={nodeArt(root, on ? "on" : "ready")} alt="" className="size-22.5 pixelated" />
-                <span className={on ? "text-px-gold" : ""}>{t.nodes[key]}</span>
-              </button>
-            ); })}</div>
-          </div>
-        )}
+        {step === "level" && <TreeTour touring={touring} calm={calm} picked={node} onArrive={() => setTouring(false)} onPick={(arm) => { setNode(arm); playSound("cosmetic"); }} />}
         {step === "leave" && <div className="flex size-full flex-col">
           <div className="relative min-h-0 flex-1"><Scene tall={130} wide={170} draw={desk} /></div>
           <div className="flex min-h-34 shrink-0 flex-col items-center justify-between gap-3 bg-px-ink p-3 max-sm:min-h-46">
             {!away ? <span /> : <Facts list={[[true, t.facts.fight], [true, t.facts.levels], [true, t.facts.site]]} note={away === "mini" && !canMini() ? t.miniOnly : undefined} />}
             <div className="grid w-full max-w-md grid-cols-2 gap-4">
-              {(["tab", "mini"] as const).map((k) => <PixelButton key={k} pressed={away === k} className={`${tried.includes(k) || calm ? "" : "animate-pulse"}`} onClick={() => { setAway(k); setTried((v) => (v.includes(k) ? v : [...v, k])); playSound("coin"); }}>{t[k]}</PixelButton>)}
+              {(["tab", "mini"] as const).map((k) => <PixelButton key={k} pressed={away === k} className={`${tried.includes(k) || calm ? "" : "animate-pulse"}`} onClick={() => leaveBy(k)}>{t[k]}</PixelButton>)}
             </div>
           </div>
         </div>}
