@@ -3,7 +3,9 @@ import type { Tally } from "../../lib/idle/engine";
 import type { View } from "../../lib/idle/game";
 import { heroFace, short, type HeroSkin } from "../../lib/idle/render";
 import { IDLE } from "../../lib/idle/text";
-import { rarityOf } from "../../lib/idle/view";
+import { cosmetic } from "../../lib/idle/cosmetics";
+import { lookIcon } from "../../lib/idle/sprites";
+import { lookTier, rarityOf } from "../../lib/idle/view";
 import { ItemIcon, ItemName, PixelButton, Soul } from "./pixel";
 
 const COLUMNS = [["dealt", "bg-px-apple"], ["healed", "bg-emerald-500"], ["taken", "bg-px-rim"]] as const;
@@ -63,6 +65,20 @@ export function RunReport({ view, skins, names, onBack, onTeam }: { view: View; 
             ))}
           </tbody>
         </table>
+      )}
+
+      {!!run.looks?.length && (
+        <div className="flex flex-col gap-3 border-t-2 border-px-rim pt-3">
+          <h3 className="text-px-gold">{t.look.found}</h3>
+          <ul className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+            {run.looks.map(({ key, souls }, i) => { const look = cosmetic(key)!, tier = lookTier(look); return (
+              <li key={i} className="flex min-w-0 items-center gap-3">
+                <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden pixel-slot" style={{ "--px-edge": tier.c, "--px-tint": tier.c } as React.CSSProperties}><img src={lookIcon(look)} alt="" className="size-11 max-w-none pixelated" /></span>
+                <span className="flex min-w-0 flex-col"><span className="truncate" style={{ color: tier.c }}>{t.looks[key]}</span><span className="truncate text-px-dim">{souls ? t.look.again(souls.toLocaleString(locale)) : tier.name}</span></span>
+              </li>
+            ); })}
+          </ul>
+        </div>
       )}
 
       <div className="flex flex-col gap-3 border-t-2 border-px-rim pt-3">

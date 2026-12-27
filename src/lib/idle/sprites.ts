@@ -5,6 +5,8 @@ import { artOf } from "./heroes";
 import type { ArtPose } from "./heroes/kit";
 import type { SetKey, Slot } from "./items";
 import type { Form } from "./specials";
+import { mannequin } from "./heroes/gear";
+import type { Cosmetic } from "./cosmetics";
 import type { Part, Wardrobe } from "./wardrobe";
 
 /**
@@ -187,7 +189,7 @@ export function artSprite(hero: string, pose: ArtPose, frame: number, wear?: War
   return bake(`art|${hero}|${pose}${frame}|${styleKey(wear)}`, 136, 100, 60, 90, (_, g) => { const art = artOf(hero), b = new Brush(g, 60, 90); b.zoom = art?.zoom ?? 1; b.outfit = wear ? { wear } : null; art?.draw(b, pose, frame); });
 }
 const keys = new WeakMap<Wardrobe, string>();
-/** O armário em texto, para achar o desenho guardado. A aura fica de fora: ela é pintada à parte. */
+/** O armário em texto, para achar o desenho guardado. */
 function styleKey(wear?: Wardrobe): string {
   if (!wear) return "";
   let key = keys.get(wear);
@@ -267,6 +269,17 @@ export function itemIcon(def: string, rim: string): string {
   let url = iconCache.get(key);
   if (!url) {
     url = bake(`icon|${key}`, 18, 18, 0, 0, (p) => ICONS[def]?.((x, y, w, h, c) => p(x + 1, y + 1, w, h, c), rim)).img.toDataURL();
+    iconCache.set(key, url);
+  }
+  return url;
+}
+
+/** Ícone de um cosmético, vestido num manequim. Peça de cabeça e rosto fica mais perto que a das costas. */
+export function lookIcon(c: Cosmetic): string {
+  const key = `look:${c.key}`, [size, x, y] = c.slot === "back" ? [44, 26, 52] : c.slot === "hat" ? [22, 10, 34] : [22, 9, 28];
+  let url = iconCache.get(key);
+  if (!url) {
+    url = bake(key, size, size, x, y, (_, g) => mannequin(new Brush(g, x, y), { [c.slot]: c.key })).img.toDataURL();
     iconCache.set(key, url);
   }
   return url;

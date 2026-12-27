@@ -1,21 +1,20 @@
 import { useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { drawAura } from "../lib/idle/aura";
+import { auraOf, drawAura } from "../lib/idle/aura";
+import { BACKS, FACES, HATS, cosmetic, type LookKey } from "../lib/idle/cosmetics";
 import { artOf } from "../lib/idle/heroes";
 import type { ArtPose } from "../lib/idle/heroes/kit";
 import { glow } from "../lib/idle/render";
 import { sceneArt } from "../lib/idle/scenes";
 import { artSprite, canvas, partsOf } from "../lib/idle/sprites";
-import { AURAS, BACKS, FACES, GEAR, HATS, PARTS, auraOf, type Part, type Wardrobe as Wear } from "../lib/idle/wardrobe";
+import { LOOK_NAMES as NAMES } from "../lib/idle/text";
+import { PARTS, type Part, type Wardrobe as Wear } from "../lib/idle/wardrobe";
+import { FRAME_PRESETS } from "../lib/rarity";
 import type { Player } from "../lib/types";
 
 /** Armário do Editor: veste o boneco da carta no Cards Game, com a prévia mexendo ao lado. */
 
 const PART_NAMES: Record<Part, string> = { top: "Roupa de cima", sleeves: "Mangas", legs: "Calça ou saia", shoes: "Calçado", detail: "Detalhes", hair: "Cabelo", hat: "Chapéu ou rosto", skin: "Pele ou corpo" };
-const HAT_NAMES: Record<(typeof HATS)[number], string> = { cap: "Boné", tophat: "Cartola", witch: "Chapéu de bruxa", crown: "Coroa", horns: "Chifres", halo: "Auréola", phones: "Fone" };
-const FACE_NAMES: Record<(typeof FACES)[number], string> = { shades: "Óculos escuros", mask: "Máscara", visor: "Visor" };
-const BACK_NAMES: Record<(typeof BACKS)[number], string> = { cape: "Capa", scarf: "Cachecol", wings: "Asas" };
-const AURA_NAMES: Record<(typeof AURAS)[number], string> = { glow: "Brilho", sparks: "Fagulhas", orbit: "Órbita", storm: "Raios", circuit: "Circuito", smoke: "Névoa", souls: "Almas", ritual: "Círculo ritual", fire: "Chamas", flakes: "Flocos" };
 const POSES = [["idle", "Parado"], ["run", "Correndo"], ["attack", "Ataque"], ["special", "Especial"]] as const;
 /** Pontos do palco na prévia: o boneco maior, o Mo & Krill, cabe com folga para a aura. */
 const W = 144, H = 100, FOOT = 86, FLOOR = 148;
@@ -40,11 +39,11 @@ function Preview({ card, pose }: { card: Player; pose: ArtPose }) {
     const { c, g } = canvas(W, H);
     let raf = 0, from = performance.now(), last = live.current.pose;
     const loop = (now: number) => {
-      const { card: { hero, skin, special }, pose: p } = live.current, art = artOf(hero);
+      const { card: { hero, skin, special, frame }, pose: p } = live.current, art = artOf(hero);
       if (last !== p) { last = p; from = now; }
       const t = Math.max(0, now - from) / 1000;
       if (art) {
-        const step = poseAt(hero, p, still ? 0 : t), x = Math.round(W * 0.42 + step.x), y = Math.round(FOOT - step.y), aura = auraOf({ hero, skin, special });
+        const step = poseAt(hero, p, still ? 0 : t), x = Math.round(W * 0.42 + step.x), y = Math.round(FOOT - step.y), aura = auraOf({ special, frame });
         const walk = p === "run" && !still ? t * 62 : 0;
         for (const l of sceneArt("sewer").layers) { const off = Math.floor(walk * l.speed) % l.img.width; for (let u = -off - 40; u < W; u += l.img.width) g.drawImage(l.img, u, FOOT - FLOOR); }
         g.fillStyle = "rgb(0 0 0 / 0.42)"; g.fillRect(x - art.wide, FOOT - 1, art.wide * 2, 3); g.fillRect(x - art.wide + 3, FOOT - 2, art.wide * 2 - 6, 5);
@@ -77,15 +76,15 @@ function Color({ label, value, base, onChange }: { label: string; value?: string
   );
 }
 
-function Choice<K extends string>({ title, names, value, color, base, onPick, onColor }: { title: string; names: Record<K, string>; value?: K; color?: string; base?: string; onPick: (k: K | undefined) => void; onColor: (v: string | undefined) => void }) {
+function Choice<K extends LookKey>({ title, keys, value, color, base, onPick, onColor }: { title: string; keys: K[]; value?: K; color?: string; base?: string; onPick: (k: K | undefined) => void; onColor: (v: string | undefined) => void }) {
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-2 text-sm font-bold text-zinc-100">{title}</legend>
       <div className="flex flex-wrap gap-2">
         <Pick on={!value} onClick={() => onPick(undefined)}>Nada</Pick>
-        {(Object.keys(names) as K[]).map((k) => <Pick key={k} on={value === k} onClick={() => onPick(k)}>{names[k]}</Pick>)}
+        {keys.map((k) => <Pick key={k} on={value === k} onClick={() => onPick(k)}>{NAMES[k]}</Pick>)}
       </div>
-      {value && base && <Color label={`Cor: ${names[value].toLowerCase()}`} value={color} base={base} onChange={onColor} />}
+      {value && base && <Color label={`Cor: ${NAMES[value].toLowerCase()}`} value={color} base={base} onChange={onColor} />}
     </fieldset>
   );
 }
@@ -100,7 +99,7 @@ export default function Wardrobe({ card, onChange }: { card: Player; onChange: (
   };
   const dye = (part: Part, v: string | undefined) => { const colors = { ...skin.colors, [part]: v }; if (!v) delete colors[part]; set({ colors }); };
   const clothes = (colors: Partial<Record<Part, string>>) => set({ colors: { ...skin.colors, ...Object.fromEntries(Object.entries(colors).filter(([k]) => parts[k as Part])) } });
-  const own = auraOf({ hero: card.hero })!, aura = auraOf(card);
+  const aura = auraOf(card);
   return (
     <div className="@container">
     <div className="grid gap-6 @3xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
@@ -121,24 +120,13 @@ export default function Wardrobe({ card, onChange }: { card: Player; onChange: (
             {PARTS.filter((p) => parts[p]).map((p) => <Color key={p} label={PART_NAMES[p]} value={skin.colors?.[p]} base={parts[p]!} onChange={(v) => dye(p, v)} />)}
           </div>
         </fieldset>
-        <Choice title="Cabeça" names={HAT_NAMES} value={skin.hat} color={skin.hatColor} base={skin.hat && GEAR[skin.hat]} onPick={(hat) => set({ hat, hatColor: undefined })} onColor={(hatColor) => set({ hatColor })} />
-        <Choice title="Rosto" names={FACE_NAMES} value={skin.face} color={skin.faceColor} base={skin.face && GEAR[skin.face]} onPick={(face) => set({ face, faceColor: undefined })} onColor={(faceColor) => set({ faceColor })} />
-        <Choice title="Costas" names={BACK_NAMES} value={skin.back} color={skin.backColor} base={skin.back && GEAR[skin.back]} onPick={(back) => set({ back, backColor: undefined })} onColor={(backColor) => set({ backColor })} />
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-sm font-bold text-zinc-100">Aura</legend>
-          <div className="flex flex-wrap gap-2">
-            <Pick on={!skin.aura} onClick={() => set({ aura: undefined })}>Do herói ({AURA_NAMES[own.kind].toLowerCase()})</Pick>
-            <Pick on={skin.aura === "none"} onClick={() => set({ aura: "none", auraColor: undefined, auraColor2: undefined })}>Nenhuma</Pick>
-            {AURAS.map((k) => <Pick key={k} on={skin.aura === k} onClick={() => set({ aura: k })}>{AURA_NAMES[k]}</Pick>)}
-          </div>
-          {aura && (
-            <div className="grid gap-x-6 @md:grid-cols-2">
-              <Color label="Cor da aura" value={skin.auraColor} base={own.c1} onChange={(auraColor) => set({ auraColor })} />
-              <Color label="Segunda cor" value={skin.auraColor2} base={own.c2} onChange={(auraColor2) => set({ auraColor2 })} />
-            </div>
-          )}
-          {aura?.soft && <p className="text-xs text-zinc-400">Em carta comum, a aura do herói aparece mais fraca. Escolha uma da lista para ela aparecer inteira.</p>}
-        </fieldset>
+        <Choice title="Cabeça" keys={HATS} value={skin.hat} color={skin.hatColor} base={skin.hat && cosmetic(skin.hat)?.color} onPick={(hat) => set({ hat, hatColor: undefined })} onColor={(hatColor) => set({ hatColor })} />
+        <Choice title="Rosto" keys={FACES} value={skin.face} color={skin.faceColor} base={skin.face && cosmetic(skin.face)?.color} onPick={(face) => set({ face, faceColor: undefined })} onColor={(faceColor) => set({ faceColor })} />
+        <Choice title="Costas" keys={BACKS} value={skin.back} color={skin.backColor} base={skin.back && cosmetic(skin.back)?.color} onPick={(back) => set({ back, backColor: undefined })} onColor={(backColor) => set({ backColor })} />
+        <section className="flex flex-col gap-2">
+          <h4 className="text-sm font-bold text-zinc-100">Aura</h4>
+          <p className="text-sm text-zinc-300">{aura ? `Vem da borda da carta: ${FRAME_PRESETS[aura.style].name}, nas cores da borda. Trocou a borda, trocou a aura.` : "Só carta especial tem aura. Marque “Carta especial” e escolha a borda: a aura vem junto, na cor dela."}</p>
+        </section>
       </div>
     </div>
     </div>

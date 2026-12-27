@@ -7,9 +7,13 @@ import { itemPower, activeSet, rand, rollBossLoot, rollRarity, rarityRank, type 
 import { Game } from "../src/lib/idle/game";
 import { ART_HEROES } from "../src/lib/idle/heroes";
 import { akin, dressed, dyer, paletteOf, redye } from "../src/lib/idle/dye";
-import { auraOf, cleanWardrobe } from "../src/lib/idle/wardrobe";
+import { auraOf } from "../src/lib/idle/aura";
+import { BACKS, COSMETICS, FACES, HATS, LOOK_ODDS, WORTH, cosmetic, lookPrice, rollCosmetic, type LookKey } from "../src/lib/idle/cosmetics";
+import { IDLE } from "../src/lib/idle/text";
+import { cleanWardrobe } from "../src/lib/idle/wardrobe";
+import { FRAME_PRESETS } from "../src/lib/rarity";
 import { SPECIALS } from "../src/lib/idle/specials";
-import { BAG_MAX, addLoot, equip, equipBest, newSave, parseSave, scrap, unequip, upgrade, type Save } from "../src/lib/idle/save";
+import { BAG_MAX, addLook, addLoot, equip, equipBest, newSave, parseSave, scrap, unequip, upgrade, wearLook, type Save } from "../src/lib/idle/save";
 
 const stats = { MIR: 85, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 };
 const team = (gear: Gear[] = [{}, {}, {}]): HeroBuild[] =>
@@ -497,18 +501,76 @@ describe("jogo idle: armário", () => {
     expect(dressed(table, { coat: "top" }, { wear: { colors: { top: "#ff0000" } } })).toEqual({ coat: "#ff0000", hair: "#111111" });
   });
 
-  it("todo herói tem aura própria, só o Infernus pega fogo, e a escolha da carta vale mais", () => {
-    expect(ART_HEROES.filter((hero) => auraOf({ hero })?.kind === "fire")).toEqual(["Infernus"]);
-    expect(ART_HEROES.every((hero) => auraOf({ hero })?.soft)).toBe(true);
-    expect(auraOf({ hero: "Wraith", special: true })?.soft).toBe(false);
-    expect(auraOf({ hero: "Wraith", skin: { aura: "none" } })).toBeUndefined();
-    expect(auraOf({ hero: "Wraith", skin: { aura: "fire", auraColor: "#00ff00" } })).toMatchObject({ kind: "fire", c1: "#00ff00", soft: false });
+  it("a aura vem da borda, nas cores dela, e só em carta especial", () => {
+    expect(auraOf({ special: false, frame: { style: "gelo" } })).toBeUndefined();
+    for (const [style, own] of Object.entries(FRAME_PRESETS)) expect(auraOf({ special: true, frame: { style } })).toEqual({ style, c1: own.c1, c2: own.c2 });
+    expect(auraOf({ special: true, frame: { style: "chamas", c1: "#00ff00", c2: "url(x)" } })).toEqual({ style: "chamas", c1: "#00ff00", c2: FRAME_PRESETS.chamas.c2 });
+    // sem borda escolhida, e com nome estranho, vale a mesma borda que a carta mostra
+    for (const frame of [undefined, { style: "constructor" }]) expect(auraOf({ special: true, frame })?.style).toBe("deco");
   });
 
   it("limpa o que vem de fora", () => {
     expect(cleanWardrobe(undefined)).toBeUndefined();
     expect(cleanWardrobe({ colors: {} })).toBeUndefined();
-    expect(cleanWardrobe({ hat: "cap", lixo: 1 })).toEqual({ hat: "cap" });
-    for (const bad of ["x", [], { hat: "bone" }, { colors: { top: "red" } }, { colors: { nada: "#ffffff" } }, { aura: "fogo" }, { auraColor: "url(x)" }]) expect(cleanWardrobe(bad)).toBeNull();
+    // aura escolhida à mão, de cartas salvas antes, sai sem dar erro
+    expect(cleanWardrobe({ hat: "cap", aura: "storm", lixo: 1 })).toEqual({ hat: "cap" });
+    for (const bad of ["x", [], { hat: "bone" }, { colors: { top: "red" } }, { colors: { nada: "#ffffff" } }, { hatColor: "url(x)" }]) expect(cleanWardrobe(bad)).toBeNull();
+  });
+});
+
+describe("jogo idle: cosméticos", () => {
+  it("tem pelo menos 20 de cada lugar, em todas as raridades, com nome nas três línguas", () => {
+    for (const list of [HATS, FACES, BACKS]) {
+      expect(list.length).toBeGreaterThanOrEqual(20);
+      expect(new Set(list.map((k) => cosmetic(k)!.rank)).size).toBe(6);
+    }
+    expect(new Set(COSMETICS.map((c) => c.key)).size).toBe(COSMETICS.length);
+    for (const t of Object.values(IDLE)) for (const c of COSMETICS) expect(t.looks[c.key]).toBeTruthy();
+  });
+
+  it("quanto mais raro, mais forte e mais difícil", () => {
+    for (let i = 1; i < 6; i++) { expect(WORTH[i]).toBeGreaterThan(WORTH[i - 1]); expect(LOOK_ODDS[i]).toBeGreaterThan(LOOK_ODDS[i - 1]); }
+    expect(LOOK_ODDS[5]).toBe(10_000);
+    const r = { s: 3 }, n = 400_000, got = [0, 0, 0, 0, 0, 0];
+    for (let i = 0; i < n; i++) { const k = rollCosmetic(r); if (k) got[cosmetic(k)!.rank]++; }
+    for (let i = 0; i < 4; i++) expect(got[i] / (n / LOOK_ODDS[i])).toBeCloseTo(1, 0);
+    expect(got[5]).toBeGreaterThan(15);
+    expect(got[5]).toBeLessThan(75);
+  });
+
+  it("toda peça aumenta o poder ou as almas, e nenhuma passa de um conjunto de itens", () => {
+    const [b] = team([{ weapon: item(1, "rats:weapon", 900), chest: item(2, "rats:chest", 900) }, {}, {}]), bare = heroPower(b);
+    for (const c of COSMETICS) {
+      const now = heroPower({ ...b, look: { [c.slot]: c.key } });
+      if (c.perks.souls) expect(now).toBe(bare); else expect(now).toBeGreaterThan(bare);
+      expect(now / bare).toBeLessThan(1.3);
+    }
+  });
+
+  it("a luta sem cosmético é a mesma, e as habilidades agem", () => {
+    const run = (look?: HeroBuild["look"]) => { const sim = createSim(11, team().map((b) => ({ ...b, look }))); play(sim, 400_000); return sim; };
+    expect(run({}).tick).toBe(run().tick);
+    expect(run({ hat: "apple", face: "oni", back: "moon" }).wave).toBeGreaterThan(run().wave);
+    const sim = createSim(11, team().map((b) => ({ ...b, look: { back: "wings" as const } })));
+    while (sim.phase === "walk") step(sim);
+    expect(sim.units.filter((u) => u.side === "hero").every((u) => u.shield > 0)).toBe(true);
+  });
+
+  it("um de cada: repetido vira almas, e vestir em outro herói tira do primeiro", () => {
+    let s = addLook(newSave(), "cap");
+    s = addLook(s, "cap");
+    expect(s.looks).toEqual(["cap"]);
+    expect(s.souls).toBe(lookPrice(cosmetic("cap")!));
+    s = wearLook(wearLook(s, 0, "hat", "cap"), 2, "hat", "cap");
+    expect(s.worn).toEqual([{}, {}, { hat: "cap" }]);
+    expect(wearLook(s, 0, "face", "oni")).toBe(s);
+    expect(wearLook(s, 0, "face", "cap")).toBe(s);
+    expect(wearLook(s, 2, "hat").worn).toEqual([{}, {}, {}]);
+    expect(parseSave(JSON.stringify(s))).toEqual(s);
+  });
+
+  it("cosmético desconhecido no save sai sozinho, sem apagar o progresso", () => {
+    const s = parseSave(JSON.stringify({ ...newSave(), souls: 500, looks: ["cap", "sumiu"], worn: [{ hat: "sumiu" }, { hat: "cap", face: "cap" }] }));
+    expect(s).toMatchObject({ souls: 500, looks: ["cap"] satisfies LookKey[], worn: [{}, { hat: "cap" }, {}] });
   });
 });

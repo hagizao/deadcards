@@ -36,6 +36,7 @@ const SOUNDS = {
   pop: { gap: 0.12, play: (o) => { beep(o, 330, 70, 0.14, 0.1); hiss(o, 500, 0.12, 0.22); } },
   coin: { gap: 0.18, play: (o) => tune(o, [988, 1319], 0.05, 0.04) },
   loot: { gap: 0.3, play: (o) => tune(o, [659, 784, 988, 1319], 0.07, 0.07) },
+  cosmetic: { gap: 1, play: (o) => { tune(o, [523, 659, 784, 1047, 1319, 1568], 0.1, 0.09); tune(o, [262, 330, 392, 523], 0.15, 0.06, "triangle"); } },
   down: { gap: 0.3, play: (o) => beep(o, 392, 82, 0.5, 0.13, "sawtooth") },
   back: { gap: 0.3, play: (o) => tune(o, [392, 523, 659, 784], 0.08, 0.07, "triangle") },
   crack: { gap: 0.5, play: (o) => { hiss(o, 3200, 0.3, 0.45); tune(o, [784, 1175], 0.08, 0.08); } },
@@ -57,7 +58,7 @@ export function soundOf(e: SimEvent, isHero: (id: number) => boolean): SoundKey 
     case "exposed": return "crack";
     case "interrupt": return "cut";
     case "souls": return "coin";
-    case "loot": case "piano": case "boss": case "wipe": return e.t;
+    case "loot": case "cosmetic": case "piano": case "boss": case "wipe": return e.t;
     default: return null;
   }
 }

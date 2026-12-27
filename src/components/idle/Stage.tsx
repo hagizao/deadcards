@@ -2,11 +2,13 @@ import { useReducedMotion } from "motion/react";
 import { Fragment, useEffect, useRef } from "react";
 import { useT } from "../../lib/i18n";
 import type { Game, View } from "../../lib/idle/game";
-import { createRenderer, type HeroSkin } from "../../lib/idle/render";
+import { createRenderer, short, type HeroSkin } from "../../lib/idle/render";
 import { usePrefs } from "../../lib/idle/prefs";
 import { playSound, soundOf } from "../../lib/idle/sound";
 import { IDLE } from "../../lib/idle/text";
-import { rarityOf } from "../../lib/idle/view";
+import { lookTier, rarityOf } from "../../lib/idle/view";
+import { cosmetic } from "../../lib/idle/cosmetics";
+import { lookIcon } from "../../lib/idle/sprites";
 import { ItemIcon, ItemName, PixelButton } from "./pixel";
 
 /**
@@ -66,6 +68,12 @@ export function Stage({ game, view, skins, names, powers, aside, full }: { game:
 
       {!camp && (
         <ul className="absolute top-1/3 left-3 flex flex-col gap-3" aria-live="polite">
+          {view.found.map(({ id, key, souls }) => { const look = cosmetic(key)!, tier = lookTier(look); return (
+            <li key={`look${id}`} className="flex items-center gap-3 py-1 pr-3 pl-1 pixel-slot" style={{ "--px-edge": tier.c, "--px-tint": tier.c } as React.CSSProperties}>
+              <span className="flex size-22 items-center justify-center overflow-hidden"><img src={lookIcon(look)} alt="" className="size-22 max-w-none pixelated" /></span>
+              <span className="flex flex-col font-pixel text-pixel"><span className="text-px-gold">{souls ? t.look.again(short(souls)) : t.look.fresh}</span><span style={{ color: tier.c }}>{t.looks[key]}</span><span className="text-dl-text">{tier.name}</span></span>
+            </li>
+          ); })}
           {view.loot.map((item) => (
             <li key={item.uid} className="flex items-center gap-2 py-1 pr-3 pl-1 pixel-slot" style={{ "--px-edge": rarityOf(item.rarity).c, "--px-tint": rarityOf(item.rarity).c } as React.CSSProperties}>
               <ItemIcon item={item} className="size-9" />

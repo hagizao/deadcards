@@ -1,4 +1,5 @@
 import { FORMATIONS, heroPower, type Formation, type HeroBuild } from "./engine";
+import { LOOK_SLOTS, cosmetic, lookPrice, type Look, type LookKey, type LookSlot } from "./cosmetics";
 import { RELICS, SET_KEYS, SLOTS, itemPower, relicOf, scrapValue, setOf, slotOf, upgradeCost, type Gear, type Item, type SetKey, type Slot } from "./items";
 
 /** Progresso do protótipo, guardado só neste navegador. A versão com conta e servidor vem depois. */
@@ -11,6 +12,8 @@ export type Save = {
   team: string[]; gear: Gear[]; bag: Item[]; souls: number; best: number; uid: number;
   /** Quem fica em cada linha. Sem isso, um atrás do outro, com quem segura a frente na frente. */
   formation?: Formation;
+  /** Cosméticos que a pessoa já achou, um de cada, e o que cada vaga veste. Ficam fora da mochila: nunca são desmanchados. */
+  looks?: LookKey[]; worn?: Look[];
 };
 
 export const newSave = (): Save => ({ team: [], gear: [{}, {}, {}], bag: [], souls: 0, best: 0, uid: 1 });
@@ -25,7 +28,10 @@ export function parseSave(raw: string | null): Save {
     const ok = s.gear.length === TEAM_SIZE && Array.isArray(s.team) && [s.souls, s.best, s.uid].every(Number.isFinite) && items.every((i) => DEFS.has(i.def) && Number.isFinite(itemPower(i)));
     if (!ok) return newSave();
     const f = s.formation, fine = f && FORMATIONS.includes(f.key) && (!f.order || (Array.isArray(f.order) && [...f.order].sort().join() === "0,1,2"));
-    return fine ? s : { ...s, formation: undefined };
+    const looks = Array.isArray(s.looks) ? s.looks.filter((k) => cosmetic(k)) : [];
+    // cosmético estranho some sozinho, sem levar o resto do progresso junto
+    const worn = s.gear.map((_, i): Look => Object.fromEntries(LOOK_SLOTS.map((k) => [k, s.worn?.[i]?.[k]] as const).filter(([k, v]) => v && looks.includes(v) && cosmetic(v)!.slot === k)));
+    return { ...s, formation: fine ? f : undefined, ...(looks.length > 0 && { looks, worn }) };
   } catch { return newSave(); }
 }
 export const loadSave = () => { try { return parseSave(localStorage.getItem(KEY)); } catch { return newSave(); } };
@@ -46,6 +52,20 @@ export function addLoot(s: Save, drop: Omit<Item, "uid">): Save {
     souls += scrapValue(worst);
   }
   return { ...s, bag, souls, uid: s.uid + 1 };
+}
+
+/** Guarda um cosmético. Repetido vira almas. */
+export function addLook(s: Save, key: LookKey): Save {
+  return s.looks?.includes(key) ? { ...s, souls: s.souls + lookPrice(cosmetic(key)!) } : { ...s, looks: [...(s.looks ?? []), key] };
+}
+/** Veste a peça em um herói (se outro estava com ela, sai de lá) ou, sem peça, esvazia o lugar. */
+export function wearLook(s: Save, hero: number, slot: LookSlot, key?: LookKey): Save {
+  if (key && (!s.looks?.includes(key) || cosmetic(key)!.slot !== slot)) return s;
+  return { ...s, worn: s.gear.map((_, i): Look => {
+    const now = { ...s.worn?.[i] };
+    if (i === hero || (key && now[slot] === key)) delete now[slot];
+    return i === hero && key ? { ...now, [slot]: key } : now;
+  }) };
 }
 
 /** A relíquia já está com outro herói? Cada uma só pode aparecer uma vez no time. */
@@ -91,7 +111,7 @@ export function upgrade(s: Save, uid: number): Save {
  * Melhor equipamento que cabe: por herói, compara "o mais forte em cada espaço" com cada conjunto de 3 peças fechado
  * (o bônus de conjunto entra na conta do poder) e fica com o que der mais poder.
  */
-export function equipBest(s: Save, builds: Omit<HeroBuild, "gear">[]): Save {
+export function equipBest(s: Save, builds: Omit<HeroBuild, "gear" | "look">[]): Save {
   let pool = [...s.bag, ...s.gear.flatMap((g) => Object.values(g) as Item[])];
   const taken = new Set<string>();
   const gear = builds.map((b, hero): Gear => {

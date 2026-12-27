@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Picker } from "../components/CardPicker";
 import { Bag } from "../components/idle/Bag";
+import { Closet } from "../components/idle/Closet";
 import { Arrow, Backpack, DrawerTab, Flag, Gear, IconTab } from "../components/idle/DrawerTab";
 import { FormationPanel, Marks } from "../components/idle/FormationPanel";
 import { PixelButton } from "../components/idle/pixel";
@@ -8,21 +9,22 @@ import { PixelDialog } from "../components/idle/PixelDialog";
 import { RunReport } from "../components/idle/RunReport";
 import { Settings } from "../components/idle/Settings";
 import { Stage } from "../components/idle/Stage";
-import { TeamPanel } from "../components/idle/TeamPanel";
+import { TeamPanel, type Pick } from "../components/idle/TeamPanel";
 import { useMusic } from "../components/idle/useMusic";
 import { getPlayerOvr, isMainCard, isRetired } from "../lib/cards";
 import { useData } from "../lib/data";
 import { useLocale, useT } from "../lib/i18n";
 import { Game, quitCost, type HeroInfo } from "../lib/idle/game";
-import { SLOTS, setOf, type Slot } from "../lib/idle/items";
+import { SLOTS, setOf } from "../lib/idle/items";
 import { setPrefs, usePrefs } from "../lib/idle/prefs";
+import { isLookSlot } from "../lib/idle/cosmetics";
 import { heroPower } from "../lib/idle/engine";
 import { short, type HeroSkin } from "../lib/idle/render";
+import { auraOf } from "../lib/idle/aura";
 import { loadSave } from "../lib/idle/save";
 import { shade } from "../lib/idle/sprites";
 import { IDLE } from "../lib/idle/text";
 import { rarityOf } from "../lib/idle/view";
-import { auraOf } from "../lib/idle/wardrobe";
 import type { Player } from "../lib/types";
 
 /**
@@ -56,7 +58,7 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
   const [game] = useState(() => new Game(loadSave()));
   const view = useSyncExternalStore(game.subscribe, game.getView);
   const { save } = view;
-  const [picked, setPicked] = useState<{ hero: number; slot: Slot }>({ hero: 0, slot: "weapon" });
+  const [picked, setPicked] = useState<Pick>({ hero: 0, slot: "weapon" });
   const [swapping, setSwapping] = useState<number | null>(null);
 
   const [drawer, setDrawer] = useState<"team" | "formation" | null>(null);
@@ -100,6 +102,8 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
   useEffect(() => { game.setHeroes(heroes); }, [game, heroes]);
 
   const skins = useMemo(() => cards.map((p, i): HeroSkin => {
+    // o cosmético vestido no jogo cobre a peça escolhida no Editor, e a cor escolhida lá era para aquela peça
+    const worn = save.worn?.[i], wear = worn ? { ...p?.skin, ...(worn.hat && { hat: worn.hat, hatColor: undefined }), ...(worn.face && { face: worn.face, faceColor: undefined }), ...(worn.back && { back: worn.back, backColor: undefined }) } : p?.skin;
     const h = hash(p?.id ?? String(i)), gear = save.gear[i], c1 = p?.c1 ?? "#7a7f8a", c2 = p?.c2 ?? "#cfd3da";
     return {
       hero: p?.hero, ring: shade(c1, 0.25),
@@ -107,13 +111,13 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
         skin: SKINS[h % SKINS.length], hair: HAIRS[(h >> 4) % HAIRS.length], cloth: p?.skin?.colors?.top ?? c1, trim: p?.skin?.colors?.detail ?? c2, role: heroes[i].position,
         gear: Object.fromEntries(SLOTS.slice(0, 4).map((k) => [k, gear[k] ? setOf(gear[k]) : null])), glow: gear.weapon && rarityOf(gear.weapon.rarity).c,
       },
-      wear: p?.skin, aura: p && auraOf(p),
+      wear, aura: p && auraOf(p),
     };
-  }), [cards, heroes, save.gear]);
+  }), [cards, heroes, save.gear, save.worn]);
 
   const camp = view.phase === "dead";
   const names = useMemo(() => heroes.map((h) => h.name), [heroes]);
-  const powers = useMemo(() => heroes.map((h, i) => short(heroPower({ ...h, gear: save.gear[i] }))), [heroes, save.gear]);
+  const powers = useMemo(() => heroes.map((h, i) => short(heroPower({ ...h, gear: save.gear[i], look: save.worn?.[i] }))), [heroes, save.gear, save.worn]);
   const leader = swapping !== null ? cards[swapping] : undefined;
 
   return (
@@ -128,7 +132,7 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
 
       {view.away && (
         <div role="status" className="pixel-panel flex flex-wrap items-center justify-between gap-4 p-4">
-          <p className="max-w-3xl font-pixel text-pixel text-pretty text-dl-text"><span className="text-px-gold">{t.away(Math.round(view.away.seconds / 60))}.</span> {t.awayText(view.away.items, short(view.away.souls), view.away.best)}</p>
+          <p className="max-w-3xl font-pixel text-pixel text-pretty text-dl-text"><span className="text-px-gold">{t.away(Math.round(view.away.seconds / 60))}.</span> {t.awayText(view.away.items, short(view.away.souls), view.away.best)}{!!view.away.looks?.length && <span className="text-px-gold"> {t.look.away(view.away.looks.map((k) => t.looks[k]).join(", "))}</span>}</p>
           <PixelButton onClick={() => game.closeAway()}>{t.close}</PixelButton>
         </div>
       )}
@@ -160,7 +164,8 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
           <div className={drawer === "team" ? "xl:hidden" : ""}><FormationPanel game={game} view={view} cards={cards} heroes={heroes} onOpenCard={openCard} onSwap={setSwapping} /></div>
           <div className={`flex min-w-0 flex-col gap-6 xl:gap-4 ${drawer === "formation" ? "xl:hidden" : ""}`}>
             <TeamPanel heroes={heroes} skins={skins} specials={cards.map((c) => !!c?.special)} view={view} picked={picked} onPick={setPicked} />
-            <Bag game={game} view={view} heroes={heroes} picked={picked} onPick={setPicked} />
+            {isLookSlot(picked.slot) ? <Closet key={`${picked.hero}${picked.slot}`} game={game} view={view} heroes={heroes} hero={picked.hero} slot={picked.slot} />
+              : <Bag game={game} view={view} heroes={heroes} picked={{ hero: picked.hero, slot: picked.slot }} onPick={setPicked} />}
           </div>
         </div>
       </div>

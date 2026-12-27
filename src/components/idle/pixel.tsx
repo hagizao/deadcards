@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { useT } from "../../lib/i18n";
+import { useLocale, useT } from "../../lib/i18n";
+import type { Cosmetic, Perk } from "../../lib/idle/cosmetics";
 import { relicOf, setOf, slotOf, type Item } from "../../lib/idle/items";
 import { itemIcon } from "../../lib/idle/sprites";
 import { IDLE } from "../../lib/idle/text";
@@ -21,6 +22,12 @@ export function ItemName({ item }: { item: Item }) {
   const t = useT(IDLE);
   const relic = relicOf(item), set = setOf(item), slot = slotOf(item);
   return <>{relic ? t.relics[relic] : set && slot !== "relic" ? t.pieces[set][slot] : ""}{item.lvl > 0 && ` +${item.lvl}`}</>;
+}
+
+/** O que um cosmético faz, com os números dele. */
+export function LookPerks({ look }: { look: Cosmetic }) {
+  const t = useT(IDLE), locale = useLocale();
+  return <>{(Object.entries(look.perks) as [Perk, number][]).map(([k, v]) => t.perks[k]((k === "regen" ? v * 10 : v).toLocaleString(locale, { style: "percent", maximumFractionDigits: 1 }))).join(" ")}</>;
 }
 
 export const Soul = () => (

@@ -16,8 +16,8 @@ const stored = async () => JSON.parse((await env.DB.prepare("SELECT extra_json F
 describe("Armário da carta", () => {
   it("salva as roupas e volta ao original", async () => {
     const { cookie } = await login("admvicli", ["twitch"], "190835130");
-    const skin = { colors: { top: "#1e1e26" }, hat: "cap", aura: "storm", auraColor: "#5ac8ff" };
-    expect((await savePlayer(cookie, { ...skin, lixo: 1 })).status).toBe(200);
+    const skin = { colors: { top: "#1e1e26" }, hat: "cap", hatColor: "#5ac8ff" };
+    expect((await savePlayer(cookie, { ...skin, aura: "storm", lixo: 1 })).status).toBe(200);
     expect(await stored()).toEqual(skin);
     expect((await savePlayer(cookie, undefined)).status).toBe(200);
     expect(await stored()).toBeUndefined();

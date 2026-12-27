@@ -3,7 +3,7 @@ import { artOf } from "./heroes";
 import { FOE_FRAMES, foeArt, type FoePose } from "./foeArt";
 import { claws, release, warn } from "./foeFx";
 import { BOSS_PLAN, isRare, type FoeSkill, type RareKey } from "./foes";
-import { drawAura } from "./aura";
+import { drawAura, type Aura } from "./aura";
 import type { BossKey } from "./items";
 import { consolePanel, HUD_H, notice, statsCorner, WIDE_H, waveCorner, wavePlate, type HudHero, type HudStats, type HudText } from "./hud";
 import { pixelLabel } from "./pixelLabel";
@@ -11,7 +11,7 @@ import { SPECIALS, type Form } from "./specials";
 import { boom, dot, later, line, oval, ring, smooth, type ArtPose, type Fx, type HeroArt, type Move, type Spot } from "./heroes/kit";
 import { GROUND, TILE, VIEW_H, sceneArt, stageCut } from "./scenes";
 import { artSprite, canvas, crowSprite, foeSprite, heroSprite, pianoSprite, shade, urnSprite, type HeroLook, type Sprite } from "./sprites";
-import type { Aura, Wardrobe } from "./wardrobe";
+import type { Wardrobe } from "./wardrobe";
 
 /** Desenho do jogo idle: lê o estado do motor e os acontecimentos dele, e pinta tudo num canvas pequeno que é ampliado sem borrar. */
 
@@ -151,7 +151,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
       if (pose === "special") dropPaints(u.id);
       if (pose === "special") art.begin?.(fx, { self: () => spot(u), target: () => { const n = mark(u); return n && spot(n); }, foes: () => inSight().filter((e) => !u.melee || SPECIALS[u.hero]?.wide || e.x - u.x < 90).map(spot), pals: () => sim.units.filter((h) => h.side === "hero" && !h.dead).map(spot) });
     };
-    const light = (u?: Unit) => { const a = u?.side === "hero" ? skins[u.slot]?.aura : undefined; return a && !a.soft ? [a.c1, a.c2] : undefined; };
+    const light = (u?: Unit) => { const a = u?.side === "hero" ? skins[u.slot]?.aura : undefined; return a && [a.c1, a.c2]; };
     for (const u of sim.units) {
       const s = seen.get(u.id);
       if (!s) { seen.set(u.id, { x: u.x, hurt: 0, swing: 0, fade: 1, hop: 0 }); continue; }
@@ -253,7 +253,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
         case "urn": urn = 1.1; break;
         case "boss": shake = 0.5; break;
         case "enrage": white = 0.15; break;
-        case "clear": case "loot": case "omen": case "wipe": break;
+        case "clear": case "loot": case "cosmetic": case "omen": case "wipe": break;
       }
     }
 

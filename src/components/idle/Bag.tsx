@@ -22,11 +22,11 @@ export function Bag({ game, view, heroes, picked, onPick }: { game: Game; view: 
     if (!matchMedia("(min-width: 64rem)").matches) sheet.current?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
   const items = useMemo(() => {
-    const gear = save.gear[hero], now = heroPower({ ...info, gear });
+    const gear = save.gear[hero], look = save.worn?.[hero], now = heroPower({ ...info, gear, look });
     // a ordem não depende do espaço escolhido, para os itens não trocarem de lugar a cada toque
-    return save.bag.map((item) => ({ item, delta: heroPower({ ...info, gear: { ...gear, [slotOf(item)]: item } }) - now }))
+    return save.bag.map((item) => ({ item, delta: heroPower({ ...info, look, gear: { ...gear, [slotOf(item)]: item } }) - now }))
       .sort((a, b) => SLOTS.indexOf(slotOf(a.item)) - SLOTS.indexOf(slotOf(b.item)) || itemPower(b.item) - itemPower(a.item) || a.item.uid - b.item.uid);
-  }, [save.bag, save.gear, hero, info]);
+  }, [save.bag, save.gear, save.worn, hero, info]);
   const fitting = items.filter((i) => slotOf(i.item) === slot).sort((a, b) => b.delta - a.delta);
   // sem escolha, aparece a melhor opção para o espaço
   const open = fitting.find((i) => i.item.uid === uid) ?? fitting[0];

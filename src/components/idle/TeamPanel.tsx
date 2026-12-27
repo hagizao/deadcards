@@ -3,14 +3,16 @@ import { useLabel } from "../../lib/cards";
 import { useT } from "../../lib/i18n";
 import { FAVOR, heroPower } from "../../lib/idle/engine";
 import type { HeroInfo, View } from "../../lib/idle/game";
+import { LOOK_SLOTS, cosmetic, type LookSlot } from "../../lib/idle/cosmetics";
 import { SLOTS, activeSet, setOf, type Slot } from "../../lib/idle/items";
 import { heroFace, short, type HeroSkin } from "../../lib/idle/render";
+import { lookIcon } from "../../lib/idle/sprites";
 import { IDLE } from "../../lib/idle/text";
-import { rarityOf } from "../../lib/idle/view";
+import { lookTier, rarityOf } from "../../lib/idle/view";
 import { STAT_NAMES } from "../../lib/statNames";
 import { ItemIcon } from "./pixel";
 
-type Pick = { hero: number; slot: Slot };
+export type Pick = { hero: number; slot: Slot | LookSlot };
 
 /** Os três heróis juntos, um por linha: rosto, poder e os cinco espaços. Os atributos aparecem só no escolhido; a vida já está no palco. */
 export function TeamPanel({ heroes, skins, specials, view, picked, onPick }: { heroes: HeroInfo[]; skins: HeroSkin[]; specials: boolean[]; view: View; picked: Pick; onPick: (p: Pick) => void }) {
@@ -22,11 +24,11 @@ export function TeamPanel({ heroes, skins, specials, view, picked, onPick }: { h
   );
 }
 
-function HeroRow({ info, skin, special, view, hero, picked, onPick }: { info: HeroInfo; skin: HeroSkin; special: boolean; view: View; hero: number; picked: Slot | null; onPick: (s?: Slot) => void }) {
+function HeroRow({ info, skin, special, view, hero, picked, onPick }: { info: HeroInfo; skin: HeroSkin; special: boolean; view: View; hero: number; picked: Pick["slot"] | null; onPick: (s?: Pick["slot"]) => void }) {
   const t = useT(IDLE);
   const role = useLabel();
   const names = useT(STAT_NAMES);
-  const { name, position, stats } = info, gear = view.save.gear[hero], state = view.heroes[hero], down = state?.dead && view.phase !== "dead";
+  const { name, position, stats } = info, gear = view.save.gear[hero], look = view.save.worn?.[hero], state = view.heroes[hero], down = state?.dead && view.phase !== "dead";
   const set = activeSet(gear);
   const sets = Object.values(gear).map((i) => i && setOf(i)).filter((s) => !!s);
   const lead = set ?? sets.sort((a, b) => sets.filter((s) => s === b).length - sets.filter((s) => s === a).length)[0];
@@ -39,7 +41,7 @@ function HeroRow({ info, skin, special, view, hero, picked, onPick }: { info: He
           <span className="flex min-w-0 flex-col font-pixel text-pixel">
             <span className="truncate text-dl-text" title={name}>{name}</span>
             {down ? <span className="text-amber-200">{t.returnsIn(state.back)}</span>
-              : <span className="text-px-dim">{t.power} <span className="text-px-gold">{short(heroPower({ ...info, gear }))}</span></span>}
+              : <span className="text-px-dim">{t.power} <span className="text-px-gold">{short(heroPower({ ...info, gear, look }))}</span></span>}
           </span>
         </button>
         <div className="grid w-full grid-cols-5 gap-2 sm:w-auto">
@@ -66,6 +68,19 @@ function HeroRow({ info, skin, special, view, hero, picked, onPick }: { info: He
               </div>
             ))}
           </dl>
+          <div role="group" aria-label={t.look.title} className="mt-2 grid grid-cols-3 gap-2">
+            {LOOK_SLOTS.map((slot) => {
+              const worn = cosmetic(look?.[slot] ?? ""), on = picked === slot, tier = worn && lookTier(worn).c;
+              return (
+                <button key={slot} type="button" aria-pressed={on} aria-label={`${name}, ${t.lookSlots[slot]}: ${worn ? t.looks[worn.key] : t.empty}`} title={worn && t.looks[worn.key]} onClick={() => onPick(slot)}
+                  className={`flex min-h-11 min-w-0 cursor-pointer flex-col items-center gap-x-2 overflow-hidden pr-2 pixel-slot transition-[filter] hover:brightness-150 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 max-sm:pb-1 max-sm:pl-2 sm:flex-row ${on ? "bg-px-face" : ""}`}
+                  style={{ "--px-edge": on ? "var(--color-dl-text)" : tier, "--px-tint": tier } as React.CSSProperties}>
+                  <span className="flex size-11 shrink-0 items-center justify-center">{worn ? <img src={lookIcon(worn)} alt="" className="size-11 pixelated" /> : <svg viewBox="0 0 12 12" aria-hidden className="size-7 fill-px-rim" shapeRendering="crispEdges"><path d={LOOK_SHAPES[slot]} /></svg>}</span>
+                  <span className={`max-w-full truncate ${worn ? "text-dl-text" : "text-px-dim"}`}>{t.lookSlots[slot]}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
     </article>
@@ -74,6 +89,9 @@ function HeroRow({ info, skin, special, view, hero, picked, onPick }: { info: He
 
 const SHAPES: Record<Slot, string> = {
   weapon: "M9 1h2v2h-1v1H9v1H8v1H7v1H6v1H5v1h1v1H5v-1H4v1H3v1H1V9h1V8h1V7H2V6h1v1h1V6h1V5h1V4h1V3h1V2h1z", head: "M3 2h6v1h1v4h1v2H1V7h1V3h1z", chest: "M2 1h2v1h4V1h2v1h1v3h-1v6H2V5H1V2h1z", boots: "M3 1h4v6h2v1h1v3H3z", relic: "M5 1h2v1h1v1h1v1h1v3H9v1H8v1H7v2H5V9H4V8H3V7H2V4h1V3h1V2h1z",
+};
+const LOOK_SHAPES: Record<LookSlot, string> = {
+  hat: "M4 1h4v5h3v2H1V6h3z", face: "M1 4h10v3h-1v1H7V7H6V6v1H5v1H2V7H1z", back: "M1 2h2v1h1v1h1v2h2V4h1V3h1V2h2v5h-1v1H9v1H7V8H5v1H3V8H2V7H1z",
 };
 /** Espaço vazio: a sombra do que vai ali. */
 const SlotShape = ({ slot }: { slot: Slot }) => <svg viewBox="0 0 12 12" aria-hidden className="size-7 fill-px-rim" shapeRendering="crispEdges"><path d={SHAPES[slot]} /></svg>;
