@@ -61,9 +61,9 @@ export function drawPlaque(g: G, w: number, h: number, tint: string, on: boolean
   for (let x = 0; x < W; x++) { const fold = Math.sin(x * 0.55) * 0.5 + Math.sin(x * 0.21 + 1) * 0.5; g.globalAlpha = 1 - (x / W) ** 2; box(g, 3 + x, 3, 1, h - 6, shade(cloth, fold * 0.14)); }
   g.globalAlpha = 1; mist(g, 3, h - 12, w - 6, 9, INK, 0, 0.5);
 }
-export type SignKind = "team" | "formation" | "tree" | "shop" | "mini";
+export type SignKind = "team" | "formation" | "tree" | "shop" | "mini" | "goals";
 /** Altura da janelinha da placa, em pontos. */
-const PANE = 15;
+const PANE = 13;
 /** Placa do menu: tábua com moldura e, quando abre uma tela, uma janelinha com o material dela. Sem `kind` é a placa pequena, só com um ícone. */
 export function drawSign(g: G, w: number, h: number, on: boolean, kind?: SignKind) {
   box(g, 0, 0, w, h, INK); box(g, 1, 1, w - 2, h - 2, on ? BRASS : "#7c4e28"); box(g, 1, 1, w - 2, 1, on ? "#fff0c0" : "#b87c40"); box(g, 1, 1, 1, h - 2, on ? "#ffe6a8" : "#a06a36"); box(g, 1, h - 2, w - 2, 1, on ? "#8a5c26" : "#4a2d1c"); box(g, 2, 2, w - 4, h - 4, INK);
@@ -73,6 +73,11 @@ export function drawSign(g: G, w: number, h: number, on: boolean, kind?: SignKin
   if (kind === "formation") {
     box(g, x, y, W, PANE, "#b8935a"); mist(g, x, y, W, PANE, "#d9bb80", 0.9, 0.1);
     for (const r of [5, 9, 13]) for (let i = 0; i < r * 6; i++) { const a = (i / (r * 6)) * Math.PI * 2, px = cx - 7 + Math.cos(a) * r * 1.5, py = y + 10 + Math.sin(a) * r * 0.8; if (i % 7 < 5 && px >= x && px < x + W && py >= y && py < y + PANE) box(g, px, py, 1, 1, "#967040"); }
+  } else if (kind === "goals") {
+    // papel pregado na tábua
+    box(g, x, y, W, PANE, "#c9a86e"); mist(g, x, y, W, PANE, "#eedcae", 0.9, 0.1);
+    for (const px of [4, W - 6]) { box(g, x + px, y + 2, 2, 2, "#7d1f28"); box(g, x + px, y + 2, 1, 1, "#ff9c86"); }
+    for (let r = 0; r < 3; r++) { box(g, x + 3, y + 5 + r * 3, 5 + noise(r + 3) * 3, 1, "#8a6638"); box(g, x + W - 10, y + 5 + r * 3, 5 + noise(r) * 2, 1, "#8a6638"); }
   } else if (kind === "tree") {
     box(g, x, y, W, PANE, "#171233"); mist(g, x, y, W, PANE, "#3d2a68", 0, 0.8);
     for (let i = 0; i < 14; i++) box(g, x + noise(i * 7) * W, y + noise(i * 11 + 3) * (PANE - 2), 1, 1, i % 4 ? "#8f86c9" : "#fff3cf");
@@ -85,6 +90,30 @@ export function drawSign(g: G, w: number, h: number, on: boolean, kind?: SignKin
   if (kind !== "team") mist(g, x, y, W, 4, INK, 0.7, 0);
   box(g, x, y + PANE, W, 1, INK); box(g, x, y + PANE + 1, W, 1, on ? "#ffe6a8" : "#8a5a30");
 }
+/** O Baú de Aventura. (x, y) é o meio da base; `items` é o que já tem nele: com algum, a fresta brilha, e cheio transborda. */
+export function drawChest(g: G, x: number, y: number, t: number, o: { items: number; open?: boolean; lit?: boolean }) {
+  const l = x - 17, full = o.items >= 10, some = o.items > 0, wood = o.lit ? "#a86e3a" : "#8a5a30", hop = full && !o.open && t > 0 && t % 3.2 < 0.24 ? 1 : 0, top = y - 13 - hop;
+  g.globalAlpha = 0.45; box(g, l - 1, y - 1, 36, 3, "#000"); g.globalAlpha = 1;
+  if (some) glow(g, x, y - 14, full ? 34 : 24, "#ffc84a", (full ? 0.5 : 0.3) + Math.sin(t * 2.4) * 0.07);
+  // corpo
+  box(g, l - 1, y - 14, 36, 15, INK); box(g, l, y - 13, 34, 13, wood);
+  for (let i = 1; i < 5; i++) box(g, l + i * 7 - 1, y - 13, 1, 13, shade(wood, -0.4));
+  box(g, l, y - 13, 34, 1, shade(wood, 0.3)); box(g, l, y - 2, 34, 2, shade(wood, -0.45));
+  for (const bx of [l, l + 30]) { box(g, bx, y - 13, 4, 13, "#a87c30"); box(g, bx, y - 13, 1, 13, "#f0c868"); }
+  if (o.open) {
+    // tampa aberta para trás e o que sobrou brilhando dentro
+    box(g, l, y - 27, 36 - 1, 11, INK); box(g, l + 1, y - 26, 33, 9, shade(wood, -0.35)); box(g, l + 1, y - 26, 33, 1, "#f0c868"); for (const bx of [l + 1, l + 30]) box(g, bx, y - 26, 4, 9, "#8a6426");
+    box(g, l, y - 17, 35, 4, "#1a0f0c");
+  } else {
+    box(g, l - 1, top - 10, 36, 11, INK); box(g, l, top - 9, 34, 8, shade(wood, 0.1)); box(g, l + 1, top - 10, 32, 1, shade(wood, 0.35)); box(g, l, top - 2, 34, 1, shade(wood, -0.4));
+    for (const bx of [l, l + 30]) { box(g, bx, top - 9, 4, 8, "#c0923c"); box(g, bx, top - 9, 1, 8, "#ffe6a8"); }
+    if (some) box(g, l + 1, top - 1, 32, hop ? 3 : 1, "#ffe08a");
+    box(g, x - 3, top - 4, 7, 8, INK); box(g, x - 2, top - 3, 5, 6, BRASS); box(g, x - 2, top - 3, 5, 1, "#fff0c0"); box(g, x, top - 1, 1, 3, INK);
+  }
+  if (o.open || full) for (let i = 0; i < 7; i++) { const gx = l + 4 + i * 4, gy = y - 15 - (i % 3 ? 2 : 0) - (o.open ? 1 : 11); if (!o.open && i % 2) continue; if (o.open) { box(g, gx, gy, 5, 4, "#c0923c"); box(g, gx, gy, 5, 1, "#fff0b0"); } }
+  if (some && t > 0) for (let i = 0; i < (full ? 5 : 3); i++) { const k = (t * 0.45 + noise(i * 5)) % 1; g.globalAlpha = 1 - k; box(g, l + 4 + noise(i * 3 + 1) * 26, y - 22 - k * 16, 1, 1, "#ffe9a8"); g.globalAlpha = 1; }
+}
+
 /** Correntes que seguram as placas: a da esquerda vai até o fim, a da direita até `right`. */
 export function drawChains(g: G, w: number, h: number, right: number) {
   for (const [x, end] of [[7, h], [w - 8, right]] as const) for (let y = 0; y < end; y += 4) { box(g, x - 1, y, 3, 4, INK); box(g, x, y, 1, 3, "#a88046"); box(g, x, y, 1, 1, "#ffe6a8"); }

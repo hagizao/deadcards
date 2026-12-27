@@ -141,6 +141,11 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-27: Cards Game, menu lateral: placas de madeira penduradas em corrente, cada uma com uma janelinha no material da tela que ela abre (couro, mapa, céu noturno, veludo). A aberta ganha moldura de latão.
 - 2026-12-27: Cards Game, barra dos heróis: placas de madeira com veludo na cor do time, foto sem número por cima e o nível à direita. O dano saiu da barra; clicar no herói abre uma ficha em papel com ataque, habilidade secundária, defesa, efeitos e o que ele fez na run, tirados das contas da luta.
 - 2026-12-27: Cards Game, abaixo do desktop o palco e o Esconderijo nunca passam da altura da janela, e em tela cheia o botão de começar a run fica sempre à vista.
+- 2026-12-27: Cards Game, Miniatura: sai o teto rasgado, porque o navegador não deixa a janela ser transparente nem esconder a barra dela. Onda, lugar, recorde e almas ficam uma vez e meia maiores que o resto. Substitui a decisão do rasgado.
+- 2026-12-27: Cards Game, Baú de Aventura: com o time parado ou o site fechado ele enche em 8 h, até 10 itens, e vale metade do que a luta daria. Não dá experiência: nível só vem da luta. Fica desenhado no Esconderijo, ao lado da macieira.
+- 2026-12-27: Cards Game, contratos e conquistas: três contratos por dia, iguais para todos, pagos só em almas. Sem sequência de dias que se perde, e contrato pronto e esquecido é pago sozinho. Pedido do dono: nada de pack de carta como prêmio.
+- 2026-12-27: Cards Game, ranking da semana: vale a maior onda, e recomeça na segunda-feira. É um letreiro no fundo do Esconderijo com os dez primeiros e, embaixo, a posição de quem está olhando. Quem não tem @ público aparece com o primeiro nome e a inicial do último. A lista usa a letra da página, não a do cenário, para caber inteira.
+- 2026-12-27: Cards Game, mochila: com o time lutando dá para trancar, desmanchar e preparar trocas, que acontecem sozinhas quando a run acaba. Desmanchar por raridade nunca leva relíquia, item trancado nem peça melhor que a do time.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.

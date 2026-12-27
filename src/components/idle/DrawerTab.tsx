@@ -10,9 +10,9 @@ export function DrawerTab({ label, kind, open, onClick, badge, children }: { lab
   const draw = useCallback((g: CanvasRenderingContext2D, box: SceneBox) => drawSign(g, box.w, box.h, open, kind), [open, kind]);
   return (
     <button type="button" aria-expanded={open} onClick={onClick}
-      className={`group relative isolate flex w-30 cursor-pointer flex-col items-center gap-1.5 px-2 py-2.5 font-pixel text-pixel leading-none! transition-[filter] text-shadow-pixel hover:brightness-125 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 ${open ? "text-px-gold" : "text-dl-text"}`}>
+      className={`group relative isolate flex w-30 cursor-pointer flex-col items-center gap-1.5 px-2 pt-2.5 pb-2 font-pixel text-pixel leading-none! transition-[filter] text-shadow-pixel hover:brightness-125 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 ${open ? "text-px-gold" : "text-dl-text"}`}>
       <Texture still draw={draw} />
-      <span className="flex h-11 items-center transition-transform duration-150 group-hover:-translate-y-0.5 motion-reduce:transition-none">{children}</span>
+      <span className="flex h-9 items-center transition-transform duration-150 group-hover:-translate-y-0.5 motion-reduce:transition-none">{children}</span>
       {label}
       {!!badge && <span aria-hidden className="absolute -top-2 -left-2 min-w-7 bg-px-gold px-1 text-center text-px-ink text-shadow-none">{badge}</span>}
     </button>
@@ -23,7 +23,7 @@ export function DrawerTab({ label, kind, open, onClick, badge, children }: { lab
 export function SignPost({ pair, className = "", children }: { pair: boolean; className?: string; children: ReactNode }) {
   const draw = useCallback((g: CanvasRenderingContext2D, box: SceneBox) => drawChains(g, box.w, box.h, pair ? box.h : box.h - Math.round(44 / GRAIN)), [pair]);
   return (
-    <div className={`relative isolate flex-col gap-2 ${className}`}>
+    <div className={`relative isolate flex-col gap-1.5 ${className}`}>
       <span className="absolute inset-x-0 -top-4 bottom-4 -z-10"><Texture still draw={draw} /></span>
       {children}
     </div>
@@ -55,6 +55,18 @@ export const Branch = ({ big }: { big?: boolean }) => (
     <path className="fill-[#94664c]" d="M5 6h2v5H5z" /><path className="fill-px-apple" d="M6 3h2v2H6zM3 5h1v1H3zM9 5h1v1H9z" />
   </svg>
 );
+
+/** Papel com selo: os contratos do dia. */
+export const Scroll = () => (
+  <svg viewBox="0 0 12 12" aria-hidden className="size-9 shrink-0" shapeRendering="crispEdges">
+    <path className="fill-px-ink" d="M1 0h10v3h-1v6h1v3H1V9h1V3H1z" /><path className="fill-px-paper" d="M2 1h8v1H9v8h1v1H2v-1h1V2H2z" /><path className="fill-[#a8834f]" d="M2 2h1v1H2zM9 2h1v1H9zM2 9h1v1H2zM9 9h1v1H9z" />
+    <path className="fill-px-paper-dim" d="M4 3h4v1H4zM4 5h3v1H4z" /><path className="fill-px-apple" d="M6 7h2v2H6z" /><path className="fill-px-apple-light" d="M6 7h1v1H6z" />
+  </svg>
+);
+/** Barra de medalhas: o ranking. */
+export const Podium = () => <svg viewBox="0 0 11 11" aria-hidden className="size-5.5 shrink-0" shapeRendering="crispEdges"><path className="fill-px-gold" d="M4 2h3v9H4z" /><path className="fill-dl-text" d="M0 5h3v6H0z" /><path className="fill-[#d99a6c]" d="M8 7h3v4H8z" /></svg>;
+/** Baú pequeno. */
+export const ChestIcon = () => <svg viewBox="0 0 11 11" aria-hidden className="size-5.5 shrink-0" shapeRendering="crispEdges"><path className="fill-[#b87a48]" d="M1 2h9v3H1zM0 6h11v4H0z" /><path className="fill-px-gold" d="M0 5h11v1H0zM5 5h1v3H5zM0 6h1v4H0zM10 6h1v4h-1z" /></svg>;
 
 /** Carrinho do Mercador: toldo azul, balcão e rodas. */
 export const Cart = () => (

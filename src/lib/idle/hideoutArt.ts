@@ -2,6 +2,7 @@ import { drawAura } from "./aura";
 import { night } from "./backdrop";
 import { mix } from "./brush";
 import { SEATS, orderOf, type Formation } from "./engine";
+import { drawChest } from "./furnitureArt";
 import { artOf } from "./heroes";
 import { labelWidth, pixelLabel } from "./pixelLabel";
 import { glow, type HeroSkin } from "./render";
@@ -167,8 +168,28 @@ function appleTree(g: G) {
 export const startAt = (s: ReturnType<typeof spots>, z: ReturnType<typeof signSizes>) => Math.max(Math.round((s.tree ?? 0) + z.tree.w / 2 + z.start.w / 2) + 7, s.team);
 
 export type HideoutView = { skins: HeroSkin[]; names: string[]; formation?: Formation; roles: { position: string }[]; sign: Sign; calm: boolean; cover: number; /** Placas do cenário; no celular os botões ficam embaixo dele. */ signs?: Signs };
-export type Spot = "start" | "tree" | "shop";
-export type Signs = { start: string; tree: string; /** Pontos para gastar, já escritos. */ points?: string; board: Sign; /** Onde está o ponteiro ou o foco. */ hot: Spot | null };
+export type Spot = "start" | "tree" | "shop" | "rank" | "chest";
+export type Signs = { start: string; tree: string; /** Pontos para gastar, já escritos. */ points?: string; board: Sign; /** Itens no baú, e o texto da placa dele. */ chest: { items: number; label: string }; /** Pixels da tela por ponto do desenho: o placar é medido em pixels. */ dot: number; /** Onde está o ponteiro ou o foco. */ hot: Spot | null };
+
+export const MEDALS = ["#ffd86b", "#d5dde6", "#d99a6c"];
+/** Medidas do placar em pixels da tela: a lista é escrita na letra do site, por cima do desenho. */
+export const RANK_HEAD = 34, RANK_ROW = 20, RANK_FOOT = 34;
+/** Onde fica o placar da semana, em pontos: entre a copa da macieira e a seta do carrinho, acima do time. Sem espaço para ler, ele some. */
+export function boardAt(s: ReturnType<typeof spots>, dot: number) {
+  if (s.tree === null) return null;
+  const from = s.tree + 44, to = s.shop - 12, low = s.floor - 53, w = Math.min(to - from, Math.round(320 / dot));
+  const rows = Math.min(10, Math.floor((low * dot - 16 - RANK_HEAD - RANK_FOOT) / RANK_ROW)), h = Math.ceil((RANK_HEAD + rows * RANK_ROW + RANK_FOOT) / dot);
+  return w * dot < 200 || rows < 3 ? null : { x: Math.round((from + to - w) / 2), y: low - h, w, h, rows };
+}
+/** Placar da semana num andaime: tábua escura com moldura de latão. Os nomes vêm por cima, na tela. */
+function rankBoard(g: G, { x, y, w, h }: NonNullable<ReturnType<typeof boardAt>>, floor: number, dot: number, lit: boolean) {
+  const legs = floor - 30 - y - h, head = Math.round(RANK_HEAD / dot), foot = Math.round(RANK_FOOT / dot);
+  for (const px of [x + 10, x + w - 13]) { box(g, px, y + h, 3, legs, "#17121a"); box(g, px, y + h, 1, legs, "#4a3c48"); }
+  for (let i = 0; i < 16; i++) { const k = i / 16; for (const px of [x + 12 + k * (w - 24), x + w - 12 - k * (w - 24)]) box(g, px, y + h + 2 + k * (legs - 4), 3, 1, "#2e2430"); }
+  box(g, x - 1, y - 1, w + 2, h + 2, "#0a0708"); box(g, x, y, w, h, lit ? "#f0c068" : "#b07a30"); box(g, x, y, w, 1, "#ffe6a8"); box(g, x, y + h - 1, w, 1, "#5a3a1c"); box(g, x + 1, y + 1, w - 2, h - 2, "#0a0708");
+  box(g, x + 2, y + 2, w - 4, h - 4, "#1f1216"); box(g, x + 2, y + 2, w - 4, head - 3, "#5c1c22"); mist(g, x + 2, y + 2, w - 4, head - 3, "#8a2f2a", 0.8, 0);
+  box(g, x + 2, y + head - 1, w - 4, 1, "#d9a040"); box(g, x + 2, y + h - foot + 1, w - 4, 1, "#7c4e28");
+}
 
 /** Um quadro do Esconderijo. */
 export function drawHideout(g: G, vw: number, vh: number, t: number, v: HideoutView) {
@@ -179,6 +200,13 @@ export function drawHideout(g: G, vw: number, vh: number, t: number, v: HideoutV
   for (let x = 0; x < vw; x++) box(g, x, s.floor - 150 + Math.sin(((x % 88) / 88) * Math.PI) * 9, 1, 1, "#1a1418");
   for (let i = 0; i <= n; i++) { const x = i * 22 + 11, y = s.floor - 148 + Math.sin(((x % 88) / 88) * Math.PI) * 9, on = v.calm || noise(i + Math.floor(t * 0.7)) > 0.06; box(g, x - 1, y, 3, 3, on ? "#ffe2a0" : "#6b4a2c"); if (on) glow(g, x, y + 1, 12, "#ffb347", 0.32); }
 
+  const board = v.signs && boardAt(s, v.signs.dot);
+  if (board && v.signs) {
+    const { dot, hot } = v.signs, lit = hot === "rank";
+    g.drawImage(kept(`rank|${JSON.stringify([board, dot, lit, vw, vh])}`, vw, vh, (c) => rankBoard(c, board, s.floor, dot, lit)), 0, 0);
+    // duas luminárias de braço em cima dele
+    for (const k of [0.24, 0.76]) { const lx = Math.round(board.x + board.w * k); box(g, lx, board.y - 6, 1, 6, "#2a1c18"); box(g, lx - 3, board.y - 8, 7, 3, "#4a3c48"); box(g, lx - 2, board.y - 5, 5, 1, "#fff0b8"); glow(g, lx, board.y + 6, 34, "#ffb84a", lit ? 0.42 : 0.26); }
+  }
   if (s.tree !== null) {
     glow(g, s.tree, s.floor - 74, 74, "#cf3a34", 0.15 + Math.sin(beat * 1.4) * 0.03);
     g.drawImage(kept("tree", 124, 130, appleTree), s.tree - 62, s.floor - 126);
@@ -208,16 +236,23 @@ export function drawHideout(g: G, vw: number, vh: number, t: number, v: HideoutV
   });
   if (v.signs) {
     const { hot, points, board } = v.signs, z = signSizes(v.signs);
+    if (s.tree !== null) {
+      const { items, label } = v.signs.chest, cx = chestX(s);
+      drawChest(g, cx, s.floor - 1, beat, { items, lit: hot === "chest" });
+      pixelLabel(g, label, cx, s.floor - 34, "text", items ? "#ffd66e" : "#cdb8aa");
+    }
     if (s.tree !== null) stake(g, s.tree, s.floor + 32, z.tree.w, z.tree.h, points ? [v.signs.tree, points] : [v.signs.tree], hot === "tree", !!points);
     if (s.tree !== null) easel(g, s.shop + 118, s.floor + 33, z.shop.w, z.shop.h, board, hot === "shop");
     marquee(g, startAt(s, z), s.floor + 37, z.start.w, z.start.h, v.signs.start, t, v.calm, hot === "start");
   }
 }
 
+/** O baú fica no canto, do lado de fora do vaso da macieira. */
+export const chestX = (s: ReturnType<typeof spots>) => Math.max(20, (s.tree ?? 0) - 48);
 /** Chão embaixo do carrinho, na tela da loja. */
 export const FRONT = 22;
 /** Tamanho de cada placa, pelo texto dela. */
-export function signSizes(s: Omit<Signs, "hot">) {
+export function signSizes(s: Pick<Signs, "start" | "tree" | "points" | "board">) {
   const w = (a: string) => labelWidth(a, "text");
   return { start: { w: w(s.start) + 46, h: 23 }, tree: { w: Math.max(w(s.tree), w(s.points ?? "")) + 18, h: s.points ? 32 : 20 }, shop: { w: Math.max(w(s.board[0]), w(s.board[1])) + 18, h: 32 } };
 }

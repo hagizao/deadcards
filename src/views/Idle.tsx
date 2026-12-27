@@ -3,7 +3,13 @@ import { Picker } from "../components/CardPicker";
 import { Bag } from "../components/idle/Bag";
 import { Closet } from "../components/idle/Closet";
 import { AccountGate, AccountNote } from "../components/idle/Account";
-import { Arrow, Backpack, Branch, Cart, DrawerTab, Flag, Gear, IconTab, MiniIcon, SignPost, Speaker } from "../components/idle/DrawerTab";
+import { Arrow, Backpack, Branch, Cart, ChestIcon, DrawerTab, Flag, Gear, IconTab, MiniIcon, Podium, Scroll, SignPost, Speaker } from "../components/idle/DrawerTab";
+import { ChestDialog } from "../components/idle/ChestDialog";
+import { GoalsDialog } from "../components/idle/GoalsDialog";
+import { RankingDialog } from "../components/idle/RankingDialog";
+import { useNow } from "../components/idle/useNow";
+import { useRanking } from "../components/idle/useRanking";
+import { CHEST_ITEMS, chestAt, chestItems, waiting } from "../lib/idle/goals";
 import { FormationPanel, Marks } from "../components/idle/FormationPanel";
 import { HeroSheet } from "../components/idle/HeroSheet";
 import { Hideout, StartButton } from "../components/idle/Hideout";
@@ -82,7 +88,7 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
   const [drawer, setDrawer] = useState<"team" | "formation" | null>(null);
   // recolhido, sobra só a seta; com a gaveta aberta as abas voltam, porque são elas que a fecham
   const folded = prefs.folded && !drawer;
-  const [open, setOpen] = useState<"settings" | "giveUp" | "tree" | "shop" | null>(null);
+  const [open, setOpen] = useState<"settings" | "giveUp" | "tree" | "shop" | "goals" | "chest" | "rank" | null>(null);
 
   const [sheet, setSheet] = useState<number | null>(null);
 
@@ -135,7 +141,10 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
     };
   }), [cards, heroes, save.gear, save.worn]);
 
-  const camp = view.phase === "dead";
+  const camp = view.phase === "dead", guest = cloud === "guest";
+  // o ranking só é buscado onde ele aparece, e de novo depois de cada gravação na conta
+  const rank = useRanking(view.home || open === "rank", cloud === "saved" ? String(save.week?.best ?? 0) : "");
+  const now = useNow(), prizes = waiting(save, now), chest = chestItems(chestAt(save.chest, now, !camp));
   const names = useMemo(() => heroes.map((h) => h.name), [heroes]);
   const levels = useMemo(() => heroes.map((h) => (h.id.startsWith("recruit-") ? undefined : levelOf(trainedOf(save, h.id).xp))), [heroes, save]);
   const free = heroes.reduce((n, h, i) => n + (levels[i] ? pointsAt(levels[i]) - spent(trainedOf(save, h.id).tree) : 0), 0);
@@ -184,13 +193,16 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
               </main>
             </Mini>
           </>
-        ) : view.home ? <Hideout view={view} skins={skins} names={names} heroes={heroes} free={free} aside={!!drawer} full={!!full} onStart={begin} onTree={() => openTree()} onTeam={toTeam} onShop={() => setOpen("shop")} />
+        ) : view.home ? <Hideout view={view} skins={skins} names={names} heroes={heroes} free={free} aside={!!drawer} full={!!full} onStart={begin} onTree={() => openTree()} onTeam={toTeam} onShop={() => setOpen("shop")} rank={rank.data} guest={guest} onChest={() => setOpen("chest")} onRank={() => setOpen("rank")} />
           : <Stage game={game} view={view} skins={skins} names={names} levels={levels} aside={!!drawer} full={!!full} onHero={setSheet} />}
         <AccountGate state={cloud} sync={sync} />
         <div className="flex flex-wrap gap-4 pixel-tan xl:hidden">
           {view.home && !mini.win && <StartButton className="w-full" label={t.home.start} onClick={begin} />}
           <PixelButton className="w-full" gold={free > 0} onClick={() => openTree()}><Branch />{t.tree.title}{free > 0 && `: ${t.tree.points(free)}`}</PixelButton>
           <PixelButton className="w-full" onClick={() => setOpen("shop")}><Cart />{t.shop.title}</PixelButton>
+          <PixelButton className="w-full" gold={prizes > 0} onClick={() => setOpen("goals")}><Scroll />{t.goals.title}{prizes > 0 && `: ${prizes}`}</PixelButton>
+          <PixelButton className="flex-1 whitespace-nowrap" gold={chest > 0} onClick={() => setOpen("chest")}><ChestIcon />{t.chest.title} {chest}/{CHEST_ITEMS}</PixelButton>
+          <PixelButton className="flex-1" onClick={() => setOpen("rank")}><Podium />{t.rank.short}</PixelButton>
           <PixelButton className="flex-1" onClick={() => setOpen("settings")}><Gear />{t.settings.title}</PixelButton>
           {!view.home && <PixelButton className="flex-1" disabled={camp} onClick={() => setOpen("giveUp")}><Flag />{t.giveUp.yes}</PixelButton>}
         </div>
@@ -206,6 +218,7 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
           <DrawerTab kind="formation" label={t.formation} open={drawer === "formation"} onClick={() => setDrawer(drawer === "formation" ? null : "formation")}><Marks shape={save.formation?.key ?? "1-1-1"} /></DrawerTab>
           <DrawerTab kind="tree" label={t.tree.title} open={open === "tree"} badge={free} onClick={() => openTree()}><Branch big /></DrawerTab>
           <DrawerTab kind="shop" label={t.shop.tab} open={open === "shop"} onClick={() => setOpen("shop")}><Cart /></DrawerTab>
+          <DrawerTab kind="goals" label={t.goals.tab} open={open === "goals"} badge={prizes} onClick={() => setOpen("goals")}><Scroll /></DrawerTab>
           {canMini() && (!view.home || mini.win) && <DrawerTab kind="mini" label={t.mini.open} open={!!mini.win} onClick={() => { if (mini.win) { mini.close(); return; } leaveFull(); setDrawer(null); void mini.open(); }}><MiniIcon /></DrawerTab>}
           <div className="flex justify-between">
             <IconTab label={t.settings.title} onClick={() => setOpen("settings")}><Gear /></IconTab>
@@ -227,6 +240,9 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
       {open === "settings" && <Settings full={!!full} onFull={full ? leaveFull : goFull} onReset={() => game.restart()} onClose={() => setOpen(null)} />}
       {open === "tree" && <TreeDialog game={game} view={view} heroes={heroes} skins={skins} hero={picked.hero} onHero={(hero) => setPicked((p) => ({ ...p, hero }))} onClose={() => setOpen(null)} />}
       {open === "shop" && <ShopDialog game={game} view={view} onClose={() => setOpen(null)} />}
+      {open === "goals" && <GoalsDialog game={game} view={view} onClose={() => setOpen(null)} />}
+      {open === "chest" && <ChestDialog game={game} view={view} onClose={() => setOpen(null)} />}
+      {open === "rank" && <RankingDialog rank={rank} guest={guest} onClose={() => setOpen(null)} />}
       {sheet !== null && <HeroSheet game={game} view={view} slot={sheet} name={names[sheet]} skin={skins[sheet]} level={levels[sheet]} xp={trainedOf(save, heroes[sheet].id).xp} onClose={() => setSheet(null)} />}
       {open === "giveUp" && (
         <PixelDialog title={t.giveUp.title} onClose={() => setOpen(null)}>
