@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SEATS, createSim, focus, vanguard, heroPower, heroUnit, sceneOf, step, type HeroBuild, type Sim, type SimEvent } from "../src/lib/idle/engine";
 import { FAMILIES, SCENES, camp } from "../src/lib/idle/foes";
-import { FORM, readTune, SCORE, TUNES } from "../src/lib/idle/music";
+import { BAR, BEAT, FORM, readTune, SCORE, TUNES } from "../src/lib/idle/music";
 import { parsePrefs } from "../src/lib/idle/prefs";
 import { itemPower, upgradeCost, activeSet, rand, rollBossLoot, rollRarity, rarityRank, type Gear, type Item } from "../src/lib/idle/items";
 import { Game } from "../src/lib/idle/game";
@@ -479,10 +479,10 @@ describe("jogo idle: relógio", () => {
 
   it("a música fecha os compassos certos e repete sem emenda", () => {
     const bars = FORM.reduce((n, p) => n + p.bars.split(" ").length, 0);
-    expect(SCORE.length).toBeCloseTo(bars * 4 * (60 / 96));
+    expect(SCORE.length).toBeCloseTo(bars * BAR * BEAT);
     expect(SCORE.length).toBeGreaterThan(150);
     expect(SCORE.notes.every((n) => Number.isFinite(n.at + n.midi) && n.len > 0 && n.at < SCORE.length)).toBe(true);
-    for (const text of Object.values(TUNES)) for (const bar of text.split("|")) expect(readTune(bar).reduce((n, [, , len]) => n + len, 0)).toBe(4);
+    for (const text of Object.values(TUNES)) for (const bar of text.split("|")) expect(readTune(bar).reduce((n, [, , len]) => n + len, 0)).toBe(BAR);
   });
 
   it("ajustes estragados voltam ao padrão, e o volume fica entre 0 e 10", () => {
