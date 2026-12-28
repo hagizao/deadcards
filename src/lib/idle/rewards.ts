@@ -1,4 +1,4 @@
-import { CHEST_EACH, CHEST_FULL, CONTRACTS, MARKS, chestAt, chestItems, chestSouls, contractPay, contractsOf, markPay, markReached, type Count, type Life, type Mark } from "./goals";
+import { CHEST_EACH, CHEST_FULL, CONTRACTS, CRATE, MARKS, chestAt, chestItems, chestSouls, contractPay, contractsOf, markPay, markReached, type Count, type Life, type Mark } from "./goals";
 import { rollItem, type Item, type Rng } from "./items";
 import { keep, upgrade, type Save } from "./save";
 import { dayOf } from "./shop";
@@ -51,10 +51,10 @@ export type Haul = { items: Item[]; souls: number };
 export function openChest(s: Save, now: number): { save: Save; haul: Haul | null } {
   const at = settle(s, now, false), n = chestItems(at.chest?.min ?? 0);
   if (!n || !at.chest) return { save: s, haul: null };
-  const { chest } = at, r: Rng = { s: Math.imul(chest.n + 1, 0x9e3779b1) ^ Math.imul(s.best, 0x85ebca6b) };
+  const { chest } = at, { luck, min } = CRATE[s.crate ?? 0], r: Rng = { s: Math.imul(chest.n + 1, 0x9e3779b1) ^ Math.imul(s.best, 0x85ebca6b) };
   // itens de quem foi longe, mas sem alcançar a melhor luta da pessoa
   const wave = Math.max(1, Math.round(s.best * 0.85)), souls = chestSouls(n, s.best), items: Item[] = [];
   let save: Save = { ...at, souls: at.souls + souls, chest: { min: chest.min >= CHEST_FULL ? 0 : chest.min - n * CHEST_EACH, at: now, n: chest.n + 1 } };
-  for (let i = 0; i < n; i++) { const drop = rollItem(r, wave); items.push({ ...drop, uid: save.uid }); save = keep(save, drop); }
+  for (let i = 0; i < n; i++) { const drop = rollItem(r, wave, undefined, luck, min); items.push({ ...drop, uid: save.uid }); save = keep(save, drop); }
   return { save: tally(save, { chests: 1 }, now), haul: { items, souls } };
 }

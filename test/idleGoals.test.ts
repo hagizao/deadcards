@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { cleanSave, unfair } from "../src/lib/idle/fair";
-import { CHEST_EACH, CHEST_FULL, CHEST_ITEMS, CONTRACTS, contractPay, contractsOf, markPay, nextGoal, waiting, weekEnd, weekOf } from "../src/lib/idle/goals";
-import type { Item } from "../src/lib/idle/items";
+import { CHEST_EACH, CHEST_FULL, CHEST_ITEMS, CONTRACTS, CRATE, CRATE_MAX, cratePrice, contractPay, contractsOf, markPay, nextGoal, waiting, weekEnd, weekOf } from "../src/lib/idle/goals";
+import { rareShare, rarityRank, type Item } from "../src/lib/idle/items";
 import { ENDLESS, PARK } from "../src/lib/idle/places";
 import { claimAll, claimContract, claimMark, openChest, settle, tally, today } from "../src/lib/idle/rewards";
-import { applyPlan, addLoot, buildCost, equip, newSave, planSwap, ruled, saveBuild, scrap, toggleLock, trainedOf, useBuild as applyBuild, type Save } from "../src/lib/idle/save";
+import { applyPlan, addLoot, buildCost, equip, growCrate, newSave, planSwap, ruled, saveBuild, scrap, toggleLock, trainedOf, useBuild as applyBuild, type Save } from "../src/lib/idle/save";
 import { dayOf } from "../src/lib/idle/shop";
 
 const NOON = Date.UTC(2026, 11, 27, 15), MIN = 60_000, DAY = 86_400_000;
@@ -143,5 +143,22 @@ describe("mochila e builds", () => {
     expect(trainedOf(applyBuild(other, "p1", 1), "p1").tree).toEqual(["MIR-root"]);
     expect(applyBuild(other, "p1", 0)).toBe(other);
     expect(cleanSave({ ...kept, cards: { p1: { ...kept.cards!.p1, xp: 0, tree: [] } } })?.cards?.p1.builds).toBeUndefined();
+  });
+});
+
+describe("níveis do baú", () => {
+  it("cada nível custa muito mais, traz itens melhores e o último não tem próximo", () => {
+    for (let i = 1; i <= CRATE_MAX; i++) { expect(cratePrice(i - 1)).toBeGreaterThan(CRATE[i - 1].price * 2); expect(rareShare(CRATE[i].luck, CRATE[i].min)).toBeGreaterThan(rareShare(CRATE[i - 1].luck, CRATE[i - 1].min)); }
+    expect(cratePrice(CRATE_MAX)).toBeNull();
+    const poor = { ...newSave(), souls: 149_999 }; expect(growCrate(poor)).toBe(poor);
+    const s = { ...newSave(), souls: 150_000 }, up = growCrate(s);
+    expect(up).toMatchObject({ souls: 0, crate: 1 }); expect(unfair(s, up, 0.1, NOON)).toBeNull();
+    expect(unfair(s, { ...s, crate: 3 }, 0.1, NOON)).toBe("souls"); expect(unfair(up, { ...up, crate: undefined }, 0.1, NOON)).toBe("crate");
+  });
+  it("baú cheio no nível máximo passa no servidor e só traz de Archon para cima", () => {
+    for (let n = 0; n < 40; n++) {
+      const s = { ...newSave(), best: 900, far: 2100, crate: CRATE_MAX, chest: { min: CHEST_FULL, at: NOON, n } }, { save, haul } = openChest(s, NOON);
+      expect(haul!.items.every((i) => rarityRank(i.rarity) >= 2)).toBe(true); expect(unfair(s, save, 0.1, NOON)).toBeNull();
+    }
   });
 });

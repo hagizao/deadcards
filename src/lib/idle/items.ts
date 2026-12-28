@@ -46,8 +46,8 @@ const RARITY_ODDS = [48, 28, 14.5, 6.6, 2.893, 0.007];
 
 /** `luck` multiplica a chance de Oracle para cima. */
 const oddsAt = (luck: number) => RARITY_ODDS.map((o, i) => (i < 3 ? o : o * luck));
-/** Parte dos itens comuns que sai de Oracle para cima, de 0 a 1. */
-export const rareShare = (luck: number) => { const odds = oddsAt(luck), sum = (list: number[]) => list.reduce((a, b) => a + b, 0); return sum(odds.slice(3)) / sum(odds); };
+/** Parte dos itens que sai de Oracle para cima, de 0 a 1. `minRank` é a pior raridade que ainda entra no sorteio. */
+export const rareShare = (luck: number, minRank = 0) => { const odds = oddsAt(luck).map((o, i) => (i < minRank ? 0 : o)), sum = (list: number[]) => list.reduce((a, b) => a + b, 0); return sum(odds.slice(3)) / sum(odds); };
 
 export function rollRarity(r: Rng, minRank = 0, luck = 1): RarityKey {
   const odds = oddsAt(luck).map((o, i) => (i < minRank ? 0 : o));
@@ -61,9 +61,9 @@ const drop = (def: string, rarity: RarityKey, wave: number): Omit<Item, "uid"> =
 /** Quanto das peças de conjunto sai do conjunto do local. */
 const HOME_SET = 0.5;
 /** Item comum: 1 em 6 é relíquia, o resto é peça de conjunto, metade delas do conjunto do local. */
-export function rollItem(r: Rng, wave: number, set?: SetKey, luck = 1): Omit<Item, "uid"> {
+export function rollItem(r: Rng, wave: number, set?: SetKey, luck = 1, minRank = 0): Omit<Item, "uid"> {
   const def = rand(r) < 1 / 6 ? `relic:${pick(r, COMMON_RELICS)}` : `${set && rand(r) < HOME_SET ? set : pick(r, SET_KEYS)}:${pick(r, SLOTS.slice(0, 4))}`;
-  return drop(def, rollRarity(r, 0, luck), wave);
+  return drop(def, rollRarity(r, minRank, luck), wave);
 }
 
 /** O chefão sempre solta uma peça do conjunto do local, de Archon para cima, e às vezes uma relíquia. */

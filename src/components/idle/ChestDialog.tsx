@@ -2,8 +2,10 @@ import { useCallback, useState } from "react";
 import { useLocale, useT } from "../../lib/i18n";
 import { drawChest } from "../../lib/idle/furnitureArt";
 import type { Game, View } from "../../lib/idle/game";
-import { CHEST_EACH, CHEST_FULL, CHEST_ITEMS, chestAt, chestItems } from "../../lib/idle/goals";
-import { copies, storedOf } from "../../lib/idle/save";
+import { RARITY_KEYS } from "../../lib/rarityBands";
+import { rareShare } from "../../lib/idle/items";
+import { CHEST_EACH, CHEST_FULL, CHEST_ITEMS, CRATE, CRATE_MAX, chestAt, chestItems, cratePrice } from "../../lib/idle/goals";
+import { copies, growCrate, storedOf } from "../../lib/idle/save";
 import type { Haul } from "../../lib/idle/rewards";
 import { playSound } from "../../lib/idle/sound";
 import { IDLE } from "../../lib/idle/text";
@@ -50,8 +52,24 @@ export function ChestDialog({ game, view, onClose }: { game: Game; view: View; o
           </div>
           <PixelButton gold className="min-w-56" disabled={!n || view.paused} onClick={open}>{c.open}</PixelButton>
           <p className="max-w-lg text-pretty text-px-dim">{c.what}</p>
+          <Crate game={game} view={view} />
         </>}
       </div>
     </WoodDialog>
+  );
+}
+
+/** O nível do baú: o que ele traz agora, o que muda no próximo e quanto custa. */
+function Crate({ game, view }: { game: Game; view: View }) {
+  const t = useT(IDLE), c = t.chest, locale = useLocale(), level = view.save.crate ?? 0, cost = cratePrice(level), now = CRATE[level], next = cost === null ? undefined : CRATE[level + 1];
+  const share = (x: (typeof CRATE)[number]) => rareShare(x.luck, x.min).toLocaleString(locale, { style: "percent", maximumFractionDigits: 1 }), tier = rarityOf(RARITY_KEYS[RARITY_KEYS.length - 1 - (next ?? now).min]);
+  return (
+    <section aria-label={c.level(level, CRATE_MAX)} className="flex w-full max-w-lg flex-col items-center gap-3 p-4 pixel-slot">
+      <h3 className="text-px-gold">{c.level(level, CRATE_MAX)}</h3>
+      <div aria-hidden className="flex gap-1.5">{CRATE.slice(1).map((x, i) => <span key={x.price} className={`h-3 w-6 max-sm:w-5 ${i < level ? "bg-px-gold" : "bg-px-rim"}`} />)}</div>
+      <p>{c.rare(share(now), next && share(next))}</p>
+      {(next ?? now).min > 0 && <p style={{ color: tier.c }}>{c.min(tier.name)}</p>}
+      {cost === null ? <p className="text-px-dim">{c.top}</p> : <PixelButton disabled={view.save.souls < cost || view.paused} onClick={() => { game.edit(growCrate); playSound("cosmetic"); }}><Soul />{c.grow(cost.toLocaleString(locale))}</PixelButton>}
+    </section>
   );
 }

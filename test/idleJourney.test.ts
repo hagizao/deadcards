@@ -5,10 +5,10 @@ import { IDLE } from "../src/lib/idle/text";
 import { MAX, cleanSave, unfair } from "../src/lib/idle/fair";
 import { Game } from "../src/lib/idle/game";
 import { hourly, weekOf } from "../src/lib/idle/goals";
-import { RESTART, TOP_LEVEL, levelOf, seedsFor, xpAt } from "../src/lib/idle/level";
+import { RESTART, TOP_LEVEL, earlyPrice, levelOf, seedsFor, xpAt } from "../src/lib/idle/level";
 import { rareShare, rarityRank, rollItem } from "../src/lib/idle/items";
 import { ENDLESS, FINISHED, HUNTS, LAP, LEG, PARK, PLACES, curveAt, luckAt, scoreAt, scoreOf, spotLabel, spotOf, topCurve } from "../src/lib/idle/places";
-import { SEEDS_MAX, canRestart, endlessOpen, farPlace, huntOpen, newSave, parseSave, seedsNow, startOver, startPlace, trainedOf, type Save } from "../src/lib/idle/save";
+import { SEEDS_MAX, canRestart, restartCost, growCrate, endlessOpen, farPlace, huntOpen, newSave, parseSave, seedsNow, startOver, startPlace, trainedOf, type Save } from "../src/lib/idle/save";
 
 const NOW = Date.UTC(2026, 11, 28, 15);
 /** Time forte o bastante para atravessar o primeiro local inteiro. */
@@ -86,9 +86,12 @@ describe("jornada: cenário e chefões", () => {
 
 describe("jornada: recomeço", () => {
   const at = (level: number, more: Partial<Save> = {}): Save => ({ ...newSave(), souls: 500, cards: { a: { xp: xpAt(level), tree: [], builds: [[], []] } }, ...more });
-  it("abre no 50, rende mais no 100 e nunca passa do teto", () => {
-    expect(canRestart(at(RESTART.from - 1), "a")).toBe(false);
-    expect(seedsFor(50)).toBe(1); expect(seedsFor(TOP_LEVEL)).toBe(5);
+  it("é de graça só no 99, antes dele custa almas e nunca passa do teto", () => {
+    expect(restartCost(at(1, { souls: 1e12 }), "a")).toBeNull(); expect(restartCost(at(RESTART.early - 1, { souls: 1e12 }), "a")).toBeNull();
+    expect(restartCost(at(RESTART.from), "a")).toBe(0); expect(canRestart(at(RESTART.from), "a")).toBe(true);
+    expect(canRestart(at(98), "a")).toBe(false); expect(startOver(at(98), "a")).toEqual(at(98));
+    expect(seedsFor(50)).toBe(1); expect(seedsFor(99)).toBe(5); expect(seedsFor(TOP_LEVEL)).toBe(5);
+    expect(earlyPrice(1)).toBe(earlyPrice(0) * 2);
     expect(seedsNow(at(TOP_LEVEL, { seeds: SEEDS_MAX - 2 }), "a")).toBe(2);
   });
   it("volta a carta ao nível 1 e deixa almas e builds onde estavam", () => {
@@ -100,8 +103,14 @@ describe("jornada: recomeço", () => {
   it("o servidor recusa semente que nenhum recomeço rendeu", () => {
     const old = at(60);
     expect(unfair(old, { ...old, seeds: 3 }, 5, NOW)).toBe("seeds");
-    expect(unfair(old, { ...startOver(old, "a"), seeds: 5 }, 5, NOW)).toBe("seeds");
-    expect(unfair(at(20), startOver({ ...at(50) }, "a"), 5, NOW)).toBe("again");
+    const rich = at(60, { souls: earlyPrice(0) }), early = startOver(rich, "a");
+    expect(early).toMatchObject({ souls: 0, seeds: 1, early: 1 }); expect(unfair(rich, early, 5, NOW)).toBeNull();
+    expect(unfair(rich, { ...early, seeds: 5 }, 5, NOW)).toBe("seeds");
+    // recomeço adiantado sem pagar, ou de carta que não chegou ao 50
+    expect(unfair(rich, { ...early, early: undefined, souls: rich.souls }, 5, NOW)).toBe("early");
+    expect(unfair(rich, { ...early, souls: rich.souls }, 5, NOW)).toBe("souls");
+    expect(unfair(at(20), { ...startOver(at(60, { souls: earlyPrice(0) }), "a") }, 5, NOW)).toBe("again");
+    expect(cleanSave(early)).toMatchObject({ seeds: 1, early: 1 });
   });
 });
 

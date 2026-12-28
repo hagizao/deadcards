@@ -26,6 +26,20 @@ export const chestAt = (c: Chest | undefined, now: number, fighting: boolean) =>
 export const chestItems = (minutes: number) => Math.floor(minutes / CHEST_EACH + 1e-6);
 export const chestSouls = (items: number, best: number) => Math.round(items * CHEST_PAY * hourly(best));
 
+/**
+ * Níveis do baú, pagos com almas. Caros de propósito: ele trabalha sozinho, com o site fechado. O último custa dezenas de horas de luta de um time do fim da jornada.
+ * `luck` multiplica a chance de Oracle para cima, e `min` é a pior raridade que ainda sai.
+ */
+export const CRATE = [
+  { price: 0, luck: 1, min: 0 }, { price: 150_000, luck: 1.25, min: 0 }, { price: 600_000, luck: 1.5, min: 0 }, { price: 2_000_000, luck: 1.75, min: 0 }, { price: 6_000_000, luck: 2, min: 1 },
+  { price: 15_000_000, luck: 2.25, min: 1 }, { price: 40_000_000, luck: 2.5, min: 1 }, { price: 100_000_000, luck: 2.75, min: 1 }, { price: 250_000_000, luck: 3, min: 2 },
+] as const;
+export const CRATE_MAX = CRATE.length - 1;
+/** Preço do próximo nível, ou `null` no último. */
+export const cratePrice = (level: number) => (level < CRATE_MAX ? CRATE[level + 1].price : null);
+/** Tudo o que já foi pago no baú. */
+export const cratePaid = (level: number) => CRATE.slice(0, level + 1).reduce((n, c) => n + c.price, 0);
+
 // ---------- contratos do dia ----------
 
 export const COUNTS = ["waves", "bosses", "kills", "specials", "items", "upgrades", "chests"] as const;

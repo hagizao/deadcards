@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { useT } from "../../lib/i18n";
+import { useLocale, useT } from "../../lib/i18n";
 import type { Game } from "../../lib/idle/game";
 import { RESTART, levelOf } from "../../lib/idle/level";
-import { canRestart, seedsNow, startOver, trainedOf, SEEDS_MAX, type Save } from "../../lib/idle/save";
+import { canRestart, restartCost, seedsNow, startOver, trainedOf, SEEDS_MAX, type Save } from "../../lib/idle/save";
 import { claimAll } from "../../lib/idle/rewards";
 import { playSound } from "../../lib/idle/sound";
 import { IDLE } from "../../lib/idle/text";
-import { PixelButton } from "./pixel";
+import { PixelButton, Soul } from "./pixel";
 import { PixelDialog } from "./PixelDialog";
 
 /** Semente da Macieira. */
@@ -14,13 +14,13 @@ export const Seed = () => <svg viewBox="0 0 9 11" aria-hidden className="h-5.5 w
 
 /** Recomeço da carta, na ficha da árvore: quantas sementes a conta tem e o botão, que antes de tudo mostra o que se perde. */
 export function Restart({ game, card, name, save, camp }: { game: Game; card: string; name: string; save: Save; camp: boolean }) {
-  const t = useT(IDLE).restart, [asking, setAsking] = useState(false), own = trainedOf(save, card), level = levelOf(own.xp), seeds = save.seeds ?? 0, ready = canRestart(save, card), gain = seedsNow(save, card);
+  const t = useT(IDLE).restart, [asking, setAsking] = useState(false), own = trainedOf(save, card), level = levelOf(own.xp), seeds = save.seeds ?? 0, locale = useLocale(), cost = restartCost(save, card), ready = canRestart(save, card), gain = seedsNow(save, card), price = cost ? <span className="flex items-center gap-2 text-px-soul"><Soul />{cost.toLocaleString(locale)}</span> : null;
   return (
     <div className="flex flex-col gap-3 border-t-2 border-px-rim pt-4 max-lg:order-4">
       <h3 className="flex flex-wrap items-center gap-x-3 text-px-dim"><Seed />{t.seeds(seeds, SEEDS_MAX)}{seeds > 0 && <span className="text-px-gold">{t.seedsHint(seeds)}</span>}</h3>
       {!!own.again && <p className="text-px-dim">{t.times(own.again)}</p>}
-      <PixelButton disabled={!ready || !camp} onClick={() => setAsking(true)}>{t.open}</PixelButton>
-      {(!ready || !camp) && <p className="text-pretty text-px-dim">{ready ? t.busy : t.from(RESTART.from)}</p>}
+      <PixelButton disabled={!ready || !camp} onClick={() => setAsking(true)}>{cost ? t.early : t.open}{price}</PixelButton>
+      {(!ready || !camp) && <p className="text-pretty text-px-dim">{ready ? t.busy : `${t.from(RESTART.from)}. ${cost === null ? t.tooSoon(RESTART.early) : t.poor((cost - save.souls).toLocaleString(locale))}`}</p>}
       {asking && (
         <PixelDialog title={t.title(name)} onClose={() => setAsking(false)}>
           {(close) => (
@@ -30,11 +30,11 @@ export function Restart({ game, card, name, save, camp }: { game: Game; card: st
               <div className="flex flex-col gap-1">
                 <h3 className="flex items-center gap-3 text-px-gold"><Seed />{t.gain}</h3>
                 <p className="text-pretty">{gain ? t.gains(gain, seeds + gain) : t.full}</p>
-                {gain > 0 && level < 100 && <p className="text-pretty text-px-dim">{t.more(100, RESTART.top)}</p>}
+                {gain > 0 && !!cost && <p className="text-pretty text-px-dim">{t.more(RESTART.from, RESTART.top)}</p>}
               </div>
               <div className="flex flex-wrap gap-4">
                 <PixelButton gold onClick={close}>{t.no}</PixelButton>
-                <PixelButton onClick={() => { /* antes de o nível voltar, recebe as conquistas já alcançadas */ game.edit((s) => startOver(claimAll(s, Date.now()), card)); playSound("cosmetic"); close(); }}>{t.yes}</PixelButton>
+                <PixelButton onClick={() => { /* antes de o nível voltar, recebe as conquistas já alcançadas */ game.edit((s) => startOver(claimAll(s, Date.now()), card)); playSound("cosmetic"); close(); }}>{cost ? t.pay(cost.toLocaleString(locale)) : t.yes}</PixelButton>
               </div>
             </div>
           )}

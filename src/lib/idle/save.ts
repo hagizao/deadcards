@@ -1,8 +1,8 @@
 import { FORMATIONS, heroPower, type Formation, type HeroBuild } from "./engine";
 import { COSMETICS, LOOK_SLOTS, cosmetic, rivalOf, seatOf, lookPrice, type Look, type LookKey, type LookSlot } from "./cosmetics";
 import { JEWELS, JEWEL_SLOTS, jewel, type JewelKey, type JewelSlot, type Worn } from "./jewels";
-import { levelOf, pointsAt, seedsFor } from "./level";
-import { cleanGoals, type Hunt, type Chest, type Daily, type Life, type Mark, type Week } from "./goals";
+import { RESTART, earlyPrice, levelOf, pointsAt, seedsFor } from "./level";
+import { CRATE_MAX, cratePrice, cleanGoals, type Hunt, type Chest, type Daily, type Life, type Mark, type Week } from "./goals";
 import { addFlair, cleanFlair, cleanFront, hasFlair, type Front } from "./front";
 import { FLAIRS, type FlairId } from "./flair";
 import { dayOf, gearOf, jewelPrice, stockOf, type Offer } from "./shop";
@@ -28,6 +28,11 @@ export const packPaid = (s: Save) => PACK_COST.slice(0, packLevel(s) - 1).reduce
 export function growPack(s: Save): Save {
   const cost = packCost(s);
   return cost === null || cost > s.souls ? s : { ...s, souls: s.souls - cost, pack: packLevel(s) + 1 };
+}
+/** Melhora o Baú de Aventura, se der. */
+export function growCrate(s: Save): Save {
+  const cost = cratePrice(s.crate ?? 0);
+  return cost === null || cost > s.souls ? s : { ...s, souls: s.souls - cost, crate: (s.crate ?? 0) + 1 };
 }
 /** O inventário guarda o que a pessoa quer manter. Não cresce nem precisa de almas. */
 export const VAULT_MAX = 300;
@@ -55,8 +60,10 @@ export type Save = {
   endless?: number;
   /** O chefão desta semana. */
   hunt?: Hunt;
-  /** Sementes ganhas em recomeços. */
-  seeds?: number;
+  /** Sementes ganhas em recomeços, e quantos deles foram adiantados com almas. */
+  seeds?: number; early?: number;
+  /** Nível do Baú de Aventura, comprado com almas. */
+  crate?: number;
   /** O inventário: para onde vai o que sai da mochila. */
   vault?: Item[];
   /** Ferro Ixiano e Estilhaços do Maelstrom, os minérios da forja. */
@@ -127,7 +134,7 @@ export function parseSave(raw: string | null): Save {
     const cap = (i: Item) => (i.lvl > LVL_MAX ? { ...i, lvl: LVL_MAX } : i);
     // save de antes dos locais: a jornada continua de onde a força do recorde estava
     const far = count(s.far) !== undefined ? Math.min(FINISHED, s.far!) : s.best > 0 ? scoreAt(s.best) : undefined, endless = (far ?? 0) >= FINISHED ? count(s.endless) : undefined, at = Number.isInteger(s.at) && s.at! >= 0 && s.at! <= spotOf(far ?? 0).place ? s.at : undefined;
-    const whole: Save = { ...s, far, at, endless, stay: s.stay === true || undefined, flair: cleanFlair(s.flair), seeds: count(s.seeds) && Math.min(SEEDS_MAX, s.seeds!), ...cleanGoals({ ...s, far, endless }), bag: s.bag.map(cap), vault: Array.isArray(s.vault) && s.vault.length ? s.vault.map(cap) : undefined, gear: s.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, cap(i)])) as Gear), iron: count(s.iron), shards: count(s.shards), deck: count(s.deck), pack, plan: tidyPlan(plan), outfit, rule, resets, jewels: jewels.length ? jewels : undefined, adorn: jewels.length ? adorn : undefined, shop, ...(s.cards && { cards: Object.fromEntries(cards) }), formation: fine ? f : undefined, ...(looks.length > 0 && { looks, worn }) };
+    const whole: Save = { ...s, far, at, endless, stay: s.stay === true || undefined, flair: cleanFlair(s.flair), seeds: count(s.seeds) && Math.min(SEEDS_MAX, s.seeds!), early: count(s.early) && Math.min(SEEDS_MAX, s.early!), crate: count(s.crate) && Math.min(CRATE_MAX, s.crate!), ...cleanGoals({ ...s, far, endless }), bag: s.bag.map(cap), vault: Array.isArray(s.vault) && s.vault.length ? s.vault.map(cap) : undefined, gear: s.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, cap(i)])) as Gear), iron: count(s.iron), shards: count(s.shards), deck: count(s.deck), pack, plan: tidyPlan(plan), outfit, rule, resets, jewels: jewels.length ? jewels : undefined, adorn: jewels.length ? adorn : undefined, shop, ...(s.cards && { cards: Object.fromEntries(cards) }), formation: fine ? f : undefined, ...(looks.length > 0 && { looks, worn }) };
     return { ...whole, front: cleanFront(whole) };
   } catch { return newSave(); }
 }
@@ -251,12 +258,17 @@ export const endlessOpen = (s: Save) => (s.far ?? 0) >= FINISHED;
 
 /** Sementes que este recomeço dá agora; 0 quando ainda não dá para recomeçar. */
 export const seedsNow = (s: Save, card: string) => Math.min(SEEDS_MAX - (s.seeds ?? 0), seedsFor(levelOf(trainedOf(s, card).xp)));
-export const canRestart = (s: Save, card: string) => seedsFor(levelOf(trainedOf(s, card).xp)) > 0;
+/** Quanto custa recomeçar agora: nada no fim da estrada, almas antes dele, `null` quando ainda é cedo demais ou já não há semente a ganhar pagando. */
+export function restartCost(s: Save, card: string): number | null {
+  const level = levelOf(trainedOf(s, card).xp);
+  return level >= RESTART.from ? 0 : level >= RESTART.early && (s.seeds ?? 0) < SEEDS_MAX ? earlyPrice(s.early ?? 0) : null;
+}
+export const canRestart = (s: Save, card: string) => { const cost = restartCost(s, card); return cost !== null && cost <= s.souls; };
 /** A carta volta ao nível 1, com a árvore devolvida e as builds guardadas. Todo o resto fica. */
 export function startOver(s: Save, card: string): Save {
   if (!canRestart(s, card)) return s;
-  const now = trainedOf(s, card), seeds = (s.seeds ?? 0) + seedsNow(s, card);
-  return { ...s, ...(seeds && { seeds }), cards: { ...s.cards, [card]: { ...now, xp: 0, tree: [], again: (now.again ?? 0) + 1 } } };
+  const now = trainedOf(s, card), seeds = (s.seeds ?? 0) + seedsNow(s, card), cost = restartCost(s, card)!;
+  return { ...s, souls: s.souls - cost, ...(cost && { early: (s.early ?? 0) + 1 }), ...(seeds && { seeds }), cards: { ...s.cards, [card]: { ...now, xp: 0, tree: [], again: (now.again ?? 0) + 1 } } };
 }
 export function learn(s: Save, card: string, id: string): Save {
   const now = trainedOf(s, card), node = treeNode(id);

@@ -4,8 +4,8 @@ import { FORGE } from "./forge";
 import { jewel } from "./jewels";
 import { PRICE, SHARD_PRICE, dayOf, jewelPrice, stockOf } from "./shop";
 import { ENDLESS, FINISHED, curveAt, scoreOf, spotOf, topCurve } from "./places";
-import { LIFE, MARKS, MARK_STEPS, chestAt, chestItems, chestSouls, contractPay, contractsOf, hourly, markPay, markReached, weekOf } from "./goals";
-import { levelOf, seedsFor, xpAt, RESTART } from "./level";
+import { LIFE, MARKS, MARK_STEPS, chestAt, chestItems, chestSouls, cratePaid, contractPay, contractsOf, hourly, markPay, markReached, weekOf } from "./goals";
+import { earlyPrice, levelOf, xpAt, RESTART } from "./level";
 import { SEEDS_MAX, VAULT_MAX, newSave, packPaid, packRoom, PACK_MAX, parseSave, storedOf, type Save } from "./save";
 import { resetPrice } from "./tree";
 
@@ -40,7 +40,7 @@ export function cleanSave(raw: unknown): Save | null {
   if (Object.keys(s.cards ?? {}).some((id) => id.length > 80)) return null;
   const slim = ({ uid, def, rarity, wave, lvl, lock }: Item): Item => ({ uid, def, rarity, wave, lvl, ...(lock && { lock: true }) });
   return {
-    team: s.team, souls: s.souls, best: s.best, ...(s.far && { far: s.far }), ...(s.at !== undefined && { at: s.at }), ...(s.stay && { stay: true }), ...(s.endless && { endless: s.endless }), ...(s.hunt && { hunt: s.hunt }), ...(s.seeds && { seeds: s.seeds }), uid: s.uid, bag: s.bag.map(slim), ...(s.vault && { vault: s.vault.map(slim) }), ...(s.iron && { iron: s.iron }), ...(s.shards && { shards: s.shards }), ...(s.deck && { deck: s.deck }), ...(s.cards && { cards: s.cards }),
+    team: s.team, souls: s.souls, best: s.best, ...(s.far && { far: s.far }), ...(s.at !== undefined && { at: s.at }), ...(s.stay && { stay: true }), ...(s.endless && { endless: s.endless }), ...(s.hunt && { hunt: s.hunt }), ...(s.seeds && { seeds: s.seeds }), ...(s.early && { early: s.early }), ...(s.crate && { crate: s.crate }), uid: s.uid, bag: s.bag.map(slim), ...(s.vault && { vault: s.vault.map(slim) }), ...(s.iron && { iron: s.iron }), ...(s.shards && { shards: s.shards }), ...(s.deck && { deck: s.deck }), ...(s.cards && { cards: s.cards }),
     gear: s.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, slim(i)]))),
     ...(s.formation && { formation: { key: s.formation.key, ...(s.formation.order && { order: s.formation.order }) } }), ...(s.looks && { looks: [...new Set(s.looks)], worn: s.worn }),
     ...(s.flair && { flair: s.flair }), ...(s.front && { front: s.front }), ...(s.jewels && { jewels: s.jewels, adorn: s.adorn }), ...(s.shop && { shop: s.shop }), ...(s.plan && { plan: s.plan }), ...(s.outfit && { outfit: s.outfit }), ...(s.rule && { rule: s.rule }), ...(s.resets && { resets: s.resets }), pack: s.pack,
@@ -55,12 +55,13 @@ export const MAX = { xp: 3, souls: 4000, items: 6, looks: 1, waves: 30, iron: 40
 /** As almas por minuto crescem com o recorde: um time forte rende até umas cinco vezes a média da onda dele, e aqui cabe o triplo disso. */
 const soulsMax = (best: number) => Math.max(MAX.souls, (hourly(best) / 60) * 15);
 const LIFE_MAX = { kills: 200, bosses: 8, items: 8, chests: 1, contracts: 1, hunts: 0.05 };
-/** Tudo o que a pessoa juntou, em almas: as que tem, o que pôs nos itens, o que eles valem vendidos e o que pagou nas joias, nos resets e na mochila. */
+/** Tudo o que a pessoa juntou, em almas: as que tem, o que pôs nos itens, o que eles valem vendidos e o que pagou nas joias, nos resets, na mochila, no baú e em recomeços adiantados. */
 const wealth = (s: Save) => s.souls + packPaid(s) + items(s).reduce((n, i) => {
   let put = sellValue({ ...i, lvl: 0 });
   for (let l = 0; l < Math.min(i.lvl, LVL_MAX); l++) put += upgradeCost({ ...i, lvl: l });
   return n + put;
-}, 0) + (s.jewels ?? []).reduce((n, k) => n + jewelPrice(k), 0) + Array.from({ length: s.resets ?? 0 }, (_, i) => resetPrice(i)).reduce((n, p) => n + p, 0);
+}, 0) + (s.jewels ?? []).reduce((n, k) => n + jewelPrice(k), 0) + Array.from({ length: s.resets ?? 0 }, (_, i) => resetPrice(i)).reduce((n, p) => n + p, 0)
+  + cratePaid(s.crate ?? 0) + Array.from({ length: s.early ?? 0 }, (_, i) => earlyPrice(i)).reduce((n, p) => n + p, 0);
 
 /** Prêmios recebidos entre os dois saves: chegam de uma vez, então o teto por minuto não vale para eles. */
 function prizes(old: Save, next: Save, now: number): { souls: number; items: number } {
@@ -69,7 +70,7 @@ function prizes(old: Save, next: Save, now: number): { souls: number; items: num
     // só o que cabe no tempo desde a última conta do baú
     items = chestItems(Math.max(0, chestAt(old.chest, now, false) - next.chest.min));
     // o item também vale o que renderia desmanchado, e a peça rara vale mais
-    souls += chestSouls(items, next.best) + items * hourly(next.best) * 0.05;
+    souls += chestSouls(items, next.best) + items * hourly(next.best) * 0.15;
   }
   const d = next.daily, was = old.daily;
   if (d && d.day <= dayOf(now) + 1 && d.day >= (was?.day ?? 0)) {
@@ -89,18 +90,23 @@ export function unfair(before: Save, next: Save, minutes: number, now = Date.now
   for (const [id, c] of Object.entries(next.cards ?? {})) { const more = c.xp - (old.cards?.[id]?.xp ?? 0); if (!testing && more > minutes * MAX.xp) return "xp"; xp += Math.max(0, more); }
   if (!testing && xp > minutes * MAX.xp * 3) return "xp";
   // recomeço: só de carta que chegou ao nível, e cada um rende as sementes dele
-  let seeds = 0;
+  let seeds = 0, paid = 0;
   const again = new Set<string>();
   for (const [id, c] of Object.entries({ ...old.cards, ...next.cards })) {
     const was = old.cards?.[id], times = (next.cards?.[id]?.again ?? 0) - (was?.again ?? 0), could = (was?.xp ?? 0) + minutes * MAX.xp;
     if (times < 0) return "again";
     if (!times) continue;
-    if (!testing && times > Math.floor(could / xpAt(RESTART.from))) return "again";
+    // os que não cabem no nível do fim da estrada têm que ter sido pagos, e mesmo assim pedem o nível 50
+    const free = Math.min(times, Math.floor(could / xpAt(RESTART.from)));
+    if (!testing && times > Math.floor(could / xpAt(RESTART.early))) return "again";
+    paid += times - free;
     again.add(id);
-    seeds += times === 1 ? seedsFor(levelOf(could)) : times * RESTART.top;
+    seeds += free * RESTART.top + (times - free) * RESTART.seeds;
     if (!testing && c.xp > minutes * MAX.xp) return "xp";
   }
   if (!testing && (next.seeds ?? 0) > Math.min(SEEDS_MAX, (old.seeds ?? 0) + seeds) || (next.seeds ?? 0) < (old.seeds ?? 0)) return "seeds";
+  if (!testing && paid > (next.early ?? 0) - (old.early ?? 0) || (next.early ?? 0) < (old.early ?? 0)) return "early";
+  if ((next.crate ?? 0) < (old.crate ?? 0)) return "crate";
   const prize = prizes(old, next, now);
   if (!testing && next.uid - old.uid > minutes * MAX.items + prize.items) return "items";
   if (LIFE.some((k) => (next.life?.[k] ?? 0) - (old.life?.[k] ?? 0) > minutes * LIFE_MAX[k] + 10)) return "life";
