@@ -172,6 +172,11 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-27: Cards Game, nenhuma tela passa da janela do jogo no computador. Time, Habilidades, Forja, Loja e troca de carta ocupam a janela inteira; as outras ficam no meio, com a altura do que têm, e rolam por dentro.
 - 2026-12-27: Cards Game, item lendário leva o selo escrito "Item lendário" na ficha, na forja e na loja. Saiu o texto da força da onda, que ninguém entendia.
 - 2026-12-27: Cards Game, duas músicas: a valsa de piano é a do menu; na run toca uma caçada em ré menor, a 128 batidas por minuto, com cordas curtas, baixo e tambores, e dois respiros por volta para não cansar. Uma some enquanto a outra entra, e cada uma tem o próprio volume.
+- 2026-12-27: Cards Game, quem veste uma camisa do equipamento perde a capa, o manto, o casaco solto e a gola alta do próprio herói (13 heróis), senão a capa cobria a camisa. Cabelo, rabo, pelo e a poltrona da Baba ficam. Muda a regra anterior só no caso da capa.
+- 2026-12-27: Cards Game, Esconderijo: o placar fica no alto, ao lado do título, a placa das habilidades encosta no vaso da macieira e os três heróis ficam juntos, sem nome nem barra de nível em cima. O nome e o nível continuam na aba Time.
+- 2026-12-27: Cards Game, no céu do Esconderijo passa de tempos em tempos a Ave Lendária, branca como a raridade, com cauda na luz das almas; no intervalo, um bando de corvos. Passam atrás do telhado, e com menos movimento não aparecem.
+- 2026-12-27: Cards Game, a ficha da loja tem altura fixa: as ofertas não mudam de tamanho a cada escolha, e o texto maior rola dentro dela com o botão de comprar sempre à vista.
+- 2026-12-27: Cards Game, na aba Time quem veste peça lendária reluz: um reflexo atravessa o herói e faíscas sobem em volta, mais quanto mais peças. A peça lendária vestida também flutua no espaço dela.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.
