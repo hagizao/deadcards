@@ -224,7 +224,7 @@ export function buy(s: Save, id: string, now: number): Save {
 export function unlockAll(s: Save): Save {
   const have = new Set([...storedOf(s), ...s.gear.flatMap((g) => Object.values(g) as Item[])].filter((i) => i.rarity === "eternus").map((i) => i.def));
   const more = [...DEFS].filter((def) => !have.has(def)).slice(0, Math.max(0, VAULT_MAX - vaultOf(s).length)).map((def, i): Item => ({ uid: s.uid + i, def, rarity: "eternus", wave: Math.max(1, s.best), lvl: 0 }));
-  return { ...s, pack: PACK_MAX, looks: COSMETICS.map((c) => c.key), flair: FLAIRS.map((f) => f.id), jewels: JEWELS.map((j) => j.key), vault: [...vaultOf(s), ...more], iron: Math.max(s.iron ?? 0, 50_000), shards: Math.max(s.shards ?? 0, 9), uid: s.uid + more.length };
+  return { ...s, pack: PACK_MAX, looks: COSMETICS.map((c) => c.key), flair: [...FLAIRS.filter((f) => f.kind === "bg" || f.kind === "fx").map((f) => f.id), "mount:mother"], jewels: JEWELS.map((j) => j.key), vault: [...vaultOf(s), ...more], iron: Math.max(s.iron ?? 0, 50_000), shards: Math.max(s.shards ?? 0, 9), uid: s.uid + more.length };
 }
 /** Botão de teste: outro estoque para o mesmo dia. */
 export const restock = (s: Save, now: number): Save => { const day = dayOf(now); return { ...s, shop: { day, salt: (s.shop?.day === day ? s.shop.salt ?? 0 : 0) + 1, bought: [] } }; };

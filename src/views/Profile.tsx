@@ -11,7 +11,7 @@ import { Range } from "../components/Range";
 import { POSITIONS, STAT_KEYS, calculateOVR, getPlayerOvr, teamOf, useLabel } from "../lib/cards";
 import { useData } from "../lib/data";
 import { strings, useLocale, useT } from "../lib/i18n";
-import { MAX_FAVORITES, PROFILE_ART_PATH, PROFILE_CARD_PATH, PROFILE_NAME_MAX, profilePlayer, profileUrl, summarizeCollection, type ProfileCard, type ProfileCardState, type PublicProfile } from "../lib/profile";
+import { MAX_FAVORITES, PROFILE_ART_PATH, PROFILE_CARD_PATH, PROFILE_NAME_MAX, profilePlayer, profileUrl, summarizeCollection, type ProfileCard, type ProfileCardState, type ProfileLook, type PublicProfile } from "../lib/profile";
 import { FRAME_PRESETS, getCardTier } from "../lib/rarity";
 import { useMyCards } from "../lib/myCards";
 import type { Player } from "../lib/types";
@@ -22,7 +22,6 @@ import { CountUp, FillBar } from "../components/Motion";
 
 // o que vem do Cards Game só é baixado quando o perfil tem algo dele para mostrar
 const flair = () => import("../components/ProfileFlair");
-const ProfileBackdrop = lazy(() => flair().then((m) => ({ default: m.ProfileBackdrop })));
 const ProfileCardDress = lazy(() => flair().then((m) => ({ default: m.ProfileCardDress })));
 const ProfileFrame = lazy(() => flair().then((m) => ({ default: m.ProfileFrame })));
 const ProfileTitle = lazy(() => flair().then((m) => ({ default: m.ProfileTitle })));
@@ -113,8 +112,8 @@ function issueOf(error: unknown): Issue {
   return (ISSUES as string[]).includes(code) ? code as Issue : "unavailable";
 }
 
-/** `onArtist`: avisa se o perfil aberto é de artista, para o fundo do site ficar em grafite. */
-export function Profile({ userId, onOpenCard, onRedeem, onArtist, onPlay }: { userId: string; onOpenCard: (id: string) => void; onRedeem: () => void; onArtist: (artist: boolean) => void; /** Abre o Cards Game; `edit` já na tela de personalizar o perfil. */ onPlay: (edit: boolean) => void }) {
+/** `onLook`: avisa como é o perfil aberto, para o fundo do site ficar em grafite (artista) ou dar lugar ao que a pessoa escolheu. */
+export function Profile({ userId, onOpenCard, onRedeem, onLook, onPlay }: { userId: string; onOpenCard: (id: string) => void; onRedeem: () => void; onLook: (look: ProfileLook) => void; /** Abre o Cards Game; `edit` já na tela de personalizar o perfil. */ onPlay: (edit: boolean) => void }) {
   const t = useT(S);
   const { me, settings, heroArt } = useData();
   const [profile, setProfile] = useState<PublicProfile>();
@@ -135,11 +134,11 @@ export function Profile({ userId, onOpenCard, onRedeem, onArtist, onPlay }: { us
     return () => controller.abort();
   }, [userId, version]);
 
-  const isArtist = !!profile?.artist;
+  const isArtist = !!profile?.artist, bg = profile?.idle?.front.bg;
   useEffect(() => {
-    onArtist(isArtist);
-    return () => onArtist(false);
-  }, [isArtist, onArtist]);
+    onLook({ artist: isArtist, bg });
+    return () => onLook({ artist: false });
+  }, [isArtist, bg, onLook]);
 
   const share = () => {
     navigator.clipboard.writeText(location.origin + profileUrl(profile?.handle ?? userId))
@@ -171,7 +170,7 @@ export function Profile({ userId, onOpenCard, onRedeem, onArtist, onPlay }: { us
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="font-typewriter text-xs tracking-[0.2em] text-zinc-300 uppercase">{t.file} {fileNo(profile.id)}</span>
         {/* nome do perfil um terço menor que o título das abas (pageTitle) */}
-        <h1 id="profile-title" className={`font-display text-2xl font-extrabold tracking-[0.11em] text-balance wrap-break-word ${profile.artist ? "text-dl-text" : "text-area"} uppercase title-depth sm:text-[2rem] lg:text-2xl`}>{profile.name}</h1>
+        <h1 id="profile-title" className={`font-display text-2xl font-extrabold tracking-[0.11em] text-balance wrap-break-word ${profile.artist && !front.ink ? "text-dl-text" : "text-area"} uppercase title-depth sm:text-[2rem] lg:text-2xl`}>{profile.name}</h1>
         {front.title && <Suspense><ProfileTitle title={front.title} /></Suspense>}
         {profile.handle && <p className="truncate text-sm font-semibold text-zinc-300">@{profile.handle}</p>}
         {/* medalha discreta da sequência do resgate diário; some quando a sequência quebra */}
@@ -221,7 +220,7 @@ export function Profile({ userId, onOpenCard, onRedeem, onArtist, onPlay }: { us
   );
 
   return (
-    <section className="flex flex-col gap-6" aria-labelledby="profile-title">
+    <section className="flex flex-col gap-6" aria-labelledby="profile-title" style={front.ink ? { "--color-area": front.ink } as CSSProperties : undefined}>
       {editing && (
         <EditorDialog title={card ? t.edit : t.create} onClose={() => setEditing(false)}>
           <ProfileEditor
@@ -236,7 +235,8 @@ export function Profile({ userId, onOpenCard, onRedeem, onArtist, onPlay }: { us
         // atrás, a arte da carta (a própria ou a do herói), grande e na cor da raridade dela
         // no perfil de artista vira grade: ficha e cabeçalho da vitrine em cima, carta e faixa de cartas embaixo, alinhadas
         <div className={`relative isolate flex flex-col gap-6 ${profile.artist ? "lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-x-6" : "lg:flex-row"}`}>
-          {front.bg ? <Suspense><ProfileBackdrop bg={front.bg} /></Suspense> : art && tier && (
+          {/* com um fundo escolhido, só ele aparece */}
+          {!front.bg && art && tier && (
             <div aria-hidden="true" className={`dossier-hero pointer-events-none absolute -top-28 -left-56 -z-10 size-176 ${profile.artist ? "dossier-hero-artist" : ""}`} style={{ "--hero-c": tier.c } as CSSProperties}>
               <img src={art.url} alt="" className="size-full object-cover object-top" style={card?.art ? { objectPosition: `${card.art.x ?? 50}% ${card.art.y ?? 50}%` } : undefined} />
             </div>

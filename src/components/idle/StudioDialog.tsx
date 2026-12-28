@@ -1,14 +1,15 @@
 import { useCallback, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useLocale, useT } from "../../lib/i18n";
 import { FORGE } from "../../lib/idle/forge";
-import { FLAIRS, LEGEND_BG, PLACE_BGS, type FlairKind } from "../../lib/idle/flair";
+import { FLAIRS, LEGEND_BG, PLACE_BGS, TROPHIES, type FlairId, type FlairKind } from "../../lib/idle/flair";
 import { drawPreview, flairIcon, placeIcon } from "../../lib/idle/flairArt";
 import type { StudioTab } from "../../lib/idle/flairText";
-import { FRONT_MARKS, TITLES, canForgeBg, forgeBg, hasBg, hasFlair, hasTitle, pinMark, shownMarks, wearFront, type AnyBg, type Front } from "../../lib/idle/front";
+import { FRONT_MARKS, INKS, TITLES, canForgeBg, forgeBg, hasBg, hasFlair, hasTitle, pinMark, shownMarks, wearFront, type AnyBg, type Front } from "../../lib/idle/front";
 import type { Game, View } from "../../lib/idle/game";
 import { MARKS, markReached, markValue } from "../../lib/idle/goals";
 import { playSound } from "../../lib/idle/sound";
-import { IDLE } from "../../lib/idle/text";
+import { PLACES } from "../../lib/idle/places";
+import { IDLE, bossName } from "../../lib/idle/text";
 import { rankTier, slotFrame } from "../../lib/idle/view";
 import { Lock } from "./ItemCell";
 import { Iron, PixelButton, Shard } from "./pixel";
@@ -16,20 +17,28 @@ import { TitlePlate } from "./TitlePlate";
 import { usePixelScene, type SceneBox } from "./usePixelScene";
 import { WoodDialog } from "./WoodDialog";
 
-const TABS: StudioTab[] = ["bg", "fx", "mount", "frame", "title", "marks"];
+const TABS: StudioTab[] = ["bg", "fx", "mount", "frame", "title", "ink", "marks"];
 type Piece = { key: string; name: string; icon: string; rank?: number; own: boolean; how: string; legend?: boolean };
 
 /** Meu perfil: o que a pessoa usa na página dela, com uma prova em cima. Um clique usa a peça, outro tira. */
 export function StudioDialog({ game, view, guest, onProfile, onClose }: { game: Game; view: View; guest: boolean; onProfile?: () => void; onClose: () => void }) {
   const t = useT(IDLE), s = t.studio, locale = useLocale(), { save } = view, front = save.front ?? {};
   const [tab, setTab] = useState<StudioTab>("bg"), [picked, setPicked] = useState<string | null>(null);
-  const kind = tab === "title" || tab === "marks" ? null : tab, list = kind ? piecesOf(kind) : [], open = list.find((p) => p.key === picked);
+  const kind = tab === "title" || tab === "marks" || tab === "ink" ? null : tab, list = kind ? piecesOf(kind) : [], open = list.find((p) => p.key === picked);
   // a peça que ainda falta aparece na prova, sem entrar no perfil
   const trying = !!open && !open.own;
   const total = tab === "title" ? TITLES.length : tab === "marks" ? FRONT_MARKS : list.length, got = tab === "title" ? TITLES.filter((k) => hasTitle(save, k)).length : tab === "marks" ? shownMarks(save).length : list.filter((p) => p.own).length;
 
+  function howTo(id: FlairId) {
+    const won = TROPHIES.get(id);
+    if (!won) return id === LEGEND_BG ? s.forge : s.drop;
+    if ("endless" in won) return s.endless(won.endless);
+    if ("hunt" in won) return s.hunt(bossName(t, PLACES[won.hunt].boss));
+    const { waves, boss, scene } = PLACES[won.place];
+    return won.wave === waves ? s.boss(bossName(t, boss)) : s.chief(won.wave, t.scenes[scene]);
+  }
   function piecesOf(k: FlairKind): Piece[] {
-    const made = FLAIRS.filter((f) => f.kind === k).map((f): Piece => ({ key: f.key, name: t.flair[f.id], icon: flairIcon(f.id), rank: f.rank, own: hasFlair(save, f.id), how: f.id === LEGEND_BG ? s.forge : s.drop, legend: f.id === LEGEND_BG }));
+    const made = FLAIRS.filter((f) => f.kind === k).map((f): Piece => ({ key: f.key, name: t.flair[f.id], icon: flairIcon(f.id), rank: f.rank, own: hasFlair(save, f.id), how: howTo(f.id), legend: f.id === LEGEND_BG }));
     return k === "bg" ? [...PLACE_BGS.map((p): Piece => ({ key: p, name: t.scenes[p], icon: placeIcon(p), own: hasBg(save, p), how: s.place(t.scenes[p]) })), ...made] : made;
   }
   const use = (k: FlairKind, p: Piece) => { setPicked(p.key); if (p.own) { game.tidy((x) => wearFront(x, k, p.key as Front[FlairKind])); playSound("pop"); } };
@@ -56,7 +65,7 @@ export function StudioDialog({ game, view, guest, onProfile, onClose }: { game: 
         <div className="flex min-w-0 flex-1 flex-col gap-3 lg:min-h-0">
           <div role="group" aria-label={s.title} className="flex flex-wrap items-center gap-2">
             {TABS.map((k) => <PixelButton key={k} pressed={k === tab} onClick={() => { setTab(k); setPicked(null); }}>{s.tabs[k]}</PixelButton>)}
-            <span className="ml-auto text-px-dim">{s.owned(got, total)}</span>
+            {tab !== "ink" && <span className="ml-auto text-px-dim">{s.owned(got, total)}</span>}
           </div>
           <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain">
             {kind ? (
@@ -67,7 +76,7 @@ export function StudioDialog({ game, view, guest, onProfile, onClose }: { game: 
                   </Choice></li>
                 ))}
               </ul>
-            ) : (
+            ) : tab === "ink" ? <InkPicker value={front.ink} onPick={(ink) => { game.tidy((x) => wearFront({ ...x, front: { ...x.front, ink: undefined } }, "ink", ink)); playSound("pop"); }} /> : (
               <ul className="grid gap-3 p-1 sm:grid-cols-2">
                 {tab === "title" ? TITLES.map((k) => { const own = hasTitle(save, k); return (
                   <li key={k} className="flex"><Choice row on={front.title === k} own={own} label={`${t.titles[k]}, ${t.earn[k]}`} onClick={() => { if (own) { game.tidy((x) => wearFront(x, "title", k)); playSound("pop"); } }}>
@@ -84,6 +93,32 @@ export function StudioDialog({ game, view, guest, onProfile, onClose }: { game: 
         </div>
       </div>
     </WoodDialog>
+  );
+}
+
+/** As cores prontas, a do site e o seletor do navegador para qualquer outra. */
+function InkPicker({ value, onPick }: { value?: string; onPick: (ink?: string) => void }) {
+  const s = useT(IDLE).studio, own = !!value && !(INKS as readonly string[]).includes(value);
+  return (
+    <div className="flex flex-col items-start gap-5 p-1">
+      <ul className="grid w-full grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-3">
+        {INKS.map((c) => (
+          <li key={c} className="flex">
+            <button type="button" aria-pressed={value === c} aria-label={c} onClick={() => onPick(c)} style={{ "--px-edge": value === c ? "var(--color-px-gold)" : undefined } as CSSProperties}
+              className="flex h-16 w-full cursor-pointer items-center justify-center pixel-slot transition-[filter] hover:brightness-125 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90">
+              <span aria-hidden className="size-9" style={{ backgroundColor: c }} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap items-center gap-4">
+        <PixelButton pressed={!value} onClick={() => onPick()}>{s.plain}</PixelButton>
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 focus-within:outline-4 focus-within:outline-offset-4 focus-within:outline-zinc-100">
+          <input type="color" value={value ?? INKS[0]} onChange={(e) => onPick(e.target.value)} className={`h-11 w-16 cursor-pointer border-4 bg-px-ink p-0 outline-none ${own ? "border-px-gold" : "border-px-rim"}`} />
+          <span>{s.pick}</span>
+        </label>
+      </div>
+    </div>
   );
 }
 
@@ -110,7 +145,10 @@ function Preview({ front, trying }: { front: Front; trying: boolean }) {
     <div className="relative h-72 overflow-hidden pixel-slot lg:h-auto lg:min-h-72 lg:flex-1">
       <canvas ref={ref} aria-hidden width={box?.w} height={box?.h} className="block size-full pixelated" />
       {trying && <p className="absolute top-3 left-3 bg-px-ink px-2 text-px-soul">{t.studio.trying}</p>}
-      {front.title && <p className="absolute bottom-3 left-3"><TitlePlate title={front.title} /></p>}
+      <div className="absolute bottom-3 left-3 flex flex-col items-start gap-2">
+        <p className="font-display text-2xl font-black tracking-[0.11em] uppercase title-depth" style={{ color: front.ink ?? INKS[0] }}>{t.studio.sample}</p>
+        {front.title && <p><TitlePlate title={front.title} /></p>}
+      </div>
     </div>
   );
 }

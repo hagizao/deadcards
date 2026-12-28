@@ -810,11 +810,6 @@ select { color-scheme: dark; }
   box-shadow: 0 0 12px rgb(244 63 94 / 0.5);
 }
 /* fundo do perfil montado no Cards Game: escurecido, some nas quatro bordas */
-.profile-backdrop {
-  opacity: 0.62;
-  mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent), linear-gradient(to bottom, transparent, #000 14%, #000 72%, transparent);
-  mask-composite: intersect;
-}
 .dossier-hero {
   opacity: 0.5;
   mask-image: radial-gradient(closest-side at 50% 40%, #000 25%, transparent 100%);

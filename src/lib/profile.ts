@@ -1,6 +1,6 @@
 import type { ArtistInfo } from "./artists";
 import { getPlayerOvr, POSITIONS, STAT_KEYS } from "./cards";
-import type { Showcase } from "./idle/front";
+import type { AnyBg, Showcase } from "./idle/front";
 import { FRAME_PRESETS, getCardTier, RARITY_TIERS } from "./rarity";
 import type { ArtLayer, Frame, Player, Stats, TierBand } from "./types";
 
@@ -105,3 +105,6 @@ export function summarizeCollection(players: Player[], ownedIds: string[], tiers
     rarities: RARITY_TIERS.map((tier) => ({ ...tier, count: counts.get(tier.tierKey) ?? 0 })),
   };
 }
+
+/** O que o perfil aberto muda no fundo do site: o grafite dos artistas ou o cenário que a pessoa escolheu no Cards Game. */
+export type ProfileLook = { artist: boolean; bg?: AnyBg };

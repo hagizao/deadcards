@@ -23,12 +23,14 @@ import { PixelApple } from "./components/PixelApple";
 import { RitualBackground } from "./components/RitualBackground";
 import { Icon } from "./components/Icon";
 import { Profile } from "./views/Profile";
+import type { ProfileLook } from "./lib/profile";
 import { easeOut } from "./lib/ui";
 import { Settings } from "./views/Settings";
 import { ArtSubmit } from "./views/ArtSubmit";
 import { parseRoute, routePath, teamByKey, teamKey } from "./lib/route";
 
 const PixelBackdrop = lazy(() => import("./components/idle/PixelBackdrop"));
+const ProfileBackdrop = lazy(() => import("./components/ProfileFlair").then((m) => ({ default: m.ProfileBackdrop })));
 const Idle = lazy(() => import("./views/Idle").then((m) => ({ default: m.Idle })));
 
 const REPO = "https://github.com/hagizao/deadcards";
@@ -262,7 +264,7 @@ function Shell() {
   const [profileId, setProfileId] = useState(start.profile);
   // o jogo abre já em "Meu perfil" para quem veio da página de perfil personalizar
   const [studio, setStudio] = useState(false);
-  const [artistProfile, setArtistProfile] = useState(false);
+  const [look, setLook] = useState<ProfileLook>({ artist: false });
   const [tab, setTab] = useState<Tab>(start.tab);
   // direção da troca de aba, derivada durante a renderização (padrão do React para "valor anterior")
   const [shown, setShown] = useState({ tab, dir: 0 });
@@ -316,7 +318,8 @@ function Shell() {
     <>
       {/* luz do fundo: a Home pega o azul de Times e Times fica no bege do site; as outras abas, a cor da área */}
       {/* o jogo troca o ritual pela noite em pixel art */}
-      {tab === "idle" ? <Suspense><PixelBackdrop /></Suspense> : <RitualBackground color={tab === "home" ? areaTier("teams").c : tab === "teams" ? undefined : TAB_AREA[tab] && areaTier(TAB_AREA[tab]).c} artist={tab === "profile" && artistProfile} />}
+      {/* no perfil, o fundo que a pessoa escolheu no jogo também toma o lugar dele */}
+      {tab === "idle" ? <Suspense><PixelBackdrop /></Suspense> : tab === "profile" && look.bg ? <Suspense fallback={<div className="fixed inset-0 -z-10 bg-zinc-950" />}><ProfileBackdrop bg={look.bg} /></Suspense> : <RitualBackground color={tab === "home" ? areaTier("teams").c : tab === "teams" ? undefined : TAB_AREA[tab] && areaTier(TAB_AREA[tab]).c} artist={tab === "profile" && look.artist} />}
       {/* cabeçalho sem caixa: no topo é transparente; rolando, uma sombra escura desce atrás dele para o menu seguir legível */}
       <header className="sticky top-0 z-40">
         <ScrollShade />
@@ -369,7 +372,7 @@ function Shell() {
             {tab === "collection" && <Collection onOpenCard={setSpotlight} />}
             {tab === "redeem" && <Redeem onOpenCard={setSpotlight} />}
             {tab === "compare" && <Lab sub={lab ?? "dream"} squad={squad} onSub={(s) => { setSquad(undefined); setLab(s === "compare" ? "compare" : undefined); }} onSquadEdit={() => setSquad(undefined)} onOpenCard={setSpotlight} />}
-            {tab === "profile" && profileId && <Profile key={profileId} userId={profileId} onOpenCard={setSpotlight} onRedeem={() => setTab("redeem")} onArtist={setArtistProfile} onPlay={(edit) => { setStudio(edit); setTab("idle"); }} />}
+            {tab === "profile" && profileId && <Profile key={profileId} userId={profileId} onOpenCard={setSpotlight} onRedeem={() => setTab("redeem")} onLook={setLook} onPlay={(edit) => { setStudio(edit); setTab("idle"); }} />}
             {tab === "settings" && me && <Settings link={linkResult} />}
             {tab === "art" && me && <ArtSubmit />}
             {tab === "editor" && me?.admin && <Editor editId={editId} onEditId={setEditId} />}

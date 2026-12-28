@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, type ReactNode } from "react";
 import { useData } from "../lib/data";
 import { useLocale, useT } from "../lib/i18n";
+import { useFxLevel } from "../lib/perf";
 import { drawAura } from "../lib/idle/aura";
 import { castOf, firstTeam, skinOf } from "../lib/idle/cast";
 import type { CardFx, CardMount, PhotoFrame } from "../lib/idle/flair";
@@ -28,10 +29,20 @@ function Scene({ draw, className = "" }: { draw: Draw; className?: string }) {
   return <canvas ref={ref} aria-hidden width={box?.w} height={box?.h} className={`block size-full pixelated ${className}`} />;
 }
 
-/** O cenário atrás da ficha, escurecido e sumindo nas bordas para o texto seguir legível. */
+/** O fundo escolhido ocupa a tela inteira, no lugar do fundo do site (que nem é montado). O véu escuro mantém o texto legível. */
 export function ProfileBackdrop({ bg }: { bg: AnyBg }) {
-  const draw = useCallback<Draw>((g, box, t, calm) => drawBg(g, box.w, box.h, calm ? 2 : t, bg), [bg]);
-  return <div aria-hidden className="profile-backdrop pointer-events-none absolute -inset-x-4 -top-10 -z-10 h-160 sm:-inset-x-6 lg:-inset-x-24"><Scene draw={draw} /></div>;
+  const ref = useRef<HTMLCanvasElement>(null), still = useFxLevel() >= 2;
+  const draw = useCallback<Draw>((g, box, t, calm) => drawBg(g, box.w, box.h, calm || still ? 6 : t, bg), [bg, still]);
+  // o Maelstrom é calculado ponto a ponto e pede pontos menores que os dos cenários desenhados
+  const { box } = usePixelScene(ref, bg === "maelstrom" ? 270 : 172, 1, draw, still, 80);
+  return (
+    // a altura é a cheia (lvh): a barra do navegador que some no celular não refaz o desenho
+    <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-lvh overflow-hidden bg-zinc-950">
+      <canvas ref={ref} width={box?.w} height={box?.h} className="block size-full pixelated" />
+      <div className={`absolute inset-0 ${bg === "maelstrom" ? "bg-zinc-950/30" : "bg-zinc-950/50"}`} />
+      <div className="absolute inset-0 bg-[radial-gradient(120%_90%_at_50%_40%,transparent_45%,rgb(0_0_0/0.6)_100%)]" />
+    </div>
+  );
 }
 /** O efeito e a moldura em volta da carta, em duas camadas: uma atrás e outra, com pouca coisa, por cima da borda. O pai precisa de `relative isolate`. */
 export function ProfileCardDress({ fx, mount }: { fx?: CardFx; mount?: CardMount }) {

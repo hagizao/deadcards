@@ -122,6 +122,8 @@ export function unfair(before: Save, next: Save, minutes: number, now = Date.now
   if (!testing && looks > minutes * MAX.looks) return "looks";
   const flairs = (next.flair ?? []).filter((k) => !old.flair?.includes(k));
   if (!testing && flairs.length > minutes * MAX.looks) return "flair";
+  // moldura guardada é só a da caçada, e uma por vitória
+  if (!testing && flairs.some((k) => k.startsWith("mount:")) && !won) return "flair";
   // joia comum só vem da loja: tem que ter estado à venda em algum dia desde a última gravação (um dia de folga para relógio torto). A lendária só vem da forja
   const bought = (next.jewels ?? []).filter((k) => !before.jewels?.includes(k)), made = bought.filter((k) => jewel(k)?.rank === 5).length + (flairs.includes(LEGEND_BG) ? 1 : 0);
   let shardsPaid = 0, extra = 0;

@@ -1,14 +1,14 @@
 import { COSMETICS } from "./cosmetics";
 import { FORGE } from "./forge";
-import { FLAIRS, LEGEND_BG, PLACE_BGS, flair, flairPrice, type Bg, type CardFx, type CardMount, type FlairId, type FlairKind, type PhotoFrame, type PlaceBg } from "./flair";
+import { FLAIRS, LEGEND_BG, PLACE_BGS, TROPHIES, flair, flairPrice, type Bg, type CardFx, type CardMount, type FlairId, type FlairKind, type PhotoFrame, type PlaceBg } from "./flair";
 import { MARKS, MARK_STEPS, markReached, markValue, type Mark } from "./goals";
 import { levelOf } from "./level";
-import { FINISHED, scoreOf, spotOf } from "./places";
+import { FINISHED, PLACES, scoreOf, spotOf } from "./places";
 import type { Save } from "./save";
 
 /** O perfil que a pessoa monta no jogo: o que usa, os títulos que conquistou e as três conquistas em destaque. */
 export type AnyBg = Bg | PlaceBg;
-export type Front = { bg?: AnyBg; fx?: CardFx; mount?: CardMount; frame?: PhotoFrame; title?: Title; marks?: Mark[] };
+export type Front = { bg?: AnyBg; fx?: CardFx; mount?: CardMount; frame?: PhotoFrame; title?: Title; marks?: Mark[]; /** Cor dos títulos da página, em #rrggbb. */ ink?: string };
 export const FRONT_MARKS = 3;
 
 const life = (k: "kills" | "bosses" | "chests" | "contracts" | "hunts" | "items", n: number) => (s: Save) => (s.life?.[k] ?? 0) >= n;
@@ -28,7 +28,7 @@ const EARN = {
   couture: (s: Save) => (s.looks?.length ?? 0) >= COSMETICS.length, treasure: (s: Save) => (s.jewels?.length ?? 0) >= 30,
   // carta recomeçada já passou do 50
   trio: (s: Save) => Object.values(s.cards ?? {}).filter((c) => (c.again ?? 0) > 0 || levelOf(c.xp) >= 50).length >= 3,
-  garden: (s: Save) => (s.seeds ?? 0) >= 25, decor: (s: Save) => (s.flair?.length ?? 0) >= 12,
+  garden: (s: Save) => (s.seeds ?? 0) >= 25, decor: (s: Save) => FLAIRS.filter((f) => hasFlair(s, f.id)).length >= 20,
   golden: (s: Save) => [...s.bag, ...(s.vault ?? []), ...s.gear.flatMap((g) => Object.values(g))].some((i) => i?.rarity === "eternus"),
   storm: (s: Save) => (s.endless ?? 0) >= 500, abyss: (s: Save) => (s.endless ?? 0) >= 1000,
 } as const;
@@ -43,8 +43,28 @@ export const hasTitle = (s: Save, k: Title) => EARN[k](s);
 const isPlace = (k: string): k is PlaceBg => (PLACE_BGS as string[]).includes(k);
 /** Todos os fundos, na ordem da tela: os locais da jornada e depois os outros. */
 export const ALL_BGS: AnyBg[] = [...PLACE_BGS, ...FLAIRS.filter((f) => f.kind === "bg").map((f) => f.key as Bg)];
-export const hasFlair = (s: Save, id: string) => !!s.flair?.includes(id as FlairId);
+/** Moldura não fica guardada: sai do recorde, como o fundo dos locais. Só a caçada da semana, que não deixa recorde, guarda a dela. */
+export function hasFlair(s: Save, id: string): boolean {
+  if (s.flair?.includes(id as FlairId)) return true;
+  const won = TROPHIES.get(id as FlairId);
+  if (!won || "hunt" in won) return false;
+  return "endless" in won ? (s.endless ?? 0) > won.endless : (s.far ?? 0) > scoreOf(won.place, won.wave);
+}
+/** As molduras que a pessoa passou a ter entre um save e outro. */
+export const newTrophies = (old: Save, now: Save): FlairId[] => (old.far === now.far && old.endless === now.endless && old.flair === now.flair ? [] : [...TROPHIES.keys()].filter((id) => hasFlair(now, id) && !hasFlair(old, id)));
+/** A moldura do chefão que mora neste local, para a caçada da semana. */
+export const bossMount = (place: number): FlairId => [...TROPHIES].find(([id, at]) => id.startsWith("mount:") && ("hunt" in at ? at.hunt === place : "place" in at && at.wave > 50 && PLACES[at.place].boss === PLACES[place].boss))![0];
 export const hasBg = (s: Save, k: string) => (isPlace(k) ? spotOf(s.far ?? 0).place > PLACE_BGS.indexOf(k) : hasFlair(s, `bg:${k}`));
+
+/** Cores prontas para os títulos do perfil. */
+export const INKS = ["#ffefd7", "#ffd278", "#f0a050", "#e8806c", "#f09ab4", "#c8a0e8", "#94a8f0", "#7cc8e8", "#7cd8b8", "#a8d878", "#d8d8e4", "#c8a47c"] as const;
+/** Clareia a cor até dar para ler sobre qualquer fundo do perfil, que fica atrás de um véu escuro. */
+export function inkOf(raw: unknown): string | undefined {
+  if (typeof raw !== "string" || !/^#[0-9a-f]{6}$/i.test(raw)) return undefined;
+  const rgb = [1, 3, 5].map((i) => parseInt(raw.slice(i, i + 2), 16)), lin = (v: number) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  for (let k = 0; k <= 20; k++) { const c = rgb.map((v) => Math.round(v + (255 - v) * (k / 20))); if (0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]) >= 0.3) return `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`; }
+  return "#ffffff";
+}
 
 /** Só o que existe e é da pessoa. */
 export function cleanFront(s: Save): Front | undefined {
@@ -53,16 +73,17 @@ export function cleanFront(s: Save): Front | undefined {
   const marks = Array.isArray(f.marks) ? [...new Set(f.marks)].filter((k) => MARKS.includes(k) && markReached(s, k) > 0).slice(0, FRONT_MARKS) : [];
   const out: Front = {
     ...(typeof f.bg === "string" && hasBg(s, f.bg) && { bg: f.bg }), ...(typeof f.fx === "string" && hasFlair(s, `fx:${f.fx}`) && { fx: f.fx }), ...(typeof f.mount === "string" && hasFlair(s, `mount:${f.mount}`) && { mount: f.mount }),
-    ...(typeof f.frame === "string" && hasFlair(s, `frame:${f.frame}`) && { frame: f.frame }), ...(TITLES.includes(f.title!) && hasTitle(s, f.title!) && { title: f.title }), ...(marks.length > 0 && { marks }),
+    ...(typeof f.frame === "string" && hasFlair(s, `frame:${f.frame}`) && { frame: f.frame }), ...(TITLES.includes(f.title!) && hasTitle(s, f.title!) && { title: f.title }), ...(marks.length > 0 && { marks }), ...(inkOf(f.ink) && { ink: inkOf(f.ink) }),
   };
   return Object.keys(out).length ? out : undefined;
 }
-export const cleanFlair = (raw: unknown): FlairId[] | undefined => { const own = Array.isArray(raw) ? [...new Set(raw)].filter((id): id is FlairId => typeof id === "string" && !!flair(id)) : []; return own.length ? own : undefined; };
+const keeps = (id: string) => { const won = TROPHIES.get(id as FlairId); return won ? "hunt" in won || id === "mount:antlers" : !!flair(id); };
+export const cleanFlair = (raw: unknown): FlairId[] | undefined => { const own = Array.isArray(raw) ? [...new Set(raw)].filter((id): id is FlairId => typeof id === "string" && keeps(id)) : []; return own.length ? own : undefined; };
 
 /** Guarda uma peça de perfil. Repetida vira almas. */
 export const addFlair = (s: Save, id: FlairId): Save => (hasFlair(s, id) ? { ...s, souls: s.souls + flairPrice(flair(id)!) } : { ...s, flair: [...(s.flair ?? []), id] });
 /** Usa a peça ou, com a mesma de novo, tira. Peça que não é da pessoa não muda nada. */
-export function wearFront<K extends FlairKind | "title">(s: Save, kind: K, key?: Front[K]): Save {
+export function wearFront<K extends FlairKind | "title" | "ink">(s: Save, kind: K, key?: Front[K]): Save {
   const front = { ...s.front, [kind]: s.front?.[kind] === key ? undefined : key };
   return { ...s, front: cleanFront({ ...s, front }) };
 }

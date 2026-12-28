@@ -205,6 +205,9 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-28: Cards Game, recomeçar a carta é de graça só do nível 99 em diante (5 sementes). Do 50 ao 98 dá para adiantar por 1 semente, pagando 5 milhões de almas, preço que dobra a cada vez. Antes do 50, nunca.
 - 2026-12-28: Cards Game, o Baú de Aventura tem oito níveis pagos, de 150 mil a 250 milhões de almas: cada um aumenta a chance de item bom, e os do meio e o último cortam as raridades mais baixas. É caro porque o baú trabalha com o site fechado.
 - 2026-12-28: Cards Game, com o menu lateral aberto a luta, as plaquinhas dos heróis e o placar do Esconderijo cabem no espaço que sobra: o menu nunca fica por cima de um herói.
+- 2026-12-28: Cards Game, perfil: o fundo escolhido ocupa a tela inteira e toma o lugar do fundo do site, que nem é carregado. Um véu escuro mantém o texto legível. O do Maelstrom foi refeito (redemoinho calculado ponto a ponto, com o olho na margem direita), os dez locais ganharam movimento e há seis cenários novos: lanchonete, cerejeiras, farol, biblioteca, Coney Island e cidade submersa.
+- 2026-12-28: Cards Game, molduras: nenhuma é vendida nem cai na luta. Cada chefão dá a dele (a do Rei Oculto e a da Mãe também saem da caçada), a da foto vem do chefe da onda 100 de cada local, e as ondas 200 e 500 do infinito dão mais duas. Fundos e efeitos continuam na loja e nas runs.
+- 2026-12-28: Cards Game, perfil: a pessoa escolhe a cor do nome e dos títulos da página, entre doze prontas ou qualquer outra. Cor escura demais clareia sozinha.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.

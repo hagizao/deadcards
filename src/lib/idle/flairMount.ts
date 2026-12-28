@@ -164,6 +164,75 @@ const MOUNTS: Record<CardMount, Mount> = {
       if (open > 2.6) for (let i = 0; i < 7; i++) { const q = (t * 2 + i / 7) % 1; g.globalAlpha = 1 - q; disc(g, x + 13 + q * 5, y + 5 + q * 16, 1 + q * 2, 1 + q * 2, q < 0.4 ? "#fff0a0" : "#ff7a2a"); g.globalAlpha = 1; }
     },
   },
+  // boca de bueiro: tijolo do esgoto, canos com válvula e a gosma do Mid-Boss
+  sewer: {
+    still: (g, s) => {
+      band(g, s, 1, 10, "#4a423c"); band(g, s, 11, 1, INK); for (const p of s.walk(1, 8)) { stroke(g, p.x, p.y, p.x + p.nx * 9, p.y + p.ny * 9, 1, "#2a2422"); if (p.i % 3 === 0) box(g, p.x + p.nx * 4 + p.ny * 2, p.y + p.ny * 4 + p.nx * 2, 3, 2, "#6c6056"); } band(g, s, 5, 1, "#2a2422");
+      for (const [x, y0, y1] of [[s.L - 8, s.top + 8, s.low - 14], [s.R + 8, s.top + 22, s.low]] as const) { box(g, x - 4, y0, 8, y1 - y0, INK); box(g, x - 3, y0, 6, y1 - y0, "#5c6a5a"); box(g, x - 2, y0, 1, y1 - y0, "#94a68c"); box(g, x + 1, y0, 2, y1 - y0, "#3e483e"); for (const y of [y0, (y0 + y1) / 2, y1 - 4]) { box(g, x - 5, y - 1, 10, 6, INK); box(g, x - 4, y, 8, 4, "#74836e"); box(g, x - 4, y, 8, 1, "#a8b89e"); } }
+      disc(g, s.cx, s.top - 6, 13, 10, INK); disc(g, s.cx, s.top - 6, 12, 9, "#5a5e62"); disc(g, s.cx, s.top - 6, 9, 6, "#3a3e42"); for (let i = -8; i <= 8; i += 4) box(g, s.cx + i, s.top - 11, 2, 11, "#74787c"); box(g, s.cx - 12, s.top - 7, 24, 2, "#74787c"); box(g, s.cx - 9, s.top - 15, 18, 1, "#9ca2a6");
+    },
+    live: (g, s, t) => {
+      const drip = (x: number, y: number, len: number, i: number) => { const l = len + Math.sin(t * 0.8 + i * 1.9) * 2; box(g, x - 2, y, 5, 2, "#5a9a3e"); box(g, x - 1, y, 3, l, "#5a9a3e"); box(g, x - 1, y, 1, l, "#a4d468"); disc(g, x, y + l, 2, 2, "#74b44a"); const q = (t * 0.5 + i * 0.37) % 1; if (q < 0.6) box(g, x, y + l + 2 + q * 26, 2, 3, "#74b44a"); };
+      drip(s.L - 8, s.top + 30, 9, 0); drip(s.R + 8, s.top + 50, 12, 1); drip(s.L - 5, s.low - 10, 7, 2); drip(s.R + 5, s.low - 30, 8, 3); glow(g, s.cx, s.top - 6, 18, "#6ab03a", 0.16 + Math.sin(t * 1.3) * 0.08);
+      for (const [x, y, d] of [[s.L - 8, s.top + (s.low - s.top) * 0.4, 1], [s.R + 8, s.top + (s.low - s.top) * 0.62, -1]] as const) { const a = Math.sin(t * 0.5) * 1.2 * d; disc(g, x, y, 7, 7, INK); for (let i = 0; i < 30; i++) box(g, x + Math.cos((i / 30) * TAU) * 5.4 - 0.5, y + Math.sin((i / 30) * TAU) * 5.4 - 0.5, 2, 2, "#a83c34"); for (let i = 0; i < 4; i++) stroke(g, x, y, x + Math.cos(a + (i * TAU) / 4) * 5, y + Math.sin(a + (i * TAU) / 4) * 5, 1, "#d0604c"); disc(g, x, y, 2, 2, "#d8c8a0"); }
+    },
+    front: (g, s, t) => { for (let i = 0; i < 9; i++) { const x = s.L + 6 + ((s.half * 2 - 12) * i) / 8, l = 2 + noise(i * 3) * 6 + Math.sin(t * 0.7 + i) * 1; box(g, x - 3, s.top - 1, 7, 2, "#5a9a3e"); box(g, x - 1, s.top, 3, l, "#5a9a3e"); box(g, x - 1, s.top, 1, l, "#a4d468"); } },
+  },
+  // couro, presas e trilho: o jacaré da última estação
+  gator: {
+    still: (g, s) => {
+      bevel(g, s, 1, 9, "#4c6a3c"); for (const p of s.walk(3, 4)) { disc(g, p.x + p.nx * 2, p.y + p.ny * 2, 2, 2, p.i % 2 ? "#5e8048" : "#3c5630"); box(g, p.x + p.nx * 2 - 1, p.y + p.ny * 2 - 1, 1, 1, "#8cac68"); }
+      for (const p of s.walk(9, 7)) if (p.side !== "top") for (let j = 0; j < 5; j++) { const a = 2.5 - j * 0.5; box(g, p.x + p.nx * j - Math.abs(p.ny) * a, p.y + p.ny * j - Math.abs(p.nx) * a, 1 + Math.abs(p.ny) * a * 2, 1 + Math.abs(p.nx) * a * 2, j > 2 ? "#a8c47c" : "#3c5630"); }
+    },
+    live: (g, s, t) => { const open = 2 + Math.max(0, Math.sin(t * 0.8)) * 3, y = s.top - 8 - open * 0.5; box(g, s.cx - 27, y - 1, 54, 11, INK); disc(g, s.cx, y, 26, 7, "#4c6a3c", -1, 0); box(g, s.cx - 26, y, 52, 7, "#4c6a3c"); box(g, s.cx - 26, y, 52, 1, "#8cac68"); box(g, s.cx - 24, y + 7, 48, 1 + open, "#5a1c24"); for (let i = 0; i < 9; i++) { const x = s.cx - 22 + i * 5.4; for (let j = 0; j < 4; j++) box(g, x + j * 0.5, y + 7 + j, 4 - j, 1, "#f0e8cc"); } for (const d of [-1, 1]) { const x = s.cx + d * 14; disc(g, x, y - 5, 6, 6, INK); disc(g, x, y - 5, 5, 5, "#5e8048"); disc(g, x, y - 5, 3, 3, Math.sin(t * 0.7) > 0.97 ? "#5e8048" : "#e8c040"); if (Math.sin(t * 0.7) <= 0.97) box(g, x + Math.sin(t * 0.6), y - 8, 1, 6, INK); glow(g, x, y - 5, 9, "#e8c040", 0.4); box(g, s.cx + d * 4 - 1, y - 2, 2, 2, "#26361e"); } },
+    front: (g, s) => { for (const d of [-1, 1]) for (let i = 0; i < 7; i++) { const y = s.top + 12 + (s.low - s.top - 24) * (i / 6), x = d < 0 ? s.L : s.R; for (let j = 0; j < 6; j++) box(g, x - d * j - (d > 0 ? 1 : 0), y - 2 + j * 0.5, 1, 5 - j * 0.8, j ? "#f0e8cc" : "#b8a880"); } },
+  },
+  // asas, chifres e brasas: o Diabo de Jersey segurando a carta
+  jersey: {
+    still: (g, s) => {
+      bevel(g, s, 1, 7, "#4a2630"); for (const p of s.walk(3, 5)) box(g, p.x, p.y, 2, 2, p.i % 2 ? "#6a3440" : "#34181f");
+      for (const d of [-1, 1]) for (let j = 0; j < 22; j++) { const k = j / 22, x = s.cx + d * (10 + Math.sin(k * 1.9) * 17), y = s.top - 7 - k * 13, r = 4 - k * 3.2; disc(g, x, y, r + 1, r + 1, INK); } for (const d of [-1, 1]) for (let j = 0; j < 22; j++) { const k = j / 22, x = s.cx + d * (10 + Math.sin(k * 1.9) * 17), y = s.top - 7 - k * 13, r = 4 - k * 3.2; disc(g, x, y, r, r, j % 4 ? "#c4b090" : "#8a7658"); box(g, x - 1, y - r, 1, 1, "#ecdcbc"); }
+      disc(g, s.cx, s.top - 6, 11, 9, INK); disc(g, s.cx, s.top - 6, 9, 7, "#5a2e38"); disc(g, s.cx, s.top - 1, 5, 5, "#6e3a42"); disc(g, s.cx - 3, s.top - 10, 4, 2, "#8a4a52"); for (const d of [-2, 1]) box(g, s.cx + d, s.top, 1, 2, INK);
+    },
+    live: (g, s, t) => {
+      // a asa abre e fecha devagar, com os dedos marcados na membrana
+      const flap = Math.sin(t * 1.1) * 3, y0 = s.top + 6, tall = (s.low - s.top) * 0.66;
+      for (const d of [-1, 1]) { const x = d < 0 ? s.L - 1 : s.R + 1; for (let y = 0; y < tall; y++) { const k = y / tall, scallop = Math.abs(Math.sin(k * Math.PI * 3)) * 5, w = Math.max(0, Math.min(17, 9 + (1 - k) * 9 + flap * (1 - k)) - (1 - scallop / 5) * 5 * k); box(g, d < 0 ? x - w - 1 : x, y0 + y, w + 1, 1, INK); box(g, d < 0 ? x - w : x, y0 + y, w, 1, k < 0.35 ? "#8a3a42" : k < 0.7 ? "#743039" : "#5c2630"); } for (let f = 0; f < 4; f++) stroke(g, x, y0 + 3 + f * tall * 0.16, x + d * (15 + flap - f * 2), y0 + f * tall * 0.31, 1, "#b86a60"); const ty = y0 - 5; for (let j = 0; j < 8; j++) box(g, x + d * (14 + flap) - (d > 0 ? 0 : 1), ty + j, Math.ceil(j / 3), 1, "#ecdcbc"); }
+      for (let i = 0; i < 16; i++) { const k = (noise(i) + t * 0.22) % 1, side = i % 2 ? s.L - 7 : s.R + 7; g.globalAlpha = 1 - k; box(g, side + Math.sin(t + i) * 7, s.tip - 14 - k * (s.tip - s.top), i % 3 ? 1 : 2, i % 3 ? 1 : 2, i % 2 ? "#f08a3c" : "#f8d070"); } g.globalAlpha = 1;
+      for (const d of [-1, 1]) { box(g, s.cx + d * 4 - 1, s.top - 8, 3, 2, "#f8c040"); glow(g, s.cx + d * 4, s.top - 7, 8, "#f08a3c", 0.55 + Math.sin(t * 2) * 0.15); }
+    },
+    front: (g, s) => { grip(g, s.L, s.top + (s.low - s.top) * 0.78, 1, "#7a3a42", "#ecdcbc"); grip(g, s.R, s.top + (s.low - s.top) * 0.78, -1, "#7a3a42", "#ecdcbc"); },
+  },
+  // casco afundado e os braços do Adversário
+  abyss: {
+    still: (g, s) => {
+      bevel(g, s, 1, 8, "#2c4650"); for (const p of s.walk(5, 10)) { disc(g, p.x, p.y, 2, 2, INK); disc(g, p.x, p.y, 1, 1, "#8aa8a8"); if (p.i % 4 === 0) { disc(g, p.x + p.ny * 4, p.y + p.nx * 4, 3, 2, "#8a7458"); box(g, p.x + p.ny * 4, p.y + p.nx * 4, 1, 1, "#d8c8a0"); } if (p.i % 5 === 2) box(g, p.x - 1, p.y + 1, 2, 5, "#7a4a34"); }
+    },
+    live: (g, s, t) => {
+      // cada braço corre pela borda e solta a ponta para fora
+      const n = 150, arms = [[0.02, 1], [0.52, 1], [0.3, -1], [0.8, -1]] as const;
+      arms.forEach(([from, d], a) => { const at = Array.from({ length: 44 }, (_, i) => { const k = i / 44, wave = Math.sin(k * 9 - t * 1.6 + a * 2) * (1 + k * 3.5), [x, y] = s.at(from + (d * i * 0.62) / n, 6 + wave + k * k * 7); return [x, y, 4.6 * (1 - k) + 1] as const; }); for (const [x, y, r] of at) disc(g, x, y, r + 1, r + 1, INK); at.forEach(([x, y, r], i) => { disc(g, x, y, r, r, "#2f7a78"); disc(g, x - r * 0.3, y - r * 0.4, r * 0.5, r * 0.4, "#5cb0a4"); if (i % 3 === 0 && r > 1.6) box(g, x, y + r * 0.35, 2, 1, "#e0b8a8"); }); });
+      const y = s.top - 7, look = Math.sin(t * 0.7) * 4, shut = Math.sin(t * 0.55) > 0.96; disc(g, s.cx, y, 15, 9, INK); disc(g, s.cx, y, 14, 8, "#2f7a78"); disc(g, s.cx, y, 11, shut ? 1 : 6, "#e8d890"); if (!shut) { disc(g, s.cx + look, y, 4, 5, "#c07a2c"); box(g, s.cx + look - 1, y - 5, 2, 10, INK); box(g, s.cx + look - 3, y - 4, 2, 1, "#fff8e0"); } for (let i = -3; i <= 3; i++) box(g, s.cx + i * 4, y - 9 - (3 - Math.abs(i)), 1, 3, "#5cb0a4"); glow(g, s.cx, y, 22, "#e8d890", 0.25);
+      for (let i = 0; i < 12; i++) { const k = (noise(i) + t * 0.13) % 1, x = (i % 2 ? s.L - 8 : s.R + 8) + Math.sin(t * 1.4 + i) * 4; g.globalAlpha = Math.min(1, (1 - k) * 2); box(g, x, s.tip - 10 - k * (s.tip - s.top), 2, 2, "#a8dcd8"); } g.globalAlpha = 1;
+    },
+    front: (g, s, t) => { for (const [x, y, d] of [[s.L, s.top + (s.low - s.top) * 0.55, 1], [s.R, s.top + (s.low - s.top) * 0.3, -1]] as const) for (let p = 0; p < 2; p++) for (let i = 0; i < 13; i++) { const k = i / 13, r = 3.6 * (1 - k) + 0.8, px = x + d * (i * 0.9 - 4), py = y + Math.sin(k * 5 + t * 1.3) * 3 * k + i * 0.4; if (p) { disc(g, px, py, r, r, "#2f7a78"); box(g, px, py - r * 0.6, 1, 1, "#5cb0a4"); } else disc(g, px, py, r + 1, r + 1, INK); } },
+  },
+  // véu, lírios e mãos: a Mãe do Rei Oculto
+  mother: {
+    still: (g, s) => {
+      bevel(g, s, 1, 7, "#3c2c48"); band(g, s, 4, 1, "#c8a45a"); for (const p of s.walk(4, 9)) { box(g, p.x - 1, p.y - 1, 3, 3, "#c8a45a"); box(g, p.x, p.y, 1, 1, "#f4e4b0"); }
+      // auréola de raios atrás da cabeça
+      for (let i = -8; i <= 8; i++) { const a = (i / 8) * 1.45, r = i % 2 ? 16 : 20; stroke(g, s.cx + Math.sin(a) * 9, s.top - 6 - Math.cos(a) * 6, s.cx + Math.sin(a) * r, s.top - 4 - Math.cos(a) * (r - 4), 1, i % 2 ? "#a8854c" : "#e8cc88"); }
+      disc(g, s.cx, s.top - 5, 12, 12, INK); disc(g, s.cx, s.top - 5, 11, 11, "#5c4668"); disc(g, s.cx, s.top - 3, 7, 9, "#d8ccc4"); disc(g, s.cx - 2, s.top - 7, 3, 3, "#f0e8e0"); for (const d of [-4, 2]) { box(g, s.cx + d, s.top - 5, 3, 1, "#2a1e30"); } box(g, s.cx - 1, s.top + 1, 2, 1, "#8a4a58"); for (const x of [-10, 9]) box(g, s.cx + x, s.top - 8, 2, 12, "#7c6288");
+      for (const [x, y, k] of [[s.L - 7, s.top - 4, 1], [s.R + 7, s.top - 4, 1], [s.L - 7, s.low - 2, 0.9], [s.R + 7, s.low - 2, 0.9], [s.L - 4, s.top - 13, 0.7], [s.R + 4, s.top - 13, 0.7]] as const) { stroke(g, x, y, x, y + 12, 1, "#5a7a5a"); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; disc(g, x + Math.cos(a) * 5 * k, y + Math.sin(a) * 5 * k, 3.5 * k, 3.5 * k, INK); } for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; disc(g, x + Math.cos(a) * 4.6 * k, y + Math.sin(a) * 4.6 * k, 2.6 * k, 2.6 * k, i % 2 ? "#e8dcd8" : "#c8b4c8"); } disc(g, x, y, 1.6, 1.6, "#e0b850"); }
+    },
+    live: (g, s, t) => {
+      for (const d of [-1, 1]) for (let y = s.top + 10; y < s.low - 10; y++) { const k = (y - s.top) / (s.low - s.top), w = 5 + k * 4 + Math.sin(y * 0.09 + t * 1.1 + d) * 2, x = d < 0 ? s.L - 8 - w : s.R + 8; g.globalAlpha = 0.62; box(g, x, y, w, 1, y % 6 === 0 ? "#8a74a0" : "#4e3c60"); g.globalAlpha = 1; box(g, d < 0 ? x : x + w, y, 1, 1, "#b8a4c8"); }
+      const k = 0.5 + Math.sin(t * 1.2) * 0.5; for (const d of [-1, 1]) { box(g, s.cx + d * 3 - 1, s.top - 4, 1, 3 + k * 6, "#a878d8"); glow(g, s.cx + d * 3, s.top - 4, 5, "#a878d8", 0.25 * k + 0.1); } glow(g, s.cx, s.top - 18, 20, "#e8cc88", 0.14 + k * 0.06);
+      for (let i = 0; i < 12; i++) { const q = (noise(i) + t * 0.08) % 1, x = (i % 2 ? s.L - 9 : s.R + 9) + Math.sin(t * 1.2 + i) * 6; g.globalAlpha = Math.sin(q * Math.PI); box(g, x, s.top - 8 + q * (s.tip - s.top), 3, 2, i % 3 ? "#e8dcd8" : "#c8b4c8"); } g.globalAlpha = 1;
+    },
+    front: (g, s) => { grip(g, s.L, s.top + (s.low - s.top) * 0.34, 1, "#d8ccc4", "#5c4668"); grip(g, s.R, s.top + (s.low - s.top) * 0.34, -1, "#d8ccc4", "#5c4668"); },
+  },
   // o trono do Rei Oculto: madeira queimada, galhada e a máscara no alto
   antlers: {
     still: (g, s) => {

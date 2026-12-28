@@ -8,7 +8,7 @@ import { hourly, weekOf } from "../src/lib/idle/goals";
 import { RESTART, TOP_LEVEL, earlyPrice, levelOf, seedsFor, xpAt } from "../src/lib/idle/level";
 import { rareShare, rarityRank, rollItem } from "../src/lib/idle/items";
 import { ENDLESS, FINISHED, HUNTS, LAP, LEG, PARK, PLACES, curveAt, luckAt, scoreAt, scoreOf, spotLabel, spotOf, topCurve } from "../src/lib/idle/places";
-import { SEEDS_MAX, canRestart, restartCost, growCrate, endlessOpen, farPlace, huntOpen, newSave, parseSave, seedsNow, startOver, startPlace, trainedOf, type Save } from "../src/lib/idle/save";
+import { SEEDS_MAX, canRestart, restartCost, endlessOpen, farPlace, huntOpen, newSave, parseSave, seedsNow, startOver, startPlace, trainedOf, type Save } from "../src/lib/idle/save";
 
 const NOW = Date.UTC(2026, 11, 28, 15);
 /** Time forte o bastante para atravessar o primeiro local inteiro. */

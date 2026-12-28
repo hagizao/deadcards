@@ -3,9 +3,10 @@ import { SCENES, type SceneKey } from "./places";
 import { type Bg, type CardFx, type CardMount, type FlairId, type PhotoFrame, type PlaceBg, flair } from "./flair";
 import { drawAt, vortexNight } from "./flairNight";
 import { drawMount, shield } from "./flairMount";
+import { SCENE_BGS, type Back, type SceneBg } from "./flairScenes";
 import { glow } from "./render";
 import { sceneArt } from "./sceneActs";
-import { GROUND, TILE, VIEW_H, box, bricks, disc, floor, lamp, layer, mist, noise, stroke, taper, tower, type Layer } from "./scenes";
+import { GROUND, TILE, VIEW_H, box, bricks, disc, floor, lamp, layer, mist, noise, stroke, taper, tower, type Layer, type Scene } from "./scenes";
 import { tree } from "./scenesNew";
 import { iconOf, shade } from "./sprites";
 
@@ -24,7 +25,7 @@ function tank(g: G, x: number, y: number, k = 1) {
   box(g, x - 10 * k, y - 32 * k, 20 * k, 19 * k, "#5a3a30"); for (let i = 0; i < 20 * k; i += 4) box(g, x - 10 * k + i, y - 32 * k, 1, 19 * k, "#3a2422"); box(g, x - 10 * k, y - 32 * k, 2, 19 * k, "#8a5c44");
   for (const dy of [28, 20]) box(g, x - 10 * k, y - dy * k, 20 * k, 1, "#2a1a1c"); taper(g, x, y - 41 * k, 2, 24 * k, Math.round(9 * k), "#3c2a34"); box(g, x - 1, y - 43 * k, 2, 2, "#8a7a8a");
 }
-const OWN: Record<Exclude<Bg, "maelstrom">, () => Layer[]> = {
+const OWN: Record<Exclude<Bg, "maelstrom" | SceneBg>, () => Layer[]> = {
   roof: () => [
     layer(0.12, (g) => { sky(g, "#1a1440", "#c85a6a"); stars(g, 40, 9); disc(g, 268, 40, 22, 22, "#ffe6b0"); disc(g, 261, 35, 5, 4, "#f0c890"); disc(g, 276, 48, 4, 3, "#f0c890"); for (let i = 0; i < 9; i++) { const x = noise(i * 7 + 2) * TILE, y = 64 + noise(i) * 34; disc(g, x, y, 26 + noise(i * 3) * 18, 3, "#8a3a5c"); disc(g, x + 8, y - 2, 14, 2, "#e88a7a"); } }),
     layer(0.3, (g) => { for (let i = 0; i < 13; i++) tower(g, i * 30 - 3, 28, 46 + noise(i * 5 + 1) * 48, i % 2 ? "#2c1c42" : "#38224c", "#ffc87a", i + 610, { cap: i % 4 === 1, on: 0.4 }); mist(g, 0, 96, TILE, 46, "#8a3a5c", 0, 0.55); }),
@@ -65,23 +66,35 @@ const OWN: Record<Exclude<Bg, "maelstrom">, () => Layer[]> = {
     layer(1, (g) => { floor(g, "#1c2444", "#2c3860", 60); box(g, 0, GROUND, TILE, 3, "#3a4a7a"); for (let x = 4; x < TILE; x += 32) { box(g, x, GROUND - 14, 3, 15, "#10162e"); box(g, x, GROUND - 14, 1, 15, "#465a90"); } for (const y of [12, 6]) box(g, 0, GROUND - y, TILE, 1, "#465a90"); }),
   ],
 };
-const kept = new Map<string, Layer[]>();
 type View = AnyBg | SceneKey;
-const layersOf = (k: View): Layer[] => { let l = kept.get(k); if (!l) kept.set(k, (l = (SCENES as readonly string[]).includes(k) ? sceneArt(k as SceneKey).layers : OWN[k as keyof typeof OWN]())); return l; };
+/** Um fundo pronto: as camadas, o que está preso ao cenário (`live`, por repetição), o que passa por cima de tudo (`over`) e a parte viva dos locais do jogo. */
+type Ready = Back & { act?: Scene["live"] };
+const kept = new Map<string, Ready>();
+const isScene = (k: View): k is SceneKey => (SCENES as readonly string[]).includes(k);
+const readyOf = (k: View): Ready => {
+  let r = kept.get(k);
+  if (!r) { if (isScene(k)) { const s = sceneArt(k); r = { layers: s.layers, act: s.live }; } else r = k in SCENE_BGS ? SCENE_BGS[k as SceneBg]() : { layers: OWN[k as keyof typeof OWN]() }; kept.set(k, r); }
+  return r;
+};
 
-/** Trecho que aparece primeiro em cada fundo, para o que ele tem de próprio cair à direita da carta. */
-const FROM: Partial<Record<View, number>> = { square: 118, park: 96, avenue: 40, snow: 60, aurora: 20 };
+/** Trecho que aparece primeiro em cada fundo, na camada do meio, para o que ele tem de próprio cair à direita da carta. */
+const FROM: Partial<Record<View, number>> = { square: 118, park: 96, avenue: 40, snow: 60, aurora: 20, diner: 40, beacon: 60, blossom: 20, library: 40, fair: 60, deep: 20 };
+/** Velocidade da camada do meio: é nela que fica o que se mexe preso ao cenário. */
+const MID = 0.6;
 /** O fundo do perfil, com o chão na borda de baixo. As camadas passam bem devagar, como uma vista de trem. */
 export function drawBg(g: G, w: number, h: number, t: number, bg: View) {
   if (bg === "maelstrom") { vortexNight(g, w, h, t); return; }
-  const low = h - VIEW_H, layers = layersOf(bg);
+  const low = h - VIEW_H, { layers, live, over, act } = readyOf(bg), scroll = (FROM[bg] ?? 30) / MID + t * 3;
   layers.forEach(({ img, speed }, i) => {
-    const run = Math.round((FROM[bg] ?? 30) + t * speed * 3) % TILE;
+    const run = Math.floor(scroll * speed) % TILE;
     // tela mais alta que o desenho: a primeira linha dele continua para cima
     if (low > 0 && !i) for (let x = -run; x < w; x += TILE) g.drawImage(img, 0, 0, TILE, 1, x, 0, TILE, low);
     for (let x = -run; x < w; x += TILE) g.drawImage(img, x, low);
     if (!i && bg === "aurora") curtains(g, w, Math.max(0, low), t);
+    // o que é do cenário fica atrás do chão da frente
+    if (live && speed === MID) for (let x = -run; x < w; x += TILE) { g.save(); g.translate(x, low); live(g, t); g.restore(); }
   });
+  if (over || act) { g.save(); g.translate(0, low); over?.(g, w, t); act?.(g, w, t, scroll); g.restore(); g.globalAlpha = 1; }
   if (bg === "snow") flakes(g, w, h, t, 90);
   if (bg === "roof") for (let i = 0; i < 5; i++) { const x = ((i * 97 + t * 9) % (w + 40)) - 20, y = low + 44 + noise(i) * 26 + Math.sin(t + i) * 3, up = Math.sin(t * 7 + i) > 0 ? -1 : 1; box(g, x, y, 3, 1, "#1a1226"); box(g, x - 2, y + up, 2, 1, "#1a1226"); box(g, x + 3, y + up, 2, 1, "#1a1226"); }
 }

@@ -5,7 +5,7 @@ import { usePrefs } from "../../lib/idle/prefs";
 export type SceneBox = { /** Tamanho do desenho, em pontos. */ w: number; h: number; /** Pixels da tela por ponto. */ dot: number };
 
 /** Desenha um cenário parado de pixel no canvas, com cada ponto do mesmo tamanho inteiro na tela. `draw` precisa vir de useCallback. */
-export function usePixelScene(ref: RefObject<HTMLCanvasElement | null>, /** Altura e largura em que o desenho cabe folgado, em pontos. Com altura 0, `wide` é o tamanho fixo do ponto, em pixels da página. */ tall: number, wide: number, draw: (g: CanvasRenderingContext2D, box: SceneBox, t: number, calm: boolean) => void, /** Não se mexe: desenha só quando muda. */ still = false): { box: SceneBox | null; calm: boolean } {
+export function usePixelScene(ref: RefObject<HTMLCanvasElement | null>, /** Altura e largura em que o desenho cabe folgado, em pontos. Com altura 0, `wide` é o tamanho fixo do ponto, em pixels da página. */ tall: number, wide: number, draw: (g: CanvasRenderingContext2D, box: SceneBox, t: number, calm: boolean) => void, /** Não se mexe: desenha só quando muda. */ still = false, /** Milissegundos entre um desenho e outro. */ every = 40): { box: SceneBox | null; calm: boolean } {
   const less = usePrefs().calm, calm = !!useReducedMotion() || less;
   const [box, setBox] = useState<SceneBox | null>(null);
   const start = useRef(0);
@@ -33,13 +33,13 @@ export function usePixelScene(ref: RefObject<HTMLCanvasElement | null>, /** Altu
       raf = requestAnimationFrame(loop);
       start.current ||= now;
       // cenário calmo não precisa de mais que isto; com menos efeitos ele quase para
-      if (now - last < (calm ? 500 : 40)) return;
+      if (now - last < (calm ? 500 : every)) return;
       last = now;
       g.imageSmoothingEnabled = false;
       draw(g, box, (now - start.current) / 1000, calm);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [ref, box, draw, calm, still]);
+  }, [ref, box, draw, calm, still, every]);
   return { box, calm };
 }

@@ -4,7 +4,7 @@ import { isBig, isRare, type FoeSkill, type RareKey, type Tier } from "./foes";
 import { UNVEILS, openPieces, unveiled, type Piece } from "./forge";
 import { itemPower, type Item } from "./items";
 import { flair, flairPrice, rollFlair, type FlairId } from "./flair";
-import { addFlair, hasFlair } from "./front";
+import { addFlair, bossMount, hasFlair, newTrophies } from "./front";
 import { ENDLESS, PARK, PLACES, endlessScore, scoreOf } from "./places";
 import { levelOf, xpAt } from "./level";
 import { huntOf, huntPlace, nextGoal, weekOf, type Count, type Goal } from "./goals";
@@ -342,7 +342,6 @@ export class Game {
       if (hasFlair(s, id)) this.run.souls += flairPrice(flair(id)!); else gifts.push(id);
       s = addFlair(s, id);
     }
-    if (gifts.length) { this.gift = { n: this.gift.n + 1, ids: gifts }; this.run.flair = [...(this.run.flair ?? []), ...gifts]; }
     for (const e of [...events]) if (e.t === "xp") {
       const team = this.infos.filter((h) => !h.id.startsWith("recruit-")).map((h) => h.id), was = this.levels();
       s = this.save = addXp(s, team, e.n);
@@ -372,6 +371,7 @@ export class Game {
         this.run.shard = !now.won;
         // o estilhaço é só da primeira vitória da semana
         s = { ...s, hunt: { ...now, won: true, best: PLACES[e.place].waves }, life: { ...s.life, hunts: (s.life?.hunts ?? 0) + 1 }, ...(!now.won && { shards: (s.shards ?? 0) + 1 }) };
+        if (!hasFlair(s, bossMount(e.place))) s = addFlair(s, bossMount(e.place));
       } else if ((s.far ?? 0) < scoreOf(e.place + 1, 1)) {
         s = { ...s, far: scoreOf(e.place + 1, 1), at: undefined };
         this.run.record = true;
@@ -388,6 +388,9 @@ export class Game {
       const pieces = unveiled(s).filter((p) => !open.has(p.id));
       if (pieces.length) this.fresh = { n: this.fresh.n + 1, pieces };
     }
+    // a moldura do chefão que acabou de cair entra no mesmo aviso das peças achadas
+    gifts.push(...newTrophies(before, s));
+    if (gifts.length) { this.gift = { n: this.gift.n + 1, ids: gifts }; this.run.flair = [...(this.run.flair ?? []), ...gifts]; }
     const did: Partial<Record<Count, number>> = { bosses: Math.max(0, beaten - this.run.bossDown) }, count = (k: Count) => { did[k] = (did[k] ?? 0) + 1; }, ours = new Set(this.sim.units.filter((u) => u.side === "hero").map((u) => u.id));
     for (const e of events) if (e.t === "clear") count("waves"); else if (e.t === "loot") count("items"); else if (e.t === "theft") { const n = Math.min(e.n, s.souls, this.run.souls); s = { ...s, souls: s.souls - n }; this.run.souls -= n; } else if (e.t === "ability" && ours.has(e.id)) count("specials"); else if (e.t === "die" && !ours.has(e.id)) count("kills");
     s = tally(s, did, Date.now());

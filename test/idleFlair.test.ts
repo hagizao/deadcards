@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { cleanSave, unfair } from "../src/lib/idle/fair";
-import { FLAIRS, FLAIR_POOL, LEGEND_BG, PLACE_BGS, flairPrice, rollFlair } from "../src/lib/idle/flair";
+import { FLAIRS, FLAIR_POOL, LEGEND_BG, PLACE_BGS, TROPHIES, flairPrice, rollFlair } from "../src/lib/idle/flair";
 import { FLAIR_TEXT } from "../src/lib/idle/flairText";
 import { FORGE } from "../src/lib/idle/forge";
-import { ALL_BGS, TITLES, addFlair, forgeBg, hasBg, hasTitle, pinMark, shownMarks, showcaseOf, titleRank, wearFront } from "../src/lib/idle/front";
+import { ALL_BGS, INKS, TITLES, addFlair, bossMount, forgeBg, hasBg, hasFlair, hasTitle, inkOf, newTrophies, pinMark, shownMarks, showcaseOf, titleRank, wearFront } from "../src/lib/idle/front";
 import { claimAll } from "../src/lib/idle/rewards";
-import { FINISHED, PARK, scoreOf } from "../src/lib/idle/places";
+import { FINISHED, HUNTS, PARK, PLACES, scoreOf } from "../src/lib/idle/places";
 import { xpAt } from "../src/lib/idle/level";
 import { newSave, parseSave, startOver, type Save } from "../src/lib/idle/save";
 import { PRICE, SHARD_PRICE, stockOf } from "../src/lib/idle/shop";
@@ -14,8 +14,8 @@ const NOW = Date.UTC(2026, 11, 28, 15);
 const far = (place: number, wave: number, more: Partial<Save> = {}): Save => ({ ...newSave(), far: scoreOf(place, wave), best: 5, ...more });
 
 describe("peças de perfil", () => {
-  it("são 13 fundos, 12 efeitos, 10 molduras de carta, 10 de foto e 36 títulos, com nome nas três línguas e um lendário só", () => {
-    expect([ALL_BGS.length, FLAIRS.filter((f) => f.kind === "fx").length, FLAIRS.filter((f) => f.kind === "mount").length, FLAIRS.filter((f) => f.kind === "frame").length, TITLES.length]).toEqual([13, 12, 10, 10, 36]);
+  it("são 19 fundos, 12 efeitos, 15 molduras de carta, 10 de foto e 36 títulos, com nome nas três línguas e um lendário só", () => {
+    expect([ALL_BGS.length, FLAIRS.filter((f) => f.kind === "fx").length, FLAIRS.filter((f) => f.kind === "mount").length, FLAIRS.filter((f) => f.kind === "frame").length, TITLES.length]).toEqual([19, 12, 15, 10, 36]);
     expect(FLAIRS.filter((f) => f.rank === 5).map((f) => f.id)).toEqual([LEGEND_BG]);
     for (const l of ["pt", "en", "es"] as const) {
       expect(new Set(FLAIRS.map((f) => FLAIR_TEXT[l].flair[f.id])).size).toBe(FLAIRS.length);
@@ -35,18 +35,43 @@ describe("peças de perfil", () => {
     expect(addFlair(s, "fx:storm")).toMatchObject({ flair: ["fx:storm"], souls: s.souls + flairPrice(piece) });
   });
   it("só usa o que é da pessoa; a mesma de novo tira", () => {
-    const s = addFlair(newSave(), "frame:crown"), on = wearFront(s, "frame", "crown");
-    expect(on.front).toEqual({ frame: "crown" });
-    expect(wearFront(on, "frame", "crown").front).toBeUndefined();
+    const s = addFlair(newSave(), "bg:deep"), on = wearFront(s, "bg", "deep");
+    expect(on.front).toEqual({ bg: "deep" });
+    expect(wearFront(on, "bg", "deep").front).toBeUndefined();
     expect(wearFront(s, "frame", "kraken").front).toBeUndefined();
     expect(wearFront(s, "bg", "maelstrom").front).toBeUndefined();
     expect(wearFront(s, "mount", "dragon").front).toBeUndefined();
-    expect(wearFront(addFlair(on, "mount:dragon"), "mount", "dragon").front).toEqual({ frame: "crown", mount: "dragon" });
+    expect(wearFront(addFlair(on, "fx:storm"), "fx", "storm").front).toEqual({ bg: "deep", fx: "storm" });
   });
   it("cada local vencido dá o fundo dele, e o de onde a pessoa está ainda não", () => {
     const s = far(3, 20);
     expect(PLACE_BGS.filter((k) => hasBg(s, k))).toEqual(PLACE_BGS.slice(0, 3));
     expect(PLACE_BGS.every((k) => hasBg(far(PARK, 1), k))).toBe(true);
+  });
+  it("moldura não se vende nem cai: cada chefão dá a dele, e a da foto vem do chefe da onda 100", () => {
+    const frames = FLAIRS.filter((f) => f.kind === "mount" || f.kind === "frame").map((f) => f.id);
+    expect([...TROPHIES.keys()].sort()).toEqual([...frames].sort());
+    expect(FLAIR_POOL.some((f) => TROPHIES.has(f.id))).toBe(false);
+    // na última onda ainda não; com o próximo local aberto, sim
+    expect(hasFlair(far(2, 200), "mount:gator")).toBe(false); expect(hasFlair(far(3, 1), "mount:gator")).toBe(true);
+    expect(hasFlair(far(2, 100), "frame:cogs")).toBe(false); expect(hasFlair(far(2, 101), "frame:cogs")).toBe(true);
+    expect(hasFlair({ ...newSave(), far: FINISHED }, "mount:antlers")).toBe(true); expect(hasFlair({ ...newSave(), far: FINISHED, endless: 201 }, "mount:deco")).toBe(true);
+    expect(newTrophies(far(2, 200), far(3, 1))).toEqual(["mount:gator"]);
+    // cada chefão da jornada e os dois da caçada têm a sua
+    const bosses = PLACES.filter((p) => !p.endless).map((p) => bossMount(PLACES.indexOf(p)));
+    expect(new Set(bosses).size).toBe(11); expect(bosses[HUNTS[1]]).toBe("mount:mother"); expect(bosses[HUNTS[0]]).toBe("mount:antlers");
+    // save que diz ter comprado uma perde a moldura
+    expect(cleanSave({ ...far(0, 5), flair: ["mount:dragon", "frame:crown", "fx:dust"], front: { mount: "dragon" } })).toMatchObject({ flair: ["fx:dust"] });
+  });
+  it("a moldura da Mãe só entra com a vitória da caçada", () => {
+    const old = far(PARK, 5);
+    expect(unfair(old, { ...old, flair: ["mount:mother"] }, 60, NOW)).toBe("flair");
+  });
+  it("a cor dos títulos é sempre legível, e o que não é cor sai", () => {
+    expect(inkOf("#7cc8e8")).toBe("#7cc8e8"); expect(inkOf(inkOf("#000040"))).toBe(inkOf("#000040")); expect(inkOf("#000040")).not.toBe("#000040");
+    for (const c of INKS) expect(inkOf(c)).toBe(c);
+    for (const bad of ["red", "#fff", "#12345g", 5, "url(x)", undefined]) expect(inkOf(bad)).toBeUndefined();
+    expect(cleanSave({ ...far(0, 5), front: { ink: "red;background:url(//x)" } })?.front).toBeUndefined();
   });
   it("o fundo lendário sai da forja uma vez só e gasta o que uma lendária custa", () => {
     const rich: Save = { ...newSave(), shards: FORGE.shards * 2, iron: FORGE.iron * 2 }, made = forgeBg(rich);
