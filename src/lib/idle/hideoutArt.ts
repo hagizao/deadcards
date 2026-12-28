@@ -203,7 +203,7 @@ export const RANK_HEAD = 30, RANK_ROW = 20, RANK_FOOT = 30;
 /** Canto do título da tela, em pixels. */
 const TITLE = { w: 350, h: 124 };
 /** Quanto o canto de baixo do placar entra atrás da copa da macieira, em pontos: dá a profundidade sem cobrir nenhum nome. */
-const TUCK = 17, CANOPY = 60;
+const TUCK = 2, CANOPY = 60;
 /** Onde fica o placar da semana, em pontos: ao lado do título e acima da seta do carrinho, com o canto de baixo atrás da macieira. Sem espaço ali, desce para baixo do título, entre a macieira e a seta; sem espaço para ler, some. */
 export function boardAt(s: ReturnType<typeof spots>, dot: number) {
   if (s.tree === null) return null;

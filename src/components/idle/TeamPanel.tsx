@@ -29,7 +29,8 @@ import type { SceneBox } from "./usePixelScene";
 
 const cabinet = (g: CanvasRenderingContext2D, box: SceneBox) => drawCabinet(g, box.w, box.h);
 
-export type Pick = { hero: number; slot: Slot | LookSlot | JewelSlot };
+/** `uid` é o equipamento escolhido na grade, e `key`, a joia ou o cosmético. Tocar no espaço do herói tira a escolha. */
+export type Pick = { hero: number; slot: Slot | LookSlot | JewelSlot; uid?: number; key?: string };
 
 /** O armário do time. Na tela grande (`wide`), os três lado a lado, cada um inteiro com os itens embaixo. Na estreita: uma placa por herói, com rosto, poder e os cinco espaços. O escolhido aparece inteiro na vitrine, já vestido, com as joias, os cosméticos e os atributos. */
 export function TeamPanel({ game, heroes, skins, specials, view, picked, wide, onPick, onTree }: { game: Game; wide?: boolean; heroes: HeroInfo[]; skins: HeroSkin[]; specials: boolean[]; view: View; picked: Pick; onPick: (p: Pick) => void; onTree: (hero: number) => void }) {
