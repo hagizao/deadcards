@@ -64,6 +64,8 @@ export type Unit = {
   /** Só inimigos. */
   /** Só chefões: quantos golpes da lista ele já usa. */
   knows?: number;
+  /** Só o chefão do local: quanto ele ainda pode perder de vida agora. */
+  room?: number;
   tier: Tier; /** Golpe da família ou do chefão. */ skill: FoeSkill | "";
   /** Golpe sendo preparado: quanto falta e quanto dura o preparo. */
   cast: FoeSkill | ""; charge: number; chargeMax: number;
@@ -298,6 +300,12 @@ const place = (u: Unit, line: number, lane: number) => { u.line = line; u.lane =
 
 /** Chance de o Troubadour aparecer no lugar do capitão. */
 const VISIT = 0.12;
+/** Quanto a vida do chefão do local cresce além da curva: nas ondas altas o dano dos heróis dispara, e ele cairia antes de usar um golpe. */
+const longer = (curve: number) => Math.min(8, Math.exp(Math.max(0, curve - 200) / 100));
+/** Com o chefão do local em cena ninguém cai de uma vez: a parte da vida que ele pode perder por décimo de segundo, quanto disso acumula, e o máximo que um golpe tira de um herói. */
+const DUEL = { drain: 0.005, burst: 0.05, hit: 0.24, /** Em décimos de segundo: passado isto ele se enfurece, para a luta sempre acabar. */ rage: 60 * TICKS_PER_SECOND };
+const rageOf = (sim: Sim, from: number) => 1 + Math.max(0, sim.fightTicks - from) / 60;
+const dueling = (u: Unit) => u.boss && bossRank(u) === "big";
 function spawnBoss(sim: Sim) {
   const { boss, scene, waves, hunt } = PLACES[sim.place], big = isBigWave(sim.place, sim.wave);
   let u: Unit;
@@ -305,7 +313,7 @@ function spawnBoss(sim: Sim) {
     const n = sim.wave / BOSS_EVERY, last = sim.wave >= waves, kind = !big ? "troubadour" : sim.place === PARK ? RETURNS[(n - 1) % RETURNS.length] : boss, plan = BOSS_PLAN[kind];
     // a cada volta ele vem mais forte e sabe mais um golpe; no fim do local, vem inteiro
     const might = !big ? 1 : last || sim.place === PARK ? 1.6 : 0.9 + (0.5 * n * BOSS_EVERY) / waves;
-    u = addFoe(sim, kind, { ...plan, hp: plan.hp * might }, 3, 0, true);
+    u = addFoe(sim, kind, { ...plan, hp: plan.hp * might * (big ? longer(sim.curve) : 1) }, 3, 0, true);
     u.knows = !big || last || hunt || sim.place === PARK ? plan.moves.length : Math.min(plan.moves.length, n);
     if (plan.shield) u.maxShield = u.shield = Math.round(u.maxHp * plan.shield);
   } else {
@@ -434,6 +442,7 @@ function hurt(sim: Sim, u: Unit, raw: number, crit = false, by?: Unit) {
     u.hitAt = sim.tick;
     if (has(u, "frenzy") && u.hp < u.maxHp / 2) n *= 0.75;
     if (u.perks?.grit && u.hp < u.maxHp / 2) n *= 1 - u.perks.grit;
+    if (enemies(sim).some(dueling)) n = Math.min(n, u.maxHp * DUEL.hit * rageOf(sim, DUEL.rage));
     n *= Math.pow(LAST_STAND, sim.units.filter((h) => h.side === "hero" && h.dead).length);
     // Ratos de Túnel: quem veste o conjunto segura parte do golpe dos outros
     const guard = heroes(sim).find((h) => h !== u && h.set === "rats");
@@ -463,11 +472,13 @@ function edgeOn({ perks: p = {}, hp, maxHp }: Unit, to: Unit) {
 
 function lose(sim: Sim, u: Unit, n: number, crit: boolean, by?: Unit) {
   if (u.dead) return;
+  const shown = Math.max(1, Math.round(n));
+  if (dueling(u)) { n = Math.min(n, u.room ?? u.maxHp * DUEL.burst); u.room = (u.room ?? u.maxHp * DUEL.burst) - n; }
   const shielded = Math.min(u.shield, n);
   u.shield -= shielded;
   // quebrar o escudo do chefão deixa ele exposto: leva mais dano até o escudo voltar inteiro
   if (u.boss && shielded > 0 && u.shield <= 0) { u.open = OPEN_TICKS; stagger(sim, u); sim.events.push({ t: "exposed", id: u.id }); }
-  sim.events.push({ t: "damage", to: u.id, n: Math.max(1, Math.round(n)), crit, side: u.side });
+  sim.events.push({ t: "damage", to: u.id, n: shown, crit, side: u.side });
   const real = shielded + (u.immortal > 0 ? 0 : Math.min(u.hp, n - shielded));
   credit(sim, by, "dealt", real);
   credit(sim, u, "taken", real);
@@ -860,6 +871,7 @@ function enemyTurn(sim: Sim, u: Unit, rage: number) {
     return;
   }
   if (u.boss) {
+    if (dueling(u)) u.room = Math.min(u.maxHp * DUEL.burst, (u.room ?? 0) + u.maxHp * DUEL.drain);
     bossStage(sim, u);
     if (u.open > 0) { if (--u.open === 0) u.shield = u.maxShield; }
     else u.shield = Math.min(u.maxShield, u.shield + u.maxShield * 0.006);
@@ -938,8 +950,8 @@ export function step(sim: Sim): void {
 
   sim.fightTicks++;
   greet(sim);
-  if (sim.fightTicks === ENRAGE_TICKS) sim.events.push({ t: "enrage" });
-  const rage = sim.fightTicks < ENRAGE_TICKS ? 1 : 1 + (sim.fightTicks - ENRAGE_TICKS) / 60;
+  const limit = enemies(sim).some(dueling) ? DUEL.rage : ENRAGE_TICKS, rage = rageOf(sim, limit);
+  if (sim.fightTicks === limit) sim.events.push({ t: "enrage" });
   landDue(sim);
   landBurn(sim);
   landEmbers(sim);
