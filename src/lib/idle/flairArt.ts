@@ -1,6 +1,7 @@
 import type { AnyBg, Front } from "./front";
 import { SCENES, type SceneKey } from "./places";
 import { type Bg, type CardFx, type CardMount, type FlairId, type PhotoFrame, type PlaceBg, flair } from "./flair";
+import { airOf, smoke } from "./flairAir";
 import { drawAt, vortexNight } from "./flairNight";
 import { drawMount, shield } from "./flairMount";
 import { SCENE_BGS, type Back, type SceneBg } from "./flairScenes";
@@ -84,7 +85,7 @@ const MID = 0.6;
 /** O fundo do perfil, com o chão na borda de baixo. As camadas passam bem devagar, como uma vista de trem. */
 export function drawBg(g: G, w: number, h: number, t: number, bg: View) {
   if (bg === "maelstrom") { vortexNight(g, w, h, t); return; }
-  const low = h - VIEW_H, { layers, live, over, act } = readyOf(bg), scroll = (FROM[bg] ?? 30) / MID + t * 3;
+  const low = h - VIEW_H, { layers, live, over, act } = readyOf(bg), scroll = (FROM[bg] ?? 30) / MID;
   layers.forEach(({ img, speed }, i) => {
     const run = Math.floor(scroll * speed) % TILE;
     // tela mais alta que o desenho: a primeira linha dele continua para cima
@@ -94,7 +95,9 @@ export function drawBg(g: G, w: number, h: number, t: number, bg: View) {
     // o que é do cenário fica atrás do chão da frente
     if (live && speed === MID) for (let x = -run; x < w; x += TILE) { g.save(); g.translate(x, low); live(g, t); g.restore(); }
   });
-  if (over || act) { g.save(); g.translate(0, low); over?.(g, w, t); act?.(g, w, t, scroll); g.restore(); g.globalAlpha = 1; }
+  const air = airOf(bg);
+  if (over || act || air) { g.save(); g.translate(0, low); over?.(g, w, t); act?.(g, w, t, scroll); air?.(g, w, t); g.restore(); g.globalAlpha = 1; }
+  if (bg === "roof") for (let x = -(Math.floor(scroll * MID) % TILE); x < w; x += TILE) for (const at of [256, 272]) smoke(g, x + at, low + GROUND - 61, t, at);
   if (bg === "snow") flakes(g, w, h, t, 90);
   if (bg === "roof") for (let i = 0; i < 5; i++) { const x = ((i * 97 + t * 9) % (w + 40)) - 20, y = low + 44 + noise(i) * 26 + Math.sin(t + i) * 3, up = Math.sin(t * 7 + i) > 0 ? -1 : 1; box(g, x, y, 3, 1, "#1a1226"); box(g, x - 2, y + up, 2, 1, "#1a1226"); box(g, x + 3, y + up, 2, 1, "#1a1226"); }
 }

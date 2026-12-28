@@ -61,9 +61,12 @@ function chunk(g: G, x: number, y: number, s: number, i: number) {
 }
 
 export function vortexNight(g: G, w: number, h: number, t: number) {
-  const s = skyOf(w, h), tex = cloud(), { u, v, base, gain, ink } = s, du = t * 7, dv = t * 3.4, flash = noise(Math.floor(t * 1.1) + 5) > 0.84 ? Math.max(0, 1 - ((t * 1.1) % 1) * 3) : 0;
+  const s = skyOf(w, h), tex = cloud(), { u, v, base, gain, ink } = s, p = Math.floor(t * 1.9), f = t * 1.9 - p, q = Math.floor(t * 1.3), e = t * 1.3 - q, flash = noise(Math.floor(t * 1.1) + 5) > 0.84 ? Math.max(0, 1 - ((t * 1.1) % 1) * 3) : 0;
   for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
-    const a = tex[((v[i] + dv) & 255) * N + ((u[i] + du) & 255)], b = tex[((v[i] * 1.7 + dv * 1.4 + 90) & 255) * N + ((u[i] * 0.5 - du * 0.4) & 255)];
+    const r = v[i] | 0, c = u[i] | 0, r2 = (v[i] * 1.7 + 90) | 0, c2 = (u[i] * 0.5) | 0;
+    // entre uma casa e a próxima as duas se misturam: a nuvem escorre em vez de andar aos pulos
+    const a = tex[((r + p) & 255) * N + ((c + p * 2) & 255)] * (1 - f) + tex[((r + p + 1) & 255) * N + ((c + p * 2 + 2) & 255)] * f;
+    const b = tex[((r2 + q * 2) & 255) * N + ((c2 - q) & 255)] * (1 - e) + tex[((r2 + q * 2 + 2) & 255) * N + ((c2 - q - 1) & 255)] * e;
     const k = base[i] + (a * 1.35 + b * 0.65 - 0.98) * gain[i] * 1.7 + flash * 1.3 + BAYER[(y & 3) * 4 + (x & 3)] * 0.9;
     ink[i] = INKS[k < 0 ? 0 : k > 14 ? 14 : k | 0];
   }
