@@ -137,9 +137,10 @@ Peças de Initiate a Ascendant. O único lendário do perfil é um fundo; armas 
 | Tipo | Quantidade inicial | De onde vem |
 | --- | --- | --- |
 | Fundo | 12 e o lendário | runs, loja e um por local vencido |
-| Efeito em volta da carta | 10 | runs e loja |
+| Efeito em volta da carta | 12 | runs e loja |
+| Moldura da carta | 10 | runs e loja |
 | Moldura da foto | 10 | runs e loja |
-| Título ao lado do nome | 20 | conquistas, nunca à venda |
+| Título ao lado do nome | 36 | conquistas, nunca à venda |
 
 - **Fundo lendário:** Maelstrom, animado. Forjado com Estilhaços do Maelstrom, como as outras peças lendárias.
 - **Efeito da carta:** fica em volta e atrás. Borda e aura continuam só das cartas especiais.

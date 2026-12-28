@@ -189,6 +189,10 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-28: Cards Game, cenário em três atos: a cada trecho até o chefão o lugar muda de desenho (alagado, tomado, já na vizinhança dele), e não só de cor. Porque trocar a luz não dava sensação de caminho.
 - 2026-12-28: Cards Game, cada chefão de local tem arena própria, parada e composta para a luta, com entrada em faixas de cinema. Quando ele se enfurece a arena pulsa na cor dela e ele solta um golpe final só dele.
 - 2026-12-28: Cards Game, Walker, Lich e os dois Patronos redesenhados pela wiki do Deadlock. Os Patronos mudam de forma ao se enfurecer: a cabeça de tábuas do Rei e a cabeça de pedra rachada da Arquimãe.
+- 2026-12-28: Cards Game, a carta do perfil ganha uma moldura em pixel art, separada do efeito. A moldura segue o contorno da carta e nunca cobre número nem nome; borda e aura continuam só das cartas especiais.
+- 2026-12-28: Cards Game, título é uma placa (papel, latão ou ouro) conforme a dificuldade da conquista. Continua sem venda.
+- 2026-12-28: Cards Game, toda janela e todo aviso usam a mesma madeira com a viga de lâmpadas. Porque os painéis azuis lisos destoavam. Texto corrido fica em fundo escuro ou em tábua escura, nunca em tábua clara.
+- 2026-12-28: Cards Game, o resumo da run diz quem derrubou o time e com qual golpe, e já oferece equipar os melhores e gastar pontos. Os botões ficam fixos embaixo.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.

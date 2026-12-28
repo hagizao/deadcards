@@ -181,7 +181,7 @@ export function Profile({ userId, onOpenCard, onRedeem, onArtist, onPlay }: { us
             {t.streak(profile.streak!.current)}
           </p>
         )}
-        {card && <p className="truncate text-sm text-zinc-400">{card.name === profile.name ? card.hero : `${card.name} · ${card.hero}`}</p>}
+        {card && <p className="truncate text-sm text-zinc-200 text-shadow-xs/60">{card.name === profile.name ? card.hero : `${card.name} · ${card.hero}`}</p>}
       </div>
     </div>
   );

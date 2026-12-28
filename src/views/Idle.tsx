@@ -29,7 +29,7 @@ import { SwapDialog } from "../components/idle/SwapDialog";
 import { Training } from "../components/idle/Training";
 import { TreeDialog } from "../components/idle/TreeDialog";
 import { useMedia } from "../components/idle/useMedia";
-import { WoodDialog } from "../components/idle/WoodDialog";
+import { Wood, WoodDialog } from "../components/idle/WoodDialog";
 import { useFallAlert } from "../components/idle/useFallAlert";
 import { useMusic } from "../components/idle/useMusic";
 import { useData } from "../lib/data";
@@ -151,8 +151,8 @@ export function Idle({ onOpenCard, studio, onStudio, onProfile }: { onOpenCard: 
   });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement;
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open], [role=dialog]") || el.closest("input, textarea, select, [contenteditable]") || (e.key === " " && el !== document.body)) return;
+      const el = e.target;
+      if (!(el instanceof Element) || e.repeat || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open], [role=dialog]") || el.closest("input, textarea, select, [contenteditable]") || (e.key === " " && el !== document.body)) return;
       if (keys.current(e.key)) e.preventDefault();
     };
     addEventListener("keydown", onKey);
@@ -162,7 +162,8 @@ export function Idle({ onOpenCard, studio, onStudio, onProfile }: { onOpenCard: 
 
   // o resumo de quem voltou: em tela cheia ele fica por cima do palco, senão ninguém veria
   const away = view.away && (
-    <div role="status" className={`pixel-panel flex flex-wrap items-center justify-between gap-4 p-4 ${full ? "xl:absolute xl:inset-x-4 xl:bottom-4 xl:z-30" : ""}`}>
+    <div role="status" className={`pixel-panel isolate flex flex-wrap items-center justify-between gap-4 px-6 py-4 pixel-tan ${full ? "xl:absolute xl:inset-x-4 xl:bottom-4 xl:z-30" : ""}`}>
+      <Wood />
       <p className="max-w-3xl font-pixel text-pixel text-pretty text-dl-text"><span className="text-px-gold">{t.away(Math.round(view.away.seconds / 60))}.</span> {t.awayText(view.away.items, short(view.away.souls), view.away.best)}{!!view.away.looks?.length && <span className="text-px-gold"> {t.look.away(view.away.looks.map((k) => t.looks[k]).join(", "))}</span>}{!!view.away.levels && <span className="text-px-gold"> {t.level.away(view.away.levels)}</span>}</p>
       <PixelButton onClick={() => game.closeAway()}>{t.close}</PixelButton>
     </div>
@@ -192,7 +193,8 @@ export function Idle({ onOpenCard, studio, onStudio, onProfile }: { onOpenCard: 
         {full && away}
         {mini.win ? (
           <>
-            <section data-stage className="pixel-panel flex min-h-80 flex-col items-center justify-center gap-4 p-6 text-center xl:h-[clamp(36.75rem,calc(100dvh-12.5rem),46rem)]" aria-label={t.field}>
+            <section data-stage className="pixel-panel isolate flex min-h-80 flex-col items-center justify-center gap-4 p-6 text-center pixel-tan xl:h-[clamp(36.75rem,calc(100dvh-12.5rem),46rem)]" aria-label={t.field}>
+              <Wood />
               <h2 className="font-pixel-display text-pixel-title text-balance text-dl-text">{t.mini.playing}</h2>
               <p className="max-w-md font-pixel text-pixel text-pretty text-px-dim">{t.mini.playingText}</p>
               <PixelButton gold onClick={mini.close}>{t.mini.close}</PixelButton>
@@ -223,8 +225,8 @@ export function Idle({ onOpenCard, studio, onStudio, onProfile }: { onOpenCard: 
           {!view.home && <PixelButton className="flex-1" disabled={camp} onClick={() => setOpen("giveUp")}><Flag />{t.giveUp.yes}</PixelButton>}
         </div>
         {camp && !view.home && !mini.win && (
-          <div className={`flex xl:absolute xl:inset-y-0 xl:left-0 xl:z-10 xl:items-center xl:justify-center xl:p-4 ${aside ? "xl:right-156" : "xl:right-0"}`}>
-            <div className="w-full xl:max-w-160"><RunReport view={view} skins={skins} names={names} points={free} heroes={heroes} onPoints={() => openTree()} onGear={() => { game.edit((s) => equipBest(s, heroes)); playSound("pop"); }} onHome={() => game.goHome()} onAgain={begin} /></div>
+          <div className={`flex xl:absolute xl:inset-y-0 xl:left-0 xl:z-10 xl:items-center xl:justify-center xl:p-4 ${aside ? "xl:right-156" : "xl:right-52"}`}>
+            <div className="w-full xl:flex xl:max-h-full xl:max-w-4xl"><RunReport view={view} skins={skins} names={names} points={free} heroes={heroes} onPoints={() => openTree()} onGear={() => { game.edit((s) => equipBest(s, heroes)); playSound("pop"); }} onHome={() => game.goHome()} onAgain={begin} /></div>
           </div>
         )}
         <div className={`absolute top-4 z-20 hidden items-start gap-4 xl:flex ${aside ? "right-126" : "right-4"}`}>
@@ -271,7 +273,6 @@ export function Idle({ onOpenCard, studio, onStudio, onProfile }: { onOpenCard: 
         <PixelDialog title={t.giveUp.title} onClose={() => setOpen(null)}>
           {(close) => (
             <div className="flex flex-col gap-5">
-              <h2 className="font-pixel-display text-pixel-title">{t.giveUp.title}</h2>
               <p className="text-pretty">{t.giveUp.text(quitCost(view.run).toLocaleString(locale))}</p>
               <div className="flex flex-wrap gap-4">
                 <PixelButton gold onClick={close}>{t.giveUp.no}</PixelButton>

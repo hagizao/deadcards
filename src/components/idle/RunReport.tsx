@@ -15,6 +15,7 @@ import { lookTier, rankTier, rarityOf, slotFrame } from "../../lib/idle/view";
 import { usePrefs } from "../../lib/idle/prefs";
 import { askNotify, useNotifyPermission } from "./useFallAlert";
 import { ItemIcon, ItemName, PixelButton, Shard, Soul } from "./pixel";
+import { WoodPanel } from "./WoodDialog";
 
 const COLUMNS = [["dealt", "bg-px-apple"], ["healed", "bg-emerald-500"], ["taken", "bg-px-rim"]] as const;
 const clock = (s: number) => { const m = Math.floor(s / 60), h = Math.floor(m / 60); return h ? `${h}h ${String(m % 60).padStart(2, "0")}min` : m ? `${m}min ${String(Math.floor(s % 60)).padStart(2, "0")}s` : `${Math.floor(s)}s`; };
@@ -40,12 +41,16 @@ export function RunReport({ view, skins, names, points, heroes, onPoints, onGear
   // capitão e inimigo comum têm o nome da família
   const foeName = (key: string) => (isBig(key) ? t.bosses[key] : isRare(key) ? r.rare[key] : t.families[key as FamilyKey]);
   const allowed = useNotifyPermission(), { alert } = usePrefs();
+  const foot = (
+    <div className="flex shrink-0 flex-wrap items-center gap-4">
+      <PixelButton gold className="px-5" onClick={onHome}>{t.home.go}</PixelButton>
+      <PixelButton className="px-5" onClick={onAgain}>{t.home.again}</PixelButton>
+      {better > 0 && <PixelButton onClick={onGear}>{r.gear(better)}</PixelButton>}
+      {points > 0 && <PixelButton onClick={onPoints}>{r.points(points)}</PixelButton>}
+    </div>
+  );
   return (
-    <section aria-label={r.title} className="pixel-panel flex w-full flex-col gap-4 p-4 font-pixel text-pixel sm:p-5">
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <h2 className="font-pixel-display text-pixel-title text-balance text-dl-text">{run.won ? t.hunt.victory(bossName(t, PLACES[run.place].boss)) : run.quit ? t.quit(at) : t.fell(at)}</h2>
-        {run.shard ? <p className="flex items-center gap-3 text-px-gold"><Shard />{t.hunt.shard}</p> : run.opened !== undefined ? <p className="text-px-gold">{t.map.opened(t.scenes[PLACES[run.opened].scene])}</p> : (run.record || run.bossDown > 0) && <p className="text-px-gold">{run.record ? t.record : t.bossDown}</p>}
-      </header>
+    <WoodPanel foot={foot} className="xl:max-h-full" aria-label={r.title} title={run.won ? t.hunt.victory(bossName(t, PLACES[run.place].boss)) : run.quit ? t.quit(at) : t.fell(at)} aside={run.shard ? <p className="flex items-center gap-3 text-px-gold"><Shard />{t.hunt.shard}</p> : run.opened !== undefined ? <p className="text-px-gold">{t.map.opened(t.scenes[PLACES[run.opened].scene])}</p> : (run.record || run.bossDown > 0) && <p className="text-px-gold">{run.record ? t.record : t.bossDown}</p>}>
 
       {run.by && <p className="flex flex-wrap gap-x-4 text-pretty text-px-apple-light">{r.by(foeName(run.by.key), run.by.skill && t.skills[run.by.skill])}{isBig(run.by.key) && <span className="text-px-dim">{r.left(Math.max(1, Math.round(run.by.left * 100)))}</span>}</p>}
 
@@ -62,8 +67,9 @@ export function RunReport({ view, skins, names, points, heroes, onPoints, onGear
 
       {(close || !!run.swapped) && <p className="text-pretty text-px-gold">{close && t.goal.missed(t.waves(view.goal!.left))} {!!run.swapped && t.tidy.swapped(run.swapped)}</p>}
 
+      <div className="grid gap-4 border-t-2 border-px-rim pt-3 @3xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @3xl:gap-6">
       {view.tally.length > 0 && (
-        <table className="w-full table-fixed border-t-2 border-px-rim text-left">
+        <table className="w-full table-fixed self-start text-left">
           <thead className="text-px-dim">
             <tr><th scope="col" className="w-14 pt-3 font-normal sm:w-40"><span className="max-sm:sr-only">{r.hero}</span></th>{COLUMNS.map(([key]) => <th key={key} scope="col" className="pt-3 pl-3 align-bottom font-normal">{r[key]}</th>)}</tr>
           </thead>
@@ -77,7 +83,7 @@ export function RunReport({ view, skins, names, points, heroes, onPoints, onGear
                   const top = h[key] > 0 && h[key] === most[key];
                   return (
                     <td key={key} className="pt-2 pl-3">
-                      <span className={`flex items-center gap-1.5 ${top ? "text-px-gold" : "text-dl-text"}`}>{h[key] < 1e6 ? Math.round(h[key]).toLocaleString(locale) : short(h[key])}{top && <><Crown /><span className="sr-only">({r.top})</span></>}</span>
+                      <span className={`flex items-center gap-1.5 ${top ? "text-px-gold" : "text-dl-text"}`}>{h[key] < 1e5 ? Math.round(h[key]).toLocaleString(locale) : short(h[key])}{top && <><Crown /><span className="sr-only">({r.top})</span></>}</span>
                       <span aria-hidden className="block h-2 bg-px-well"><span className={`block h-full origin-left ${bar}`} style={{ transform: `scaleX(${most[key] ? h[key] / most[key] : 0})` }} /></span>
                     </td>
                   );
@@ -88,10 +94,11 @@ export function RunReport({ view, skins, names, points, heroes, onPoints, onGear
         </table>
       )}
 
+      <div className="flex min-w-0 flex-col gap-3">
       {!!run.looks?.length && (
-        <div className="flex flex-col gap-3 border-t-2 border-px-rim pt-3">
+        <div className="flex flex-col gap-3 border-t-2 border-px-rim pt-3 @3xl:first:border-t-0 @3xl:first:pt-0">
           <h3 className="text-px-gold">{t.look.found}</h3>
-          <ul className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+          <ul className="grid gap-x-4 gap-y-3 sm:grid-cols-2 @3xl:grid-cols-1">
             {run.looks.map(({ key, souls }, i) => { const look = cosmetic(key)!, tier = lookTier(look); return (
               <li key={i} className="flex min-w-0 items-center gap-3">
                 <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden pixel-slot" {...slotFrame(tier.c)}><img src={lookIcon(look)} alt="" className="size-11 max-w-none pixelated" /></span>
@@ -103,9 +110,9 @@ export function RunReport({ view, skins, names, points, heroes, onPoints, onGear
       )}
 
       {!!run.flair?.length && (
-        <div className="flex flex-col gap-3 border-t-2 border-px-rim pt-3">
+        <div className="flex flex-col gap-3 border-t-2 border-px-rim pt-3 @3xl:first:border-t-0 @3xl:first:pt-0">
           <h3 className="text-px-gold">{t.studio.again}</h3>
-          <ul className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+          <ul className="grid gap-x-4 gap-y-3 sm:grid-cols-2 @3xl:grid-cols-1">
             {run.flair.map((id) => { const f = flair(id)!, tier = rankTier(f.rank); return (
               <li key={id} className="flex min-w-0 items-center gap-3">
                 <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden pixel-slot" {...slotFrame(tier.c)}><img src={flairIcon(id)} alt="" className="size-11 max-w-none pixelated" /></span>
@@ -116,10 +123,10 @@ export function RunReport({ view, skins, names, points, heroes, onPoints, onGear
         </div>
       )}
 
-      <div className="flex flex-col gap-3 border-t-2 border-px-rim pt-3">
+      <div className="flex flex-col gap-3 border-t-2 border-px-rim pt-3 @3xl:first:border-t-0 @3xl:first:pt-0">
         <h3 className="text-px-dim">{r.finds}</h3>
         {finds.length ? (
-          <ul className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+          <ul className="grid gap-x-4 gap-y-3 sm:grid-cols-2 @3xl:grid-cols-1">
             {finds.map((item) => { const tier = rarityOf(item.rarity); return (
               <li key={item.uid} className="flex min-w-0 items-center gap-3">
                 <span className="flex size-11 shrink-0 items-center justify-center pixel-slot" {...slotFrame(tier.c)}><ItemIcon item={item} className="size-9" /></span>
@@ -130,21 +137,10 @@ export function RunReport({ view, skins, names, points, heroes, onPoints, onGear
         ) : <p className="text-dl-text">{r.noFinds}</p>}
       </div>
 
-      {(points > 0 || better > 0) && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t-2 border-px-rim pt-3">
-          <h3 className="text-px-gold">{r.next}</h3>
-          {better > 0 && <PixelButton onClick={onGear}>{r.gear(better)}</PixelButton>}
-          {points > 0 && <PixelButton onClick={onPoints}>{r.points(points)}</PixelButton>}
-        </div>
-      )}
-
-      <div className="flex flex-wrap gap-4">
-        <PixelButton gold className="px-5" onClick={onHome}>{t.home.go}</PixelButton>
-        <PixelButton className="px-5" onClick={onAgain}>{t.home.again}</PixelButton>
-        {alert && allowed === "default" && <PixelButton className="px-5" onClick={askNotify}>{t.alert.ask}</PixelButton>}
-        {alert && allowed === "granted" && <span className="self-center text-px-dim">{t.alert.asked}</span>}
       </div>
-      {alert && allowed === "default" && <p className="text-pretty text-px-dim">{t.alert.hint}</p>}
-    </section>
+      </div>
+      {alert && allowed === "default" && <div className="flex flex-col items-start gap-2 border-t-2 border-px-rim pt-3"><PixelButton onClick={askNotify}>{t.alert.ask}</PixelButton><p className="text-pretty text-px-dim">{t.alert.hint}</p></div>}
+      {alert && allowed === "granted" && <p className="text-px-dim">{t.alert.asked}</p>}
+    </WoodPanel>
   );
 }

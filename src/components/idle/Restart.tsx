@@ -25,7 +25,6 @@ export function Restart({ game, card, name, save, camp }: { game: Game; card: st
         <PixelDialog title={t.title(name)} onClose={() => setAsking(false)}>
           {(close) => (
             <div className="flex flex-col gap-5">
-              <h2 className="font-pixel-display text-pixel-title text-balance">{t.title(name)}</h2>
               <List title={t.lose} color="text-px-apple-light" rows={t.loses(level)} />
               <List title={t.keep} color="text-dl-text" rows={t.keeps} />
               <div className="flex flex-col gap-1">

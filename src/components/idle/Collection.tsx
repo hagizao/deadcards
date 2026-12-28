@@ -5,7 +5,7 @@ import { Paper } from "./Texture";
 export type Piece = { key: string; name: string; tier: { c: string; name: string }; icon: string; mine: boolean };
 
 /** Na tela grande do time: as peças guardadas tomam a largura e a ficha fica numa coluna estreita. */
-export const SHELF = "grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_22rem] gap-4 px-4 py-2 2xl:grid-cols-[minmax(0,1fr)_26rem]";
+export const SHELF = "grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_29rem] gap-4 px-4 py-2";
 
 /** Joia ou cosmético na grade. A peça que falta aparece só na silhueta. */
 export function PieceCell({ piece: p, on, missing, onClick, onDoubleClick, onPointerDown }: { piece: Piece; on: boolean; missing: string; onClick: () => void; onDoubleClick?: () => void; /** Começa a arrastar. */ onPointerDown?: (e: PointerEvent<HTMLElement>) => void }) {

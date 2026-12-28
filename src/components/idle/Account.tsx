@@ -5,6 +5,7 @@ import type { Save } from "../../lib/idle/save";
 import type { Sync, SyncState } from "../../lib/idle/sync";
 import { IDLE } from "../../lib/idle/text";
 import { PixelButton, pixelBtn } from "./pixel";
+import { WoodPanel } from "./WoodDialog";
 
 /** Onde o progresso está guardado. Só o visitante ganha um botão; com login é uma linha discreta. */
 export function AccountNote({ state }: { state: SyncState }) {
@@ -30,8 +31,7 @@ export function AccountGate({ state, sync }: { state: SyncState; sync: Sync }) {
   const facts = (s: Save) => t.facts(spotLabel(s.far ?? 0), Math.max(1, ...Object.values(s.cards ?? {}).map((c) => levelOf(c.xp))), s.souls.toLocaleString(locale));
   return (
     <div role="alertdialog" aria-label={state === "elsewhere" ? t.elsewhere : t.which} className="absolute inset-x-0 top-0 z-30 flex min-h-120 items-center justify-center bg-px-ink/85 p-4 xl:bottom-0">
-      <div className="pixel-panel flex w-full max-w-160 flex-col gap-5 p-5 font-pixel text-pixel text-dl-text">
-        <h2 className="font-pixel-display text-pixel-title text-balance">{state === "elsewhere" ? t.elsewhere : t.which}</h2>
+      <WoodPanel title={state === "elsewhere" ? t.elsewhere : t.which} className="max-w-160">
         <p className="text-pretty">{state === "elsewhere" ? t.elsewhereText : t.whichText}</p>
         {state === "elsewhere" ? <PixelButton gold className="self-start px-5" onClick={() => sync.playHere()}>{t.playHere}</PixelButton> : (
           <div className="grid gap-4 sm:grid-cols-2">
@@ -43,7 +43,7 @@ export function AccountGate({ state, sync }: { state: SyncState; sync: Sync }) {
             ))}
           </div>
         )}
-      </div>
+      </WoodPanel>
     </div>
   );
 }

@@ -33,8 +33,9 @@ export function drawBeam(g: G, w: number, h: number, t: number, calm: boolean) {
 
 /** Fundo do armário da loja: tábuas escuras, luz de cima e uma coluna de cada lado. */
 export function drawCabinet(g: G, w: number, h: number) {
-  planks(g, 0, 0, w, h, "#4d2f22");
-  mist(g, 0, 0, w, Math.min(70, h), "#8a5228", 0.55, 0); mist(g, 0, h - Math.min(90, h), w, Math.min(90, h), "#150c0c", 0, 0.75);
+  // tábuas escuras: o texto das janelas fica por cima delas
+  planks(g, 0, 0, w, h, "#35211a");
+  mist(g, 0, 0, w, Math.min(40, h), "#7a4824", 0.45, 0); mist(g, 0, h - Math.min(90, h), w, Math.min(90, h), "#150c0c", 0, 0.75);
   for (const x of [0, w - 5]) { box(g, x, 0, 5, h, "#6b4426"); box(g, x, 0, 1, h, "#b0763e"); box(g, x + 4, 0, 1, h, "#23130e"); for (let y = 10; y < h; y += 26) { box(g, x + 2, y, 1, 8, "#8a5a30"); } }
 }
 /** Lateral de couro da árvore: costura dourada em volta e cantoneiras. */
