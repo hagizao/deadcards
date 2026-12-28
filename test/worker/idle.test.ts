@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { SELF } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { login } from "../helpers/fixtures";
-import { BORN, IDLE_PATH, cleanSave, unfair, type IdleGet } from "../../src/lib/idle/fair";
+import { IDLE_PATH, SPAN, cleanSave, unfair, type IdleGet } from "../../src/lib/idle/fair";
 import { newSave, type Save } from "../../src/lib/idle/save";
 
 const call = (cookie: string | undefined, method = "GET", body?: unknown) =>
@@ -47,6 +47,20 @@ describe("Cards Game: progresso na conta", () => {
     expect((await put(cookie, card(500), "rev-00000003", "rev-00000004", true)).status).toBe(200);
   });
 
+  it("progresso trazido de fora tem teto, e gravar muitas vezes seguidas não rende nada", async () => {
+    const { userId, cookie } = await login("furão");
+    expect(await put(cookie, card(SPAN * 2), null, "rev-00000001")).toEqual({ status: 422, code: "xp" });
+    expect((await put(cookie, newSave(), null, "rev-00000001")).status).toBe(200);
+    // a sorte de dois estilhaços cabe; depois dela, só com tempo
+    let last = "rev-00000001"; const got: number[] = [];
+    for (let i = 1; i <= 5; i++) { const rev = `rev-1000000${i}`, r = await put(cookie, { ...newSave(), shards: i }, last, rev); got.push(r.status); if (r.status === 200) last = rev; }
+    expect(got).toEqual([200, 200, 422, 422, 422]);
+    // sumir um ano também não dá um ano de ganhos
+    await age(userId, 525_600);
+    expect((await put(cookie, { ...card(SPAN * 2), shards: 2 }, last, "rev-20000001")).code).toBe("xp");
+    expect((await put(cookie, { ...newSave(), shards: 2 }, last, "rev-20000001")).status).toBe(200);
+  });
+
   it("recusa o que não é um save", async () => {
     const { cookie } = await login("curioso");
     for (const bad of [null, "x", {}, { ...newSave(), uid: "a" }, { ...newSave(), souls: -5 }, { ...newSave(), bag: [{ uid: 9, def: "relic:nada", rarity: "eternus", wave: 1, lvl: 0 }] }]) expect((await put(cookie, bad, null, "rev-00000001")).status).toBe(400);
@@ -61,7 +75,6 @@ describe("Cards Game: progresso na conta", () => {
     expect(unfair(one, { ...one, bag: [{ ...item, lvl: 1 }] }, 1e6)).toBe("item");
     expect(cleanSave({ ...card(0, ["MIR-root"]), extra: 1 })).toMatchObject({ cards: { p1: { tree: [] } } });
     expect(cleanSave({ ...card(0), extra: 1 })).not.toHaveProperty("extra");
-    expect(BORN).toBeLessThan(Date.now());
   });
 });
 

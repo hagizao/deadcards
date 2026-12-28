@@ -21,7 +21,7 @@ import { iconOf, nodeSize, paintIcon } from "../src/lib/idle/treeArt";
 import { INKS } from "../src/lib/idle/treeIcons";
 import { JEWELS, JEWEL_SLOTS, type Worn } from "../src/lib/idle/jewels";
 import { PRICE, dayOf, nextStock, stockOf, type Offer } from "../src/lib/idle/shop";
-import { cleanSave, unfair } from "../src/lib/idle/fair";
+import { cleanSave, soulsMax, unfair } from "../src/lib/idle/fair";
 import { VAULT_MAX, applyPlan, planBest, storedOf, unlockAll, buy, refusal, shelf, wearJewel, bagRoom, growPack, packCost, forget, learn, trainedOf, addLook, addLoot, equip, equipBest, newSave, parseSave, scrap, unequip, upgrade, wearLook, type Save } from "../src/lib/idle/save";
 
 const stats = { MIR: 85, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 };
@@ -732,7 +732,7 @@ describe("jogo idle: joias e loja", () => {
     expect(all.vault!.length).toBeLessThanOrEqual(VAULT_MAX);
     expect(all.bag.slice(0, before.bag.length)).toEqual(before.bag);
     expect(parseSave(JSON.stringify(all)).looks).toHaveLength(COSMETICS.length);
-    expect(unfair({ ...before, souls: 0 }, { ...before, souls: 0, jewels: [sold.key] }, 1, NOW)).toBe(sold.price > 4000 ? "souls" : null);
+    expect(unfair({ ...before, souls: 0 }, { ...before, souls: 0, jewels: [sold.key] }, 1, NOW)).toBe(sold.price > 9 * soulsMax(30) ? "souls" : null);
   });
   it("o jogo abre no Esconderijo, e só luta quando a pessoa manda", () => {
     const game = new Game(rich());
@@ -827,7 +827,7 @@ describe("jogo idle: árvore", () => {
     // o servidor aceita o reset pago e recusa o que não foi contado, o que não foi cobrado e a contagem que volta
     expect(unfair(start, two, 1)).toBeNull();
     expect(unfair(start, { ...two, resets: undefined }, 1)).toBe("resets");
-    expect(unfair(start, { ...two, souls: 35_000 }, 1)).toBe("souls");
+    expect(unfair(start, { ...two, souls: 35_000 }, 0.1)).toBe("souls");
     expect(unfair(two, { ...two, resets: 1 }, 1)).toBe("resets");
   });
   it("toda habilidade melhora o herói no que promete, e os poderes finais mudam a luta", () => {

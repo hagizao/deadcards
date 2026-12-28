@@ -209,6 +209,7 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-28: Cards Game, molduras: nenhuma é vendida nem cai na luta. Cada chefão dá a dele (a do Rei Oculto e a da Mãe também saem da caçada), a da foto vem do chefe da onda 100 de cada local, e as ondas 200 e 500 do infinito dão mais duas. Fundos e efeitos continuam na loja e nas runs.
 - 2026-12-28: Cards Game, perfil: a pessoa escolhe a cor do nome e dos títulos da página, entre doze prontas ou qualquer outra. Cor escura demais clareia sozinha.
 - 2026-12-28: Cards Game, treino: nove passos num palco. A cortina de veludo abre a cada cena, o Mercador fala letra por letra com as palavras importantes sublinhadas, um fio de lâmpadas mostra o progresso, a Jornada passa pelos dez lugares em cartões e o final é o time no palco com confete. Com movimento reduzido, nada disso se mexe e a fala aparece inteira.
+- 2026-12-28: Cards Game, trapaça: o servidor guarda um saldo de cada tipo de ganho, que só o tempo recarrega, então gravar muitas vezes não rende nada. Recorde novo pede time com força e horas de luta para ele, item raro e lendário têm ritmo próprio, e progresso trazido de fora vale no máximo 36 horas de relógio. Os tetos saíram de simulações com folga: 840 horas de jogo limpo passaram sem nenhuma recusa.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.

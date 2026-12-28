@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanSave, unfair } from "../src/lib/idle/fair";
+import { cleanSave, judge, unfair, type Purse } from "../src/lib/idle/fair";
 import { CHEST_EACH, CHEST_FULL, CHEST_ITEMS, CONTRACTS, CRATE, CRATE_MAX, cratePrice, contractPay, contractsOf, markPay, nextGoal, waiting, weekEnd, weekOf } from "../src/lib/idle/goals";
 import { rareShare, rarityRank, type Item } from "../src/lib/idle/items";
 import { ENDLESS, PARK } from "../src/lib/idle/places";
@@ -35,9 +35,12 @@ describe("Baú de Aventura", () => {
     expect(haul?.items).toHaveLength(CHEST_ITEMS);
     expect(unfair(ready, save, 0.2, later)).toBeNull();
     // o navegador grava o baú já somado antes de abrir: também tem que passar
-    expect(unfair(settle(ready, later, false), save, 0.05, later)).toBeNull();
+    const left = judge(settle(ready, later, false), save, 0.05, later) as Purse;
+    expect(left.chest).toBe(0);
     const twice = openChest({ ...save, chest: { ...save.chest!, min: CHEST_FULL } }, later).save;
-    expect(unfair(save, twice, 0.5, later)).not.toBeNull();
+    expect(judge(save, twice, 0.5, later, false, { ...left, items: 0 })).toBe("items");
+    // nem dizer que o baú já está cheio de novo
+    expect(judge(save, { ...save, chest: { ...save.chest!, min: CHEST_FULL } }, 0.5, later, false, left)).toBe("chest");
   });
 });
 

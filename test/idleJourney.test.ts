@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { actOf, bigBoss, createSim, lairOf, sceneOf, step, type HeroBuild } from "../src/lib/idle/engine";
 import { BOSS_PLAN, RETURNS } from "../src/lib/idle/foes";
 import { IDLE } from "../src/lib/idle/text";
-import { MAX, cleanSave, unfair } from "../src/lib/idle/fair";
+import { cleanSave, soulsMax, unfair } from "../src/lib/idle/fair";
 import { Game } from "../src/lib/idle/game";
 import { hourly, weekOf } from "../src/lib/idle/goals";
 import { RESTART, TOP_LEVEL, earlyPrice, levelOf, seedsFor, xpAt } from "../src/lib/idle/level";
@@ -16,6 +16,9 @@ const giant: HeroBuild[] = ["Frontline", "Carry", "Suporte"].map((position, i) =
   id: String(i), name: String(i), position, stats: { MIR: 99, MAC: 99, SUP: 99, MOV: 99, POL: 99, CON: 99 }, level: 100, seeds: 50,
   gear: Object.fromEntries((["weapon", "head", "chest", "boots"] as const).map((k, j) => [k, { uid: i * 9 + j, def: `rats:${k}`, rarity: "eternus", wave: 900, lvl: 99 }])),
 }));
+
+/** O mesmo time dentro de um save, com as horas de luta de quem chegou lá. */
+const strong: Partial<Save> = { team: ["0", "1", "2"], uid: 100, gear: giant.map((h) => h.gear), cards: Object.fromEntries(giant.map((h) => [h.id, { xp: xpAt(TOP_LEVEL), tree: [] }])) };
 
 describe("jornada: locais", () => {
   it("cada local começa mais fraco do que o anterior terminou e termina mais forte", () => {
@@ -53,7 +56,7 @@ describe("jornada: locais", () => {
   it("o servidor recusa salto de local maior que o tempo jogado", () => {
     const old: Save = { ...newSave(), far: 100, best: 100 };
     expect(unfair(old, { ...old, far: scoreOf(PARK, 1) }, 10, NOW)).toBe("best");
-    expect(unfair(old, { ...old, far: 120 }, 10, NOW)).toBeNull();
+    expect(unfair({ ...old, ...strong }, { ...old, ...strong, far: 120 }, 10, NOW)).toBeNull();
   });
 });
 
@@ -115,13 +118,16 @@ describe("jornada: recomeço", () => {
 });
 
 describe("jornada: chefão da semana", () => {
-  const old: Save = { ...newSave(), far: scoreOf(PARK, 1), best: 900 }, week = weekOf(NOW);
+  const old: Save = { ...newSave(), ...strong, far: scoreOf(PARK, 1), best: 900 }, week = weekOf(NOW);
   it("só abre com o último local", () => { expect(huntOpen(old)).toBe(true); expect(huntOpen({ ...old, far: scoreOf(PARK, 0) })).toBe(false); });
   it("tem cem ondas e o chefão na última", () => { for (const p of HUNTS) { expect(PLACES[p].waves).toBe(100); expect(PLACES[p].hunt).toBe(true); } });
   it("o estilhaço da vitória passa, e vitória sem tempo para as cem ondas não", () => {
     const won: Save = { ...old, shards: 1, hunt: { id: week, best: 100, won: true } };
     expect(unfair(old, won, 60, NOW)).toBeNull();
     expect(unfair(old, won, 1, NOW)).toBe("hunt");
+    // time fraco não vence, e a vitória da semana não some para ser paga de novo
+    expect(unfair({ ...old, gear: [{}, {}, {}] }, { ...won, gear: [{}, {}, {}] }, 60, NOW)).toBe("hunt");
+    expect(unfair(won, { ...won, hunt: undefined }, 60, NOW)).toBe("hunt");
     expect(unfair(old, { ...won, hunt: { ...won.hunt!, id: week + 1 } }, 60, NOW)).toBe("hunt");
   });
 });
@@ -243,12 +249,13 @@ describe("infinito", () => {
     expect(cleanSave(deep)).toMatchObject({ endless: 400, best: deep.best });
     expect(cleanSave({ ...deep, endless: 300 })).toBeNull();
     expect(unfair(open, { ...open, endless: 400 }, 5, NOW)).toBe("best");
-    expect(unfair(open, { ...open, endless: 100 }, 5, NOW)).toBeNull();
+    const ready = { ...open, ...strong };
+    expect(unfair(ready, { ...ready, endless: 80 }, 5, NOW)).toBeNull(); expect(unfair(open, { ...open, endless: 80 }, 5, NOW)).toBe("power");
     expect(parseSave(JSON.stringify({ ...deep, week: { id: 1, best: FINISHED + 401 } })).week).toBeUndefined();
   });
   it("time forte pode ganhar mais almas por minuto que o time do começo", () => {
     const far: Save = { ...newSave(), far: FINISHED, best: 1020 }, hour = hourly(1020) * 6;
     expect(unfair(far, { ...far, souls: hour }, 60, NOW)).toBeNull();
-    expect(unfair(newSave(), { ...newSave(), souls: MAX.souls * 60 + 1 }, 60, NOW)).toBe("souls");
+    expect(unfair(newSave(), { ...newSave(), souls: soulsMax(1) * 68 + 1 }, 60, NOW)).toBe("souls");
   });
 });
