@@ -20,6 +20,16 @@ export type Sign = readonly [string, string];
 
 /** Largura do vagão e altura até o topo do letreiro, sem a seta. */
 export const STALL = { w: 150, h: 142 };
+/** Seta de neon que desce e vira para o balcão. O contorno sai da própria forma, então as quinas sempre fecham; o fundo tapa o que está atrás. */
+function arrow(g: G, off?: boolean) {
+  const inside = (x: number, y: number) => (x >= 0 && x < 11 && y >= 0 && y < 39) || (x >= 0 && x < 21 && y >= 28 && y < 39) || (x >= 20 && x < 34 && Math.abs(y - 33) <= 33 - x);
+  /** A quantos pontos da borda: 0 é fora. */
+  const deep = (x: number, y: number) => { if (!inside(x, y)) return 0; for (let r = 1; r < 4; r++) for (let u = -r; u <= r; u++) for (let v = -r; v <= r; v++) if (!inside(x + u, y + v)) return r; return 4; };
+  for (let y = -1; y < 48; y++) for (let x = -1; x < 36; x++) {
+    const d = deep(x, y), rim = !d && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([u, v]) => inside(x + u, y + v));
+    if (d || rim) box(g, x + 2, y + 2, 1, 1, rim ? "#07120f" : d > 2 ? "#12352c" : off ? "#1d5a44" : d === 1 ? "#35e08c" : "#a8ffd2");
+  }
+}
 const still = new Map<string, HTMLCanvasElement>();
 /** O desenho parado é feito uma vez por tamanho; por cima dele só anda o que se mexe. */
 function kept(key: string, w: number, h: number, draw: (g: G) => void): HTMLCanvasElement {
@@ -89,12 +99,9 @@ export function stall(g: G, x: number, y: number, t: number, words: Sign, o: { c
   dealer(g, ...at(90, -48), beat, !!o.talk, o.look ?? 0);
   // neon: a seta aponta para o balcão, e falha de vez em quando
   const flick = !o.calm && noise(Math.floor(t * 9)) > 0.955 ? 0.35 : 1, [ax, ay] = at(-20, -92);
-  const N = [[0, 0, 10, 2], [0, 0, 2, 38], [8, 0, 2, 28], [0, 36, 20, 2], [8, 26, 12, 2], [18, 20, 2, 8], [18, 36, 2, 8]] as const;
-  box(g, ax + 1, ay + 1, 8, 36, "#12352c"); box(g, ax + 1, ay + 28, 20, 8, "#12352c");
-  g.globalAlpha = flick;
-  for (const [u, v, w, h] of N) box(g, ax + u, ay + v, w, h, "#35e08c");
-  for (let i = 0; i < 12; i++) { box(g, ax + 20 + i, ay + 20 + i, 2, 1, "#35e08c"); box(g, ax + 20 + i, ay + 43 - i, 2, 1, "#35e08c"); }
-  for (const [u, v, w, h] of N) if (w > h) box(g, ax + u + 1, ay + v, w - 2, 1, "#c8ffe2"); else box(g, ax + u, ay + v + 1, 1, h - 2, "#c8ffe2");
+  g.drawImage(kept("arrow", 40, 50, arrow), ax - 2, ay - 2);
+  // apagada, ela mostra só o vidro
+  if (flick < 1) { g.globalAlpha = 0.6; g.drawImage(kept("arrow-off", 40, 50, (s) => arrow(s, true)), ax - 2, ay - 2); }
   g.globalAlpha = 1;
   glow(g, ax + 10, ay + 26, 34, "#2fe08c", 0.36 * flick);
   // letreiro e lâmpadas, que correm em volta dele
