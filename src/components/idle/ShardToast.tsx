@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useT } from "../../lib/i18n";
+import { flair } from "../../lib/idle/flair";
+import { flairIcon } from "../../lib/idle/flairArt";
 import { FORGE } from "../../lib/idle/forge";
 import type { View } from "../../lib/idle/game";
 import { playSound } from "../../lib/idle/sound";
 import { PLACES } from "../../lib/idle/places";
 import { IDLE } from "../../lib/idle/text";
-import { LEGEND, slotFrame } from "../../lib/idle/view";
+import { LEGEND, rankTier, slotFrame } from "../../lib/idle/view";
 import { PieceIcon, PieceName } from "./ForgeDialog";
 import { Shard } from "./pixel";
 
@@ -46,6 +48,19 @@ export function PieceToast({ fresh: { n, pieces } }: { fresh: View["fresh"] }) {
       <div className="flex flex-col gap-3">
         <p className="text-px-gold">{f.fresh(pieces.length)}</p>
         <ul className="flex flex-col gap-3">{pieces.map((p) => <li key={p.id} className="flex items-center gap-4"><span className="flex size-16 shrink-0 items-center justify-center overflow-hidden pixel-slot" {...slotFrame(LEGEND)}><PieceIcon piece={p} /></span><PieceName piece={p} /></li>)}</ul>
+      </div>
+    </Toast>
+  );
+}
+
+/** Caiu uma peça de perfil na luta. */
+export function FlairToast({ gift: { n, ids } }: { gift: View["gift"] }) {
+  const t = useT(IDLE);
+  return (
+    <Toast n={n}>
+      <div className="flex flex-col gap-3">
+        <p className="text-px-gold">{t.studio.found}</p>
+        <ul className="flex flex-col gap-3">{ids.map((id) => { const f = flair(id)!, c = rankTier(f.rank).c; return <li key={id} className="flex items-center gap-4"><span className="flex size-12 shrink-0 items-center justify-center pixel-slot" {...slotFrame(c)}><img src={flairIcon(id)} alt="" className="size-11 pixelated" /></span><span className="flex flex-col"><span style={{ color: c }}>{t.flair[id]}</span><span className="text-px-dim">{t.shop.kinds.flair[f.kind]}</span></span></li>; })}</ul>
       </div>
     </Toast>
   );

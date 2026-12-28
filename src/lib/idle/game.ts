@@ -3,6 +3,8 @@ import { cosmetic, lookPrice, type LookKey } from "./cosmetics";
 import { isRare, type RareKey } from "./foes";
 import { UNVEILS, openPieces, unveiled, type Piece } from "./forge";
 import { itemPower, type Item } from "./items";
+import { flair, flairPrice, rollFlair, type FlairId } from "./flair";
+import { addFlair, hasFlair } from "./front";
 import { PARK, PLACES, scoreOf } from "./places";
 import { levelOf, xpAt } from "./level";
 import { huntOf, huntPlace, nextGoal, weekOf, type Count, type Goal } from "./goals";
@@ -20,13 +22,13 @@ export type AwayReport = { seconds: number; items: number; souls: number; best: 
 /** Cosmético que acabou de cair; `souls` é o que ele virou quando era repetido. */
 export type Found = { id: number; key: LookKey; souls: number };
 /** O que a run rendeu. `finds` são os melhores itens que caíram, do mais forte para o mais fraco. */
-export type Run = { /** Local e onda de agora. */ place: number; to: number; /** Venceu o chefão da semana, e se veio estilhaço com ele. */ won?: boolean; shard?: boolean; /** Local que esta run abriu. */ opened?: number; /** Itens com `uid` daqui para cima caíram nesta run. */ uid?: number; /** Ponto mais longe da jornada quando ela começou. */ far?: number; items: number; souls: number; bossDown: number; record?: boolean; /** A pessoa desistiu, em vez de o time cair. */ quit?: boolean; /** Almas que ficaram para trás na desistência. */ lost?: number; finds?: Item[]; /** Experiência que cada carta ganhou, em minutos. */ xp?: number; /** Nível de cada vaga quando a run começou e o de agora. */ from?: number[]; now?: number[]; looks?: Omit<Found, "id">[]; /** Itens que a regra da mochila desmanchou. */ scrapped?: number; /** Trocas preparadas que foram feitas quando ela acabou. */ swapped?: number };
+export type Run = { /** Local e onda de agora. */ place: number; to: number; /** Peças de perfil que caíram. */ flair?: FlairId[]; /** Venceu o chefão da semana, e se veio estilhaço com ele. */ won?: boolean; shard?: boolean; /** Local que esta run abriu. */ opened?: number; /** Itens com `uid` daqui para cima caíram nesta run. */ uid?: number; /** Ponto mais longe da jornada quando ela começou. */ far?: number; items: number; souls: number; bossDown: number; record?: boolean; /** A pessoa desistiu, em vez de o time cair. */ quit?: boolean; /** Almas que ficaram para trás na desistência. */ lost?: number; finds?: Item[]; /** Experiência que cada carta ganhou, em minutos. */ xp?: number; /** Nível de cada vaga quando a run começou e o de agora. */ from?: number[]; now?: number[]; looks?: Omit<Found, "id">[]; /** Itens que a regra da mochila desmanchou. */ scrapped?: number; /** Trocas preparadas que foram feitas quando ela acabou. */ swapped?: number };
 const FINDS = 4;
 /** Desistir custa metade das almas da run. O que a pessoa já tinha antes, os itens e o recorde não mudam. */
 export const quitCost = (run: Run) => Math.floor(run.souls / 2);
 const newRun = (place = 0): Run => ({ place, to: 1, items: 0, souls: 0, bossDown: 0, record: false, finds: [] });
 export type View = {
-  save: Save; /** Sobe a cada estilhaço que sai de um desmanche. */ lucky: number; /** A última leva de peças que o recorde abriu na forja; `n` sobe a cada uma. */ fresh: { n: number; pieces: Piece[] }; phase: Sim["phase"]; place: number; wave: number; scene: SceneKey; hour: number; /** Onde a run termina a curva: a força do que está caindo. */ curve: number; /** Local recém-aberto, enquanto o aviso está na tela. */ opened: number | null; heroes: HeroState[]; omen: boolean; /** Visita rara viva no palco. */ rare: RareKey | null;
+  save: Save; /** Sobe a cada estilhaço que sai de um desmanche. */ lucky: number; /** A última leva de peças que o recorde abriu na forja; `n` sobe a cada uma. */ fresh: { n: number; pieces: Piece[] }; /** As últimas peças de perfil que caíram; `n` sobe a cada vez. */ gift: { n: number; ids: FlairId[] }; phase: Sim["phase"]; place: number; wave: number; scene: SceneKey; hour: number; /** Onde a run termina a curva: a força do que está caindo. */ curve: number; /** Local recém-aberto, enquanto o aviso está na tela. */ opened: number | null; heroes: HeroState[]; omen: boolean; /** Visita rara viva no palco. */ rare: RareKey | null;
   boss: { /** Chefão ou, no capitão, a família dele. */ key: string; hp: number; maxHp: number; shield: number; maxShield: number } | null;
   loot: Item[]; found: Found[]; run: Run; /** Segundos de luta e o placar de cada vaga nesta run. */ seconds: number; tally: Tally[];
   away: AwayReport | null; paused: boolean; /** No Esconderijo, entre uma run e outra. */ home: boolean; /** O próximo alvo de onda desta run. */ goal: Goal;
@@ -47,6 +49,9 @@ export class Game {
   /** Quantas vezes um desmanche deu Estilhaço do Maelstrom desde que a página abriu. */
   private lucky = 0;
   private fresh: View["fresh"] = { n: 0, pieces: [] };
+  private gift: View["gift"] = { n: 0, ids: [] };
+  /** Sorteio das peças de perfil: não mexe na luta, então fica fora do motor. */
+  private dice = { s: seed() };
   private luck(before: Save) { if ((this.save.shards ?? 0) > (before.shards ?? 0)) this.lucky++; }
   private run = newRun();
   private clock = 0;
@@ -291,6 +296,14 @@ export class Game {
         else this.run.finds = [...(this.run.finds ?? []), item].sort((a, b) => itemPower(b) - itemPower(a)).slice(0, FINDS);
       }
     }
+    const gifts: FlairId[] = [];
+    for (const e of events) if (e.t === "loot") {
+      const id = rollFlair(this.dice);
+      if (!id) continue;
+      if (hasFlair(s, id)) this.run.souls += flairPrice(flair(id)!); else gifts.push(id);
+      s = addFlair(s, id);
+    }
+    if (gifts.length) { this.gift = { n: this.gift.n + 1, ids: gifts }; this.run.flair = [...(this.run.flair ?? []), ...gifts]; }
     for (const e of [...events]) if (e.t === "xp") {
       const team = this.infos.filter((h) => !h.id.startsWith("recruit-")).map((h) => h.id), was = this.levels();
       s = this.save = addXp(s, team, e.n);
@@ -354,7 +367,7 @@ export class Game {
     const rare = sim.units.find((u) => !u.dead && isRare(u.kind));
     const team = sim.units.filter((u) => u.side === "hero").sort((a, b) => a.slot - b.slot);
     return {
-      save: this.save, lucky: this.lucky, fresh: this.fresh, phase: sim.phase, place: sim.place, wave: Math.max(1, sim.wave + (sim.phase === "walk" ? 1 : 0)), scene: sceneOf(sim), hour: hourOf(sim), curve: sim.curve, opened: this.opened && this.opened.until > this.clock ? this.opened.place : null, omen: omenNow(sim), rare: rare && isRare(rare.kind) ? rare.kind : null,
+      save: this.save, lucky: this.lucky, fresh: this.fresh, gift: this.gift, phase: sim.phase, place: sim.place, wave: Math.max(1, sim.wave + (sim.phase === "walk" ? 1 : 0)), scene: sceneOf(sim), hour: hourOf(sim), curve: sim.curve, opened: this.opened && this.opened.until > this.clock ? this.opened.place : null, omen: omenNow(sim), rare: rare && isRare(rare.kind) ? rare.kind : null,
       heroes: team.map((u) => ({ hp: Math.max(0, u.hp), maxHp: u.maxHp, dead: u.dead, back: u.back })),
       boss: foe ? { key: foe.kind, hp: foe.hp, maxHp: foe.maxHp, shield: foe.shield, maxShield: foe.maxShield } : null,
       loot: this.loot.map((l) => l.item), found: this.found, run: { ...this.run }, seconds: sim.tick / TICKS_PER_SECOND, tally: sim.tally ?? [], paused: this.paused, home: this.home, goal: this.goal(), away: this.away && this.away.seconds >= 60 ? this.away : null,

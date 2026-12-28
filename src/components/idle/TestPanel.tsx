@@ -12,6 +12,7 @@ export function TestPanel({ game }: { game: Game }) {
       <div className="flex flex-wrap gap-3">
         <PixelButton onClick={() => game.devLevel()}>{t.test.level}</PixelButton>
         <PixelButton onClick={() => game.devPlaces()}>{t.test.places}</PixelButton>
+        <PixelButton onClick={() => game.devSkip()}>{t.test.skip}</PixelButton>
         <PixelButton onClick={() => game.devUnlock()}>{t.dev.unlock}</PixelButton>
         <PixelButton onClick={() => game.devShop(1_000_000)}>{t.dev.souls}</PixelButton>
       </div>

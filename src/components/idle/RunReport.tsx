@@ -1,12 +1,14 @@
 import { useLocale, useT } from "../../lib/i18n";
 import type { Tally } from "../../lib/idle/engine";
 import type { View } from "../../lib/idle/game";
+import { flair } from "../../lib/idle/flair";
+import { flairIcon } from "../../lib/idle/flairArt";
 import { heroFace, short, type HeroSkin } from "../../lib/idle/render";
 import { PLACES } from "../../lib/idle/places";
 import { IDLE, bossName, runSpot } from "../../lib/idle/text";
 import { cosmetic } from "../../lib/idle/cosmetics";
 import { lookIcon } from "../../lib/idle/sprites";
-import { lookTier, rarityOf, slotFrame } from "../../lib/idle/view";
+import { lookTier, rankTier, rarityOf, slotFrame } from "../../lib/idle/view";
 import { usePrefs } from "../../lib/idle/prefs";
 import { askNotify, useNotifyPermission } from "./useFallAlert";
 import { ItemIcon, ItemName, PixelButton, Shard, Soul } from "./pixel";
@@ -85,6 +87,20 @@ export function RunReport({ view, skins, names, onHome, onAgain }: { view: View;
               <li key={i} className="flex min-w-0 items-center gap-3">
                 <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden pixel-slot" {...slotFrame(tier.c)}><img src={lookIcon(look)} alt="" className="size-11 max-w-none pixelated" /></span>
                 <span className="flex min-w-0 flex-col"><span className="truncate" style={{ color: tier.c }}>{t.looks[key]}</span><span className="truncate text-px-dim">{souls ? t.look.again(souls.toLocaleString(locale)) : tier.name}</span></span>
+              </li>
+            ); })}
+          </ul>
+        </div>
+      )}
+
+      {!!run.flair?.length && (
+        <div className="flex flex-col gap-3 border-t-2 border-px-rim pt-3">
+          <h3 className="text-px-gold">{t.studio.again}</h3>
+          <ul className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+            {run.flair.map((id) => { const f = flair(id)!, tier = rankTier(f.rank); return (
+              <li key={id} className="flex min-w-0 items-center gap-3">
+                <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden pixel-slot" {...slotFrame(tier.c)}><img src={flairIcon(id)} alt="" className="size-11 max-w-none pixelated" /></span>
+                <span className="flex min-w-0 flex-col"><span className="truncate" style={{ color: tier.c }}>{t.flair[id]}</span><span className="truncate text-px-dim">{t.shop.kinds.flair[f.kind]}</span></span>
               </li>
             ); })}
           </ul>

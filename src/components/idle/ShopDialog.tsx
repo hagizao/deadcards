@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useT } from "../../lib/i18n";
 import { cosmetic } from "../../lib/idle/cosmetics";
+import { flair } from "../../lib/idle/flair";
+import { flairIcon } from "../../lib/idle/flairArt";
 import type { Game, View } from "../../lib/idle/game";
 import { PLANK, drawBeam, drawCabinet, drawNiche } from "../../lib/idle/furnitureArt";
 import { FRONT, STALL, drawShopfront } from "../../lib/idle/hideoutArt";
@@ -25,7 +27,7 @@ const cabinet = (g: CanvasRenderingContext2D, box: SceneBox) => drawCabinet(g, b
 
 type Mood = "hello" | "buy" | "poor" | "rare" | "gone";
 
-/** A loja do Mercador em tela cheia: o carrinho com ele falando, as quatro ofertas do dia no armário e a ficha da escolhida. Abre também com o time lutando. */
+/** A loja do Mercador em tela cheia: o carrinho com ele falando, as ofertas do dia no armário e a ficha da escolhida. Abre também com o time lutando. */
 export function ShopDialog({ game, view, onClose }: { game: Game; view: View; onClose: () => void }) {
   const t = useT(IDLE), locale = useLocale(), now = useNow(), day = dayOf(now);
   const [el, setEl] = useState<HTMLDialogElement | null>(null), box = useStageBox();
@@ -58,7 +60,7 @@ export function ShopDialog({ game, view, onClose }: { game: Game; view: View; on
         <div className="relative isolate lg:w-[56%] lg:max-w-4xl">
           <Texture still draw={cabinet} />
           <div className="flex flex-col gap-5 p-6 lg:h-full lg:gap-3 lg:overflow-y-auto lg:p-4 lg:[@media(min-height:1000px)]:p-6">
-          <ul aria-label={t.shop.stock} className="grid flex-1 auto-rows-fr grid-cols-2 gap-3">
+          <ul aria-label={t.shop.stock} className="grid flex-1 auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-3">
             {offers.map((o) => <li key={o.id} className="flex"><OfferCard offer={o} best={save.best} why={refusal(save, o)} on={o === open} onClick={() => pick(o)} /></li>)}
           </ul>
           {/* a ficha fica presa embaixo e tem sempre o mesmo tamanho, senão as ofertas mudariam de altura a cada escolha: texto maior rola dentro dela */}
@@ -94,11 +96,11 @@ function Front({ speech }: { speech: string }) {
 function OfferIcon({ offer: o, best, className }: { offer: Offer; best: number; className: string }) {
   if (o.kind === "gear") return <ItemIcon item={{ ...gearOf(o, best), uid: 0 }} className={className} />;
   if (o.kind === "shard") return <span className={`flex items-center justify-center ${className}`}><Shard big /></span>;
-  return <img src={o.kind === "jewel" ? jewelIcon(jewel(o.key)!) : lookIcon(cosmetic(o.key)!)} alt="" className={`pixelated ${className}`} />;
+  return <img src={o.kind === "jewel" ? jewelIcon(jewel(o.key)!) : o.kind === "flair" ? flairIcon(o.key) : lookIcon(cosmetic(o.key)!)} alt="" className={`pixelated ${className}`} />;
 }
 function OfferName({ offer: o, best }: { offer: Offer; best: number }) {
   const t = useT(IDLE);
-  return o.kind === "gear" ? <ItemName item={{ ...gearOf(o, best), uid: 0 }} /> : <>{o.kind === "shard" ? t.ore.shard : o.kind === "jewel" ? t.jewels[o.key] : t.looks[o.key]}</>;
+  return o.kind === "gear" ? <ItemName item={{ ...gearOf(o, best), uid: 0 }} /> : <>{o.kind === "shard" ? t.ore.shard : o.kind === "jewel" ? t.jewels[o.key] : o.kind === "flair" ? t.flair[o.key] : t.looks[o.key]}</>;
 }
 
 function OfferCard({ offer: o, best, why, on, onClick }: { offer: Offer; best: number; why: ReturnType<typeof refusal>; on: boolean; onClick: () => void }) {
@@ -121,7 +123,7 @@ function OfferCard({ offer: o, best, why, on, onClick }: { offer: Offer; best: n
 function Sheet({ offer: o, view, camp, onBuy }: { offer: Offer; view: View; camp: boolean; onBuy: () => void }) {
   const t = useT(IDLE), locale = useLocale(), { save } = view, tier = rankTier(o.rank), why = refusal(save, o), gem = o.kind === "jewel" ? jewel(o.key)! : null, item = o.kind === "gear" ? { ...gearOf(o, save.best), uid: 0 } : null;
   const relic = item ? relicOf(item) : null, set = item && setOf(item);
-  const kind = gem ? t.shop.kinds.jewel[gem.slot] : item ? `${t.shop.kinds.gear}, ${t.slots[slotOf(item)].toLocaleLowerCase(locale)}` : o.kind === "shard" ? t.forge.tab : t.shop.kinds.look;
+  const kind = gem ? t.shop.kinds.jewel[gem.slot] : item ? `${t.shop.kinds.gear}, ${t.slots[slotOf(item)].toLocaleLowerCase(locale)}` : o.kind === "shard" ? t.forge.tab : o.kind === "flair" ? t.shop.kinds.flair[flair(o.key)!.kind] : t.shop.kinds.look;
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 sm:flex-row sm:items-start sm:gap-5">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain sm:h-full">
@@ -131,8 +133,9 @@ function Sheet({ offer: o, view, camp, onBuy }: { offer: Offer; view: View; camp
         {item ? <>
           <p className="flex flex-wrap gap-x-4 empty:hidden"><ItemBonus item={item} /></p>
           <p className="text-pretty">{relic ? t.relicText[relic] : set && `${t.sets[set]}, ${t.setCount(3)}: ${t.setBonus[set]}`}</p>
-        </> : <p className="text-pretty">{gem ? <JewelEffect jewel={gem} /> : o.kind === "look" ? <LookPerks look={cosmetic(o.key)!} /> : t.forge.shopShard}</p>}
-        {why === "bought" && !camp && o.kind !== "shard" && <p className="text-pretty text-px-apple-dark">{t.shop.wearLater}</p>}
+        </> : <p className="text-pretty">{gem ? <JewelEffect jewel={gem} /> : o.kind === "look" ? <LookPerks look={cosmetic(o.key)!} /> : o.kind === "flair" ? t.studio.hint[flair(o.key)!.kind] : t.forge.shopShard}</p>}
+        {why === "bought" && o.kind === "flair" && <p className="text-pretty text-px-apple-dark">{t.studio.saved}</p>}
+        {why === "bought" && !camp && o.kind !== "shard" && o.kind !== "flair" && <p className="text-pretty text-px-apple-dark">{t.shop.wearLater}</p>}
       </div>
       <PixelButton gold className="shrink-0 sm:min-w-48" disabled={!!why || view.paused} onClick={onBuy}>
         {why === "bought" ? t.shop.bought : why === "owned" ? t.shop.owned : why === "full" ? t.shop.full : why === "poor" ? t.shop.short((o.price - save.souls).toLocaleString(locale)) : <>{t.shop.buy}<Soul />{o.price.toLocaleString(locale)}</>}

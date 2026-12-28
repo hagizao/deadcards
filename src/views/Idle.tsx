@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Bag } from "../components/idle/Bag";
 import { AccountGate, AccountNote } from "../components/idle/Account";
-import { Anvil, Arrow, Backpack, Branch, Cart, ChestIcon, DrawerTab, Flag, Gear, IconTab, MapIcon, MiniIcon, Podium, Scroll, SignPost, Speaker } from "../components/idle/DrawerTab";
+import { Anvil, Arrow, Backpack, Branch, Cart, ChestIcon, DrawerTab, Flag, Gear, IconTab, MapIcon, MiniIcon, Podium, Portrait, Scroll, SignPost, Speaker } from "../components/idle/DrawerTab";
 import { Purse } from "../components/idle/BulkDialog";
 import { ChestDialog } from "../components/idle/ChestDialog";
 import { ForgeDialog } from "../components/idle/ForgeDialog";
@@ -19,10 +19,11 @@ import { canMini, useMini } from "../components/idle/useMini";
 import { PixelButton } from "../components/idle/pixel";
 import { PixelDialog } from "../components/idle/PixelDialog";
 import { RunReport } from "../components/idle/RunReport";
-import { PieceToast, PlaceToast, ShardToast } from "../components/idle/ShardToast";
+import { FlairToast, PieceToast, PlaceToast, ShardToast } from "../components/idle/ShardToast";
 import { Settings } from "../components/idle/Settings";
 import { ShopDialog } from "../components/idle/ShopDialog";
 import { Stage } from "../components/idle/Stage";
+import { StudioDialog } from "../components/idle/StudioDialog";
 import { TeamPanel, type Pick } from "../components/idle/TeamPanel";
 import { SwapDialog } from "../components/idle/SwapDialog";
 import { Training } from "../components/idle/Training";
@@ -31,50 +32,28 @@ import { useMedia } from "../components/idle/useMedia";
 import { WoodDialog } from "../components/idle/WoodDialog";
 import { useFallAlert } from "../components/idle/useFallAlert";
 import { useMusic } from "../components/idle/useMusic";
-import { getPlayerOvr, isMainCard, isRetired } from "../lib/cards";
 import { useData } from "../lib/data";
 import { useLocale, useT } from "../lib/i18n";
 import { Game, quitCost, type HeroInfo, type Run } from "../lib/idle/game";
-import { SLOTS, setOf } from "../lib/idle/items";
+import { SEATS, castOf, firstTeam, skinOf } from "../lib/idle/cast";
 import { setPrefs, usePrefs } from "../lib/idle/prefs";
-import { short, type HeroSkin } from "../lib/idle/render";
-import { auraOf } from "../lib/idle/aura";
+import { short } from "../lib/idle/render";
 import { levelOf, levelShare, pointsAt } from "../lib/idle/level";
 import { FORGE } from "../lib/idle/forge";
 import { loadSave, trainedOf } from "../lib/idle/save";
 import { seatIn } from "../lib/idle/swap";
 import { Sync } from "../lib/idle/sync";
 import { spent } from "../lib/idle/tree";
-import { shade } from "../lib/idle/sprites";
 import { IDLE, runSpot } from "../lib/idle/text";
-import { rarityOf, shelfOf, type Filter } from "../lib/idle/view";
+import { shelfOf, type Filter } from "../lib/idle/view";
 import { useMyCards } from "../lib/myCards";
-import type { Player } from "../lib/types";
 
 /**
  * Protótipo do jogo idle (/idle, "Cards Game" no menu): três cartas viram bonecos em pixel e lutam sozinhas contra ondas sem fim.
  * O progresso fica neste navegador e, com login, na conta (lib/idle/sync.ts). Regras em lib/idle.
  */
 
-const SEATS = ["Frontline", "Carry", "Suporte"];
-const SKINS = ["#f0c39a", "#d99a6c", "#a86b45", "#7a4a32", "#f3d3b8", "#9fb8c9"];
-const HAIRS = ["#2a1c1a", "#5a3420", "#a8662f", "#d9b25a", "#8c2f2a", "#e8e2da", "#3d4a78"];
-const hash = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-
-/** Time de saída: a melhor carta especial numa vaga (para ver o efeito dela) e o maior OVR nas outras. */
-function firstTeam(players: Player[]): string[] {
-  const pool = players.filter((p) => !p.inactive && !isRetired(p)).sort((a, b) => getPlayerOvr(b) - getPlayerOvr(a));
-  const star = pool.find((p) => p.special && SEATS.includes(p.position));
-  const used = new Set<string>(star ? [star.variantOf || star.id] : []);
-  return SEATS.map((role) => {
-    if (star?.position === role) return star.id;
-    const p = pool.find((c) => c.position === role && isMainCard(c) && !used.has(c.id));
-    if (p) used.add(p.id);
-    return p?.id ?? "";
-  });
-}
-
-export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
+export function Idle({ onOpenCard, studio, onStudio, onProfile }: { onOpenCard: (id: string) => void; /** Abre já em Meu perfil: quem veio da página de perfil. */ studio?: boolean; onStudio: (open: boolean) => void; /** Vai para a página de perfil de quem está logado. */ onProfile?: () => void }) {
   const t = useT(IDLE);
   const locale = useLocale();
   const { players } = useData(), { owned } = useMyCards();
@@ -98,7 +77,7 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
   // recolhido, sobra só a seta; com a gaveta aberta as abas voltam, porque são elas que a fecham
   const aside = drawer === "formation", big = useMedia("(min-width: 80rem)"), broad = useMedia("(min-width: 48rem)");
   const folded = prefs.folded && !drawer;
-  const [open, setOpen] = useState<"settings" | "giveUp" | "tree" | "shop" | "forge" | "goals" | "chest" | "rank" | "map" | null>(null);
+  const [open, setOpen] = useState<"settings" | "giveUp" | "tree" | "shop" | "forge" | "goals" | "chest" | "rank" | "map" | "studio" | null>(studio ? "studio" : null);
   const [training, setTraining] = useState(false);
 
   const [sheet, setSheet] = useState<number | null>(null);
@@ -131,28 +110,14 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
   }, [drawer]);
 
   const starters = useMemo(() => firstTeam(players), [players]);
-  const cards = useMemo(() => SEATS.map((_, i) => players.find((p) => p.id === save.team[i]) ?? players.find((p) => p.id === starters[i])), [players, save.team, starters]);
+  const cards = useMemo(() => castOf(players, save.team, starters), [players, save.team, starters]);
   // vaga sem carta (site sem dados) vira um recruta básico, para o jogo nunca ficar sem time
   const heroes = useMemo(() => cards.map((p, i): HeroInfo => (p
     ? { id: p.id, name: p.name, position: p.position, stats: p.stats, hero: p.hero }
     : { id: `recruit-${i}`, name: t.recruit, position: SEATS[i], stats: { MIR: 60, MAC: 60, SUP: 60, MOV: 60, POL: 60, CON: 60 } })), [cards, t.recruit]);
   useEffect(() => { game.setHeroes(heroes); }, [game, heroes]);
 
-  const skins = useMemo(() => cards.map((p, i): HeroSkin => {
-    // o cosmético vestido no jogo cobre a peça escolhida no Editor, e a cor escolhida lá era para aquela peça
-    // o equipamento da mochila entra por baixo do cosmético, e o capacete dele também cobre o chapéu do Editor
-    const kit = Object.fromEntries(SLOTS.slice(0, 4).flatMap((k) => { const it = save.gear[i][k], set = it && setOf(it); return set ? [[k, { set, rim: rarityOf(it.rarity).c }]] : []; }));
-    const worn = save.worn?.[i], wear = worn || Object.keys(kit).length ? { ...p?.skin, kit, ...(kit.head && { hat: undefined }), ...(worn?.hat && { hat: worn.hat, hatColor: undefined }), ...(worn?.face && { face: worn.face, faceColor: undefined }), ...(worn?.back && { back: worn.back, backColor: undefined }) } : p?.skin;
-    const h = hash(p?.id ?? String(i)), gear = save.gear[i], c1 = p?.c1 ?? "#7a7f8a", c2 = p?.c2 ?? "#cfd3da";
-    return {
-      hero: p?.hero, ring: shade(c1, 0.25),
-      look: {
-        skin: SKINS[h % SKINS.length], hair: HAIRS[(h >> 4) % HAIRS.length], cloth: p?.skin?.colors?.top ?? c1, trim: p?.skin?.colors?.detail ?? c2, role: heroes[i].position,
-        gear: Object.fromEntries(SLOTS.slice(0, 4).map((k) => [k, gear[k] ? setOf(gear[k]) : null])), glow: gear.weapon && rarityOf(gear.weapon.rarity).c,
-      },
-      wear, aura: p && auraOf(p),
-    };
-  }), [cards, heroes, save.gear, save.worn]);
+  const skins = useMemo(() => cards.map((p, i) => skinOf(p, i, save.gear[i], save.worn?.[i])), [cards, save.gear, save.worn]);
 
   const camp = view.phase === "dead", guest = cloud === "guest";
   // o ranking só é buscado onde ele aparece, e de novo depois de cada gravação na conta
@@ -232,6 +197,7 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
           </div>
           <PixelButton className="flex-1" onClick={() => setOpen("rank")}><Podium />{t.rank.short}</PixelButton>
           <PixelButton className="flex-1" onClick={() => setOpen("settings")}><Gear />{t.settings.title}</PixelButton>
+          <PixelButton className="flex-1 whitespace-nowrap" onClick={() => setOpen("studio")}><Portrait />{t.studio.open}</PixelButton>
           {!view.home && <PixelButton className="flex-1" disabled={camp} onClick={() => setOpen("giveUp")}><Flag />{t.giveUp.yes}</PixelButton>}
         </div>
         {camp && !view.home && !mini.win && (
@@ -252,6 +218,7 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
           {canMini() && (!view.home || mini.win) && <DrawerTab kind="mini" label={t.mini.open} open={!!mini.win} onClick={() => { if (mini.win) { mini.close(); return; } leaveFull(); setDrawer(null); void mini.open(); }}><MiniIcon /></DrawerTab>}
           <div className="flex justify-between">
             <IconTab label={t.settings.title} onClick={() => setOpen("settings")}><Gear /></IconTab>
+            <IconTab label={t.studio.open} onClick={() => setOpen("studio")}><Portrait /></IconTab>
             {!view.home && <IconTab label={t.giveUp.button} disabled={camp} onClick={() => setOpen("giveUp")}><Flag /></IconTab>}
           </div>
           </SignPost>
@@ -271,6 +238,8 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
       <ShardToast lucky={view.lucky} shards={save.shards ?? 0} />
       <PieceToast fresh={view.fresh} />
       <PlaceToast opened={view.opened} />
+      <FlairToast gift={view.gift} />
+      {open === "studio" && <StudioDialog game={game} view={view} guest={guest} onProfile={onProfile && (() => { leaveFull(); onStudio(false); void sync.flush().then(onProfile); })} onClose={() => { onStudio(false); setOpen(null); }} />}
       {open === "map" && <JourneyDialog game={game} view={view} onStart={travel} onClose={() => setOpen(null)} />}
       {open === "goals" && <GoalsDialog game={game} view={view} onClose={() => setOpen(null)} />}
       {open === "chest" && <ChestDialog game={game} view={view} onClose={() => setOpen(null)} />}

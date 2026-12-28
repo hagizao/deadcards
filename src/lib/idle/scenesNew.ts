@@ -28,7 +28,7 @@ function taxi(g: G, x: number, c = "#f0b41e") {
   box(g, x + 21, 109, 15, 4, "#fff4c8"); box(g, x + 55, 128, 3, 3, "#fff8d8"); box(g, x, 128, 2, 3, "#e0342c"); for (const w of [12, 46]) { disc(g, x + w, 137, 6, 5, "#0e0e16"); disc(g, x + w, 137, 2, 2, "#c8ccd8"); } glow(g, x + 62, 131, 26, "#fff0b0", 0.5);
 }
 /** Árvore sem folhas, com galhos que se dividem. */
-function tree(g: G, x: number, y: number, len: number, a: number, w: number, c: string, seed: number) {
+export function tree(g: G, x: number, y: number, len: number, a: number, w: number, c: string, seed: number) {
   const x1 = x + Math.cos(a) * len, y1 = y - Math.sin(a) * len;
   stroke(g, x, y, x1, y1, Math.max(1, Math.round(w)), c);
   if (len < 7) return;

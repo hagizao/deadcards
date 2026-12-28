@@ -1,0 +1,101 @@
+import { useCallback, useMemo, useRef, type ReactNode } from "react";
+import { useData } from "../lib/data";
+import { useLocale, useT } from "../lib/i18n";
+import { drawAura } from "../lib/idle/aura";
+import { castOf, firstTeam, skinOf } from "../lib/idle/cast";
+import type { CardFx, PhotoFrame } from "../lib/idle/flair";
+import { FRAME_PAD, drawBg, drawFrame, drawFx } from "../lib/idle/flairArt";
+import type { AnyBg, Showcase, Title } from "../lib/idle/front";
+import { PLACES, spotLabel, spotOf, type SceneKey } from "../lib/idle/places";
+import { glow, type HeroSkin } from "../lib/idle/render";
+import { artOf } from "../lib/idle/heroes";
+import { artSprite, heroSprite } from "../lib/idle/sprites";
+import { IDLE } from "../lib/idle/text";
+import { PixelButton } from "./idle/pixel";
+import { usePixelScene, type SceneBox } from "./idle/usePixelScene";
+
+/** O que a pessoa montou no Cards Game, na página de perfil. Carregado à parte: quem não joga não baixa os desenhos. */
+
+type Draw = (g: CanvasRenderingContext2D, box: SceneBox, t: number, calm: boolean) => void;
+/** Pixels da página por ponto do desenho. */
+const DOT = 3;
+/** Sobra do efeito em volta da carta, em pixels da página. */
+const GAP = 40;
+function Scene({ draw, className = "" }: { draw: Draw; className?: string }) {
+  const ref = useRef<HTMLCanvasElement>(null), { box } = usePixelScene(ref, 0, DOT, draw);
+  return <canvas ref={ref} aria-hidden width={box?.w} height={box?.h} className={`block size-full pixelated ${className}`} />;
+}
+
+/** O cenário atrás da ficha, escurecido e sumindo nas bordas para o texto seguir legível. */
+export function ProfileBackdrop({ bg }: { bg: AnyBg }) {
+  const draw = useCallback<Draw>((g, box, t, calm) => drawBg(g, box.w, box.h, calm ? 2 : t, bg), [bg]);
+  return <div aria-hidden className="profile-backdrop pointer-events-none absolute -inset-x-4 -top-10 -z-10 h-160 sm:-inset-x-6 lg:-inset-x-24"><Scene draw={draw} /></div>;
+}
+/** O efeito em volta da carta. Fica atrás dela, então o pai precisa de `relative isolate`. */
+export function ProfileFx({ fx }: { fx: CardFx }) {
+  const draw = useCallback<Draw>((g, box, t, calm) => drawFx(g, box.w, box.h, calm ? 2 : t, fx, Math.round(GAP / DOT)), [fx]);
+  return <span aria-hidden className="pointer-events-none absolute -inset-10 -z-10"><Scene draw={draw} /></span>;
+}
+/** A foto com a moldura em pixel por cima da borda dela. */
+export function ProfileFrame({ frame, children }: { frame: PhotoFrame; children: ReactNode }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const draw = useCallback<Draw>((g, box, t, calm) => { g.clearRect(0, 0, box.w, box.h); drawFrame(g, box.w - FRAME_PAD * 2, frame, calm ? 0.5 : t); }, [frame]);
+  const { box } = usePixelScene(ref, 0, 2, draw);
+  return <div className="relative flex size-32 shrink-0 items-center justify-center">{children}<span aria-hidden className="pointer-events-none absolute inset-0"><canvas ref={ref} width={box?.w} height={box?.h} className="block size-full pixelated" /></span></div>;
+}
+export function ProfileTitle({ title }: { title: Title }) {
+  return <p className="w-fit bg-px-ink px-2 font-pixel text-pixel text-px-gold">{useT(IDLE).titles[title]}</p>;
+}
+
+/** A vitrine: o time no lugar mais longe a que chegou e, ao lado, os números. Sem jogo, só quem é dono da página vê o convite. */
+export function ProfileShowcase({ show, owner, onPlay, onEdit }: { show: Showcase | null; owner: boolean; onPlay: () => void; onEdit: () => void }) {
+  const t = useT(IDLE), w = t.show, locale = useLocale(), { players } = useData();
+  const skins = useMemo(() => (show ? castOf(players, show.team, firstTeam(players)).map((p, i) => skinOf(p, i, show.gear[i] ?? {}, show.worn?.[i])) : []), [players, show]);
+  if (!show && !owner) return null;
+  const spot = show && spotOf(show.far), scene = spot ? PLACES[spot.place].scene : null;
+  return (
+    <section aria-labelledby="profile-game-title" className="flex flex-col gap-4 border-t border-zinc-200/15 pt-6">
+      <h2 id="profile-game-title" className="font-display text-lg font-black text-area title-depth">{w.title}</h2>
+      {show && spot && scene ? (
+        <div className="pixel-panel grid font-pixel text-pixel text-dl-text md:grid-cols-[minmax(0,3fr)_minmax(16rem,2fr)]">
+          <TeamScene scene={scene} skins={skins} label={w.scene(t.scenes[scene])} />
+          <div className="flex min-w-0 flex-col gap-4 p-5">
+            <div className="flex flex-col gap-1">
+              <p className="text-px-gold">{t.scenes[scene]}</p>
+              <p>{w.record}: <span className="text-px-gold">{spotLabel(show.far)}</span></p>
+              <p>{w.level}: <span className="text-px-gold">{show.level}</span></p>
+            </div>
+            {show.marks.length > 0 && <dl className="flex flex-col gap-1 border-t-2 border-px-rim pt-3">{show.marks.map((m) => <div key={m.key} className="flex justify-between gap-4"><dt className="text-px-dim">{t.marks[m.key]}</dt><dd>{m.value.toLocaleString(locale)}</dd></div>)}</dl>}
+            <div className="mt-auto flex flex-wrap gap-4 pt-1">
+              <PixelButton gold onClick={onPlay}>{w.play}</PixelButton>
+              {owner && <PixelButton onClick={onEdit}>{w.edit}</PixelButton>}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="pixel-panel flex flex-col items-start gap-3 p-5 font-pixel text-pixel text-dl-text">
+          <h3 className="text-px-gold">{w.invite}</h3>
+          <p className="max-w-3xl text-pretty">{w.inviteText}</p>
+          <PixelButton gold onClick={onPlay}>{w.start}</PixelButton>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function TeamScene({ scene, skins, label }: { scene: SceneKey; skins: HeroSkin[]; label: string }) {
+  const draw = useCallback<Draw>((g, box, time, calm) => {
+    const t = calm ? 0 : time, floor = box.h - 24, mid = Math.round(box.w / 2), step = Math.min(44, Math.round(box.w / 3.6));
+    drawBg(g, box.w, box.h, t, scene);
+    // o primeiro da fila fica à frente, no meio
+    [[1, -step, 0], [2, step, 0], [0, 0, 8]].forEach(([i, dx, dy]) => {
+      const skin = skins[i], x = mid + dx, y = floor + dy, art = artOf(skin.hero), wide = art?.wide ?? 10, tall = art?.tall ?? 36;
+      g.globalAlpha = 0.45; g.fillStyle = "#000"; g.fillRect(x - wide, y - 1, wide * 2, 3); g.fillRect(x - wide + 3, y - 2, wide * 2 - 6, 5); g.globalAlpha = 1;
+      if (skin.aura) drawAura(g, glow, skin.aura, x, y, tall, wide, t + i * 3, false);
+      const spr = art && skin.hero ? artSprite(skin.hero, "idle", Math.floor(t * 4 + i * 1.3) % 4, skin.wear) : heroSprite(skin.look, "idle", Math.floor(t * 2.4 + i * 0.5));
+      g.drawImage(spr.img, x - spr.fx, y - spr.fy);
+      if (skin.aura) drawAura(g, glow, skin.aura, x, y, tall, wide, t + i * 3, true);
+    });
+  }, [scene, skins]);
+  return <div role="img" aria-label={label} className="relative h-84 overflow-hidden"><Scene draw={draw} /></div>;
+}

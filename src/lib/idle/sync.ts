@@ -101,6 +101,9 @@ export class Sync {
   /** Tomado por outra aba, recarrega: o progresso e a luta de lá estão neste navegador. */
   playHere() { if (this.taken) { location.reload(); return; } this.set("loading"); void this.open(true); }
 
+  /** Grava já o que mudou, para outra página ler da conta. */
+  flush = () => this.push();
+
   private wait(ms: number, run: () => void) { clearTimeout(this.timer); this.due = Date.now() + ms; this.timer = setTimeout(() => { this.due = Infinity; run(); }, ms); }
   private plan(ms: number) {
     if (!this.tag || this.stopped || this.game.paused || typeof this.state === "object") return;

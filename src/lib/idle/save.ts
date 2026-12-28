@@ -3,6 +3,8 @@ import { COSMETICS, LOOK_SLOTS, cosmetic, rivalOf, seatOf, lookPrice, type Look,
 import { JEWELS, JEWEL_SLOTS, jewel, type JewelKey, type JewelSlot, type Worn } from "./jewels";
 import { levelOf, pointsAt, seedsFor } from "./level";
 import { cleanGoals, type Hunt, type Chest, type Daily, type Life, type Mark, type Week } from "./goals";
+import { addFlair, cleanFlair, cleanFront, hasFlair, type Front } from "./front";
+import { FLAIRS, type FlairId } from "./flair";
 import { dayOf, gearOf, jewelPrice, stockOf, type Offer } from "./shop";
 import { PARK, scoreAt, spotOf } from "./places";
 import { barrier, resetCost, treeNode, validTree } from "./tree";
@@ -67,6 +69,8 @@ export type Save = {
   cards?: Record<string, Trained>;
   /** Colares e anéis comprados, um de cada, e os que cada vaga usa. Também ficam fora da mochila. */
   jewels?: JewelKey[]; adorn?: Worn[];
+  /** Peças de perfil que a pessoa tem, e o que ela está usando nele (front.ts). */
+  flair?: FlairId[]; front?: Front;
   /** O que já foi comprado na loja de hoje. `salt` é o botão de teste, que só existe no servidor local. */
   shop?: { day: number; salt?: number; bought: string[] };
   /** Trocas esperando a run acabar, uma lista por vaga. */
@@ -121,7 +125,8 @@ export function parseSave(raw: string | null): Save {
     const cap = (i: Item) => (i.lvl > LVL_MAX ? { ...i, lvl: LVL_MAX } : i);
     // save de antes dos locais: a jornada continua de onde a força do recorde estava
     const far = count(s.far) ?? (s.best > 0 ? scoreAt(s.best) : undefined), at = Number.isInteger(s.at) && s.at! >= 0 && s.at! <= spotOf(far ?? 0).place ? s.at : undefined;
-    return { ...s, far, at, stay: s.stay === true || undefined, seeds: count(s.seeds) && Math.min(SEEDS_MAX, s.seeds!), ...cleanGoals({ ...s, far }), bag: s.bag.map(cap), vault: Array.isArray(s.vault) && s.vault.length ? s.vault.map(cap) : undefined, gear: s.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, cap(i)])) as Gear), iron: count(s.iron), shards: count(s.shards), deck: count(s.deck), pack, plan: tidyPlan(plan), outfit, rule, resets, jewels: jewels.length ? jewels : undefined, adorn: jewels.length ? adorn : undefined, shop, ...(s.cards && { cards: Object.fromEntries(cards) }), formation: fine ? f : undefined, ...(looks.length > 0 && { looks, worn }) };
+    const whole: Save = { ...s, far, at, stay: s.stay === true || undefined, flair: cleanFlair(s.flair), seeds: count(s.seeds) && Math.min(SEEDS_MAX, s.seeds!), ...cleanGoals({ ...s, far }), bag: s.bag.map(cap), vault: Array.isArray(s.vault) && s.vault.length ? s.vault.map(cap) : undefined, gear: s.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, cap(i)])) as Gear), iron: count(s.iron), shards: count(s.shards), deck: count(s.deck), pack, plan: tidyPlan(plan), outfit, rule, resets, jewels: jewels.length ? jewels : undefined, adorn: jewels.length ? adorn : undefined, shop, ...(s.cards && { cards: Object.fromEntries(cards) }), formation: fine ? f : undefined, ...(looks.length > 0 && { looks, worn }) };
+    return { ...whole, front: cleanFront(whole) };
   } catch { return newSave(); }
 }
 export const loadSave = () => { try { return parseSave(localStorage.getItem(KEY)); } catch { return newSave(); } };
@@ -195,7 +200,7 @@ export const shelf = (s: Save, now: number): Offer[] => { const day = dayOf(now)
 /** Por que não dá para levar: já comprou hoje, já tem a peça, inventário cheio ou faltam almas. */
 export function refusal(s: Save, o: Offer): "bought" | "owned" | "full" | "poor" | null {
   if (s.shop?.bought.includes(o.id)) return "bought";
-  if (o.kind === "jewel" ? s.jewels?.includes(o.key) : o.kind === "look" && s.looks?.includes(o.key)) return "owned";
+  if (o.kind === "jewel" ? s.jewels?.includes(o.key) : o.kind === "flair" ? hasFlair(s, o.key) : o.kind === "look" && s.looks?.includes(o.key)) return "owned";
   if (o.kind === "gear" && vaultOf(s).length >= VAULT_MAX) return "full";
   return s.souls < o.price ? "poor" : null;
 }
@@ -204,13 +209,13 @@ export function buy(s: Save, id: string, now: number): Save {
   const o = shelf(s, now).find((x) => x.id === id), day = dayOf(now);
   if (!o || refusal(s, o)) return s;
   const today = s.shop?.day === day ? s.shop : { day, bought: [] }, paid: Save = { ...s, souls: s.souls - o.price, shop: { ...today, bought: [...today.bought, id] } };
-  return o.kind === "jewel" ? { ...paid, jewels: [...(s.jewels ?? []), o.key] } : o.kind === "look" ? addLook(paid, o.key) : o.kind === "shard" ? { ...paid, shards: (s.shards ?? 0) + 1 } : keep(paid, gearOf(o, s.best), true);
+  return o.kind === "jewel" ? { ...paid, jewels: [...(s.jewels ?? []), o.key] } : o.kind === "look" ? addLook(paid, o.key) : o.kind === "flair" ? addFlair(paid, o.key) : o.kind === "shard" ? { ...paid, shards: (s.shards ?? 0) + 1 } : keep(paid, gearOf(o, s.best), true);
 }
 /** Botão de teste: todos os cosméticos e joias, a mochila no último nível, minério para a forja e um Eternus de cada equipamento no inventário. Nada do que a pessoa tem sai. */
 export function unlockAll(s: Save): Save {
   const have = new Set([...storedOf(s), ...s.gear.flatMap((g) => Object.values(g) as Item[])].filter((i) => i.rarity === "eternus").map((i) => i.def));
   const more = [...DEFS].filter((def) => !have.has(def)).slice(0, Math.max(0, VAULT_MAX - vaultOf(s).length)).map((def, i): Item => ({ uid: s.uid + i, def, rarity: "eternus", wave: Math.max(1, s.best), lvl: 0 }));
-  return { ...s, pack: PACK_MAX, looks: COSMETICS.map((c) => c.key), jewels: JEWELS.map((j) => j.key), vault: [...vaultOf(s), ...more], iron: Math.max(s.iron ?? 0, 50_000), shards: Math.max(s.shards ?? 0, 9), uid: s.uid + more.length };
+  return { ...s, pack: PACK_MAX, looks: COSMETICS.map((c) => c.key), flair: FLAIRS.map((f) => f.id), jewels: JEWELS.map((j) => j.key), vault: [...vaultOf(s), ...more], iron: Math.max(s.iron ?? 0, 50_000), shards: Math.max(s.shards ?? 0, 9), uid: s.uid + more.length };
 }
 /** Botão de teste: outro estoque para o mesmo dia. */
 export const restock = (s: Save, now: number): Save => { const day = dayOf(now); return { ...s, shop: { day, salt: (s.shop?.day === day ? s.shop.salt ?? 0 : 0) + 1, bought: [] } }; };

@@ -110,3 +110,6 @@ export const Backpack = () => (
     {PACK.map((row, y) => [...row].map((c, x) => PAINT[c] && <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" className={PAINT[c]} />))}
   </svg>
 );
+
+/** Retrato emoldurado: o perfil da pessoa. */
+export const Portrait = () => <svg viewBox="0 0 11 11" aria-hidden className="size-5.5 shrink-0" shapeRendering="crispEdges"><path className="fill-px-gold" fillRule="evenodd" d="M0 0h11v11H0zM2 2v7h7V2z" /><path className="fill-dl-text" d="M4 3h3v3H4zM3 7h5v2H3z" /></svg>;

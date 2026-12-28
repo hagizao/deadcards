@@ -1,4 +1,5 @@
 import { IRON, LVL_MAX, itemPower, rarityRank, scrapValue, sellValue, upgradeCost, type Item } from "./items";
+import { LEGEND_BG } from "./flair";
 import { FORGE } from "./forge";
 import { jewel } from "./jewels";
 import { PRICE, SHARD_PRICE, dayOf, jewelPrice, stockOf } from "./shop";
@@ -42,7 +43,7 @@ export function cleanSave(raw: unknown): Save | null {
     team: s.team, souls: s.souls, best: s.best, ...(s.far && { far: s.far }), ...(s.at !== undefined && { at: s.at }), ...(s.stay && { stay: true }), ...(s.hunt && { hunt: s.hunt }), ...(s.seeds && { seeds: s.seeds }), uid: s.uid, bag: s.bag.map(slim), ...(s.vault && { vault: s.vault.map(slim) }), ...(s.iron && { iron: s.iron }), ...(s.shards && { shards: s.shards }), ...(s.deck && { deck: s.deck }), ...(s.cards && { cards: s.cards }),
     gear: s.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, slim(i)]))),
     ...(s.formation && { formation: { key: s.formation.key, ...(s.formation.order && { order: s.formation.order }) } }), ...(s.looks && { looks: [...new Set(s.looks)], worn: s.worn }),
-    ...(s.jewels && { jewels: s.jewels, adorn: s.adorn }), ...(s.shop && { shop: s.shop }), ...(s.plan && { plan: s.plan }), ...(s.outfit && { outfit: s.outfit }), ...(s.rule && { rule: s.rule }), ...(s.resets && { resets: s.resets }), pack: s.pack,
+    ...(s.flair && { flair: s.flair }), ...(s.front && { front: s.front }), ...(s.jewels && { jewels: s.jewels, adorn: s.adorn }), ...(s.shop && { shop: s.shop }), ...(s.plan && { plan: s.plan }), ...(s.outfit && { outfit: s.outfit }), ...(s.rule && { rule: s.rule }), ...(s.resets && { resets: s.resets }), pack: s.pack,
     ...(s.chest && { chest: s.chest }), ...(s.daily && { daily: s.daily }), ...(s.life && { life: s.life }), ...(s.marks && { marks: s.marks }), ...(s.week && { week: s.week }),
   };
 }
@@ -111,8 +112,10 @@ export function unfair(before: Save, next: Save, minutes: number, now = Date.now
   if (!testing && undone > (next.resets ?? 0) - (old.resets ?? 0) || (next.resets ?? 0) < (old.resets ?? 0)) return "resets";
   const looks = (next.looks ?? []).filter((k) => !old.looks?.includes(k)).length;
   if (!testing && looks > minutes * MAX.looks) return "looks";
+  const flairs = (next.flair ?? []).filter((k) => !old.flair?.includes(k));
+  if (!testing && flairs.length > minutes * MAX.looks) return "flair";
   // joia comum só vem da loja: tem que ter estado à venda em algum dia desde a última gravação (um dia de folga para relógio torto). A lendária só vem da forja
-  const bought = (next.jewels ?? []).filter((k) => !before.jewels?.includes(k)), made = bought.filter((k) => jewel(k)?.rank === 5).length;
+  const bought = (next.jewels ?? []).filter((k) => !before.jewels?.includes(k)), made = bought.filter((k) => jewel(k)?.rank === 5).length + (flairs.includes(LEGEND_BG) ? 1 : 0);
   let shardsPaid = 0, extra = 0;
   if (!testing) {
     const sold = new Set<string>();
@@ -123,7 +126,7 @@ export function unfair(before: Save, next: Save, minutes: number, now = Date.now
     if (bought.some((k) => jewel(k)?.rank !== 5 && !sold.has(k))) return "shop";
     const left = new Set(items(next).map((i) => i.uid)), gone = items(old).filter((i) => !left.has(i.uid)), lost = (old.jewels ?? []).filter((k) => !next.jewels?.includes(k)).map((k) => jewel(k)!.rank);
     // cada estilhaço vem de um lendário desmanchado, da loja ou da sorte, que é rara; e cada peça forjada gastou três
-    const shards = (old.shards ?? 0) + gone.filter((i) => i.rarity === "eternus").length + lost.filter((r) => r === 5).length + shardsPaid + (won ? 1 : 0) + 1 + Math.floor(minutes * 0.01), spent = shards - (next.shards ?? 0);
+    const shards = (old.shards ?? 0) + gone.filter((i) => i.rarity === "eternus").length + lost.filter((r) => r === 5).length + shardsPaid + (won ? 1 : 0) + 1 + Math.floor(minutes * 0.002), spent = shards - (next.shards ?? 0);
     if (spent < made * FORGE.shards) return "shards";
     if ((next.iron ?? 0) - (old.iron ?? 0) > minutes * MAX.iron + 100 + prize.items * 20 + gone.reduce((n, i) => n + IRON[rarityRank(i.rarity)], 0) + lost.reduce((n, r) => n + IRON[r], 0)) return "iron";
     // o que saiu da forja vale muitas almas de uma vez, e pode já ter sido vendido

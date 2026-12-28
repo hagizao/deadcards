@@ -1,10 +1,11 @@
 import { COSMETICS, type LookKey } from "./cosmetics";
+import { FLAIR_POOL, type FlairId } from "./flair";
 import { SET_KEYS, SLOTS, COMMON_RELICS, gearPrice, pick, rand, type Item, type Rng } from "./items";
 import { JEWELS, jewel, type JewelKey, type JewelSlot } from "./jewels";
 import { RARITY_KEYS } from "../rarityBands";
 
 /**
- * A loja do Mercador: quatro ofertas por dia, iguais para todo mundo. O estoque sai só da data, sem sorteio guardado em lugar nenhum,
+ * A loja do Mercador: quatro ofertas por dia para o time e duas para o perfil, iguais para todo mundo. O estoque sai só da data, sem sorteio guardado em lugar nenhum,
  * então o servidor refaz a mesma conta e confere a compra (fair.ts).
  */
 const DAY = 86_400_000;
@@ -24,7 +25,7 @@ export const PRICE = [12_000, 45_000, 150_000, 500_000, 1_400_000, 3_500_000] as
 export const SHARD_PRICE = 3_000_000;
 
 export type Offer = { id: string; rank: number; price: number } & (
-  | { kind: "jewel"; key: JewelKey } | { kind: "look"; key: LookKey } | { kind: "gear"; def: string } | { kind: "shard" });
+  | { kind: "jewel"; key: JewelKey } | { kind: "look"; key: LookKey } | { kind: "gear"; def: string } | { kind: "shard" } | { kind: "flair"; key: FlairId });
 
 function rollRank(r: Rng) {
   let x = rand(r) * 100;
@@ -45,7 +46,9 @@ export function stockOf(day: number, salt = 0): Offer[] {
     const rank = Math.max(1, Math.min(4, rollRank(r)));
     return { kind: "gear" as const, def: rand(r) < 0.3 ? `relic:${pick(r, COMMON_RELICS)}` : `${pick(r, SET_KEYS)}:${pick(r, SLOTS.slice(0, 4))}`, rank, price: gearPrice(rank, 1) };
   };
-  return [gem("neck"), gem("ring"), look(), gear()].map((o, i) => ({ id: `${day}.${salt}.${i}`, ...(o.rank === 5 ? { kind: "shard" as const, rank: 5, price: SHARD_PRICE } : o) }));
+  // as de perfil vêm por último, para não mudar o sorteio das outras. Lendário de perfil só sai da forja
+  const front = () => { let rank = rollRank(r); if (rank > 4) rank = 4; const got = pick(r, FLAIR_POOL.filter((f) => f.rank === rank && !seen.has(f.id))); seen.add(got.id); return { kind: "flair" as const, key: got.id, rank, price: PRICE[rank] }; };
+  return [gem("neck"), gem("ring"), look(), gear(), front(), front()].map((o, i) => ({ id: `${day}.${salt}.${i}`, ...(o.rank === 5 ? { kind: "shard" as const, rank: 5, price: SHARD_PRICE } : o) }));
 }
 
 /** O equipamento da loja vem na força da melhor onda da pessoa. */

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "motion/react";
-import { useDeferredValue, useEffect, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { Suspense, lazy, useDeferredValue, useEffect, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { ProfileSkeleton } from "../components/Skeleton";
 import { Achievements } from "../components/Achievements";
 import { ArtistAdminPanel, ArtistShowcase } from "../components/ArtistArea";
@@ -19,6 +19,14 @@ import { STREAK_BADGE_MIN } from "../lib/daily";
 import { easeOut, field, pill, primaryBtn } from "../lib/ui";
 import { cascade, useSettled } from "../lib/motion";
 import { CountUp, FillBar } from "../components/Motion";
+
+// o que vem do Cards Game só é baixado quando o perfil tem algo dele para mostrar
+const flair = () => import("../components/ProfileFlair");
+const ProfileBackdrop = lazy(() => flair().then((m) => ({ default: m.ProfileBackdrop })));
+const ProfileFx = lazy(() => flair().then((m) => ({ default: m.ProfileFx })));
+const ProfileFrame = lazy(() => flair().then((m) => ({ default: m.ProfileFrame })));
+const ProfileTitle = lazy(() => flair().then((m) => ({ default: m.ProfileTitle })));
+const ProfileShowcase = lazy(() => flair().then((m) => ({ default: m.ProfileShowcase })));
 
 const S = strings({
   pt: {
@@ -106,7 +114,7 @@ function issueOf(error: unknown): Issue {
 }
 
 /** `onArtist`: avisa se o perfil aberto é de artista, para o fundo do site ficar em grafite. */
-export function Profile({ userId, onOpenCard, onRedeem, onArtist }: { userId: string; onOpenCard: (id: string) => void; onRedeem: () => void; onArtist: (artist: boolean) => void }) {
+export function Profile({ userId, onOpenCard, onRedeem, onArtist, onPlay }: { userId: string; onOpenCard: (id: string) => void; onRedeem: () => void; onArtist: (artist: boolean) => void; /** Abre o Cards Game; `edit` já na tela de personalizar o perfil. */ onPlay: (edit: boolean) => void }) {
   const t = useT(S);
   const { me, settings, heroArt } = useData();
   const [profile, setProfile] = useState<PublicProfile>();
@@ -147,19 +155,24 @@ export function Profile({ userId, onOpenCard, onRedeem, onArtist }: { userId: st
   // atrás da ficha: a arte própria da carta (artistas) ou, sem ela, a arte do herói
   const art = card?.art ?? (card && heroArt(card.hero));
   // ficha do dossiê: foto 3×4 com carimbo, número da ficha à máquina de escrever, nome em destaque
+  const front = profile.idle?.front ?? {};
+  // com moldura do jogo, a foto tem um tamanho só, para cair certa nos pontos dela
+  const photoSize = front.frame ? "w-20" : "w-16 sm:w-20";
+  const photo = profile.image
+    ? <img src={profile.image} alt="" className={`aspect-square object-cover grayscale-[0.35] ${photoSize}`} />
+    : <span aria-hidden="true" className={`flex aspect-square items-center justify-center bg-zinc-800 font-display text-2xl font-black text-dl-text ${photoSize}`}>{profile.name.charAt(0).toUpperCase()}</span>;
+  // no perfil de artista o carimbo da ficha diz Artista, em rosa
+  const stamp = <span aria-hidden={!profile.artist} className={`dossier-stamp absolute rotate-[-14deg] ${front.frame ? "right-0 bottom-4" : "-right-4 bottom-1"} ${profile.artist ? "dossier-stamp-artist" : ""}`}>{profile.artist ? t.artistStamp : t.stamp}</span>;
   const identity = (
-    <div className="flex min-w-0 items-center gap-7">
-      <div className="relative shrink-0 -rotate-2 bg-dl-text p-1 shadow-[0_8px_20px_rgb(0_0_0/0.5)]">
-        {profile.image
-          ? <img src={profile.image} alt="" className="aspect-square w-16 object-cover grayscale-[0.35] sm:w-20" />
-          : <span aria-hidden="true" className="flex aspect-square w-16 items-center justify-center bg-zinc-800 font-display text-2xl font-black text-dl-text sm:w-20">{profile.name.charAt(0).toUpperCase()}</span>}
-        {/* no perfil de artista o carimbo da ficha diz Artista, em rosa */}
-        <span aria-hidden={!profile.artist} className={`dossier-stamp absolute -right-4 bottom-1 rotate-[-14deg] ${profile.artist ? "dossier-stamp-artist" : ""}`}>{profile.artist ? t.artistStamp : t.stamp}</span>
-      </div>
+    <div className={`flex min-w-0 items-center ${front.frame ? "gap-3" : "gap-7"}`}>
+      {front.frame
+        ? <div className="relative shrink-0"><Suspense fallback={<div className="flex size-32 items-center justify-center">{photo}</div>}><ProfileFrame frame={front.frame}>{photo}</ProfileFrame></Suspense>{stamp}</div>
+        : <div className="relative shrink-0 -rotate-2 bg-dl-text p-1 shadow-[0_8px_20px_rgb(0_0_0/0.5)]">{photo}{stamp}</div>}
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="font-typewriter text-xs tracking-[0.2em] text-zinc-300 uppercase">{t.file} {fileNo(profile.id)}</span>
         {/* nome do perfil um terço menor que o título das abas (pageTitle) */}
         <h1 id="profile-title" className={`font-display text-2xl font-extrabold tracking-[0.11em] text-balance wrap-break-word ${profile.artist ? "text-dl-text" : "text-area"} uppercase title-depth sm:text-[2rem] lg:text-2xl`}>{profile.name}</h1>
+        {front.title && <Suspense><ProfileTitle title={front.title} /></Suspense>}
         {profile.handle && <p className="truncate text-sm font-semibold text-zinc-300">@{profile.handle}</p>}
         {/* medalha discreta da sequência do resgate diário; some quando a sequência quebra */}
         {(profile.streak?.current ?? 0) >= STREAK_BADGE_MIN && (
@@ -175,7 +188,14 @@ export function Profile({ userId, onOpenCard, onRedeem, onArtist }: { userId: st
 
   const cardBlock = (
     <>
-      {card && <div ref={cardRef} className="w-fit max-w-full"><Card player={profilePlayer(card)} /></div>}
+      {card && (
+        <div className={front.fx ? "max-w-full py-5" : "max-w-full"}>
+        <div className="relative isolate w-fit max-w-full">
+          {front.fx && <Suspense><ProfileFx fx={front.fx} /></Suspense>}
+          <div ref={cardRef}><Card player={profilePlayer(card)} /></div>
+        </div>
+        </div>
+      )}
       {card && tier ? (
         <div className="flex flex-wrap items-center justify-center gap-3">
           <span className="font-display text-4xl/none font-black text-dl-text tabular-nums">{calculateOVR(card.stats)}</span>
@@ -216,7 +236,7 @@ export function Profile({ userId, onOpenCard, onRedeem, onArtist }: { userId: st
         // atrás, a arte da carta (a própria ou a do herói), grande e na cor da raridade dela
         // no perfil de artista vira grade: ficha e cabeçalho da vitrine em cima, carta e faixa de cartas embaixo, alinhadas
         <div className={`relative isolate flex flex-col gap-6 ${profile.artist ? "lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-x-6" : "lg:flex-row"}`}>
-          {art && tier && (
+          {front.bg ? <Suspense><ProfileBackdrop bg={front.bg} /></Suspense> : art && tier && (
             <div aria-hidden="true" className={`dossier-hero pointer-events-none absolute -top-28 -left-56 -z-10 size-176 ${profile.artist ? "dossier-hero-artist" : ""}`} style={{ "--hero-c": tier.c } as CSSProperties}>
               <img src={art.url} alt="" className="size-full object-cover object-top" style={card?.art ? { objectPosition: `${card.art.x ?? 50}% ${card.art.y ?? 50}%` } : undefined} />
             </div>
@@ -240,6 +260,7 @@ export function Profile({ userId, onOpenCard, onRedeem, onArtist }: { userId: st
         </div>
       )}
 
+      {(profile.idle || owner) && <Suspense><ProfileShowcase show={profile.idle ?? null} owner={owner} onPlay={() => onPlay(false)} onEdit={() => onPlay(true)} /></Suspense>}
       {me?.admin && <ArtistAdminPanel userId={profile.id} onChanged={() => setVersion((v) => v + 1)} />}
       {profile.artist && <Achievements ids={profile.cards} profileCard={!!profile.card} favorites={profile.favorites.length} streak={profile.streak} collapsible seenKey={owner ? `achievements-seen:${profile.id}` : undefined} />}
       <ProfileFavorites ids={profile.cards} profileFavorites={profile.favorites} owner={owner} onOpenCard={onOpenCard} />

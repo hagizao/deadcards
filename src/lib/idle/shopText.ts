@@ -1,3 +1,4 @@
+import type { FlairKind } from "./flair";
 import type { JewelKey, JewelSlot, What, When } from "./jewels";
 
 /** Textos das joias, da loja e do Esconderijo, nas três línguas. Entram em `IDLE` por text.ts. A frase da joia é montada do mesmo dado que a luta usa. */
@@ -7,7 +8,7 @@ export type ShopText = {
   jewel: { title: string; count: (n: number, of: number) => string; hint: string; missing: string; wear: string };
   shop: {
     tab: string; title: string; sign: [string, string]; /** Cavalete na frente do carrinho, com a contagem embaixo. */ board: string; resets: (left: string) => string; fresh: string; buy: string; short: (souls: string) => string; bought: string; owned: string; full: string; stock: string; souls: string;
-    kinds: { jewel: Record<JewelSlot, string>; look: string; gear: string }; wearLater: string; odds: string;
+    kinds: { jewel: Record<JewelSlot, string>; look: string; gear: string; flair: Record<FlairKind, string> }; wearLater: string; odds: string;
     lines: { hello: string[]; buy: string[]; poor: string[]; rare: string[]; gone: string[] };
   };
   home: { title: string; start: string; record: (at: string) => string; noRecord: string; team: string; go: string; again: string };
@@ -24,7 +25,7 @@ export const SHOP_TEXT: Record<"pt" | "en" | "es", ShopText> = {
     jewel: { title: "Joias", count: (n, of) => `Coleção ${n}/${of}`, hint: "Colares e anéis só existem na loja. Cada um tem uma habilidade própria, e só um herói usa cada peça.", missing: "Ainda não apareceu para você na loja", wear: "Usar" },
     shop: {
       tab: "Loja", title: "Loja de Curiosidades", sign: ["Loja de", "Curiosidades"], board: "Novos itens em", resets: (l) => `Novos itens em ${l}`, fresh: "O balcão virou: chegaram itens novos.", buy: "Comprar", short: (s) => `Faltam ${s}`, bought: "Comprado", owned: "Já é seu", full: "Inventário cheio", stock: "No balcão hoje", souls: "Suas almas",
-      kinds: { jewel: { neck: "Colar", ring: "Anel" }, look: "Cosmético", gear: "Equipamento" }, wearLater: "Guardado. Dá para usar quando o time voltar ao Esconderijo.", odds: "O balcão troca todo dia à meia-noite de Brasília, igual para todo mundo. Quanto mais rara a peça, menos ela aparece.",
+      kinds: { jewel: { neck: "Colar", ring: "Anel" }, look: "Cosmético", gear: "Equipamento", flair: { bg: "Fundo do perfil", fx: "Efeito da carta no perfil", frame: "Moldura da foto no perfil" } }, wearLater: "Guardado. Dá para usar quando o time voltar ao Esconderijo.", odds: "O balcão troca todo dia à meia-noite de Brasília, igual para todo mundo. Quanto mais rara a peça, menos ela aparece.",
       lines: {
         hello: ["Chegue mais! Tudo aqui tem história. Algumas são até verdade.", "Não sei o que metade disto faz. A outra metade morde.", "Meu irmão diz que eu vendo barato demais. Meu irmão não vende nada.", "Aceito almas. Só almas. Nada de fiado, ordens da patroa.", "Este balcão já saiu do trilho duas vezes. A mercadoria só melhorou."],
         buy: ["Ótimo gosto! E sem devolução, claro.", "Vendido! Minha filha vai fazer a faculdade de artes.", "Leve antes que eu descubra o que isso faz."],
@@ -45,7 +46,7 @@ export const SHOP_TEXT: Record<"pt" | "en" | "es", ShopText> = {
     jewel: { title: "Jewelry", count: (n, of) => `Collection ${n}/${of}`, hint: "Necklaces and rings only exist in the shop. Each has its own ability, and only one hero can use each piece.", missing: "Hasn't shown up in the shop for you yet", wear: "Use" },
     shop: {
       tab: "Shop", title: "Curiosity Shop", sign: ["The Curiosity", "Shop"], board: "New items in", resets: (l) => `New items in ${l}`, fresh: "The counter changed: new items are in.", buy: "Buy", short: (s) => `${s} short`, bought: "Bought", owned: "Already yours", full: "Inventory full", stock: "On the counter today", souls: "Your souls",
-      kinds: { jewel: { neck: "Necklace", ring: "Ring" }, look: "Cosmetic", gear: "Gear" }, wearLater: "Stored. You can use it when the team is back at the Hideout.", odds: "The counter changes every day at midnight, Brasília time, the same for everyone. The rarer the piece, the less it shows up.",
+      kinds: { jewel: { neck: "Necklace", ring: "Ring" }, look: "Cosmetic", gear: "Gear", flair: { bg: "Profile background", fx: "Profile card effect", frame: "Profile photo frame" } }, wearLater: "Stored. You can use it when the team is back at the Hideout.", odds: "The counter changes every day at midnight, Brasília time, the same for everyone. The rarer the piece, the less it shows up.",
       lines: {
         hello: ["Step right up! Everything here has a story. Some are even true.", "I don't know what half of this does. The other half bites.", "My brother says I sell too cheap. My brother sells nothing.", "I take souls. Only souls. No credit, wife's orders.", "This cart has jumped the rails twice. The stock only got better."],
         buy: ["Excellent taste! No refunds, naturally.", "Sold! My kid is going to art school.", "Take it before I find out what it does."],
@@ -66,7 +67,7 @@ export const SHOP_TEXT: Record<"pt" | "en" | "es", ShopText> = {
     jewel: { title: "Joyas", count: (n, of) => `Colección ${n}/${of}`, hint: "Los collares y anillos solo existen en la tienda. Cada uno tiene su habilidad, y solo un héroe usa cada pieza.", missing: "Todavía no te apareció en la tienda", wear: "Usar" },
     shop: {
       tab: "Tienda", title: "Tienda de Curiosidades", sign: ["Tienda de", "Curiosidades"], board: "Novedades en", resets: (l) => `Nuevos objetos en ${l}`, fresh: "El mostrador cambió: llegaron objetos nuevos.", buy: "Comprar", short: (s) => `Faltan ${s}`, bought: "Comprado", owned: "Ya es tuyo", full: "Inventario lleno", stock: "Hoy en el mostrador", souls: "Tus almas",
-      kinds: { jewel: { neck: "Collar", ring: "Anillo" }, look: "Cosmético", gear: "Equipo" }, wearLater: "Guardado. Podrás usarlo cuando el equipo vuelva al Escondite.", odds: "El mostrador cambia cada día a medianoche de Brasilia, igual para todos. Cuanto más rara la pieza, menos aparece.",
+      kinds: { jewel: { neck: "Collar", ring: "Anillo" }, look: "Cosmético", gear: "Equipo", flair: { bg: "Fondo del perfil", fx: "Efecto de la carta en el perfil", frame: "Marco de la foto en el perfil" } }, wearLater: "Guardado. Podrás usarlo cuando el equipo vuelva al Escondite.", odds: "El mostrador cambia cada día a medianoche de Brasilia, igual para todos. Cuanto más rara la pieza, menos aparece.",
       lines: {
         hello: ["¡Acérquese! Todo aquí tiene historia. Algunas hasta son ciertas.", "No sé qué hace la mitad de esto. La otra mitad muerde.", "Mi hermano dice que vendo muy barato. Mi hermano no vende nada.", "Acepto almas. Solo almas. No fío, órdenes de mi mujer.", "Este carro se salió de la vía dos veces. La mercancía solo mejoró."],
         buy: ["¡Excelente gusto! Sin devoluciones, claro.", "¡Vendido! Mi hija irá a la escuela de arte.", "Lléveselo antes de que descubra qué hace."],

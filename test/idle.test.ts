@@ -53,7 +53,7 @@ describe("jogo idle: luta", () => {
 
   it("o capitão vem entre 6 e 12 ondas depois do último, com sinal na onda anterior", () => {
     const gaps: number[] = [];
-    for (let seed = 1; seed <= 60; seed++) gaps.push(createSim(seed, team(), { wave: 20, beaten: 2 }).bossAt - 20);
+    for (let seed = 1; seed <= 60; seed++) gaps.push(createSim(seed, team(), { wave: 20 }).bossAt - 20);
     expect(Math.min(...gaps)).toBe(6);
     expect(Math.max(...gaps)).toBe(12);
 
@@ -687,7 +687,7 @@ describe("jogo idle: joias e loja", () => {
     expect(stockOf(dayOf(NOW))).toEqual(stockOf(dayOf(NOW)));
     expect(dayOf(Date.UTC(2026, 11, 28, 2, 59))).toBe(dayOf(Date.UTC(2026, 11, 28, 3)) - 1);
     expect(nextStock(NOW)).toBe(Date.UTC(2026, 11, 29, 3));
-    for (let d = 0; d < 300; d++) { const s = stockOf(20000 + d), keys = s.flatMap((o) => (o.kind === "gear" || o.kind === "shard" ? [] : [o.key])); expect(s).toHaveLength(4); expect(new Set(keys).size).toBe(keys.length); expect(s.every((o) => o.kind === "shard" || o.rank < 5)).toBe(true); }
+    for (let d = 0; d < 300; d++) { const s = stockOf(20000 + d), keys = s.flatMap((o) => (o.kind === "gear" || o.kind === "shard" ? [] : [o.key])); expect(s).toHaveLength(6); expect(new Set(keys).size).toBe(keys.length); expect(s.every((o) => o.kind === "shard" || o.rank < 5)).toBe(true); }
   });
   it("quanto mais rara, menos aparece: Eternus fica perto de 1 em 20 dias", () => {
     const seen = [0, 0, 0, 0, 0, 0], days = 20_000;

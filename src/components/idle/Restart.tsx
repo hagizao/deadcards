@@ -3,6 +3,7 @@ import { useT } from "../../lib/i18n";
 import type { Game } from "../../lib/idle/game";
 import { RESTART, levelOf } from "../../lib/idle/level";
 import { canRestart, seedsNow, startOver, trainedOf, SEEDS_MAX, type Save } from "../../lib/idle/save";
+import { claimAll } from "../../lib/idle/rewards";
 import { playSound } from "../../lib/idle/sound";
 import { IDLE } from "../../lib/idle/text";
 import { PixelButton } from "./pixel";
@@ -34,7 +35,7 @@ export function Restart({ game, card, name, save, camp }: { game: Game; card: st
               </div>
               <div className="flex flex-wrap gap-4">
                 <PixelButton gold onClick={close}>{t.no}</PixelButton>
-                <PixelButton onClick={() => { game.edit((s) => startOver(s, card)); playSound("cosmetic"); close(); }}>{t.yes}</PixelButton>
+                <PixelButton onClick={() => { /* antes de o nível voltar, recebe as conquistas já alcançadas */ game.edit((s) => startOver(claimAll(s, Date.now()), card)); playSound("cosmetic"); close(); }}>{t.yes}</PixelButton>
               </div>
             </div>
           )}

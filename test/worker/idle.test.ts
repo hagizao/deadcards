@@ -64,3 +64,17 @@ describe("Cards Game: progresso na conta", () => {
     expect(BORN).toBeLessThan(Date.now());
   });
 });
+
+describe("perfil público: o que vem do Cards Game", () => {
+  const profile = async (key: string) => (await (await SELF.fetch(`http://test/api/users/${key}`)).json()) as { idle: unknown };
+  it("quem nunca lutou não tem vitrine; quem lutou mostra só o time, os números e as peças que são dele", async () => {
+    const { userId, cookie } = await login("vitrine");
+    expect((await profile(userId)).idle).toBeNull();
+    const save: Save = { ...card(500), souls: 12, best: 60, far: 60, flair: ["fx:dust"], front: { fx: "dust", frame: "crown" } };
+    expect((await put(cookie, save, null, "rev-00000001")).status).toBe(200);
+    const { idle } = await profile(userId);
+    expect(idle).toMatchObject({ far: 60, team: ["p1"], front: { fx: "dust" } });
+    expect(Object.keys(idle as object).sort()).toEqual(["far", "front", "gear", "level", "marks", "team"]);
+    expect((idle as { front: object }).front).not.toHaveProperty("frame");
+  });
+});
