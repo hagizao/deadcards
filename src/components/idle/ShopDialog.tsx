@@ -61,9 +61,9 @@ export function ShopDialog({ game, view, onClose }: { game: Game; view: View; on
           <ul aria-label={t.shop.stock} className="grid flex-1 auto-rows-fr grid-cols-2 gap-3">
             {offers.map((o) => <li key={o.id} className="flex"><OfferCard offer={o} best={save.best} why={refusal(save, o)} on={o === open} onClick={() => pick(o)} /></li>)}
           </ul>
-          {/* a ficha fica presa embaixo: a escolha e o botão aparecem juntos em qualquer altura de tela */}
-          <Paper seal={open ? rankTier(open.rank).c : "#d9a040"} className="sticky bottom-0 z-10 shrink-0 lg:min-h-36">
-            {open ? <Sheet offer={open} view={view} camp={camp} onBuy={take} /> : <p className="text-pretty">{t.shop.odds}</p>}
+          {/* a ficha fica presa embaixo e tem sempre o mesmo tamanho, senão as ofertas mudariam de altura a cada escolha: texto maior rola dentro dela */}
+          <Paper seal={open ? rankTier(open.rank).c : "#d9a040"} className="sticky bottom-0 z-10 h-72 shrink-0 sm:h-48 lg:h-36 lg:[@media(min-height:850px)]:h-50">
+            {open ? <Sheet key={open.id} offer={open} view={view} camp={camp} onBuy={take} /> : <p className="text-pretty">{t.shop.odds}</p>}
           </Paper>
           </div>
         </div>
@@ -105,7 +105,7 @@ function OfferCard({ offer: o, best, why, on, onClick }: { offer: Offer; best: n
   const t = useT(IDLE), locale = useLocale(), tier = rankTier(o.rank), gone = why === "bought" || why === "owned";
   const draw = useCallback((g: CanvasRenderingContext2D, box: SceneBox, time: number, calm: boolean) => drawNiche(g, box.w, box.h, time, { tint: tier.c, rank: o.rank, on, gone, calm }), [tier.c, o.rank, on, gone]);
   return (
-    <button type="button" aria-pressed={on} onClick={onClick} className="relative isolate flex min-h-52 w-full min-w-0 cursor-pointer flex-col text-center transition-[filter] hover:brightness-125 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 lg:min-h-40">
+    <button type="button" aria-pressed={on} onClick={onClick} className="relative isolate flex min-h-52 w-full min-w-0 cursor-pointer flex-col text-center transition-[filter] hover:brightness-125 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 lg:min-h-38">
       <Texture draw={draw} />
       <span className="absolute top-3 left-4 text-shadow-pixel max-sm:sr-only" style={{ color: `color-mix(in oklab, ${tier.c} 55%, var(--color-dl-text))` }}>{tier.name}</span>
       {/* a peça pousa no pedestal do desenho */}
@@ -123,8 +123,8 @@ function Sheet({ offer: o, view, camp, onBuy }: { offer: Offer; view: View; camp
   const relic = item ? relicOf(item) : null, set = item && setOf(item);
   const kind = gem ? t.shop.kinds.jewel[gem.slot] : item ? `${t.shop.kinds.gear}, ${t.slots[slotOf(item)].toLocaleLowerCase(locale)}` : o.kind === "shard" ? t.forge.tab : t.shop.kinds.look;
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-5">
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 sm:flex-row sm:items-start sm:gap-5">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain sm:h-full">
         <h3 className="font-pixel-display text-pixel-title text-balance" style={nameOnPaper(tier.c)}><OfferName offer={o} best={save.best} /></h3>
         <p className="text-px-paper-dim">{kind}, {tier.name}</p>
         {o.rank === 5 && o.kind !== "shard" && <LegendTag />}
