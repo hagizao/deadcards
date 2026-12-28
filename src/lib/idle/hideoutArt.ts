@@ -202,14 +202,22 @@ export const MEDALS = ["#ffd86b", "#d5dde6", "#d99a6c"];
 export const RANK_HEAD = 30, RANK_ROW = 20, RANK_FOOT = 30;
 /** Canto do título da tela, em pixels. */
 const TITLE = { w: 350, h: 124 };
-/** Onde fica o placar da semana, em pontos: no alto, ao lado do título e acima da seta do carrinho. Sem espaço ali, desce para baixo do título, entre a macieira e a seta; sem espaço para ler, some. */
+/** Quanto o canto de baixo do placar entra atrás da copa da macieira, em pontos: dá a profundidade sem cobrir nenhum nome. */
+const TUCK = 17, CANOPY = 60;
+/** Onde fica o placar da semana, em pontos: ao lado do título e acima da seta do carrinho, com o canto de baixo atrás da macieira. Sem espaço ali, desce para baixo do título, entre a macieira e a seta; sem espaço para ler, some. */
 export function boardAt(s: ReturnType<typeof spots>, dot: number) {
   if (s.tree === null) return null;
   const low = s.floor - 60, rows = Math.min(10, Math.floor((low * dot - 10 - RANK_HEAD - RANK_FOOT) / RANK_ROW)), h = Math.ceil((RANK_HEAD + rows * RANK_ROW + RANK_FOOT) / dot);
   if (rows < 3) return null;
   const put = (from: number, to: number, top: number) => { const w = Math.min(to - from, Math.round(320 / dot)), y = Math.min(Math.ceil(top / dot), low - h); return w * dot < 200 ? null : { x: Math.round((from + to - w) / 2), y, w, h, rows }; };
   const free = Math.ceil(38 / dot) + h < s.floor - 96;
-  return put(Math.max(s.tree + (free ? 20 : 47), Math.ceil(TITLE.w / dot)), s.shop + (free ? 10 : -4), 38) ?? put(s.tree + 47, s.shop - 4, TITLE.h);
+  const high = put(Math.max(s.tree + (free ? 20 : 47), Math.ceil(TITLE.w / dot)), s.shop + (free ? 10 : -4), 38);
+  if (high && free) {
+    // abaixo do título ele pode ir para a esquerda até a borda da copa; se não couber tão baixo, fica ao lado do título
+    const under = Math.ceil(TITLE.h / dot);
+    return under <= low - h ? { ...high, x: Math.min(s.tree + CANOPY - TUCK, s.shop + 10 - high.w), y: under } : high;
+  }
+  return high ?? put(s.tree + 47, s.shop - 4, TITLE.h);
 }
 /** Placar da semana num andaime: tábua escura com moldura de latão. Os nomes vêm por cima, na tela. */
 function rankBoard(g: G, { x, y, w, h }: NonNullable<ReturnType<typeof boardAt>>, floor: number, dot: number, lit: boolean) {
