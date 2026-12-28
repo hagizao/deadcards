@@ -27,10 +27,10 @@ describe("vender e desmanchar", () => {
     for (const rank of [0, 3, 5]) for (const lvl of [0, 5, 40]) { const i = item(1, "rats:head", rank, 90, { lvl }); expect(sellValue({ ...i, lvl: lvl + 1 }) - sellValue(i)).toBeLessThan(upgradeCost(i)); }
   });
   it("estilhaço nunca sai de Initiate e Arcanist, é raro nos outros, sobe com a melhoria e é certo no lendário", () => {
-    expect([0, 1, 2, 3, 4, 5].map((r) => shardChance(r))).toEqual([0, 0, 1 / 10_000, 1 / 2500, 1 / 500, 1]);
-    expect(shardChance(4, 25)).toBeCloseTo(2 / 500); expect(shardChance(0, 99)).toBe(0);
+    expect([0, 1, 2, 3, 4, 5].map((r) => shardChance(r))).toEqual([0, 0, 1 / 50_000, 1 / 12_500, 1 / 2500, 1]);
+    expect(shardChance(4, 25)).toBeCloseTo(2 / 2500, 6); expect(shardChance(0, 99)).toBe(0);
     const rate = (rank: number) => { let n = 0; for (let uid = 0; uid < 60_000; uid++) n += smelt(item(uid, "rats:head", rank, 1 + (uid % 300))).shards; return n / 60_000; };
-    expect(rate(1)).toBe(0); expect(rate(5)).toBe(1); expect(rate(4)).toBeGreaterThan(1 / 750); expect(rate(4)).toBeLessThan(1 / 350); expect(rate(3)).toBeLessThan(rate(4));
+    expect(rate(1)).toBe(0); expect(rate(5)).toBe(1); expect(rate(4)).toBeGreaterThan(1 / 4500); expect(rate(4)).toBeLessThan(1 / 1500); expect(rate(3)).toBeLessThan(rate(4));
     expect(smelt(item(7, "rats:head", 4))).toEqual(smelt(item(7, "rats:head", 4)));
   });
   it("equipamento para no nível 99, também em save antigo", () => {

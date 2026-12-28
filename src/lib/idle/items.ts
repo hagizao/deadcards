@@ -122,8 +122,9 @@ export const scrapValue = (i: Item) => part(i, SMELT);
 
 /** Ferro Ixiano que sai de cada raridade: tudo dá algum. */
 export const IRON = [1, 2, 4, 8, 20, 100] as const;
-/** Um Estilhaço do Maelstrom a cada tantos desmanches de cada raridade. Initiate e Arcanist nunca dão; Eternus sempre dá. */
-export const SHARD_ODDS = [0, 0, 10_000, 2500, 500, 1] as const;
+/** Um Estilhaço do Maelstrom a cada tantos desmanches de cada raridade. Initiate e Arcanist nunca dão; Eternus sempre dá.
+ * Em 200 horas de luta isso rende perto de um e meio: o resto vem do chefão da semana, que dá um certo, e da loja. */
+export const SHARD_ODDS = [0, 0, 50_000, 12_500, 2500, 1] as const;
 /** As melhorias aumentam a chance: no nível 25 ela dobra. */
 export const shardChance = (rank: number, lvl = 0) => (SHARD_ODDS[rank] ? Math.min(1, (1 + lvl / 25) / SHARD_ODDS[rank]) : 0);
 export type Smelt = { souls: number; iron: number; shards: number };
