@@ -13,45 +13,105 @@ Um time simulado, com carta mediana, que equipa o melhor item e gasta todas as a
 | 200 h | 591 a 772 | 49 |
 | 700 h | 714 a 948 | 89 |
 
-- Nível 80 pede 667 h de luta e dá 87 pontos. Nível 100 pede 1.063 h e dá 109 dos 300 pontos da árvore.
-- 1.063 h são cerca de 6 meses a 6 h por dia, ou 18 meses a 2 h por dia.
+A tabela usa a curva de níveis antiga, em que o 100 pedia 1.063 h. A nova está na etapa 1.
 
 ## Etapa 1: ajustes rápidos
 
 - Placar da semana um pouco para a direita, para o número 10 sair de cima da árvore.
 - Cerca de 2 segundos entre as ondas (hoje é cerca de 1), com almas, itens e chefões por hora iguais aos de hoje.
-- Botão de teste, só no local: carta no nível 80, com os 87 pontos para gastar.
 - Itens guardados mostram tudo junto, com joias e cosméticos, e um filtro: Tudo, Armas, Cabeça, Peito, Botas, Relíquias, Joias, Cosméticos.
+- Botão de teste, só no local: carta no nível 80, com os 87 pontos para gastar.
+- Nível máximo 100 e subida bem mais rápida, medida em horas de luta:
+
+| Nível | Hoje | Novo |
+| --- | --- | --- |
+| 10 | 8 h | 3 h |
+| 50 | 246 h | 42 h |
+| 80 | 667 h | 99 h |
+| 100 | 1.063 h | 150 h |
 
 ## Etapa 2: locais
 
 Dez locais, cada um mais forte que o anterior. O chefão da última onda abre o próximo.
 
-| Nº | Local | Ondas | Situação do cenário |
+| Nº | Local | Ondas | Cenário | Chefão | Grupo que só mora lá |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Esgoto da Broadway | 200 | existe | Midboss (existe) | Gutter Ghoul (existe) |
+| 2 | Times Square | 200 | novo | Walker | Troopers (novo) |
+| 3 | Estação de trem | 200 | existe | Jacaré Branco | Enxame de ratos (novo) |
+| 4 | Teatro | 200 | existe | George Frederick Cooke | Stage Hand (existe) |
+| 5 | Chinatown | 200 | existe | Dragão do Festival | Festival Spirit (existe) |
+| 6 | Haunted Lot | 300 | existe | Diabo de Jersey | Slum Shroom (existe) |
+| 7 | Avenida do Oracle | 300 | existe | Simon Pardoner | Gárgulas (novo) |
+| 8 | Docas | 300 | existe | O Adversário | Crias do Adversário (novo) |
+| 9 | Cemitério | 300 | existe | A Lich | Mortos da Lich (novo) |
+| 10 | Central Park, na noite do Maelstrom | infinitas | novo | todos voltam, mais fortes | Rift Troopers (variação) |
+
+O Maelstrom é um evento, não um lugar: um eclipse que traz o sobrenatural. No primeiro, um Portal Astral se abriu no Central Park.
+
+### Chefões
+
+| Chefão | De onde vem | Como é | Golpes |
 | --- | --- | --- | --- |
-| 1 | Esgoto da Broadway | 200 | existe |
-| 2 | Times Square | 200 | novo |
-| 3 | Estação de trem | 200 | existe |
-| 4 | Teatro | 200 | existe |
-| 5 | Chinatown | 200 | existe |
-| 6 | Haunted Lot | 300 | existe |
-| 7 | Avenida do Oracle | 300 | existe |
-| 8 | Docas | 300 | existe |
-| 9 | Cemitério | 300 | existe |
-| 10 | Maelstrom | infinitas | novo |
+| Walker | Deadlock | autômato enorme de quatro pernas, com o olho nas mãos | raio de fogo, pisão, chuva de bolas de fogo |
+| Jacaré Branco | lenda dos esgotos de Nova York | albino e cego, olhos rosados, trilho torto preso no dorso | mordida que segura um herói, rabada em todos |
+| George Frederick Cooke | citado no Deadlock e lenda da cidade | ator fantasma sem cabeça, traje de rei, a cabeça na mão | atira a cabeça, que vai e volta; faz cair os refletores |
+| Dragão do Festival | invenção nossa, com as lanternas de Chinatown | dragão de papel com lanternas no corpo e um olho só | rasante de fogos; toque do sino, que atordoa |
+| Diabo de Jersey | citado no Deadlock e lenda de Nova Jersey | cabeça de cavalo, asas de morcego, cascos, rabo em garfo | mergulho em quem está atrás, grito que corta a cura |
+| Simon Pardoner | Deadlock: visconde vampiro de Nova York | a wiki não descreve; proposta: fraque, capa e bengala | rouba vida, vira bando de morcegos |
+| O Adversário | Deadlock: predador vindo do portal das profundezas | a wiki não descreve; proposta: só olhos, dentes e tentáculos saindo da água | tentáculos por linha, onda de escuridão |
+| A Lich | Deadlock: mentora da Graves, hoje só uma mão cortada | proposta: a mão enorme em volta de um corpo de ossos e véu | levanta mortos, maldição em um herói |
+
+- **Quando aparece:** nas ondas 50, 100, 150 e na última (e na 200 e 250 dos locais de 300). A cada vez ele ganha um golpe. Na última vem com toda a força.
+- **No meio do caminho:** os chefões de cada 6 a 12 ondas viram capitães: um tier III da família do local, maior e com um adereço. Usam os desenhos que já existem.
+- **O Troubadour**, que já existe, vira visitante: aparece de surpresa em qualquer local.
+
+### Inimigos
+
+As 9 famílias de hoje vêm todas do Deadlock. Cada local mistura a dele com mais duas. As novas têm três tamanhos, para o grupo de dois menores e um maior continuar.
+
+| Família | Pequeno | Médio | Grande |
+| --- | --- | --- | --- |
+| Troopers | cabeça de vela, bate de perto | cabeça de lâmpada, atira | médico com estandarte, cura os outros |
+| Enxame de ratos | rato que corre e morde | rato de cartola que rouba almas | bolo de ratos que se divide ao morrer |
+| Gárgulas | estátua pequena que voa | de pedra até levar o primeiro golpe | de catedral, joga pedaços da fachada |
+| Crias do Adversário | girino de dentes | peixe de lanterna, puxa um herói | massa de tentáculos, prende a linha da frente |
+| Mortos da Lich | mão que sai do chão | esqueleto que levanta uma vez | coveiro com pá e lanterna |
+
+### Regras
 
 - **Força:** cada local é um trecho da curva infinita que já está equilibrada. A onda 1 do local seguinte é mais fraca que o fim do anterior, para a troca não ser um muro.
-- **Ritmo alvo:** local 2 em cerca de 3 h de luta, local 5 em 40 h, local 10 em 400 a 500 h.
-- **Variedade dentro do local:** de dia para noite, ou de fora para dentro, a cada 100 ondas. Sem isso, 300 ondas no mesmo fundo cansam.
-- **Inimigos:** cada local mistura duas ou três das 9 famílias que existem e ganha uma família só dele, começando pelos locais 2, 4, 6, 8 e 10.
-- **Chefões:** um por local. Existem 2, faltam 8. Os do meio do caminho podem repetir; o do fim é sempre o do local.
+- **Ritmo alvo:** local 2 em cerca de 3 h de luta, local 5 em 40 h, local 10 em cerca de 400 h, já contando recomeços.
+- **Cenário:** muda a cada 100 ondas (hora do dia ou mais para dentro do lugar).
 - **Itens:** cada local tem um conjunto com mais chance de cair, para existir motivo de voltar.
 - **Fim do local:** o time segue direto para o próximo, sem parar a luta. Quem quiser juntar um conjunto marca "ficar aqui".
 - **Ranking:** compara primeiro o local e depois a onda ("Local 4, onda 130").
 
-## Etapa 3: perfil
+### Como construir
 
-Peças de Initiate a Ascendant. O único lendário do perfil é um fundo.
+1. Piloto: Times Square completo (cenário, Walker, Troopers e a regra de avançar). Só segue depois de aprovado no jogo.
+2. Estação e Teatro.
+3. Chinatown e Haunted Lot.
+4. Avenida e Docas.
+5. Cemitério e Central Park.
+
+### Lendas que ficam de fora
+
+- Wendigo: citado no Deadlock, mas é parte da crença de povos indígenas.
+- Cropsey e Charlie Sem Rosto: ligadas a vítimas ou pessoas reais recentes.
+- Cavaleiro Sem Cabeça: repetiria o Cooke.
+
+## Etapa 3: recomeço da carta
+
+- **Do nível 50 em diante** a carta pode recomeçar. Ela volta ao nível 1 e devolve a árvore. Itens, almas, cosméticos e locais ficam.
+- No nível 50 (42 h) ganha 1 semente; no 100 (150 h), 5. Esperar rende mais, mas quem joga pouco também chega lá.
+- Cada semente dá 1% de poder para todas as cartas da conta, para sempre. Teto de 50 sementes.
+- Antes de recomeçar, a tela mostra o que se perde, o que fica e o que se ganha.
+- Subiu na ordem: com o nível 100 em 150 h, muita gente chega nele antes do local 10.
+
+## Etapa 4: perfil
+
+Peças de Initiate a Ascendant. O único lendário do perfil é um fundo; armas e peças lendárias do jogo continuam.
 
 | Tipo | Quantidade inicial | De onde vem |
 | --- | --- | --- |
@@ -66,20 +126,12 @@ Peças de Initiate a Ascendant. O único lendário do perfil é um fundo.
 - **Vitrine do jogo no perfil:** o time em pixel art, com os itens que veste, parado no cenário do local mais longe a que chegou. Do lado: local e onda recorde, maior nível e três conquistas escolhidas. Quem visita vê e pode abrir o jogo.
 - **Dados:** o que está vestido no perfil fica no save, e o servidor só mostra o que a pessoa tem. Quem nunca jogou não vê vitrine vazia; o dono vê um convite.
 
-## Etapa 4: chefão da semana
+## Etapa 5: chefão da semana
 
 - Abre junto com o local 10. São 99 ondas e o chefão na 100ª. Tentativas livres.
+- Os chefões são os dois Patronos do Deadlock, um por semana: o Hidden King (sombra de chifres e olhos amarelos, presa a um homem de vime em chamas) e a Archmother (máscara rachada que lembra a Estátua da Liberdade, com cristal e fogo azul).
 - A primeira vitória da semana dá 1 Estilhaço do Maelstrom. As outras dão só almas.
-- O chefão muda a cada semana, entre os dez dos locais, em versão mais forte.
-- **Cuidado:** uma peça lendária custa 3 estilhaços. Um por semana encurta bastante o caminho, que deveria levar de 150 a 200 h. Os estilhaços do desmanche precisam ficar mais raros, na mesma medida.
-
-## Etapa 5: recomeço da carta
-
-- Nível máximo 100. Hoje não existe máximo.
-- **Do nível 50 em diante** a carta pode recomeçar. Ela volta ao nível 1 e devolve a árvore. Itens, almas, cosméticos e locais ficam.
-- No nível 50 ganha 1 semente; no 100, 5. Esperar rende mais, mas quem joga pouco também chega lá.
-- Cada semente dá 1% de poder para todas as cartas da conta, para sempre, e a carta que recomeçou sobe mais rápido. Teto de 50 sementes.
-- Fica por último porque muda a economia inteira e porque ninguém precisa dele nos primeiros meses.
+- **Cuidado:** uma peça lendária custa 3 estilhaços, e o caminho deveria levar de 150 a 200 h. Os estilhaços do desmanche precisam ficar mais raros, na mesma medida.
 
 ## De fora
 
@@ -94,9 +146,16 @@ Peças de Initiate a Ascendant. O único lendário do perfil é um fundo.
 
 ## Ordem
 
-1, 2, 3, 4 e 5. Os locais vêm antes do perfil porque os fundos, a vitrine e o ranking dependem deles. As etapas 3 e 4 podem trocar.
+1, 2, 3, 4 e 5. Os locais vêm antes do perfil porque os fundos, a vitrine e o ranking dependem deles.
 
-## Em aberto
+## Decidido por ele
 
-- "Única coisa lendária do jogo" foi entendido como a única do perfil: armas e peças lendárias continuam.
-- Recomeço já no nível 50, ou só no 100?
+- O fundo é o único lendário do perfil, e só do perfil.
+- Recomeço no 50 e no 100.
+- Nível 100 entre 100 e 200 h de luta.
+- O Maelstrom é o último local e o mais difícil.
+
+## Fontes
+
+- [Haunts](https://deadlock.wiki/Haunt), [Walker](https://deadlock.wiki/Walker), [Troopers](https://deadlock.wiki/Trooper), [criaturas mágicas](https://deadlock.wiki/Magical_creatures), [personagens menores](https://deadlock.wiki/Minor_characters), [The Deep](https://deadlock.wiki/The_Deep), [Maelstrom](https://deadlock.wiki/Maelstrom), [Hidden King](https://deadlock.wiki/Hidden_King) e [Archmother](https://deadlock.wiki/Archmother)
+- [Jacaré dos esgotos](https://en.wikipedia.org/wiki/Sewer_alligator) e [Diabo de Jersey](https://en.wikipedia.org/wiki/Jersey_Devil)
