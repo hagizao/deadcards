@@ -110,8 +110,10 @@ export type Sim = {
   /** Última onda vencida cujo chefão caiu: a próxima run começa depois dela. */
 };
 
-export const BOSS_GAP = [5, 10] as const;
-const WALK_TICKS = 24;
+export const BOSS_GAP = [6, 12] as const;
+const WALK_TICKS = 10;
+/** Passo de quem corre para o lugar: o herói entre um alvo e outro, e o acampamento que ainda não chegou na briga. */
+const HERO_PACE = 7, RUSH = { away: 16, near: 1.8, stop: 70 };
 const ROLE_ORDER = ["Frontline", "Flex", "OffCarry", "Carry", "Suporte"];
 /** Como o time entra: quantos em cada linha, da frente para trás. */
 export const FORMATIONS = ["1-1-1", "2-1", "1-2"] as const;
@@ -192,7 +194,7 @@ export function heroUnit(b: HeroBuild): Omit<Unit, "id" | "home" | "x" | "row"> 
     crit: 0.06 * s("MIR", 2) + gear.crit + (perks.crit ?? 0),
     dodge: Math.min(0.45, 0.05 * s("MOV", 3) + gear.dodge + (perks.dodge ?? 0) + (relic === "crowFeather" ? 0.08 : 0)),
     every: role.every / ((0.4 + 0.6 * s("MOV", 1.4) + gear.haste) * up("haste") * pay("colossus", 0.2)), cd: 4, range: role.range, melee: !!role.melee, splash: !!role.splash,
-    taken: (role.taken ?? 1) * (1 - (perks.armor ?? 0)) * pay("colossus", 0.2), speed: 4, ability: SPECIAL_TICKS / 2,
+    taken: (role.taken ?? 1) * (1 - (perks.armor ?? 0)) * pay("colossus", 0.2), speed: HERO_PACE, ability: SPECIAL_TICKS / 2,
     pool: s("POL", 1), set: activeSet(b.gear), relic, relicRank: b.gear.relic ? rarityRank(b.gear.relic.rarity) : 0,
   };
 }
@@ -367,7 +369,7 @@ function kill(sim: Sim, u: Unit) {
   if (isRare(u.kind)) dropItem(sim, rollItem(sim.rng, sim.wave));
   // sem o chefão, os ajudantes somem
   if (u.boss) for (const e of enemies(sim)) kill(sim, e);
-  sim.events.push({ t: "souls", n: Math.max(1, Math.round(base * 2 * soulsAt(sim.wave) * (0.7 + 0.3 * sim.macro) * (1 + teamPerk(sim, "souls")))), id: u.id });
+  sim.events.push({ t: "souls", n: Math.max(1, Math.round(base * 1.65 * soulsAt(sim.wave) * (0.7 + 0.3 * sim.macro) * (1 + teamPerk(sim, "souls")))), id: u.id });
   const witch = heroes(sim).find((h) => h.set === "coven");
   if (witch && ++sim.urn >= URN_SIZE) {
     sim.urn = 0;
@@ -758,6 +760,14 @@ function queue(sim: Sim, u: Unit) {
   return Math.min(2, new Set(enemies(sim).filter((e) => !e.boss && e.melee === u.melee && e.line < u.line).map((e) => e.line)).size);
 }
 
+/** Ninguém na tela: o resto da onda vem correndo, todos juntos, para manter a formação. */
+function hurryUp(sim: Sim) {
+  const left = enemies(sim);
+  if (!left.length) return;
+  const gap = Math.min(...left.map((e) => e.x)) - (FIELD - 6);
+  if (gap > 0) for (const e of left) e.x -= Math.min(RUSH.away, gap);
+}
+
 function enemyTurn(sim: Sim, u: Unit, rage: number) {
   if (u.weak > 0) rage *= 0.4;
   const alive = heroes(sim);
@@ -776,7 +786,9 @@ function enemyTurn(sim: Sim, u: Unit, rage: number) {
   // cada linha espera atrás da que está na frente dela; quem atira de longe já ataca de lá, quem luta de perto espera a vez
   const wait = queue(sim, u) * LINE_GAP, dist = u.x - front.x - wait, turn = !u.melee || !wait;
   u.moving = !u.cast && (dist > u.range || u.x > FIELD - 30);
-  if (u.moving) u.x -= Math.min(u.speed, Math.max(u.speed * 0.3, dist - u.range + 1));
+  // longe da briga ele aperta o passo; perto, volta ao andar dele
+  const pace = u.speed * (dist - u.range > RUSH.stop ? RUSH.near : 1);
+  if (u.moving) u.x -= Math.min(pace, Math.max(u.speed * 0.3, dist - u.range + 1));
   if (u.cast) {
     if (--u.charge <= 0) { unleash(sim, u, alive, rage); u.cd = Math.max(u.cd, 8); }
     return;
@@ -815,7 +827,7 @@ export function step(sim: Sim): void {
   sim.tick++;
   wake(sim);
   if (sim.phase === "walk") {
-    for (const h of heroes(sim)) { h.x += Math.max(-4, Math.min(4, h.home - h.x)); h.moving = true; }
+    for (const h of heroes(sim)) { h.x += Math.max(-HERO_PACE - 3, Math.min(HERO_PACE + 3, h.home - h.x)); h.moving = true; }
     if (--sim.timer > 0) return;
     sim.wave++;
     sim.phase = "fight";
@@ -840,6 +852,7 @@ export function step(sim: Sim): void {
   landDue(sim);
   landBurn(sim);
   landEmbers(sim);
+  hurryUp(sim);
   for (const u of [...sim.units]) {
     if (u.dead) continue;
     if (u.weak > 0) u.weak--;
@@ -881,7 +894,7 @@ export function step(sim: Sim): void {
   } else {
     // a primeira onda vencida sempre solta algo: nenhuma run termina de mãos vazias
     // esse item garantido não sorteia cosmético, senão bastaria desistir e recomeçar sem parar
-    const lucky = rand(sim.rng) < 0.18;
+    const lucky = rand(sim.rng) < 0.155;
     if (lucky || sim.wave === sim.startWave) dropItem(sim, rollItem(sim.rng, sim.wave), lucky);
     for (const h of heroes(sim)) heal(sim, h, h.maxHp * 0.4);
   }

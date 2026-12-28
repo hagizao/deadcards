@@ -280,7 +280,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
     const want = sceneOf(sim.beaten);
     if (want !== scene) { fade += dt * 2; if (fade >= 1) scene = want; } else fade = Math.max(0, fade - dt * 1.5);
     const art = sceneArt(scene);
-    if (sim.phase === "walk") scroll += dt * 62;
+    if (sim.phase === "walk") scroll += dt * 100;
     shake = Math.max(0, shake - dt); white = Math.max(0, white - dt); entrance = Math.max(0, entrance - dt);
     dark += ((omenNow(sim) ? 1 : 0) - dark) * Math.min(1, dt * 2);
 
@@ -318,7 +318,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
       const y = ROW_Y[u.row], f = (s.fall ??= { t: 9, x: px(u), y: 0, soul: sim.phase === "dead" ? 0 : 1, sx: sx(u.home), sy: y - 66 }), heavy = wide >= 12, before = f.t;
       f.t = Math.max(f.t + dt, opts.calm ? 1 : 0);
       const back = (f.back ??= heavy ? 0 : Math.max(-10, Math.min(22, f.x - tall * 0.6 - 3)));
-      if (sim.phase === "walk") f.x -= dt * 62;
+      if (sim.phase === "walk") f.x -= dt * 100;
       const T = heavy ? 0.78 : 0.56, k = Math.min(1, f.t / T), bounce = f.t > T && f.t < T + 0.2 ? Math.sin(((f.t - T) / 0.2) * Math.PI) * (heavy ? 2 : 5) : 0;
       const tip = heavy ? (k < 0.5 ? smooth(k * 2) * 0.12 : 0.12 + 0.88 * ((k - 0.5) * 2) ** 2) : smooth(k), dir = heavy ? 1 : -1;
       const bx = f.x - back * k - dir * tall * 0.4 * tip, up = heavy ? 5 * tip - Math.sin(Math.min(1, k * 2) * Math.PI) * 2 : 5 * tip + Math.sin(k * Math.PI) * 15 + f.y * (1 - k) + bounce;

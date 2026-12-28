@@ -48,11 +48,11 @@ describe("jogo idle: luta", () => {
     expect(sim.phase).toBe("dead");
   });
 
-  it("o chefão vem entre 5 e 10 ondas depois do último, com sinal na onda anterior", () => {
+  it("o chefão vem entre 6 e 12 ondas depois do último, com sinal na onda anterior", () => {
     const gaps: number[] = [];
     for (let seed = 1; seed <= 60; seed++) gaps.push(createSim(seed, team(), { wave: 20, beaten: 2 }).bossAt - 20);
-    expect(Math.min(...gaps)).toBe(5);
-    expect(Math.max(...gaps)).toBe(10);
+    expect(Math.min(...gaps)).toBe(6);
+    expect(Math.max(...gaps)).toBe(12);
 
     const sim = createSim(3, team([{ weapon: item(1, "rats:weapon", 20), chest: item(2, "rats:chest", 20) }, { weapon: item(3, "baxter:weapon", 20) }, { chest: item(4, "coven:chest", 20) }]));
     const bossAt = sim.bossAt;
@@ -62,6 +62,15 @@ describe("jogo idle: luta", () => {
       for (const e of sim.events.splice(0)) { if (e.t === "omen") omen = sim.wave; if (e.t === "boss") boss = sim.wave; }
     }
     expect([omen, boss]).toEqual([bossAt - 1, bossAt]);
+  });
+
+  it("ninguém fica esperando: entre um acampamento e outro, e entre as ondas, quase não há tempo parado", () => {
+    let quiet = 0, ticks = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      const sim = createSim(seed, team()); let last = 0;
+      while (sim.wave < 25 && sim.phase !== "dead") { step(sim); ticks++; if (sim.events.splice(0).some((e) => e.t === "damage")) last = sim.tick; else if (sim.tick - last > 8) quiet++; }
+    }
+    expect(quiet / ticks).toBeLessThan(0.08);
   });
 
   it("a tentativa é longa: mesmo sem nenhum item, passa de 40 minutos na média", () => {
