@@ -99,7 +99,7 @@ export function Training({ heroes, skins, names, home, onClose, onStart }: { her
   };
   const [label, run, off] = act[step], speech = says[step];
   const seated = useMemo(() => heroes.map(({ position }) => ({ position })), [heroes]);
-  const hideout = useCallback<Draw>((g, box, time, still) => drawHideout(g, box.w, box.h, time, { skins, names, roles: seated, sign: idle.shop.sign, calm: still, cover: 0 }), [skins, names, seated, idle]);
+  const hideout = useCallback<Draw>((g, box, time, still) => drawHideout(g, box.w, box.h, time, { skins, roles: seated, sign: idle.shop.sign, calm: still, cover: 0 }), [skins, seated, idle]);
   const desk = useCallback<Draw>((g, box, time, still) => drawDesk(g, box.w, box.h, still ? 0 : time, { mode: away, skins }), [away, skins]);
   const sky = useCallback<Draw>((g, box, time, still) => drawNight(g, box.w, box.h, time, { hours, items, open: night === "open", calm: still }), [hours, items, night]);
 

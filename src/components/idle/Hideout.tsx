@@ -3,7 +3,7 @@ import { useLocale, useT } from "../../lib/i18n";
 import type { Ranking } from "../../lib/idle/fair";
 import type { HeroInfo, View } from "../../lib/idle/game";
 import { CHEST_ITEMS, chestAt, chestItems } from "../../lib/idle/goals";
-import { MEDALS, RANK_FOOT, RANK_HEAD, RANK_ROW, BASE, boardAt, chestAtSpot, drawHideout, signSizes, spots, startAt, type Spot } from "../../lib/idle/hideoutArt";
+import { MEDALS, RANK_FOOT, RANK_HEAD, RANK_ROW, BASE, STAKE, boardAt, chestAtSpot, drawHideout, signSizes, spots, startAt, type Spot } from "../../lib/idle/hideoutArt";
 import type { HeroSkin } from "../../lib/idle/render";
 import { nextStock } from "../../lib/idle/shop";
 import { IDLE } from "../../lib/idle/text";
@@ -21,7 +21,7 @@ const useWide = () => useSyncExternalStore((fn) => { const m = wideScreen(); m.a
  * O Esconderijo: o menu entre uma run e outra, no lugar do palco. A macieira abre as habilidades, o time abre a gaveta de equipamento
  * e o carrinho abre a loja. No desktop os nomes são placas do próprio cenário; no celular os lugares são tocáveis e os botões vêm embaixo.
  */
-export function Hideout({ view, skins, names, levels, heroes, free, aside, folded, full, rank, guest, onStart, onTree, onTeam, onShop, onChest, onRank }: { view: View; skins: HeroSkin[]; names: string[]; /** Nível e quanto da barra já encheu, por vaga; recruta não tem. */ levels: ({ level: number; share: number } | undefined)[]; heroes: HeroInfo[]; /** Pontos de habilidade para gastar. */ free: number; aside: boolean; /** Abas da direita recolhidas: o cenário usa a largura toda. */ folded: boolean; full: boolean; rank: Ranking | null; guest: boolean; onStart: () => void; onTree: () => void; onTeam: () => void; onShop: () => void; onChest: () => void; onRank: () => void }) {
+export function Hideout({ view, skins, heroes, free, aside, folded, full, rank, guest, onStart, onTree, onTeam, onShop, onChest, onRank }: { view: View; skins: HeroSkin[]; heroes: HeroInfo[]; /** Pontos de habilidade para gastar. */ free: number; aside: boolean; /** Abas da direita recolhidas: o cenário usa a largura toda. */ folded: boolean; full: boolean; rank: Ranking | null; guest: boolean; onStart: () => void; onTree: () => void; onTeam: () => void; onShop: () => void; onChest: () => void; onRank: () => void }) {
   const t = useT(IDLE), locale = useLocale(), now = useNow(), wide = useWide();
   const ref = useRef<HTMLCanvasElement>(null);
   const [hot, setHot] = useState<Spot | null>(null);
@@ -35,10 +35,10 @@ export function Hideout({ view, skins, names, levels, heroes, free, aside, folde
     h.at = time;
     for (const k of SPOTS) h[k] = hot === k ? Math.min(1, h[k] + by) : Math.max(0, h[k] - by);
     drawHideout(g, box.w, box.h, time, {
-    skins, names, levels, formation, roles: heroes, sign, calm, cover: cover(box), signs: wide ? { start: t.home.start, tree: t.tree.title, points, board: [t.shop.board, left], chest: { items: chest, label: [chestName, chestCount] }, heat: h, dot: box.dot } : undefined,
-  }); }, [skins, names, levels, formation, heroes, sign, cover, wide, t, points, left, hot, chest, chestName, chestCount]);
+    skins, formation, roles: heroes, sign, calm, cover: cover(box), signs: wide ? { start: t.home.start, tree: t.tree.title, points, board: [t.shop.board, left], chest: { items: chest, label: [chestName, chestCount] }, heat: h, dot: box.dot } : undefined,
+  }); }, [skins, formation, heroes, sign, cover, wide, t, points, left, hot, chest, chestName, chestCount]);
   const { box } = usePixelScene(ref, 225, 212, draw);
-  const at = box && spots(box.w, box.h, cover(box)), dot = box?.dot ?? 1, size = signSizes({ start: t.home.start, tree: t.tree.title, points, chest: { label: [chestName, chestCount] } }), crate = at && chestAtSpot(at, size), low = wide ? BASE + 1 : 0, board = at && boardAt(at, dot);
+  const at = box && spots(box.w, box.h, cover(box)), dot = box?.dot ?? 1, size = signSizes({ start: t.home.start, tree: t.tree.title, points, chest: { label: [chestName, chestCount] } }), crate = at && chestAtSpot(at, size), low = wide ? STAKE + 1 : 0, board = at && boardAt(at, dot);
   const place = (key: Spot) => ({ dot, onHot: (on: boolean) => setHot((h) => (on ? key : h === key ? null : h)) });
   return (
     <section data-stage aria-label={t.home.title} className={`pixel-panel relative aspect-225/253 w-full overflow-hidden sm:aspect-320/253 xl:aspect-auto xl:max-h-none ${full ? "max-h-[calc(100dvh-6.5rem)] xl:h-[calc(100dvh-1rem)]" : "max-h-[max(20rem,calc(100dvh-9rem))] xl:h-[clamp(36.75rem,calc(100dvh-12.5rem),46rem)]"}`} style={{ "--px-frame": "var(--color-px-gold)" } as React.CSSProperties}>
@@ -55,7 +55,7 @@ export function Hideout({ view, skins, names, levels, heroes, free, aside, folde
         {at.tree !== null && <Place {...place("tree")} x={at.tree} w={104} top={at.floor - 126} bottom={at.floor + low} label={points ? `${t.tree.title}, ${points}` : t.tree.title} onClick={onTree} />}
         {wide && at.tree !== null && crate && <Place {...place("chest")} x={crate.x + crate.w / 2} w={crate.w + 4} top={at.floor + 9} bottom={at.floor + BASE + 1} label={`${t.chest.title}, ${chestCount}`} onClick={onChest} />}
         <Place {...place("shop")} x={at.shop + 96} w={156} top={at.floor - 136} bottom={at.floor + (at.tree === null ? 0 : 5)} label={`${t.shop.title}, ${t.shop.resets(left)}`} onClick={onShop} />
-        <Place {...(wide ? place("team") : { dot })} x={at.team} w={at.tree === null ? 92 : 124} top={at.floor - 58} bottom={at.floor + (wide ? 13 : 18)} label={t.home.team} onClick={onTeam} />
+        <Place {...(wide ? place("team") : { dot })} x={at.team} w={at.tree === null ? 84 : 104} top={at.floor - 58} bottom={at.floor + (wide ? 13 : 18)} label={t.home.team} onClick={onTeam} />
         {wide && <Place {...place("start")} x={startAt(at, size)} w={size.start.w + 4} top={at.floor + BASE - 24} bottom={at.floor + BASE + 1} label={t.home.start} onClick={onStart} />}
       </>}
     </section>

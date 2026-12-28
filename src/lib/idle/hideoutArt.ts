@@ -1,13 +1,12 @@
 import { drawAura } from "./aura";
 import { night } from "./backdrop";
-import { mix } from "./brush";
 import { SEATS, orderOf, type Formation } from "./engine";
 import { drawChest } from "./furnitureArt";
 import { artOf } from "./heroes";
 import { labelWidth, pixelLabel } from "./pixelLabel";
 import { glow, type HeroSkin } from "./render";
 import { box, disc, mist, noise, pool, taper } from "./scenes";
-import { levelColor } from "./level";
+import { skyLife } from "./nightSky";
 import { artSprite, canvas, heroSprite, shade } from "./sprites";
 
 /**
@@ -147,10 +146,10 @@ export function spots(width: number, vh: number, /** Faixa da direita coberta po
     : mid ? { floor, tree: null, team: Math.round(vw * 0.2), shop: vw - STALL.w - 26 } : { floor, tree: null, team: Math.round(vw * 0.36), shop: Math.round((vw - STALL.w - 22) / 2) };
 }
 
+/** A cidade ao longe. Entre ela e o telhado é que passa o que voa. */
+function skyline(g: G, vw: number, vh: number, floor: number) { g.drawImage(night(vw, vh), 0, 0); mist(g, 0, floor - 66, vw, 50, "#0a161c", 0, 0.8); }
 function rooftop(g: G, vw: number, vh: number, floor: number) {
   const top = floor - 16;
-  g.drawImage(night(vw, vh), 0, 0);
-  mist(g, 0, top - 50, vw, 50, "#0a161c", 0, 0.8);
   // mureta e chão de laje
   box(g, 0, top - 14, vw, 16, "#2a2430"); box(g, 0, top - 16, vw, 3, "#4a4150"); box(g, 0, top - 16, vw, 1, "#6a5e70");
   for (let c = 0; c * 14 < vw; c++) for (let r = 0; r < 2; r++) box(g, c * 14 + r * 7, top - 12 + r * 6, 12, 5, shade("#332b38", noise(c * 5 + r) * 0.16 - 0.06));
@@ -158,6 +157,13 @@ function rooftop(g: G, vw: number, vh: number, floor: number) {
   for (let i = 0; i < vw / 16; i++) { const x = noise(i * 3 + 5) * vw, y = top + 6 + noise(i * 7 + 2) * (vh - top - 8); box(g, x, y, 5 + noise(i) * 14, 1, "#2f2936"); if (i % 3 === 0) box(g, x + 3, y + 2, 4, 1, "#1a171f"); }
   // chaminé e antena no fundo
   for (let i = 0, x = 12; x < vw; i++, x += 120 + noise(i) * 60) { box(g, x, top - 30, 12, 15, "#2e2430"); box(g, x - 1, top - 32, 14, 3, "#4a3c48"); box(g, x + 60, top - 44, 1, 28, "#1a2a30"); for (const v of [42, 37, 32]) box(g, x + 55, top - v, 11, 1, "#1a2a30"); }
+}
+
+/** Céu, o que voa nele e o telhado na frente. Sem `t`, nada voa. */
+function backdrop(g: G, vw: number, vh: number, floor: number, t: number | null) {
+  g.drawImage(kept(`sky|${vw}x${vh}|${floor}`, vw, vh, (c) => skyline(c, vw, vh, floor)), 0, 0);
+  if (t !== null) skyLife(g, vw, floor - 16, t);
+  g.drawImage(kept(`roof|${vw}x${vh}|${floor}`, vw, vh, (c) => rooftop(c, vw, vh, floor)), 0, 0);
 }
 
 const APPLES = [[-32, -76], [-15, -92], [10, -82], [33, -82], [2, -112], [24, -101], [-26, -100]] as const;
@@ -187,19 +193,23 @@ function appleTree(g: G) {
 /** O letreiro fica no meio, embaixo do time, sem encostar na placa da macieira. */
 export const startAt = (s: ReturnType<typeof spots>, z: ReturnType<typeof signSizes>) => Math.max(Math.round((s.tree ?? 0) + z.tree.w / 2 + z.start.w / 2) + 5, s.team);
 
-export type HideoutView = { skins: HeroSkin[]; names: string[]; /** Nível e quanto da barra já encheu, por vaga. */ levels?: ({ level: number; share: number } | undefined)[]; formation?: Formation; roles: { position: string }[]; sign: Sign; calm: boolean; cover: number; /** Placas do cenário; no celular os botões ficam embaixo dele. */ signs?: Signs };
+export type HideoutView = { skins: HeroSkin[]; formation?: Formation; roles: { position: string }[]; sign: Sign; calm: boolean; cover: number; /** Placas do cenário; no celular os botões ficam embaixo dele. */ signs?: Signs };
 export type Spot = "start" | "tree" | "shop" | "rank" | "chest" | "team";
 export type Signs = { start: string; tree: string; /** Pontos para gastar, já escritos. */ points?: string; board: Sign; /** Itens no baú, e a placa dele: nome e quanto já tem. */ chest: { items: number; label: Sign }; /** Pixels da tela por ponto do desenho: o placar é medido em pixels. */ dot: number; /** De 0 a 1, o quanto cada lugar está aceso pelo ponteiro ou pelo foco. */ heat: Record<Spot, number> };
 
 export const MEDALS = ["#ffd86b", "#d5dde6", "#d99a6c"];
 /** Medidas do placar em pixels da tela: a lista é escrita na letra do site, por cima do desenho. */
 export const RANK_HEAD = 30, RANK_ROW = 20, RANK_FOOT = 30;
-/** Onde fica o placar da semana, em pontos: entre a copa da macieira e a seta do carrinho, acima do time. Sem espaço para ler, ele some. */
+/** Canto do título da tela, em pixels. */
+const TITLE = { w: 350, h: 124 };
+/** Onde fica o placar da semana, em pontos: no alto, ao lado do título e acima da seta do carrinho. Sem espaço ali, desce para baixo do título, entre a macieira e a seta; sem espaço para ler, some. */
 export function boardAt(s: ReturnType<typeof spots>, dot: number) {
   if (s.tree === null) return null;
-  const from = s.tree + 47, to = s.shop - 4, low = s.floor - 60, w = Math.min(to - from, Math.round(320 / dot));
-  const rows = Math.min(10, Math.floor((low * dot - 10 - RANK_HEAD - RANK_FOOT) / RANK_ROW)), h = Math.ceil((RANK_HEAD + rows * RANK_ROW + RANK_FOOT) / dot);
-  return w * dot < 200 || rows < 3 ? null : { x: Math.round((from + to - w) / 2), y: low - h, w, h, rows };
+  const low = s.floor - 60, rows = Math.min(10, Math.floor((low * dot - 10 - RANK_HEAD - RANK_FOOT) / RANK_ROW)), h = Math.ceil((RANK_HEAD + rows * RANK_ROW + RANK_FOOT) / dot);
+  if (rows < 3) return null;
+  const put = (from: number, to: number, top: number) => { const w = Math.min(to - from, Math.round(320 / dot)), y = Math.min(Math.ceil(top / dot), low - h); return w * dot < 200 ? null : { x: Math.round((from + to - w) / 2), y, w, h, rows }; };
+  const free = Math.ceil(38 / dot) + h < s.floor - 96;
+  return put(Math.max(s.tree + (free ? 20 : 47), Math.ceil(TITLE.w / dot)), s.shop + (free ? 10 : -4), 38) ?? put(s.tree + 47, s.shop - 4, TITLE.h);
 }
 /** Placar da semana num andaime: tábua escura com moldura de latão. Os nomes vêm por cima, na tela. */
 function rankBoard(g: G, { x, y, w, h }: NonNullable<ReturnType<typeof boardAt>>, floor: number, dot: number, lit: boolean) {
@@ -214,7 +224,7 @@ function rankBoard(g: G, { x, y, w, h }: NonNullable<ReturnType<typeof boardAt>>
 /** Um quadro do Esconderijo. */
 export function drawHideout(g: G, vw: number, vh: number, t: number, v: HideoutView) {
   const s = spots(vw, vh, v.cover), beat = v.calm ? 0 : t;
-  g.drawImage(kept(`roof|${vw}x${vh}`, vw, vh, (c) => rooftop(c, vw, vh, s.floor)), 0, 0);
+  backdrop(g, vw, vh, s.floor, v.calm ? null : t);
   // varal de lâmpadas de ponta a ponta
   const n = Math.ceil(vw / 22);
   for (let x = 0; x < vw; x++) box(g, x, s.floor - 150 + Math.sin(((x % 88) / 88) * Math.PI) * 9, 1, 1, "#1a1418");
@@ -236,25 +246,16 @@ export function drawHideout(g: G, vw: number, vh: number, t: number, v: HideoutV
   stall(g, s.shop, s.floor + 2, t, v.sign, { calm: v.calm, look: (v.signs?.heat.shop ?? 0) > 0.5 ? 0 : -1, heat: v.signs?.heat.shop });
 
   // tapete e o time, na formação em que ele vai lutar
-  const seats = SEATS[v.formation?.key ?? "1-1-1"], middle = (Math.min(...seats.map((q) => q.x)) + Math.max(...seats.map((q) => q.x))) / 2, order = orderOf(v.roles, v.formation), rowY = [s.floor + 1, s.floor + 8, s.floor + 15];
-  pool(g, s.team, s.floor + 10, 70, 13, "#ffb347", 0.42 + (v.signs?.heat.team ?? 0) * 0.3);
-  const tags: { slot: number; name: string; x: number; y: number; w: number; color: string }[] = [];
+  const seats = SEATS[v.formation?.key ?? "1-1-1"], across = seats.map((q) => q.x).sort((a, b) => a - b), order = orderOf(v.roles, v.formation), rowY = [s.floor + 1, s.floor + 8, s.floor + 15];
+  pool(g, s.team, s.floor + 10, 58, 13, "#ffb347", 0.42 + (v.signs?.heat.team ?? 0) * 0.3);
   order.map((slot, i) => ({ slot, ...seats[i] })).sort((a, b) => a.row - b.row).forEach(({ slot, x: at, row }) => {
-    const skin = v.skins[slot], x = Math.round(s.team + (at - middle) * (s.tree === null ? 1.15 : 1.4)), y = rowY[row], art = artOf(skin.hero), wide = art?.wide ?? 10, tall = art?.tall ?? 36;
+    const skin = v.skins[slot], x = s.team + (across.indexOf(at) - 1) * SIDE, y = rowY[row], art = artOf(skin.hero), wide = art?.wide ?? 10, tall = art?.tall ?? 36;
     g.globalAlpha = 0.45; box(g, x - wide, y - 1, wide * 2, 3, "#000"); box(g, x - wide + 3, y - 2, wide * 2 - 6, 5, "#000"); g.globalAlpha = 1;
     const halo = (front: boolean) => { if (skin.aura) drawAura(g, glow, skin.aura, x, y, tall, wide, beat + slot * 3, front); };
     halo(false);
     const spr = art && skin.hero ? artSprite(skin.hero, "idle", Math.floor(beat * 4 + slot * 1.3) % 4, skin.wear) : heroSprite(skin.look, "idle", Math.floor(beat * 2.4 + slot * 0.5));
     g.drawImage(spr.img, x - spr.fx, y - spr.fy);
     halo(true);
-    tags.push({ slot, name: v.names[slot], x, y: y - tall - (v.levels ? 13 : 9) - (row === 1 ? 0 : row === 0 ? 7 : -2), w: labelWidth(v.names[slot], "text"), color: mix(skin.ring, "#ffffff", 0.55) });
-  });
-  // os nomes vêm por cima dos três, e sobem quando um cobriria o outro
-  tags.sort((a, b) => b.y - a.y).forEach((tag, i) => {
-    for (const low of tags.slice(0, i)) if (Math.abs(low.x - tag.x) < (low.w + tag.w) / 2 + 3 && low.y - tag.y < (v.levels ? 16 : 12)) tag.y = low.y - (v.levels ? 16 : 12);
-    pixelLabel(g, tag.name, tag.x, tag.y, "text", tag.color);
-    const lv = v.levels?.[tag.slot];
-    if (lv) { const w = Math.max(26, tag.w), l = Math.round(tag.x - w / 2), full = Math.round((w - 2) * lv.share), c = levelColor(lv.level); box(g, l, tag.y + 6, w, 4, "#0a0708"); box(g, l + 1, tag.y + 7, w - 2, 2, "#3a2a2c"); if (full) { box(g, l + 1, tag.y + 7, full, 2, c); box(g, l + 1, tag.y + 8, full, 1, shade(c, -0.2)); } }
   });
   if (v.signs) {
     const { heat, points, board } = v.signs, z = signSizes(v.signs);
@@ -265,13 +266,17 @@ export function drawHideout(g: G, vw: number, vh: number, t: number, v: HideoutV
       easel(g, Math.round(x + w - z.chest.w / 2), s.floor + BASE, z.chest.w, z.chest.h, label, lit);
       counter(g, s.shop + 94, s.floor - 28, board, heat.shop > 0.5);
     }
-    if (s.tree !== null) stake(g, s.tree, s.floor + BASE, z.tree.w, z.tree.h, points ? [v.signs.tree, points] : [v.signs.tree], heat.tree > 0.5, !!points);
+    if (s.tree !== null) stake(g, s.tree, s.floor + STAKE, z.tree.w, z.tree.h, points ? [v.signs.tree, points] : [v.signs.tree], heat.tree > 0.5, !!points);
     marquee(g, startAt(s, z), s.floor + BASE, z.start.w, z.start.h, v.signs.start, t, v.calm, heat.start);
   }
 }
 
 /** Linha do chão em que todas as placas de baixo se apoiam, a partir do piso do time. */
 export const BASE = 41;
+/** A placa das habilidades fica encostada no vaso da macieira, acima da linha das outras. */
+export const STAKE = 23;
+/** Pontos entre um herói e o vizinho: parados, os três ficam juntos, na ordem da formação. */
+const SIDE = 30;
 /** O baú e a placa dele, juntos, na calçada da frente do carrinho. */
 export const chestAtSpot = (s: ReturnType<typeof spots>, z: ReturnType<typeof signSizes>) => { const w = 39 + z.chest.w; return { x: Math.round(s.shop + 97 - w / 2), w }; };
 /** Quando a loja muda, escrito na frente do balcão. Uma linha se couber, senão duas. */
@@ -321,7 +326,7 @@ function marquee(g: G, x: number, y: number, w: number, h: number, text: string,
 /** O carrinho de perto, para a tela da loja: cabe a frente toda, com um pedaço do telhado. */
 export function drawShopfront(g: G, vw: number, vh: number, t: number, o: { sign: Sign; calm: boolean; talk: boolean }) {
   const floor = vh - FRONT;
-  g.drawImage(kept(`front|${vw}x${vh}`, vw, vh, (c) => rooftop(c, vw, vh, floor)), 0, 0);
+  backdrop(g, vw, vh, floor, null);
   pool(g, vw / 2, floor + 6, Math.round(vw * 0.45), 14, "#ffb347", 0.35);
   stall(g, Math.round((vw - STALL.w - 22) / 2), floor + 4, t, o.sign, { calm: o.calm, talk: o.talk });
 }

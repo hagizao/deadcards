@@ -165,7 +165,6 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
   const names = useMemo(() => heroes.map((h) => h.name), [heroes]);
   const levels = useMemo(() => heroes.map((h) => (h.id.startsWith("recruit-") ? undefined : levelOf(trainedOf(save, h.id).xp))), [heroes, save]);
   const shares = useMemo(() => heroes.map((h, i) => (levels[i] ? levelShare(trainedOf(save, h.id).xp) : undefined)), [heroes, levels, save]);
-  const ranks = useMemo(() => levels.map((level, i) => (level ? { level, share: shares[i] ?? 0 } : undefined)), [levels, shares]);
   const free = heroes.reduce((n, h, i) => n + (levels[i] ? pointsAt(levels[i]) - spent(trainedOf(save, h.id).tree) : 0), 0);
   // quantas peças lendárias já dá para forjar
   const smelted = Math.min(Math.floor((save.shards ?? 0) / FORGE.shards), Math.floor((save.iron ?? 0) / FORGE.iron));
@@ -221,7 +220,7 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
               </main>
             </Mini>
           </>
-        ) : view.home ? <Hideout view={view} skins={skins} names={names} levels={ranks} heroes={heroes} free={free} aside={aside} folded={folded} full={!!full} onStart={begin} onTree={() => openTree()} onTeam={toTeam} onShop={() => setOpen("shop")} rank={rank.data} guest={guest} onChest={() => setOpen("chest")} onRank={() => setOpen("rank")} />
+        ) : view.home ? <Hideout view={view} skins={skins} heroes={heroes} free={free} aside={aside} folded={folded} full={!!full} onStart={begin} onTree={() => openTree()} onTeam={toTeam} onShop={() => setOpen("shop")} rank={rank.data} guest={guest} onChest={() => setOpen("chest")} onRank={() => setOpen("rank")} />
           : <Stage game={game} view={view} skins={skins} names={names} levels={levels} shares={shares} aside={aside} full={!!full} onHero={setSheet} />}
         <AccountGate state={cloud} sync={sync} />
         <div className="flex flex-wrap gap-4 pixel-tan xl:hidden">
