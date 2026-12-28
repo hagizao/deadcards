@@ -2,7 +2,7 @@ import type { ForgeGroup } from "./forge";
 
 /** Textos do inventário, da venda e da forja, nas três línguas. Entram em `IDLE` por text.ts. */
 export type ForgeText = {
-  ore: { iron: string; shard: string; shards: (n: number) => string };
+  ore: { /** De onde os dois minérios vêm. */ from: string; iron: string; shard: string; shards: (n: number) => string };
   store: {
     title: (n: number, max: number) => string; pack: (n: number, max: number) => string; tidy: string; tidyHint: string; tidyAsk: (n: number) => string; tidyNone: string; moveAll: (n: number) => string; yes: string; no: string;
     have: (n: number) => string; where: { team: (n: number) => string; bag: (n: number) => string; vault: (n: number) => string }; sell: string; top: string; gone: string; for: (slot: string) => string; everything: string;
@@ -16,7 +16,7 @@ export type ForgeText = {
 
 export const FORGE_TEXT: Record<"pt" | "en" | "es", ForgeText> = {
   pt: {
-    ore: { iron: "Ferro Ixiano", shard: "Estilhaço do Maelstrom", shards: (n) => (n === 1 ? "Estilhaço do Maelstrom" : "Estilhaços do Maelstrom") },
+    ore: { from: "Vem de desmanchar itens", iron: "Ferro Ixiano", shard: "Estilhaço do Maelstrom", shards: (n) => (n === 1 ? "Estilhaço do Maelstrom" : "Estilhaços do Maelstrom") },
     store: {
       title: (n, m) => `Inventário ${n}/${m}`, pack: (n, m) => `Mochila ${n}/${m}`, tidy: "Guardar e desmanchar repetidos", tidyHint: "Tudo vai para o inventário e, de cada item, fica o mais forte. Trancados e lendários nunca saem.", tidyAsk: (n) => `${n} ${n === 1 ? "repetido vira" : "repetidos viram"}`, tidyNone: "Nenhum repetido. Os itens só vão para o inventário.", moveAll: (n) => `Guardar ${n} no inventário`, yes: "Confirmar", no: "Cancelar",
       have: (n) => `Você tem ${n}`, where: { team: (n) => `${n} no time`, bag: (n) => `${n} na mochila`, vault: (n) => `${n} no inventário` }, sell: "Vender", top: "Nível máximo", gone: "Já saiu", for: (s) => `Guardados: ${s}`, everything: "Tudo guardado",
@@ -29,7 +29,7 @@ export const FORGE_TEXT: Record<"pt" | "en" | "es", ForgeText> = {
     },
   },
   en: {
-    ore: { iron: "Ixian Iron", shard: "Maelstrom Shard", shards: (n) => (n === 1 ? "Maelstrom Shard" : "Maelstrom Shards") },
+    ore: { from: "Comes from scrapping items", iron: "Ixian Iron", shard: "Maelstrom Shard", shards: (n) => (n === 1 ? "Maelstrom Shard" : "Maelstrom Shards") },
     store: {
       title: (n, m) => `Inventory ${n}/${m}`, pack: (n, m) => `Backpack ${n}/${m}`, tidy: "Store and scrap duplicates", tidyHint: "Everything goes to the inventory, keeping the strongest of each item. Locked and legendary items never leave.", tidyAsk: (n) => `${n} ${n === 1 ? "duplicate becomes" : "duplicates become"}`, tidyNone: "No duplicates. The items just move to the inventory.", moveAll: (n) => `Store ${n} in the inventory`, yes: "Confirm", no: "Cancel",
       have: (n) => `You have ${n}`, where: { team: (n) => `${n} on the team`, bag: (n) => `${n} in the backpack`, vault: (n) => `${n} in the inventory` }, sell: "Sell", top: "Max level", gone: "Already gone", for: (s) => `Stored: ${s}`, everything: "Everything stored",
@@ -42,7 +42,7 @@ export const FORGE_TEXT: Record<"pt" | "en" | "es", ForgeText> = {
     },
   },
   es: {
-    ore: { iron: "Hierro ixiano", shard: "Esquirla del Maelstrom", shards: (n) => (n === 1 ? "Esquirla del Maelstrom" : "Esquirlas del Maelstrom") },
+    ore: { from: "Sale de desarmar objetos", iron: "Hierro ixiano", shard: "Esquirla del Maelstrom", shards: (n) => (n === 1 ? "Esquirla del Maelstrom" : "Esquirlas del Maelstrom") },
     store: {
       title: (n, m) => `Inventario ${n}/${m}`, pack: (n, m) => `Mochila ${n}/${m}`, tidy: "Guardar y desarmar repetidos", tidyHint: "Todo va al inventario y de cada objeto queda el más fuerte. Los bloqueados y legendarios nunca salen.", tidyAsk: (n) => `${n} ${n === 1 ? "repetido se vuelve" : "repetidos se vuelven"}`, tidyNone: "No hay repetidos. Los objetos solo van al inventario.", moveAll: (n) => `Guardar ${n} en el inventario`, yes: "Confirmar", no: "Cancelar",
       have: (n) => `Tienes ${n}`, where: { team: (n) => `${n} en el equipo`, bag: (n) => `${n} en la mochila`, vault: (n) => `${n} en el inventario` }, sell: "Vender", top: "Nivel máximo", gone: "Ya salió", for: (s) => `Guardados: ${s}`, everything: "Todo lo guardado",
