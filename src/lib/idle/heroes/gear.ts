@@ -67,9 +67,11 @@ export function onBack(b: Brush, wear: Dress, o: Body) {
   if (wear.back) BACKS[wear.back](b, wear.backColor ?? base(wear.back), { ...o, ...strap(o) });
 }
 const strap = (o: Body) => ({ ox: -o.w * 0.45 + o.x, oy: o.sh + 4 });
-/** A arma do equipamento. Vai antes de tudo: a mochila, o cabelo e o cosmético do herói ficam por cima dela. */
+/** Nas costas cabe uma coisa só, como na cabeça: cosmético, depois arma do equipamento, depois o que o herói já traz. */
+export const loaded = (wear?: Dress) => !!(wear?.back || wear?.kit?.weapon);
+/** A arma do equipamento. Vai antes de tudo: o cabelo, o rabo e o casaco do herói ficam por cima dela. */
 export function onSling(b: Brush, wear: Dress, o: Body) {
-  const arm = wear.kit?.weapon, { ox, oy } = strap(o);
+  const arm = wear.back ? undefined : wear.kit?.weapon, { ox, oy } = strap(o);
   if (arm) SLUNG[arm.set](b, arm.rim, ox, oy);
 }
 

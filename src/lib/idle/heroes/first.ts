@@ -1,7 +1,7 @@
 import { mix, turned, type Brush, type Pt } from "../brush";
 import { ahead, at, boom, casings, dot, pellets, repeat, sculpt, volley, bullet, fist as hitFist, line, ring, slam, smooth, type Fx, type HeroArt, type Spot } from "./kit";
 import { dressed } from "../dye";
-import { covered, onBack, onChest, onFoot, onHead, onSling } from "./gear";
+import { covered, loaded, onBack, onChest, onFoot, onHead, onSling } from "./gear";
 
 /** Os quatro primeiros, com corpos próprios: gigante, arqueiro baixo, dupla e fantasma. */
 
@@ -185,7 +185,7 @@ function talonBody(b: Brush, o: TalonPose) {
   const spine = { x: x - 2, sh: -23 + dy, hip: -11 + dy, w: 9, sway, flare: air };
   if (b.outfit) { onSling(b, b.outfit.wear, spine); onBack(b, b.outfit.wear, spine); }
   // aljava nas costas, com a coruja pousada nela: saem quando a carta veste outra peça ali
-  if (!b.outfit?.wear.back) {
+  if (!loaded(b.outfit?.wear)) {
     b.poly([[-15 + x, -25 + dy], [-6 + x, -27 + dy], [-3 + x, -11 + dy], [-12 + x, -9 + dy]], C.quiver);
     for (let i = 0; i < 3; i++) b.limb(-12 + i * 3 + x, -23 + dy, -9.5 + i * 3 + x, -12 + dy, 0.8, 0.8, i === 1 ? "!#6fe0ab" : `!${C.jade}`);
     for (let i = 0; i < 3; i++) { b.box(-14 + i * 3 + x, -29 + dy + (i % 2), 2, 4, "#fff9ea"); b.box(-14 + i * 3 + x, -27 + dy + (i % 2), 1, 2, "#cfc4aa"); }

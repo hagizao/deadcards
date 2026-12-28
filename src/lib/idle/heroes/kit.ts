@@ -1,6 +1,6 @@
 import { mix, turned, type Brush, type Pt } from "../brush";
 import { dyer, paletteOf } from "../dye";
-import { covered, onBack, onChest, onFoot, onHead, onShoulder, onSling } from "./gear";
+import { covered, loaded, onBack, onChest, onFoot, onHead, onShoulder, onSling } from "./gear";
 
 /**
  * Peças comuns dos heróis em pixel: o corpo articulado, as armas e os efeitos dos golpes.
@@ -126,7 +126,7 @@ export function figure(b: Brush, rig: Rig, o: Pose) {
     b.limb(...fs, ...e, r.arm, r.arm * 0.86, shade); b.limb(...e, ...far, r.arm * 0.86, r.arm * 0.66, fore, forward && !grip);
     b.ball(far[0], far[1], r.arm * 0.72, r.arm * 0.72, mix(r.hand, "#170d2b", 0.12)); r.farItem?.(b, far[0], far[1], p);
   };
-  const worn = b.outfit?.wear, pack = worn?.back ? undefined : r.pack;
+  const worn = b.outfit?.wear, pack = loaded(worn) ? undefined : r.pack;
   const spine = { x: p.x, sh: p.sh, hip: p.hip, w: r.w, sway: p.sway, flare: p.flare };
   if (worn) onSling(b, worn, spine);
   on(true); if (!r.packOver) pack?.(b, p); r.back?.(b, p); if (r.packOver) pack?.(b, p); off();

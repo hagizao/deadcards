@@ -27,7 +27,7 @@ Quando a carta veste um chapéu ou uma peça de costas, a do herói sai. O traç
 - **Sai:** o que ele carrega (`pack` no desenho), o chapéu e o que sobe da cabeça, como chifre e coque (`bare` e `cap`).
 - **Fica:** corpo, cabelo, rabo, casaco, capacete que faz as vezes do rosto (Paradox, Viscous, Dynamo) e o que está no quadril ou no ombro.
 - **Peça nova por cima:** ela é desenhada na frente de trança, rabo e manto, senão sumiria.
-- **Equipamento da mochila:** aparece em todos. O chapéu do conjunto também tira o do herói; a arma vai presa nas costas junto com o que ele já carrega. Só a bota não tem onde entrar na Baba (sentada) e na Vindicta (flutua).
+- **Equipamento da mochila:** aparece em todos. O chapéu do conjunto também tira o do herói; a arma vai presa nas costas no lugar do que ele já carrega, e some se a carta veste um cosmético de costas. Só a bota não tem onde entrar na Baba (sentada) e na Vindicta (flutua).
 - **Mo & Krill:** o chapéu vai no Krill e a peça das costas, no Mo.
 - **Cachecol:** o do Pocket e o da Holliday só saem quando a carta veste outro cachecol.
 - **No ataque:** quem usa o objeto no golpe continua usando (o barril da Holliday, o guarda-chuva da Mina).
