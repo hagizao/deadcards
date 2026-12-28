@@ -4,14 +4,14 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { login } from "../helpers/fixtures";
 import { IDLE_PATH, RANK_PATH, type Ranking } from "../../src/lib/idle/fair";
 import { weekOf } from "../../src/lib/idle/goals";
-import { scoreOf } from "../../src/lib/idle/places";
+import { FINISHED, scoreOf } from "../../src/lib/idle/places";
 import { newSave } from "../../src/lib/idle/save";
 
 const headers = (cookie?: string) => ({ ...(cookie ? { cookie } : {}), origin: "http://test", "content-type": "application/json" });
 const rank = async (cookie?: string) => (await (await SELF.fetch(`http://test${RANK_PATH}`, { headers: headers(cookie) })).json()) as Ranking;
 const week = () => weekOf(Date.now());
 const put = (cookie: string, best: number, base: string | null, rev: string, id = week()) =>
-  SELF.fetch(`http://test${IDLE_PATH}`, { method: "PUT", headers: headers(cookie), body: JSON.stringify({ save: { ...newSave(), best, endless: best, week: { id, best } }, base, rev }) });
+  SELF.fetch(`http://test${IDLE_PATH}`, { method: "PUT", headers: headers(cookie), body: JSON.stringify({ save: { ...newSave(), best, week: { id, best } }, base, rev }) });
 const wave = (userId: string) => env.DB.prepare("SELECT wave FROM idle_weeks WHERE user_id = ? AND week = ?").bind(userId, week()).first<number>("wave");
 
 describe("Cards Game: ranking da semana", () => {
@@ -34,11 +34,24 @@ describe("Cards Game: ranking da semana", () => {
     expect(await wave(userId)).toBeLessThan(80);
   });
 
-  it("a jornada não conta: sem onda no infinito, a semana não entra", async () => {
-    const { userId, cookie } = await login("jornada");
-    const at = scoreOf(2, 20), body = { save: { ...newSave(), best: 300, far: at, week: { id: week(), best: at } }, base: null, rev: "rev-00000001" };
-    expect((await SELF.fetch(`http://test${IDLE_PATH}`, { method: "PUT", headers: headers(cookie), body: JSON.stringify(body) })).status).toBe(200);
-    expect(await wave(userId)).toBeNull();
+  it("quem já abriu um local mais longe pode começar a semana por ele", async () => {
+    const { userId, cookie } = await login("longe");
+    const at = scoreOf(2, 20), save = { ...newSave(), best: 300, far: at };
+    const send = (week: object | undefined, base: string | null, rev: string) => SELF.fetch(`http://test${IDLE_PATH}`, { method: "PUT", headers: headers(cookie), body: JSON.stringify({ save: { ...save, week }, base, rev }) });
+    expect((await send(undefined, null, "rev-00000001")).status).toBe(200);
+    await env.DB.prepare("UPDATE idle_saves SET updated_at = ? WHERE user_id = ?").bind(Date.now() - 60_000, userId).run();
+    expect((await send({ id: week(), best: at }, "rev-00000001", "rev-00000002")).status).toBe(200);
+    expect(await wave(userId)).toBe(at);
+  });
+
+  it("o infinito entra acima da jornada, e só para quem já a venceu", async () => {
+    const { userId, cookie } = await login("infinito");
+    const save = { ...newSave(), best: 1020, far: FINISHED };
+    const send = (more: object, base: string | null, rev: string) => SELF.fetch(`http://test${IDLE_PATH}`, { method: "PUT", headers: headers(cookie), body: JSON.stringify({ save: { ...save, ...more }, base, rev }) });
+    expect((await send({}, null, "rev-00000001")).status).toBe(200);
+    await env.DB.prepare("UPDATE idle_saves SET updated_at = ? WHERE user_id = ?").bind(Date.now() - 60_000, userId).run();
+    expect((await send({ endless: 12, week: { id: week(), best: FINISHED + 12 } }, "rev-00000001", "rev-00000002")).status).toBe(200);
+    expect(await wave(userId)).toBe(FINISHED + 12);
   });
 
   it("mostra os dez primeiros e a posição de quem ficou de fora, sem sobrenome", async () => {

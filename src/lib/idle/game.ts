@@ -5,7 +5,7 @@ import { UNVEILS, openPieces, unveiled, type Piece } from "./forge";
 import { itemPower, type Item } from "./items";
 import { flair, flairPrice, rollFlair, type FlairId } from "./flair";
 import { addFlair, hasFlair } from "./front";
-import { ENDLESS, PARK, PLACES, scoreOf } from "./places";
+import { ENDLESS, PARK, PLACES, endlessScore, scoreOf } from "./places";
 import { levelOf, xpAt } from "./level";
 import { huntOf, huntPlace, nextGoal, weekOf, type Count, type Goal } from "./goals";
 import { claimAll, openChest, settle, tally, today, type Haul } from "./rewards";
@@ -392,7 +392,8 @@ export class Game {
     for (const e of events) if (e.t === "clear") count("waves"); else if (e.t === "loot") count("items"); else if (e.t === "theft") { const n = Math.min(e.n, s.souls, this.run.souls); s = { ...s, souls: s.souls - n }; this.run.souls -= n; } else if (e.t === "ability" && ours.has(e.id)) count("specials"); else if (e.t === "die" && !ours.has(e.id)) count("kills");
     s = tally(s, did, Date.now());
     const week = weekOf(Date.now());
-    if (endless && wave && !this.over() && (s.week?.id !== week || wave > s.week.best)) s = { ...s, week: { id: week, best: wave } };
+    const reached = endless && wave ? endlessScore(wave) : score;
+    if (reached > 0 && !this.over() && (s.week?.id !== week || reached > s.week.best)) s = { ...s, week: { id: week, best: reached } };
     this.run.bossDown = beaten;
     if (events.some((e) => e.t === "clear" || e.t === "wipe" || e.t === "cleared")) s = settle(s, Date.now(), true);
     // o time voltou: as trocas que a pessoa deixou preparadas acontecem agora

@@ -1,7 +1,7 @@
 import type { Stats } from "../types";
 import { activeSet, gearBonus, pick, rand, randInt, relicOf, rarityRank, rollBossLoot, rollItem, type BossRank, type Gear, type Item, type RelicKey, type Rng, type SetKey, depth, type BossKey } from "./items";
 import { BLOWS, BOSS_PLAN, CAPTAIN, FAMILIES, RARES, RETURNS, TIERS, camp, hostOf, isBig, isBlow, isRare, planOf, topTier, traitsOf, type Blow, type FamilyKey, type FoeSkill, type OldSkill, type Tier, type RareKey } from "./foes";
-import { ACTS_AT, BOSS_EVERY, ENDLESS, LAP, LEG, PARK, PLACES, curveAt, stageOf, type Place, type SceneKey } from "./places";
+import { ACTS_AT, BOSS_EVERY, ENDLESS, LAP, LEG, PARK, PLACES, curveAt, luckAt, stageOf, type Place, type SceneKey } from "./places";
 import { addPerks, perksOf, rollCosmetic, skillWorth, type Look, type LookKey, type Perks } from "./cosmetics";
 import { CLOCK, COMBO, JEWEL_WORTH, LOW, REST, jewelsOf, type Jewel, type JewelKey, type What, type When, type Worn } from "./jewels";
 import { strength, waveXp } from "./level";
@@ -320,15 +320,13 @@ const longer = (curve: number) => Math.min(8, Math.exp(Math.max(0, curve - 200) 
 const DUEL = { drain: 0.005, burst: 0.05, hit: 0.24, /** Em décimos de segundo: passado isto ele se enfurece, para a luta sempre acabar. */ rage: 60 * TICKS_PER_SECOND };
 const rageOf = (sim: Sim, from: number) => 1 + Math.max(0, sim.fightTicks - from) / 60;
 const dueling = (u: Unit) => u.boss && bossRank(u) === "big";
-/** Força dos chefões do infinito: ficam a cem ondas um do outro e vêm sempre com todos os golpes. */
-const ENDLESS_MIGHT = 1.4;
 function spawnBoss(sim: Sim) {
   const { waves, hunt } = PLACES[sim.place], { scene } = stage(sim), big = isBigWave(sim.place, sim.wave), whole = sim.place === ENDLESS;
   let u: Unit;
   if (big || rand(sim.rng) < VISIT) {
     const n = sim.wave / BOSS_EVERY, last = sim.wave >= waves, kind = !big ? "troubadour" : bigBoss(sim.place, sim.wave), plan = BOSS_PLAN[kind];
     // a cada volta ele vem mais forte e sabe mais um golpe; no fim do local, vem inteiro
-    const might = !big ? 1 : last || sim.place === PARK ? 1.6 : whole ? ENDLESS_MIGHT : 0.9 + (0.5 * n * BOSS_EVERY) / waves;
+    const might = !big ? 1 : last || whole || sim.place === PARK ? 1.6 : 0.9 + (0.5 * n * BOSS_EVERY) / waves;
     u = addFoe(sim, kind, { ...plan, hp: plan.hp * might * (big ? longer(sim.curve) : 1) }, 3, 0, true);
     u.knows = !big || last || hunt || whole || sim.place === PARK ? plan.moves.length : Math.min(plan.moves.length, n);
     if (plan.shield) u.maxShield = u.shield = Math.round(u.maxHp * plan.shield);
@@ -439,7 +437,7 @@ function kill(sim: Sim, u: Unit, swept = false) {
   }
   // sem o flautista, os dois ratos dele avançam
   if (u.kind === "rat" && u.tier === 3 && !u.boss && !swept) for (const lane of [-1, 1]) { const r = addHaunt(sim, "rat", 1, 0); place(r, u.line, lane); r.x = u.x + lane * 7; }
-  if (isRare(u.kind)) dropItem(sim, rollItem(sim.rng, sim.curve, stage(sim).set));
+  if (isRare(u.kind)) dropItem(sim, rollItem(sim.rng, sim.curve, stage(sim).set, luckAt(sim.place, sim.wave)));
   // sem o chefão, os ajudantes somem
   if (u.boss) for (const e of enemies(sim)) kill(sim, e, true);
   sim.events.push({ t: "souls", n: Math.max(1, Math.round(base * 1.69 * soulsAt(sim.curve) * (0.7 + 0.3 * sim.macro) * (1 + teamPerk(sim, "souls")) + (u.side === "enemy" ? (u.fed ?? 0) * 1.5 : 0))), id: u.id });
@@ -1008,10 +1006,10 @@ export function step(sim: Sim): void {
   sim.events.push({ t: "clear" });
   const bossDown = sim.wave === sim.bossAt;
   sim.events.push({ t: "xp", n: waveXp(sim.fightTicks + WALK_TICKS, sim.curve, bossDown) * (1 + teamPerk(sim, "xp")) });
-  const { waves, hunt } = PLACES[sim.place], { set } = stage(sim);
+  const { waves, hunt } = PLACES[sim.place], { set } = stage(sim), luck = luckAt(sim.place, sim.wave);
   if (bossDown) {
     const fell = sim.units.find((u) => u.side === "enemy" && u.boss);
-    for (const item of rollBossLoot(sim.rng, fell ? bossRank(fell) : "captain", set, sim.curve)) dropItem(sim, item);
+    for (const item of rollBossLoot(sim.rng, fell ? bossRank(fell) : "captain", set, sim.curve, luck)) dropItem(sim, item);
     sim.beaten++;
     if (sim.wave >= waves) {
       sim.events.push({ t: "cleared", place: sim.place });
@@ -1026,7 +1024,7 @@ export function step(sim: Sim): void {
     // a primeira onda vencida sempre solta algo: nenhuma run termina de mãos vazias
     // esse item garantido não sorteia cosmético, senão bastaria desistir e recomeçar sem parar
     const lucky = rand(sim.rng) < 0.161;
-    if (lucky || sim.entered === 1) dropItem(sim, rollItem(sim.rng, sim.curve, set), lucky);
+    if (lucky || sim.entered === 1) dropItem(sim, rollItem(sim.rng, sim.curve, set, luck), lucky);
     for (const h of heroes(sim)) heal(sim, h, h.maxHp * 0.4);
   }
   // o sinal vem na onda anterior ao chefão, sem dizer o número

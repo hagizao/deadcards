@@ -7,7 +7,7 @@ import { MEDALS, RANK_FOOT, RANK_HEAD, RANK_ROW, BASE, STAKE, boardAt, chestAtSp
 import { spotLabel } from "../../lib/idle/places";
 import type { HeroSkin } from "../../lib/idle/render";
 import { nextStock } from "../../lib/idle/shop";
-import { IDLE } from "../../lib/idle/text";
+import { IDLE, rankSpot } from "../../lib/idle/text";
 import { PixelButton, Soul } from "./pixel";
 import { countdown, useNow } from "./useNow";
 import { usePixelScene, type SceneBox } from "./usePixelScene";
@@ -68,12 +68,12 @@ const Swords = () => <svg viewBox="0 0 11 11" aria-hidden className="size-5.5 sh
 
 /** O que está escrito no placar do fundo: os dez da semana e, embaixo, a posição de quem está olhando. */
 function RankList({ rank, guest, rows }: { rank: Ranking | null; guest: boolean; rows: number }) {
-  const t = useT(IDLE).rank, locale = useLocale(), me = rank?.me, below = me && me.place > rows ? me : null;
+  const idle = useT(IDLE), t = idle.rank, locale = useLocale(), me = rank?.me, below = me && me.place > rows ? me : null;
   const line = (place: number, name: string, wave: number, mine: boolean) => (
     <span className={`flex w-full items-center gap-2 px-1.5 ${mine ? "bg-px-soul/20 text-px-soul" : ""}`} style={{ height: RANK_ROW }}>
       <span className="min-w-6 text-right" style={{ color: MEDALS[place - 1] }}>{place.toLocaleString(locale)}</span>
       <span className="min-w-0 flex-1 truncate text-left">{name}</span>
-      <span className="text-px-gold">{wave.toLocaleString(locale)}</span>
+      <span className="text-px-gold">{rankSpot(idle, wave, true)}</span>
     </span>
   );
   return (

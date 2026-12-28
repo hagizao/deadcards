@@ -9,7 +9,7 @@ import { PACK_TEXT, type PackText } from "./packText";
 import { SHEET_TEXT, type SheetText } from "./sheetText";
 import { SHOP_TEXT, type ShopText } from "./shopText";
 import type { FormationKey, SceneKey } from "./engine";
-import { PLACES, SCENES } from "./places";
+import { FINISHED, PLACES, SCENES, spotLabel, spotOf } from "./places";
 import type { Stats } from "../types";
 import { isBig, type FamilyKey, type FoeSkill, type RareKey } from "./foes";
 import type { BossKey, RelicKey, SetKey, Slot } from "./items";
@@ -124,5 +124,11 @@ export const IDLE = strings<Text>({
 export const bossName = (t: Text, kind: string) => (isBig(kind) ? t.bosses[kind] : t.captain(t.families[kind as FamilyKey]));
 /** Os locais com o número da jornada na frente. */
 export const placeNames = (t: Text) => Object.fromEntries(SCENES.map((k, i) => [k, `${i + 1}. ${t.scenes[k]}`])) as Record<SceneKey, string>;
+/** Um ponto do ranking: local e onda ou, passada a jornada, a onda do infinito. `brief` é para a linha estreita do placar. */
+export const rankSpot = (t: Text, score: number, brief = false) => {
+  if (score > FINISHED) return brief ? `Inf. ${score - FINISHED}` : `${t.endless.title}, ${t.wave(score - FINISHED).toLocaleLowerCase()}`;
+  const { place, wave } = spotOf(score);
+  return brief ? spotLabel(score) : t.spot(place + 1, wave);
+};
 /** Onde a run parou: local e onda ou, na caçada e no infinito, só a onda. */
 export const runSpot = (t: Text, run: { place: number; to: number }) => (PLACES[run.place].hunt || PLACES[run.place].endless ? t.wave(run.to) : t.spot(run.place + 1, run.to));

@@ -3,7 +3,7 @@ import { LEGEND_BG } from "./flair";
 import { FORGE } from "./forge";
 import { jewel } from "./jewels";
 import { PRICE, SHARD_PRICE, dayOf, jewelPrice, stockOf } from "./shop";
-import { ENDLESS, curveAt, topCurve } from "./places";
+import { ENDLESS, FINISHED, curveAt, scoreOf, spotOf, topCurve } from "./places";
 import { LIFE, MARKS, MARK_STEPS, chestAt, chestItems, chestSouls, contractPay, contractsOf, hourly, markPay, markReached, weekOf } from "./goals";
 import { levelOf, seedsFor, xpAt, RESTART } from "./level";
 import { SEEDS_MAX, VAULT_MAX, newSave, packPaid, packRoom, PACK_MAX, parseSave, storedOf, type Save } from "./save";
@@ -48,6 +48,8 @@ export function cleanSave(raw: unknown): Save | null {
   };
 }
 
+/** Pontos que cabem no ranking de quem já abriu este local, ou o infinito, sem contar o tempo desde a última gravação. */
+export const headStart = (s: Save) => ((s.far ?? 0) >= FINISHED ? FINISHED : scoreOf(spotOf(s.far ?? 0).place, 0));
 /** Tetos por minuto de relógio, com boa folga sobre o time mais forte medido nas simulações. */
 export const MAX = { xp: 3, souls: 4000, items: 6, looks: 1, waves: 30, iron: 40 };
 /** As almas por minuto crescem com o recorde: um time forte rende até umas cinco vezes a média da onda dele, e aqui cabe o triplo disso. */

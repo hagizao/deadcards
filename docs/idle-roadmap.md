@@ -23,22 +23,21 @@ Escrito em 2026-12-27. As cinco etapas foram construídas até 2026-12-28, só n
 
 ### Modo infinito
 
-Os dez cenários numa run só, sempre da onda 1. A cada 100 ondas vem o chefão do lugar e, com ele vencido, o cenário seguinte; na onda 1.000 já apareceram os dez. Depois disso a volta recomeça, com a força ainda subindo, e a Arquimãe divide a vez com o Rei Oculto no décimo lugar. Abre com o primeiro local vencido. O ranking da semana conta a maior onda daqui.
+Os dez cenários numa run só, com o chefão do lugar a cada 100 ondas; na onda 1.000 já apareceram os dez. Depois a volta recomeça, com a força ainda subindo, e a Arquimãe divide a vez com o Rei Oculto no décimo lugar. Abre com a jornada inteira vencida: a onda 1 tem a força da onda 250 da Noite do Maelstrom, e na onda 100 já passou do fim dela (curva de 995 a 1.245 em mil ondas). No ranking da semana, fica acima de toda a jornada.
 
-Medido com 3 times simulados, sem joias nem lendários:
+Medido com 6 times simulados, 4 tentativas cada, sem joias, lendários nem recomeços:
 
-| Tempo de luta | Maior onda no infinito |
+| Time | Maior onda no infinito |
 | --- | --- |
-| 1 h | 160 a 244 |
-| 5 h | 251 a 500 |
-| 10 h | 343 a 500 |
-| 25 h | 500 a 700 |
-| 50 h | 625 a 878 |
-| 100 h | 796 a 994 |
-| 200 h | 873 a 1.100 |
+| Ainda no local 9 | 1 a 5 |
+| Na Noite do Maelstrom, sem vencer | 1 a 100 |
+| Acabou de vencer (de 150 a 300 h) | 100 a 200 |
+| Mais de 100 h depois de vencer | 200 a 670 |
 
-- Uma run vai de 40 a 60 minutos no começo e de 90 a 140 minutos com um time forte.
-- Rende de 2 a 4 vezes menos almas por hora que a jornada no fim do jogo: serve para recorde, não para juntar almas.
+### Itens melhores mais longe
+
+A chance de um item comum ser de Oracle para cima cresce 6% por local: 9,5% no primeiro, 10% no segundo, 11,5% no quinto e 13,9% no décimo. No infinito vai de 14,4% a 17,4%, subindo a cada cenário. Vale também para o que os chefões soltam.
+
 - A Noite do Maelstrom, que era infinita, passou a ter 300 ondas e termina no Rei Oculto.
 
 O que segue é a proposta original.

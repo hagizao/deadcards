@@ -22,7 +22,8 @@ export const PLACES: readonly Place[] = [
   { scene: "park", waves: 300, boss: "king", from: 870, to: 1020, set: "baxter" },
   { scene: "park", waves: 100, boss: "king", from: 800, to: 930, set: "rats", hunt: true },
   { scene: "park", waves: 100, boss: "mother", from: 800, to: 930, set: "coven", hunt: true },
-  { scene: "sewer", waves: Infinity, boss: "midboss", from: 1, to: 1000, set: "rats", endless: true },
+  // o infinito é para quem já venceu tudo: começa na força da onda 250 da noite do Maelstrom e, na onda 100, já passou do fim dela
+  { scene: "sewer", waves: Infinity, boss: "midboss", from: 995, to: 1245, set: "rats", endless: true },
 ];
 /** O último local: a noite do Maelstrom. */
 export const PARK = 9;
@@ -38,6 +39,8 @@ export const legOf = (wave: number) => Math.floor((Math.max(1, wave) - 1) / LEG)
 /** O local de onde vêm cenário, inimigos, chefão e conjunto desta onda. Só no infinito ele muda no meio da run. */
 export const placeAt = (place: number, wave: number) => (place === ENDLESS ? legOf(wave) % (PARK + 1) : place);
 export const stageOf = (place: number, wave: number): Place => PLACES[placeAt(place, wave)];
+/** Quanto a mais caem os itens de Oracle para cima: 6% por local, e um pouco mais a cada cenário do infinito. Motivo para ir mais longe, sem virar o jogo. */
+export const luckAt = (place: number, wave: number) => (place === ENDLESS ? Math.min(2, 1.6 + 0.04 * legOf(wave)) : 1 + 0.06 * Math.min(PARK, place));
 /** O chefão do local aparece a cada tantas ondas, com um golpe a mais por vez, e inteiro na última. */
 export const BOSS_EVERY = 50;
 /** Em que parte do caminho até o próximo chefão o cenário muda: o lugar como ele é, algo errado no ar, e a vizinhança do chefão. */
@@ -52,7 +55,7 @@ export function curveAt(place: number, wave: number): number {
 // ---------- pontuação: um número só para "onde a pessoa chegou" ----------
 
 const OFFSETS = PLACES.slice(0, PARK + 2).map((_, i) => PLACES.slice(0, i).reduce((n, p) => n + p.waves, 0));
-/** Ondas somadas desde o começo da jornada. Vale para recorde e conquista; o ranking conta as ondas do infinito. */
+/** Ondas somadas desde o começo da jornada. Vale para recorde, ranking e conquista. */
 export const scoreOf = (place: number, wave: number) => (OFFSETS[place] ?? 0) + wave;
 export function spotOf(score: number): { place: number; wave: number } {
   let place = 0;
@@ -61,6 +64,8 @@ export function spotOf(score: number): { place: number; wave: number } {
 }
 /** A pontuação de quem venceu o último local: a jornada acabou. */
 export const FINISHED = scoreOf(PARK + 1, 1);
+/** No ranking, o infinito continua de onde a jornada acaba. */
+export const endlessScore = (wave: number) => FINISHED + wave;
 /** Placar curto, "4-130": local e onda. */
 export const spotLabel = (score: number) => { const { place, wave } = spotOf(score); return `${place + 1}-${wave}`; };
 /** A maior onda da curva que cabe em quem chegou até aqui. */

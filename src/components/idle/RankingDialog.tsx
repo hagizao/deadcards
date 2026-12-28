@@ -2,7 +2,7 @@ import { useLocale, useT } from "../../lib/i18n";
 import { RANK_TOP, type RankRow } from "../../lib/idle/fair";
 import { weekEnd } from "../../lib/idle/goals";
 import { MEDALS } from "../../lib/idle/hideoutArt";
-import { IDLE } from "../../lib/idle/text";
+import { IDLE, rankSpot } from "../../lib/idle/text";
 import { PixelButton, pixelBtn } from "./pixel";
 import { countdown, useNow } from "./useNow";
 import type { useRanking } from "./useRanking";
@@ -34,7 +34,7 @@ function Row({ place, row }: { place: number; row: RankRow }) {
       <span className="min-w-8 text-right font-pixel-display text-pixel-title sm:min-w-12" style={{ color }}>{place.toLocaleString(locale)}</span>
       {row.image ? <img src={row.image} alt="" referrerPolicy="no-referrer" className="size-8 shrink-0 max-sm:hidden" /> : <span aria-hidden className="size-8 shrink-0 bg-px-rim max-sm:hidden" />}
       <span className="min-w-0 flex-1 truncate">{row.name}{row.me && <span className="text-px-soul"> ({t.you.toLocaleLowerCase(locale)})</span>}</span>
-      <span className="shrink-0 text-px-gold"><span className="sm:hidden">{row.wave.toLocaleString(locale)}</span><span className="max-sm:hidden">{idle.wave(row.wave)}</span></span>
+      <span className="shrink-0 text-px-gold"><span className="sm:hidden">{rankSpot(idle, row.wave, true)}</span><span className="max-sm:hidden">{rankSpot(idle, row.wave)}</span></span>
     </li>
   );
 }

@@ -1,9 +1,10 @@
 import { useEffect, useRef } from "react";
-import { useT } from "../../lib/i18n";
+import { useLocale, useT } from "../../lib/i18n";
 import type { Game, Mode, View } from "../../lib/idle/game";
 import { BOSS_PLAN } from "../../lib/idle/foes";
 import { huntOf, huntPlace, weekEnd } from "../../lib/idle/goals";
-import { ENDLESS, FINISHED, PARK, PLACES, spotLabel, spotOf } from "../../lib/idle/places";
+import { ENDLESS, FINISHED, LAP, PARK, PLACES, luckAt, spotLabel, spotOf } from "../../lib/idle/places";
+import { rareShare } from "../../lib/idle/items";
 import { endlessOpen, farPlace, huntOpen, startPlace } from "../../lib/idle/save";
 import { drawPostcard, POSTCARD } from "../../lib/idle/postcard";
 import { IDLE } from "../../lib/idle/text";
@@ -13,10 +14,12 @@ import { countdown, useNow } from "./useNow";
 import { WoodDialog } from "./WoodDialog";
 
 const DAY = 86_400_000;
+/** A chance de item bom do local, "10,1%". */
+const useRare = () => { const locale = useLocale(); return (luck: number) => rareShare(luck).toLocaleString(locale, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }); };
 
 /** O mapa da jornada: os dez locais em ordem, onde a próxima run começa e, em cima, o infinito e o chefão da semana. */
 export function JourneyDialog({ game, view, onStart, onClose }: { game: Game; view: View; /** Sai para o infinito ou para a caçada da semana. */ onStart: (mode: Mode) => void; onClose: () => void }) {
-  const t = useT(IDLE), m = t.map, { save } = view, far = farPlace(save), from = startPlace(save), camp = view.phase === "dead", here = camp ? from : view.place;
+  const t = useT(IDLE), m = t.map, { save } = view, far = farPlace(save), from = startPlace(save), rare = useRare(), camp = view.phase === "dead", here = camp ? from : view.place;
   return (
     <WoodDialog wide title={m.title} aside={<span className="text-px-gold">{t.best}: {spotLabel(save.far ?? 0)}</span>} onClose={onClose}>
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
@@ -42,6 +45,7 @@ export function JourneyDialog({ game, view, onStart, onClose }: { game: Game; vi
                 <p className="text-px-dim">{m.boss}: {done || i === far ? t.bosses[p.boss] : m.unseen}</p>
                 {done && <p className="text-pretty text-px-dim">{m.blows}: {[...BOSS_PLAN[p.boss].moves, ...(BOSS_PLAN[p.boss].last ? [BOSS_PLAN[p.boss].last!] : [])].map((k) => t.skills[k]).join(", ")}</p>}
                 <p className="text-px-dim">{m.set(t.sets[p.set])}</p>
+                <p className="text-px-gold">{m.rare(rare(luckAt(i, 1)))}</p>
                 <div className="mt-auto flex pt-2">
                   {!open ? <p className="flex min-h-11 items-center gap-3 text-pretty text-px-dim"><Lock className="h-4 fill-px-dim" />{m.locked}</p>
                     : on ? <p className="flex min-h-11 items-center text-px-gold">{camp ? m.here : t.field}</p>
@@ -58,13 +62,14 @@ export function JourneyDialog({ game, view, onStart, onClose }: { game: Game; vi
 
 /** O infinito: os dez cenários numa run só, com o recorde dele. */
 function Endless({ view, camp, onStart }: { view: View; camp: boolean; onStart: () => void }) {
-  const t = useT(IDLE), e = t.endless, open = endlessOpen(view.save), best = view.save.endless ?? 0;
+  const t = useT(IDLE), e = t.endless, rare = useRare(), open = endlessOpen(view.save), best = view.save.endless ?? 0;
   return (
     <section aria-label={e.title} className="grid pixel-slot sm:max-lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_1fr]" style={{ "--px-edge": open ? "var(--color-px-gold)" : undefined } as React.CSSProperties}>
       <Postcard place={ENDLESS} open={open} seen={open} wide />
       <div className="flex flex-col gap-2 p-4">
         <h3 className="flex flex-wrap items-baseline justify-between gap-x-6"><span className="font-pixel-display text-pixel-title text-px-gold">{e.title}</span>{open && <span className={best ? "text-dl-text" : "text-px-dim"}>{best ? e.best(best) : e.none}</span>}</h3>
         <p className="text-pretty">{e.text}</p>
+        <p className="text-px-gold">{t.map.rare(`${rare(luckAt(ENDLESS, 1))} – ${rare(luckAt(ENDLESS, LAP * 2))}`)}</p>
         <p className="text-pretty text-px-dim">{e.rank}</p>
         <div className="mt-auto flex pt-1">{open ? <PixelButton gold disabled={!camp} onClick={onStart}>{e.go}</PixelButton> : <p className="flex min-h-11 items-center gap-3 text-pretty text-px-dim"><Lock className="h-4 fill-px-dim" />{e.closed}</p>}</div>
       </div>

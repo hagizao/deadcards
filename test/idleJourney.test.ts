@@ -6,7 +6,8 @@ import { MAX, cleanSave, unfair } from "../src/lib/idle/fair";
 import { Game } from "../src/lib/idle/game";
 import { hourly, weekOf } from "../src/lib/idle/goals";
 import { RESTART, TOP_LEVEL, levelOf, seedsFor, xpAt } from "../src/lib/idle/level";
-import { ENDLESS, FINISHED, HUNTS, LAP, LEG, PARK, PLACES, curveAt, scoreAt, scoreOf, spotLabel, spotOf, topCurve } from "../src/lib/idle/places";
+import { rareShare, rarityRank, rollItem } from "../src/lib/idle/items";
+import { ENDLESS, FINISHED, HUNTS, LAP, LEG, PARK, PLACES, curveAt, luckAt, scoreAt, scoreOf, spotLabel, spotOf, topCurve } from "../src/lib/idle/places";
 import { SEEDS_MAX, canRestart, endlessOpen, farPlace, huntOpen, newSave, parseSave, seedsNow, startOver, startPlace, trainedOf, type Save } from "../src/lib/idle/save";
 
 const NOW = Date.UTC(2026, 11, 28, 15);
@@ -189,7 +190,7 @@ describe("jornada: tela de vitória", () => {
 });
 
 describe("infinito", () => {
-  const card = { MIR: 80, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 }, open: Save = { ...newSave(), far: scoreOf(1, 1), best: 200 };
+  const card = { MIR: 80, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 }, open: Save = { ...newSave(), far: FINISHED, best: 1020 };
   const team = (save: Save) => { const game = new Game(save); game.setHeroes(["a", "b", "c"].map((id) => ({ id, name: id, position: "Frontline", stats: card }))); return game; };
 
   it("em mil ondas passam os dez cenários, cada um com o seu chefão, e a volta seguinte troca o Patrono", () => {
@@ -198,7 +199,19 @@ describe("infinito", () => {
     expect(new Set(legs.map((i) => bigBoss(ENDLESS, (i + 1) * LEG))).size).toBe(10);
     expect(legs.map((i) => sceneOf(createSim(1, giant, { place: ENDLESS, wave: i * LEG })))).toEqual(PLACES.slice(0, PARK + 1).map((p) => p.scene));
     expect([bigBoss(ENDLESS, LAP + LEG), bigBoss(ENDLESS, LAP * 2)]).toEqual([PLACES[0].boss, "mother"]);
-    expect(curveAt(ENDLESS, LAP * 2)).toBeGreaterThan(curveAt(ENDLESS, LAP) * 1.9);
+    expect(curveAt(ENDLESS, LAP * 2)).toBeGreaterThan(curveAt(ENDLESS, LAP) + 200);
+  });
+  it("começa na força da onda 250 do último local e passa do fim dele antes do primeiro chefão", () => {
+    expect(Math.abs(curveAt(ENDLESS, 1) - curveAt(PARK, 250))).toBeLessThanOrEqual(1);
+    expect(curveAt(ENDLESS, LEG + 1)).toBeGreaterThanOrEqual(PLACES[PARK].to);
+  });
+  it("quanto mais longe o local, maior a chance de item de Oracle para cima, e a maior é no infinito", () => {
+    const shares = Array.from({ length: PARK + 1 }, (_, i) => rareShare(luckAt(i, 1)));
+    for (let i = 1; i < shares.length; i++) expect(shares[i]).toBeGreaterThan(shares[i - 1]);
+    expect(rareShare(luckAt(ENDLESS, 1))).toBeGreaterThan(shares[PARK]);
+    expect(luckAt(ENDLESS, 1e5)).toBe(2);
+    const r = { s: 5 }, n = 40_000, got = Array.from({ length: n }, () => rollItem(r, 900, "rats", 2)).filter((i) => rarityRank(i.rarity) >= 3).length / n;
+    expect(Math.abs(got - rareShare(2))).toBeLessThan(0.01);
   });
   it("vencido o chefão, a run segue no cenário seguinte sem voltar a onda", () => {
     const sim = createSim(4, giant, { place: ENDLESS, wave: 98 });
@@ -207,22 +220,22 @@ describe("infinito", () => {
     for (let i = 0; i < 20_000 && sim.wave < 101 && sim.phase !== "dead"; i++) { step(sim); for (const e of sim.events.splice(0)) { expect(e.t).not.toBe("cleared"); if (e.t === "boss") boss = e.boss; } if (sim.wave === 100 && sim.phase === "fight") expect(sceneOf(sim)).toBe("sewer"); if (sim.wave === 100 && sim.phase === "walk") { expect(sceneOf(sim)).toBe("square"); expect(actOf(sim)).toBe(0); } }
     expect(boss).toBe("midboss"); expect(sim.wave).toBe(101); expect(sim.place).toBe(ENDLESS);
   });
-  it("abre com o primeiro local vencido e guarda recorde e semana próprios, sem mexer na jornada", () => {
-    expect(endlessOpen(newSave())).toBe(false); expect(endlessOpen(open)).toBe(true);
+  it("só abre com a jornada vencida, guarda recorde próprio e no ranking fica acima dela", () => {
+    expect(endlessOpen({ ...open, far: FINISHED - 1 })).toBe(false); expect(endlessOpen(open)).toBe(true);
     const shut = team(newSave()); shut.start("endless"); expect(shut.getView().home).toBe(true);
     const game = team(open); game.start("endless");
-    for (let i = 0; i < 6000 && (game.save.endless ?? 0) < 4; i++) { for (const u of game.getSim().units) if (u.side === "hero") u.hp = u.maxHp; game.advance(0.1); }
-    expect(game.save).toMatchObject({ far: open.far, best: 200, endless: 4, week: { best: 4 } });
+    for (let i = 0; i < 6000 && (game.save.endless ?? 0) < 4; i++) { for (const u of game.getSim().units) { if (u.side === "hero") { u.hp = u.maxHp; u.immortal = 9; } else u.hp = Math.min(u.hp, 1); } game.advance(0.1); }
+    expect(game.save).toMatchObject({ far: FINISHED, best: 1020, endless: 4, week: { best: FINISHED + 4 } });
     game.giveUp(); game.again();
     expect(game.getView().place).toBe(ENDLESS);
   });
   it("a força do recorde também sobe por ele, e o servidor confere os dois juntos", () => {
-    const deep: Save = { ...open, endless: 400, best: 400 };
-    expect(cleanSave(deep)).toMatchObject({ endless: 400, best: 400 });
+    const deep: Save = { ...open, endless: 400, best: curveAt(ENDLESS, 400) };
+    expect(cleanSave(deep)).toMatchObject({ endless: 400, best: deep.best });
     expect(cleanSave({ ...deep, endless: 300 })).toBeNull();
     expect(unfair(open, { ...open, endless: 400 }, 5, NOW)).toBe("best");
     expect(unfair(open, { ...open, endless: 100 }, 5, NOW)).toBeNull();
-    expect(parseSave(JSON.stringify({ ...deep, week: { id: 1, best: 401 } })).week).toBeUndefined();
+    expect(parseSave(JSON.stringify({ ...deep, week: { id: 1, best: FINISHED + 401 } })).week).toBeUndefined();
   });
   it("time forte pode ganhar mais almas por minuto que o time do começo", () => {
     const far: Save = { ...newSave(), far: FINISHED, best: 1020 }, hour = hourly(1020) * 6;

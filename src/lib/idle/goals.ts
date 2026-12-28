@@ -2,7 +2,7 @@ import { COSMETICS } from "./cosmetics";
 import { depth, pick, rand, type Rng } from "./items";
 import { JEWELS } from "./jewels";
 import { levelOf } from "./level";
-import { ENDLESS, HUNTS, LEG, PARK, PLACES, scoreOf, spotOf, topCurve } from "./places";
+import { ENDLESS, HUNTS, LEG, PARK, PLACES, endlessScore, scoreOf, spotOf, topCurve } from "./places";
 import type { Save } from "./save";
 import { dayOf } from "./shop";
 
@@ -103,7 +103,7 @@ export const huntOf = (s: Save, now: number): Hunt => (s.hunt?.id === weekOf(now
 export const weekOf = (now: number) => Math.floor((dayOf(now) + 3) / 7);
 /** Quando a semana acaba. */
 export const weekEnd = (now: number) => ((weekOf(now) + 1) * 7 - 3) * 86_400_000 + 3 * 3_600_000;
-/** A maior onda do infinito nesta semana. */
+/** O ponto mais longe da semana: o da jornada ou, depois dela, o do infinito. */
 export type Week = { id: number; best: number };
 
 const whole = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0;
@@ -116,7 +116,7 @@ export function cleanGoals(s: Save): Pick<Save, "chest" | "daily" | "life" | "ma
     chest: c && Number.isFinite(c.min) && c.min >= 0 && Number.isFinite(c.at) && whole(c.n) ? { min: Math.min(CHEST_FULL, c.min), at: c.at, n: c.n } : undefined,
     daily: d && whole(d.day) && Array.isArray(d.count) && d.count.length === CONTRACTS && d.count.every(whole) && Array.isArray(d.paid) ? { day: d.day, count: [...d.count], paid: [...new Set(d.paid)].filter((i) => whole(i) && i < CONTRACTS) } : undefined,
     life: Object.keys(life).length ? life : undefined, marks: marks && Object.keys(marks).length ? marks : undefined,
-    week: w && whole(w.id) && whole(w.best) && w.best <= (s.endless ?? 0) ? { id: w.id, best: w.best } : undefined,
+    week: w && whole(w.id) && whole(w.best) && w.best <= Math.max(top, s.endless ? endlessScore(s.endless) : 0) ? { id: w.id, best: w.best } : undefined,
     hunt: h && whole(h.id) && whole(h.best) && h.best <= PLACES[HUNTS[0]].waves && spotOf(top).place >= PARK ? { id: h.id, best: h.best, ...(h.won === true && { won: true }) } : undefined,
   };
 }
