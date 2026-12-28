@@ -7,7 +7,7 @@ import { copies, storedOf } from "../../lib/idle/save";
 import type { Haul } from "../../lib/idle/rewards";
 import { playSound } from "../../lib/idle/sound";
 import { IDLE } from "../../lib/idle/text";
-import { rarityOf } from "../../lib/idle/view";
+import { rarityOf, slotFrame } from "../../lib/idle/view";
 import { Progress } from "./GoalsDialog";
 import { BulkDialog, TidyUp } from "./BulkDialog";
 import { ItemIcon, ItemName, PixelButton, Soul } from "./pixel";
@@ -35,7 +35,7 @@ export function ChestDialog({ game, view, onClose }: { game: Game; view: View; o
             <ul className="grid w-full gap-x-6 gap-y-3 text-left sm:grid-cols-2">
               {haul.items.map((item) => { const tier = rarityOf(item.rarity), here = left.has(item.uid); return (
                 <li key={item.uid} className={`flex min-w-0 items-center gap-3 bg-px-well pr-3 ${here ? "" : "opacity-55"}`}>
-                  <span className="flex size-11 shrink-0 items-center justify-center pixel-slot" style={{ "--px-edge": tier.c, "--px-tint": tier.c } as React.CSSProperties}><ItemIcon item={item} className="size-9" /></span>
+                  <span className="flex size-11 shrink-0 items-center justify-center pixel-slot" {...slotFrame(tier.c)}><ItemIcon item={item} className="size-9" /></span>
                   <span className="flex min-w-0 flex-col"><span className="truncate" style={{ color: tier.c }}><ItemName item={item} /></span><span className="truncate text-px-dim">{tier.name}, {t.foundAt(item.wave).toLocaleLowerCase(locale)}</span><span className={here ? "" : "text-px-dim"}>{here ? t.store.have(count.get(item.def) ?? 0) : t.store.gone}</span></span>
                 </li>
               ); })}

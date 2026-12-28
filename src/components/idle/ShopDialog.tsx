@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useT } from "../../lib/i18n";
 import { cosmetic } from "../../lib/idle/cosmetics";
 import type { Game, View } from "../../lib/idle/game";
-import { PLANK, drawBeam, drawCabinet, drawNiche, onPaper } from "../../lib/idle/furnitureArt";
+import { PLANK, drawBeam, drawCabinet, drawNiche } from "../../lib/idle/furnitureArt";
 import { FRONT, STALL, drawShopfront } from "../../lib/idle/hideoutArt";
 import { relicOf, setOf, slotOf } from "../../lib/idle/items";
 import { jewelIcon } from "../../lib/idle/jewelArt";
@@ -12,7 +12,7 @@ import { dayOf, gearOf, nextStock, type Offer } from "../../lib/idle/shop";
 import { playSound } from "../../lib/idle/sound";
 import { lookIcon } from "../../lib/idle/sprites";
 import { IDLE } from "../../lib/idle/text";
-import { rankTier } from "../../lib/idle/view";
+import { nameOnPaper, rankTier } from "../../lib/idle/view";
 import { JewelEffect } from "./Jewel";
 import { ItemBonus, ItemIcon, ItemName, LookPerks, PixelButton, Shard, Soul } from "./pixel";
 import { GRAIN, Paper, Texture } from "./Texture";
@@ -124,7 +124,7 @@ function Sheet({ offer: o, view, camp, onBuy }: { offer: Offer; view: View; camp
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-5">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <h3 className="font-pixel-display text-pixel-title text-balance" style={{ color: onPaper(tier.c) }}><OfferName offer={o} best={save.best} /></h3>
+        <h3 className="font-pixel-display text-pixel-title text-balance" style={nameOnPaper(tier.c)}><OfferName offer={o} best={save.best} /></h3>
         <p className="text-px-paper-dim">{kind}, {tier.name}</p>
         {item ? <>
           <p className="flex flex-wrap gap-x-4 empty:hidden"><ItemBonus item={item} /></p>

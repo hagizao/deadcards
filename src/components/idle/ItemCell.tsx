@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useT } from "../../lib/i18n";
 import { slotOf, type Item } from "../../lib/idle/items";
 import { IDLE } from "../../lib/idle/text";
-import { rarityOf } from "../../lib/idle/view";
+import { rarityOf, slotFrame } from "../../lib/idle/view";
 import { ItemIcon, ItemName } from "./pixel";
 
 export const Lock = ({ open, className }: { open?: boolean; className: string }) => <svg viewBox="0 0 7 8" aria-hidden className={`shrink-0 ${className}`} shapeRendering="crispEdges"><path d={open ? "M2 0h3v1h1v1H5V1H2v3h5v4H0V4h1V1h1z" : "M2 0h3v1h1v3h1v4H0V4h1V1h1zM2 1v3h3V1z"} /></svg>;
@@ -12,7 +12,7 @@ export function ItemCell({ item, on, count = 1, dim, disabled, more, note, child
   const t = useT(IDLE), c = rarityOf(item.rarity).c;
   return (
     <li className="flex">
-      <button type="button" aria-pressed={on} disabled={disabled} title={note} onClick={onClick} style={{ "--px-edge": on ? "var(--color-dl-text)" : c, "--px-tint": c } as React.CSSProperties}
+      <button type="button" aria-pressed={on} disabled={disabled} title={note} onClick={onClick} {...slotFrame(c, on)}
         className={`relative flex aspect-square w-full min-w-0 cursor-pointer items-center justify-center pixel-slot transition-[filter] hover:brightness-150 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 disabled:cursor-not-allowed disabled:brightness-60 ${on ? "bg-px-face" : dim ? "brightness-75 saturate-75" : ""}`}>
         <ItemIcon item={item} className="size-9" />
         <span className="sr-only"><ItemName item={item} />, {t.slots[slotOf(item)]}{item.lock && `, ${t.tidy.locked}`}{count > 1 && `, ${t.store.have(count)}`}{more}</span>

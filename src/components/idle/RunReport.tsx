@@ -5,7 +5,7 @@ import { heroFace, short, type HeroSkin } from "../../lib/idle/render";
 import { IDLE } from "../../lib/idle/text";
 import { cosmetic } from "../../lib/idle/cosmetics";
 import { lookIcon } from "../../lib/idle/sprites";
-import { lookTier, rarityOf } from "../../lib/idle/view";
+import { lookTier, rarityOf, slotFrame } from "../../lib/idle/view";
 import { usePrefs } from "../../lib/idle/prefs";
 import { askNotify, useNotifyPermission } from "./useFallAlert";
 import { ItemIcon, ItemName, PixelButton, Soul } from "./pixel";
@@ -82,7 +82,7 @@ export function RunReport({ view, skins, names, onHome, onAgain }: { view: View;
           <ul className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
             {run.looks.map(({ key, souls }, i) => { const look = cosmetic(key)!, tier = lookTier(look); return (
               <li key={i} className="flex min-w-0 items-center gap-3">
-                <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden pixel-slot" style={{ "--px-edge": tier.c, "--px-tint": tier.c } as React.CSSProperties}><img src={lookIcon(look)} alt="" className="size-11 max-w-none pixelated" /></span>
+                <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden pixel-slot" {...slotFrame(tier.c)}><img src={lookIcon(look)} alt="" className="size-11 max-w-none pixelated" /></span>
                 <span className="flex min-w-0 flex-col"><span className="truncate" style={{ color: tier.c }}>{t.looks[key]}</span><span className="truncate text-px-dim">{souls ? t.look.again(souls.toLocaleString(locale)) : tier.name}</span></span>
               </li>
             ); })}
@@ -96,7 +96,7 @@ export function RunReport({ view, skins, names, onHome, onAgain }: { view: View;
           <ul className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
             {finds.map((item) => { const tier = rarityOf(item.rarity); return (
               <li key={item.uid} className="flex min-w-0 items-center gap-3">
-                <span className="flex size-11 shrink-0 items-center justify-center pixel-slot" style={{ "--px-edge": tier.c, "--px-tint": tier.c } as React.CSSProperties}><ItemIcon item={item} className="size-9" /></span>
+                <span className="flex size-11 shrink-0 items-center justify-center pixel-slot" {...slotFrame(tier.c)}><ItemIcon item={item} className="size-9" /></span>
                 <span className="flex min-w-0 flex-col"><span className="truncate" style={{ color: tier.c }}><ItemName item={item} /></span><span className="truncate text-px-dim">{tier.name}, {t.foundAt(item.wave).toLocaleLowerCase(locale)}</span></span>
               </li>
             ); })}

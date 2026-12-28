@@ -191,9 +191,30 @@
   animation: pixel-hover 2.4s steps(3) infinite alternate;
 }
 @keyframes pixel-hover { to { translate: 0 -9px; } }
+@keyframes pixel-gleam { from { background-position: 100% 0; } 28%, to { background-position: 0 0; } }
+@keyframes pixel-spark { 0%, 20% { transform: scale(0); } 34% { transform: scale(1); } 52%, to { transform: scale(0); } }
 @layer utilities {
-  :root[data-fx="2"] :is(.pixel-drift, .pixel-twinkle, .pixel-hover) { animation: none; }
-  @media (prefers-reduced-motion: reduce) { .pixel-drift, .pixel-twinkle, .pixel-hover { animation: none; } }
+  /* lendário: a única peça branca, com um halo em volta, uma faísca no canto e um reflexo que passa de tempos em tempos */
+  .pixel-slot[data-legend] {
+    position: relative;
+    box-shadow:
+      -2px 0 0 var(--px-edge), 2px 0 0 var(--px-edge), 0 -2px 0 var(--px-edge), 0 2px 0 var(--px-edge),
+      0 0 0 4px color-mix(in oklab, var(--px-tint) 26%, transparent);
+    &:not([aria-pressed="true"]) { background: radial-gradient(circle at 50% 40%, color-mix(in oklab, var(--px-tint) 46%, var(--color-px-well)), color-mix(in oklab, var(--px-tint) 12%, var(--color-px-well)) 78%); }
+    &::before, &::after { content: ""; position: absolute; pointer-events: none; }
+    &::before {
+      top: 2px; left: 2px; width: 10px; height: 10px;
+      background: linear-gradient(#fff 0 0) 50% 0 / 2px 100% no-repeat, linear-gradient(#fff 0 0) 0 50% / 100% 2px no-repeat;
+      animation: pixel-spark 4.8s steps(5) infinite;
+    }
+    &::after {
+      inset: 0;
+      background: linear-gradient(110deg, transparent 42%, rgb(255 255 255 / 0.5) 42% 50%, transparent 50% 54%, rgb(255 255 255 / 0.28) 54% 57%, transparent 57%) 150% 0 / 300% 100% no-repeat;
+      animation: pixel-gleam 4.8s linear infinite;
+    }
+  }
+  :root[data-fx="2"] :is(.pixel-drift, .pixel-twinkle, .pixel-hover, .pixel-slot[data-legend]::before, .pixel-slot[data-legend]::after) { animation: none; }
+  @media (prefers-reduced-motion: reduce) { .pixel-drift, .pixel-twinkle, .pixel-hover, .pixel-slot[data-legend]::before, .pixel-slot[data-legend]::after { animation: none; } }
 }
 /* mochila: as mesmas peças, em couro */
 @utility pixel-tan {

@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { useLocale, useT } from "../../lib/i18n";
-import { onPaper } from "../../lib/idle/furnitureArt";
 import type { Game, HeroInfo, View } from "../../lib/idle/game";
 import { jewelIcon } from "../../lib/idle/jewelArt";
 import { JEWELS, jewel, type JewelKey, type JewelSlot } from "../../lib/idle/jewels";
 import { dropJewel, jewelSale, jewelScrap, wearJewel } from "../../lib/idle/save";
 import { IDLE } from "../../lib/idle/text";
-import { rankTier } from "../../lib/idle/view";
+import { nameOnPaper, rankTier } from "../../lib/idle/view";
 import { Collection } from "./Collection";
 import { JewelEffect } from "./Jewel";
 import { Iron, PixelButton, Shard, Soul } from "./pixel";
@@ -21,7 +20,7 @@ export function JewelBox({ game, view, heroes, hero, slot, onShop }: { game: Gam
   return (
     <Collection title={`${t.jewel.title}: ${t.jewelSlots[slot]}`} count={t.jewel.count(owned.length, JEWELS.length)} label={t.jewelSlots[slot]} hint={t.jewel.hint} missing={t.jewel.missing}
       list={list.map((j) => ({ key: j.key, name: t.jewels[j.key], tier: rankTier(j.rank), icon: jewelIcon(j), mine: owned.includes(j.key) }))} open={open.key} onChoose={(key) => { setChosen(key as JewelKey); setAsking(null); }}>
-      <p className="text-pretty" style={{ color: onPaper(tier.c) }}>{t.jewels[open.key]}</p>
+      <p className="text-pretty" style={nameOnPaper(tier.c)}>{t.jewels[open.key]}</p>
       <p className="text-px-paper-dim">{tier.name}</p>
       <p className="text-pretty"><JewelEffect jewel={open} /></p>
       {!has ? <p className="text-px-paper-dim">{t.jewel.missing}</p> : on ? <p className="text-px-paper-dim">{t.look.wearing}</p> : other >= 0 && <p className="text-pretty text-px-apple-dark">{t.look.wornBy(heroes[other].name)}</p>}

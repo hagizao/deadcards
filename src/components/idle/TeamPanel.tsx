@@ -14,7 +14,7 @@ import { artSprite, heroSprite, lookIcon } from "../../lib/idle/sprites";
 import { IDLE } from "../../lib/idle/text";
 import { jewelIcon } from "../../lib/idle/jewelArt";
 import { JEWEL_SLOTS, jewel, type JewelSlot } from "../../lib/idle/jewels";
-import { lookTier, rankTier, rarityOf } from "../../lib/idle/view";
+import { lookTier, rankTier, rarityOf, slotFrame } from "../../lib/idle/view";
 import { STAT_NAMES } from "../../lib/statNames";
 import { Branch, IconTab } from "./DrawerTab";
 import { ItemIcon, PixelButton } from "./pixel";
@@ -57,7 +57,7 @@ function HeroRow({ info, skin, special, view, hero, wide, picked, onPick, onTree
         return (
           <button key={slot} type="button" aria-pressed={on} aria-label={`${name}, ${t.slots[slot]}`} title={t.slots[slot]} onClick={() => onPick(slot)}
             className={`${slotBtn} ${wide ? "h-10!" : ""} ${whole ? "" : "sm:w-10"} ${on ? "bg-px-face" : ""}`}
-            style={{ "--px-edge": on ? "var(--color-dl-text)" : item ? rarityOf(item.rarity).c : undefined, "--px-tint": item ? rarityOf(item.rarity).c : undefined } as React.CSSProperties}>
+            {...slotFrame(item && rarityOf(item.rarity).c, on)}>
             {item ? <ItemIcon item={item} className="size-9" /> : <SlotShape slot={slot} />}
           </button>
         );
@@ -142,7 +142,7 @@ function Adorn({ on, place, who, name, tier, icon, shape, onClick }: { on: boole
   const t = useT(IDLE);
   return (
     <button type="button" aria-pressed={on} aria-label={`${who}, ${place}: ${name ?? t.empty}`} title={name ? `${place}: ${name}` : place} onClick={onClick} className={`${slotBtn} ${on ? "bg-px-face" : ""}`}
-      style={{ "--px-edge": on ? "var(--color-dl-text)" : tier, "--px-tint": tier } as React.CSSProperties}>
+      {...slotFrame(tier, on)}>
       {icon ? <img src={icon} alt="" className="size-11 max-w-none pixelated" /> : <svg viewBox="0 0 12 12" aria-hidden className="size-7 fill-px-rim" shapeRendering="crispEdges"><path d={shape} /></svg>}
     </button>
   );
