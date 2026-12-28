@@ -164,6 +164,9 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-27: Cards Game, equipamento no boneco: chapéu, casaco, botas e arma da mochila aparecem no herói, com o detalhe na cor da raridade. O casaco fica aberto na frente e a arma vai presa nas costas, para o herói continuar reconhecível e com os golpes dele. O cosmético ganha do equipamento no mesmo lugar. Substitui a regra de mostrar só o brilho da arma.
 - 2026-12-27: Cards Game, ferro e estilhaços à vista no palco, em cima da mochila (no celular, ao lado dela), com o número dando um pulo a cada ganho. Pedido do dono: não dava para saber se estavam entrando.
 - 2026-12-27: Cards Game, música nova: valsa sombria de piano em ré menor, com cordas, coro e tímpanos no meio e volta ao piano sozinho. O clima vem da faixa de inverno do Deadlock, a pedido do dono, mas a melodia é nossa e não tem nada de Natal. Continua composta em código, sem arquivo.
+- 2026-12-27: Cards Game, costas do herói: a arma do equipamento é pintada antes de tudo; a mochila, o cabelo e a capa do herói e o cosmético das costas ficam por cima dela.
+- 2026-12-27: Cards Game, lendário é branco pérola, com halo, faísca no canto e um reflexo que passa a cada cinco segundos. O azul do Eternus continua só nas cartas do site. No papel, o nome vai em branco com contorno de tinta. Movimento reduzido e "menos efeitos" param a animação.
+- 2026-12-27: Cards Game, forja começa com as 27 peças fechadas. O recorde abre uma na onda 10, 30, 50, 70 e 90 e duas a cada vinte ondas a partir da 110, até a 310, em ordem sorteada por pessoa (a primeira é sempre equipamento). Só se forja peça aberta. Peça que a pessoa já tem aparece aberta.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.
