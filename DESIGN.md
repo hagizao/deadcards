@@ -219,6 +219,8 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-28: Cards Game, chefão da semana: aberto para todos desde a primeira run, sem render mais do que a pessoa já alcançou.
 - 2026-12-28: Cards Game, Patronos: o Rei Oculto e a Arquimãe têm duas vidas, como no Deadlock. Dois losangos embaixo do medalhão mostram quantas faltam, e a segunda forma (a esfera de madeira em brasa e o rosto de pedra rachada) só aparece na segunda vida.
 - 2026-12-28: Cards Game, widget do OBS: um link secreto nos Ajustes mostra só a run, sem menu nem site em volta. Entre uma run e outra fica parado na vitória ou na derrota. Quem tem o link só assiste, e dá para trocar o link quando quiser.
+- 2026-12-28: Cards Game, troca de carta: o filtro tem só Frontline, Carry e Suporte, pela função do herói (lista em `src/lib/idle/cast.ts`). É um guia para achar a carta; na luta vale a posição dela.
+- 2026-12-28: Cards Game, janelas: no desktop a página rola com uma janela do jogo aberta, e ela vai junto com o palco. As setas da Jornada ficam presas no alto da foto.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.
