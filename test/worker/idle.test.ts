@@ -30,8 +30,8 @@ describe("Cards Game: progresso na conta", () => {
     expect(got).toMatchObject({ user: userId, rev: "rev-00000001", save: { cards: { p1: { xp: 500, tree: ["MIR-root"] } } } });
     // resposta perdida: mandar de novo não dá erro
     expect((await put(cookie, card(500), null, "rev-00000001")).status).toBe(200);
-    expect((await put(cookie, card(500), "rev-00000001", "rev-00000002")).status).toBe(200);
-    expect(await put(cookie, card(500), "rev-00000001", "rev-00000003")).toEqual({ status: 409, code: "stale" });
+    expect((await put(cookie, card(500, ["MIR-root"]), "rev-00000001", "rev-00000002")).status).toBe(200);
+    expect(await put(cookie, card(500, ["MIR-root"]), "rev-00000001", "rev-00000003")).toEqual({ status: 409, code: "stale" });
     expect((await get(cookie)).rev).toBe("rev-00000002");
   });
 
