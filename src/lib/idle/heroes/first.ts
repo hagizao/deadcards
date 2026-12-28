@@ -1,7 +1,7 @@
 import { mix, turned, type Brush, type Pt } from "../brush";
 import { ahead, at, boom, casings, dot, pellets, repeat, sculpt, volley, bullet, fist as hitFist, line, ring, slam, smooth, type Fx, type HeroArt, type Spot } from "./kit";
 import { dressed } from "../dye";
-import { onBack, onHead } from "./gear";
+import { covered, onBack, onChest, onFoot, onHead } from "./gear";
 
 /** Os quatro primeiros, com corpos próprios: gigante, arqueiro baixo, dupla e fantasma. */
 
@@ -16,6 +16,7 @@ function legs(b: Brush, o: Legs, phase: number | null, spread = 0) {
     b.limb(hx, o.hip, kx, ky, o.r, o.r * 0.86, pants);
     b.limb(kx, ky, fx, fy - 2, o.r * 0.86, o.r * 0.7, pants);
     b.box(fx - 2, fy - 2, w, 3, shoe); b.box(fx - 2, fy - 2, w - 2, 1, mix(shoe, "#ffffff", 0.25)); b.box(fx - 2, fy, w, 1, mix(shoe, "#0d0916", 0.5));
+    onFoot(b, b.outfit?.wear, kx, ky, fx, fy, o.r * 0.76, w, near);
   }
 }
 
@@ -81,9 +82,10 @@ function abramsBody(b: Brush, o: AbramsPose) {
   b.box(5 + x, -32 + dy, 2, 11, C.tie); b.box(4 + x, -32 + dy, 4, 2, mix(C.tie, "#ffffff", 0.25));
   b.limb(-9 + x, -31 + dy, 1 + x, -21 + dy, 1, 1, C.leather); b.box(-3 + x, -28 + dy, 4, 6, "#5e3519"); b.box(-3 + x, -28 + dy, 4, 1, "#b87a44");
   b.box(-10 + x, -20 + dy, 21, 2, "#5e3519"); b.box(4 + x, -20 + dy, 3, 2, C.gold);
+  if (b.outfit) onChest(b, b.outfit.wear, { x, sh: -33 + dy, hip: -18 + dy, w: 12, hw: 10, sway: sway * 0.5 });
   // gola alta e cabeça
   b.poly([[-7 + x, -40 + dy], [-1 + x, -37 + dy], [0 + x, -30 + dy], [-9 + x, -31 + dy]], C.coat);
-  const head = b.outfit?.wear.hat ? AB_BARE : AB_HEAD;
+  const head = covered(b.outfit?.wear) ? AB_BARE : AB_HEAD;
   b.map(-2 + x, -43 + dy, head, { h: C.hair, H: "#3b3a58", s: C.skin, S: "#a9caf7", d: "#4f74bd", k: "#141021", w: "#ffffff", o: C.horn });
   b.poly([[-2 + x, -34 + dy], [3 + x, -31 + dy], [1 + x, -27 + dy], [-5 + x, -31 + dy]], mix(C.coat, "#ffffff", 0.14));
   b.poly([[10 + x, -36 + dy], [12 + x, -33 + dy], [9 + x, -28 + dy], [8 + x, -32 + dy]], C.coat);
@@ -196,6 +198,7 @@ function talonBody(b: Brush, o: TalonPose) {
   b.poly([[0 + x, -22 + dy], [8 + x, -22 + dy], [8 + x, -13 + dy], [5 + x, -13 + dy]], C.cloth);
   b.poly([[-7 + x, -11 + dy], [5 + x, -11 + dy], [6 + sway + air, -6 + dy - air], [-9 + sway - air, -4 + dy - air]], C.apron);
   b.box(-9 + x, -12 + dy, 17, 2, "#5f3420"); b.box(4 + x, -12 + dy, 4, 4, "#c23b2c"); b.box(4 + x, -12 + dy, 4, 1, "#ef8060"); b.box(-2 + x, -12 + dy, 2, 2, C.gold);
+  if (b.outfit) onChest(b, b.outfit.wear, { x: x - 0.5, sh: -22 + dy, hip: -11 + dy, w: 8.5, hw: 7, sway: sway * 0.5 });
   // cabeça e mechas compridas
   b.map(-3 + x, -31 + dy, GT_HEAD, { h: "#d9d3c8", H: C.hair, s: C.skin, S: "#d08d5c", d: "#7a452c", k: "#3a2018", w: "#fff6e0", g: "#3aa85a", G: "#5ad07a" });
   if (b.outfit) onHead(b, b.outfit.wear, -3 + x, -31 + dy, GT_HEAD, sway);
@@ -292,6 +295,7 @@ function moBody(b: Brush, o: MoPose) {
     for (const [sx, sy, w, h] of [[-14, -22, 4, 3], [-11, -28, 3, 2], [-16, -16, 3, 3]]) b.box(sx + x, sy + dy, w, h, C.spot);
     b.box(1 + x, -14 + dy, 4, 1, "#a08c60"); b.box(-3 + x, -10 + dy, 5, 1, "#a08c60");
     b.poly([[-14 + x, -11 + dy], [13 + x, -11 + dy], [14, -4 + dy], [-14, -4 + dy]], C.pants); b.poly([[-2 + x, -12 + dy], [6 + x, -12 + dy], [8 + x, -3 + dy], [3 + x, -6 + dy], [-2 + x, -2 + dy]], "#8a74d0"); b.ball(2 + x, -11 + dy, 3, 2, "#a08ce0");
+    if (b.outfit) onChest(b, b.outfit.wear, { x, sh: -28 + dy, hip: -11 + dy, w: 12, hw: 12, sway: 0 });
     // as peças do armário vão no Krill, que é quem tem rosto à mostra; nas costas, no Mo
     // Krill no ombro
     const ka = o.krillAim ?? 0.12, kx = -9 + x - (o.kick ?? 0), ky = -33 + dy;
@@ -408,6 +412,7 @@ function vindictaBody(b: Brush, o: VindictaPose) {
   // casaco vermelho, gola e fivela
   b.poly([[-7 + x, -29 + dy], [7 + x, -29 + dy], [6 + x, -19 + dy], [-6 + x, -19 + dy]], C.coat); b.box(-6 + x, -21 + dy, 12, 3, "#1b141e"); b.box(1 + x, -21 + dy, 4, 3, "#d8dfe8"); b.box(2 + x, -20 + dy, 2, 1, "#1b141e");
   for (let i = 0; i < 3; i++) { b.limb(-6 + i * 2 + x, -18 + dy, -8 + i * 2 + x, -13 + dy, 0.7, 0.4, "!#a56a3c"); }
+  if (b.outfit) onChest(b, b.outfit.wear, { x, sh: -29 + dy, hip: -18 + dy, w: 6.5, hw: 5, sway: w(3) * 0.5 });
   // cabeça e gola pontuda
   b.map(-4 + x, -39 + dy, VI_HEAD, { h: C.hair, H: C.hairIn, s: C.skin, S: "#a8d8fa", d: "#4477b8", k: "#162a55", w: "#f4ffff", m: "#27406f" });
   b.poly([[-5 + x, -30 + dy], [6 + x, -30 + dy], [9 + x, -27 + dy], [2 + x, -25 + dy], [-7 + x, -26 + dy]], C.collar); b.box(1 + x, -28 + dy, 2, 2, "#e0b04a");

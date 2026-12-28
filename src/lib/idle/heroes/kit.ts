@@ -1,6 +1,6 @@
 import { mix, turned, type Brush, type Pt } from "../brush";
 import { dyer, paletteOf } from "../dye";
-import { onBack, onHead } from "./gear";
+import { covered, onBack, onChest, onFoot, onHead, onShoulder } from "./gear";
 
 /**
  * Peças comuns dos heróis em pixel: o corpo articulado, as armas e os efeitos dos golpes.
@@ -103,6 +103,7 @@ function legs(b: Brush, r: Rig, p: Placed, phase: number | null, spread: number,
     b.limb(hx, p.hip, kx, ky, r.leg, r.leg * 0.86, pants);
     b.limb(kx, ky, fx, fy - 2, r.leg * 0.86, r.leg * 0.68, shin);
     b.box(fx - 2, fy - 2, w, 3, shoe); b.box(fx - 2, fy - 2, w - 2, 1, mix(shoe, "#ffffff", 0.25)); b.box(fx - 2, fy, w, 1, mix(shoe, INK, 0.5));
+    onFoot(b, b.outfit?.wear, kx, ky, fx, fy, r.leg * 0.76, w, near);
   }
 }
 
@@ -133,16 +134,18 @@ export function figure(b: Brush, rig: Rig, o: Pose) {
   if (!r.noLegs) legs(b, r, p, o.phase ?? null, o.spread ?? 0, o.kick);
   b.poly([[-r.w + x, sh + 1], [-r.w * 0.5 + x, sh - 1], [r.w * 0.6 + x, sh - 1], [r.w + x, sh + 1], [r.hw + 1 + x * 0.7, hip + 2], [-r.hw - 1 + x * 0.7, hip + 2]], r.body);
   on(true); r.low?.(b, p); r.chest?.(b, p); off();
-  const [hx, hy] = o.head ?? [0, 0], h = r.head, rows = (worn?.hat && h.bare) || h.rows;
+  if (worn) onChest(b, worn, { x, sh, hip, w: r.w, hw: r.hw, sway: p.sway * 0.5 });
+  const [hx, hy] = o.head ?? [0, 0], h = r.head, rows = (covered(worn) && h.bare) || h.rows;
   const top = { ...p, x: x + hx + (h.x ?? 0), sh: sh + hy + (h.y ?? 0) };
   on(false); b.map(top.x - 4, top.sh + 1 - rows.length, rows, h.colors);
-  on(true); if (!worn?.hat) r.cap?.(b, top); r.hat?.(b, top); off();
+  on(true); if (!covered(worn)) r.cap?.(b, top); r.hat?.(b, top); off();
   if (worn) onHead(b, worn, top.x - 4, top.sh + 1 - rows.length, rows, p.sway, h.rows);
   if (forward) farArm();
   r.gun?.(b, near[0], near[1], aim, p);
   const e = elbow(ns[0], ns[1], near[0], near[1], len, 1);
   b.limb(...ns, ...e, r.arm, r.arm * 0.88, r.sleeve, true); b.limb(...e, ...near, r.arm * 0.88, r.arm * 0.68, r.fore ?? r.sleeve);
   b.ball(near[0], near[1], r.arm * 0.74, r.arm * 0.74, r.hand);
+  if (worn) onShoulder(b, worn, ns[0], ns[1], r.arm);
   on(true); if (worn?.back !== "scarf") r.neck?.(b, p); r.front?.(b, p); off();
   b.flip = false; b.tint = null; b.upside = 0; b.lift = 0;
 }

@@ -1,12 +1,12 @@
 import { mix } from "./brush";
-import type { Part, Wardrobe } from "./wardrobe";
+import type { Dress, Part } from "./wardrobe";
 
 /** Troca de cor das roupas: descobre a que pedaço do boneco uma cor pertence e pinta guardando claro e escuro. */
 
 /** As cores que cada pedaço usa no desenho original; a primeira é a principal. */
 export type Palette = { own: Map<string, Part>; main: Partial<Record<Part, string>>; /** Olhos, boca e o que nunca muda. */ keep: Set<string>; /** De que pedaço é cada membro, mesmo quando duas roupas têm a mesma cor. */ limb: Partial<Record<Limb, Part>> };
 type Limb = "body" | "sleeve" | "fore" | "hand" | "pants" | "shin" | "shoe";
-export type Outfit = { wear: Wardrobe; /** Anota as cores de cada pedaço, para o armário mostrar só o que o herói tem. */ seen?: Map<Part, Map<string, number>> };
+export type Outfit = { wear: Dress; /** Anota as cores de cada pedaço, para o armário mostrar só o que o herói tem. */ seen?: Map<Part, Map<string, number>> };
 
 const rgb = (hex: string) => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
 const lum = (hex: string) => { const [r, g, b] = rgb(hex); return (r * 0.3 + g * 0.59 + b * 0.11) / 255; };

@@ -11,14 +11,14 @@ import { SPECIALS, type Form } from "./specials";
 import { boom, dot, later, line, oval, ring, smooth, type ArtPose, type Fx, type HeroArt, type Move, type Spot } from "./heroes/kit";
 import { GROUND, TILE, VIEW_H, sceneArt } from "./scenes";
 import { artSprite, canvas, crowSprite, foeSprite, heroSprite, pianoSprite, shade, urnSprite, type HeroLook, type Sprite } from "./sprites";
-import type { Wardrobe } from "./wardrobe";
+import type { Dress } from "./wardrobe";
 import { ARM_COLOR, TREE, type Talent } from "./tree";
 
 /** Desenho do jogo idle: lê o estado do motor e os acontecimentos dele, e pinta tudo num canvas pequeno que é ampliado sem borrar. */
 
 const ROW_Y = [148, 158, 168];
 
-export type HeroSkin = { look: HeroLook; /** Herói do Deadlock da carta: com desenho pronto, ele substitui o boneco genérico. */ hero?: string; /** Cor do time, no anel do chão. */ ring: string; /** O que o armário da carta mudou no boneco. */ wear?: Wardrobe; aura?: Aura };
+export type HeroSkin = { look: HeroLook; /** Herói do Deadlock da carta: com desenho pronto, ele substitui o boneco genérico. */ hero?: string; /** Cor do time, no anel do chão. */ ring: string; /** O que o armário da carta mudou no boneco. */ wear?: Dress; aura?: Aura };
 type Particle = { x: number; y: number; vx: number; vy: number; g: number; life: number; max: number; size: number; color: string; add?: boolean };
 type Float = { x: number; y: number; text: string; color: string; life: number; big: boolean; /** Palavra, na fonte do jogo. */ word?: boolean };
 type Shot = { x0: number; y0: number; x1: number; y1: number; life: number; max: number; color: string; kind: "bolt" | "bomb" | "crow" | "beam" | "zap" };

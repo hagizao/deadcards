@@ -142,7 +142,9 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
 
   const skins = useMemo(() => cards.map((p, i): HeroSkin => {
     // o cosmético vestido no jogo cobre a peça escolhida no Editor, e a cor escolhida lá era para aquela peça
-    const worn = save.worn?.[i], wear = worn ? { ...p?.skin, ...(worn.hat && { hat: worn.hat, hatColor: undefined }), ...(worn.face && { face: worn.face, faceColor: undefined }), ...(worn.back && { back: worn.back, backColor: undefined }) } : p?.skin;
+    // o equipamento da mochila entra por baixo do cosmético, e o capacete dele também cobre o chapéu do Editor
+    const kit = Object.fromEntries(SLOTS.slice(0, 4).flatMap((k) => { const it = save.gear[i][k], set = it && setOf(it); return set ? [[k, { set, rim: rarityOf(it.rarity).c }]] : []; }));
+    const worn = save.worn?.[i], wear = worn || Object.keys(kit).length ? { ...p?.skin, kit, ...(kit.head && { hat: undefined }), ...(worn?.hat && { hat: worn.hat, hatColor: undefined }), ...(worn?.face && { face: worn.face, faceColor: undefined }), ...(worn?.back && { back: worn.back, backColor: undefined }) } : p?.skin;
     const h = hash(p?.id ?? String(i)), gear = save.gear[i], c1 = p?.c1 ?? "#7a7f8a", c2 = p?.c2 ?? "#cfd3da";
     return {
       hero: p?.hero, ring: shade(c1, 0.25),

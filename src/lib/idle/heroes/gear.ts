@@ -1,6 +1,7 @@
 import { mix, type Brush, type Pt } from "../brush";
 import { cosmetic, type Back, type Face, type Hat } from "../cosmetics";
-import type { Wardrobe } from "../wardrobe";
+import type { SetKey } from "../items";
+import type { Dress, Wardrobe } from "../wardrobe";
 
 /** As peças de cabeça, rosto e costas, que servem em qualquer herói. A cor de cada uma está em cosmetics.ts. */
 
@@ -62,9 +63,68 @@ const BACKS: Record<Back, BackArt> = {
   },
 };
 
-export function onBack(b: Brush, wear: Wardrobe, o: Body) {
-  if (wear.back) BACKS[wear.back](b, wear.backColor ?? base(wear.back), { ...o, ox: -o.w * 0.45 + o.x, oy: o.sh + 4 });
+export function onBack(b: Brush, wear: Dress, o: Body) {
+  const ox = -o.w * 0.45 + o.x, oy = o.sh + 4, arm = wear.kit?.weapon;
+  if (wear.back) BACKS[wear.back](b, wear.backColor ?? base(wear.back), { ...o, ox, oy });
+  if (arm) SLUNG[arm.set](b, arm.rim, ox, oy);
 }
+
+// ---------- equipamento da mochila ----------
+
+/** A arma do conjunto vai presa nas costas: na mão fica a do herói, que é a dos golpes dele. */
+const SLUNG: Record<SetKey, (b: Brush, rim: string, ox: number, oy: number) => void> = {
+  baxter(b, rim, ox, oy) {
+    const at = (k: number): Pt => { const a = 2.1 + k * 2.6; return [ox + 3 + Math.cos(a) * 13, oy - 1 + Math.sin(a) * 15]; }, [x0, y0] = at(0), [x1, y1] = at(1);
+    b.limb(x0, y0, x1, y1, 0.4, 0.4, "!#cfc6b2");
+    for (const edge of [true, false]) for (let i = 0; i < 12; i++) b.limb(...at(i / 12), ...at((i + 1) / 12), 1.1, 1.1, edge ? "#8a5a2e" : "#a87440", edge);
+    for (const [x, y] of [[x0, y0], [x1, y1], at(0.5)]) b.box(x - 1, y - 1, 2, 3, rim);
+  },
+  rats(b, rim, ox, oy) {
+    rod(b, ox + 6, oy + 13, ox - 9, oy - 11, 0.9, "#8a5e38");
+    b.limb(ox - 17, oy - 5, ox - 10, oy - 12, 0.7, 1.6, "#aab0bd", true); b.limb(ox - 10, oy - 12, ox, oy - 15, 1.6, 0.7, "#aab0bd", true);
+    b.limb(ox - 15, oy - 8, ox - 10, oy - 13, 0.4, 0.4, "!#eef2f8"); b.box(ox - 11, oy - 13, 3, 3, rim);
+  },
+  coven(b, rim, ox, oy) {
+    rod(b, ox + 6, oy + 14, ox - 7, oy - 7, 0.9, "#9a6a3a");
+    poly(b, [[ox - 9, oy - 5], [ox - 4, oy - 8], [ox - 9, oy - 20], [ox - 18, oy - 14]], "#d9a441");
+    for (const [x, y] of [[-16, -14], [-13, -16], [-11, -18]]) b.limb(ox + x, oy + y, ox - 7, oy - 7, 0.3, 0.3, "!#a8742a");
+    b.limb(ox - 10, oy - 6, ox - 5, oy - 10, 0.9, 0.9, rim);
+  },
+};
+
+const CLOTH: Record<SetKey, string> = { baxter: "#6a4c30", rats: "#35605f", coven: "#5e3f86" }, BOOT: Record<SetKey, string> = { baxter: "#8a5630", rats: "#4a7a70", coven: "#e3b52f" };
+/** Casaco do conjunto, aberto na frente para a roupa do herói continuar à vista. `w` e `hw` são as meias larguras do ombro e do quadril. */
+export function onChest(b: Brush, wear: Dress, { x, sh, hip, w, hw, sway }: { x: number; sh: number; hip: number; w: number; hw: number; sway: number }) {
+  const it = wear.kit?.chest;
+  if (!it) return;
+  const c = CLOTH[it.set], tail = it.set === "rats" ? hip + 1 : hip * 0.45, l = -w + x, r = w + x, open = x + w * 0.05, shut = x + w * 0.6;
+  poly(b, [[l, sh + 1], [open, sh], [open - 1, hip], [x - 2, tail], [-hw - 3 + x - sway, tail], [-hw - 1 + x, hip]], c);
+  poly(b, [[shut, sh], [r, sh + 1], [hw + 1 + x, hip], [hw + 3 + x - sway, tail], [hw + x - 1, tail], [shut, hip]], deep(c));
+  if (it.set === "baxter") { for (let y = sh + 3; y < hip - 1; y += 3) b.box(open - 2, y, 1, 1, it.rim); b.limb(open - 1, sh + 1, open + 2, sh + 4, 1, 0.8, light(c)); }
+  if (it.set === "rats") { b.box(l + 1, hip - 2, r - l - 2, 2, "#8a5e38"); for (const u of [l + 2, x - 1, r - 5]) { b.box(u, hip - 2, 3, 4, "#c99a5b"); b.box(u, hip, 3, 1, "#6a4428"); } b.box(open + 1, hip - 2, 2, 2, it.rim); }
+  if (it.set === "coven") { b.box(l + 1, (sh + hip) / 2, open - l - 1, 2, "#ff9d2e"); b.box(shut, (sh + hip) / 2, r - shut - 1, 2, "#d87a1e"); b.box(-hw - 2 + x - sway, tail - 2, hw, 1, "#ff9d2e"); b.box(open - 4, sh + 2, 2, 2, it.rim); }
+}
+/** Ombreira do casaco, por cima do braço da frente: sem ela o braço cobriria quase tudo. */
+export function onShoulder(b: Brush, wear: Dress, x: number, y: number, r: number) {
+  const it = wear.kit?.chest;
+  if (!it) return;
+  b.ball(x, y, r + 0.7, r + 0.5, CLOTH[it.set], true); b.box(x - r, y + r, r * 2, 1, it.set === "coven" ? "#ff9d2e" : it.rim);
+}
+/** Bota do conjunto, do meio da canela até o pé. (kx, ky) é o joelho e (fx, fy) o pé. */
+export function onFoot(b: Brush, wear: Dress | undefined, kx: number, ky: number, fx: number, fy: number, r: number, w: number, near: boolean) {
+  const it = wear?.kit?.boots;
+  if (!it) return;
+  const far = (c: string) => (near ? c : mix(c, "#0d0916", 0.38)), c = far(BOOT[it.set]), mx = kx + (fx - kx) * 0.35, my = ky + (fy - 2 - ky) * 0.35;
+  b.limb(mx, my, fx, fy - 1, r + 0.3, r, c); b.box(fx - 2, fy - 2, w, 3, c); b.box(fx - 2, fy, w, 1, deep(c)); b.box(mx - r - 0.5, my - 1, r * 2 + 2, 2, far(it.rim));
+}
+/** Chapéu do conjunto. */
+const HEADS: Record<SetKey, (b: Brush, rim: string, h: Head) => void> = {
+  baxter(b, rim, h) { HATS.fedora(b, "#7a5434", h); b.box(h.l + 1, h.t - 1, h.w - 2, 1, rim); b.limb(h.l + 2, h.t - 1, h.l - 2, h.t - 11, 1.1, 0.5, "#d8503e", true); },
+  rats(b, rim, h) { HATS.hardhat(b, "#98a0ae", h); b.box(h.r - 4, h.t - 4, 5, 5, INK); b.box(h.r - 3, h.t - 3, 4, 3, "#ffe77a"); b.box(h.r, h.t - 3, 1, 3, "#ffffff"); b.box(h.r - 3, h.t - 4, 4, 1, rim); },
+  coven(b, rim, h) { HATS.witch(b, "#6a479a", h); b.box(h.cx - 1, h.t - 2, 3, 3, INK); b.box(h.cx, h.t - 1, 2, 2, rim); },
+};
+/** Algo do armário ou da mochila cobre a cabeça: o chapéu do herói sai. */
+export const covered = (wear?: Dress) => !!(wear?.hat || wear?.kit?.head);
 
 /** Onde ficam a testa e os olhos num rosto desenhado ponto a ponto. */
 function features(rows: string[], full = rows) {
@@ -137,12 +197,14 @@ const HATS: Record<Hat, (b: Brush, c: string, h: Head) => void> = {
 };
 
 /** O que vai na cabeça, já sem o chapéu do herói. (x, y) é o canto do desenho do rosto; `full` é a cabeça de sempre, que diz onde ficam os olhos. */
-export function onHead(b: Brush, wear: Wardrobe, x: number, y: number, rows: string[], s: number, full = rows) {
-  if (!wear.hat && !wear.face && wear.back !== "scarf") return;
+export function onHead(b: Brush, wear: Dress, x: number, y: number, rows: string[], s: number, full = rows) {
+  if (!covered(wear) && !wear.face && wear.back !== "scarf") return;
   const f = features(rows, full), l = x + f.left, r = x + f.right + 1, cx = (l + r) / 2, h: Head = { l, r, w: r - l, cx, t: y + f.top, e: y + f.eye, n: y + rows.length, f: cx - 1, s };
   if (wear.back === "scarf") { const c = wear.backColor ?? base("scarf"), n = h.n + 1; b.limb(l + 1, n - 1, r - 2, n, 1.3, 1.3, c, true); b.box(cx + 1, n + 1, 3, 4, c); b.box(cx + 1, n + 4, 3, 1, light(c)); }
   if (wear.face) FACES[wear.face](b, wear.faceColor ?? base(wear.face), h);
   if (wear.hat) HATS[wear.hat](b, wear.hatColor ?? base(wear.hat), h);
+  // o cosmético ganha do equipamento: foi escolhido só pela aparência
+  else if (wear.kit?.head) HEADS[wear.kit.head.set](b, wear.kit.head.rim, h);
 }
 
 /** Cabeça de manequim, para a peça aparecer sozinha no ícone. */

@@ -7,7 +7,7 @@ import type { SetKey, Slot } from "./items";
 import type { Form } from "./specials";
 import { mannequin } from "./heroes/gear";
 import type { Cosmetic } from "./cosmetics";
-import type { Part, Wardrobe } from "./wardrobe";
+import type { Dress, Part } from "./wardrobe";
 
 /**
  * Bonecos provisórios do jogo idle, desenhados por código (a arte final é dos artistas do site).
@@ -185,15 +185,15 @@ export function heroSprite(look: HeroLook, pose: Pose, frame: number): Sprite {
 }
 
 /** Quadro de um herói do Deadlock já desenhado. O desenho é grande porque o especial levanta braços e o rifle passa do corpo. */
-export function artSprite(hero: string, pose: ArtPose, frame: number, wear?: Wardrobe): Sprite {
+export function artSprite(hero: string, pose: ArtPose, frame: number, wear?: Dress): Sprite {
   return bake(`art|${hero}|${pose}${frame}|${styleKey(wear)}`, 136, 100, 60, 90, (_, g) => { const art = artOf(hero), b = new Brush(g, 60, 90); b.zoom = art?.zoom ?? 1; b.outfit = wear ? { wear } : null; art?.draw(b, pose, frame); });
 }
-const keys = new WeakMap<Wardrobe, string>();
+const keys = new WeakMap<Dress, string>();
 /** O armário em texto, para achar o desenho guardado. */
-function styleKey(wear?: Wardrobe): string {
+function styleKey(wear?: Dress): string {
   if (!wear) return "";
   let key = keys.get(wear);
-  if (key === undefined) { const { colors, hat, face, back, hatColor, faceColor, backColor } = wear; keys.set(wear, (key = JSON.stringify([colors, hat, face, back, hatColor, faceColor, backColor]))); }
+  if (key === undefined) { const { colors, hat, face, back, hatColor, faceColor, backColor, kit } = wear; keys.set(wear, (key = JSON.stringify([colors, hat, face, back, hatColor, faceColor, backColor, kit]))); }
   return key;
 }
 /** Os pedaços que o desenho deste herói tem, cada um com a cor original. */

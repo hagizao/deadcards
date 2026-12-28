@@ -1,4 +1,5 @@
 import { BACKS, FACES, HATS, type Back, type Face, type Hat } from "./cosmetics";
+import type { SetKey, Slot } from "./items";
 
 /** O armário: como a carta se veste dentro do jogo. Regras e listas, sem desenho, porque o worker também valida por aqui. */
 
@@ -7,6 +8,11 @@ export const PARTS = ["top", "sleeves", "legs", "shoes", "detail", "hair", "hat"
 export type Part = (typeof PARTS)[number];
 /** O que o editor guarda na carta. O que falta fica como o herói é. A aura não entra: ela vem da borda da carta. */
 export type Wardrobe = { colors?: Partial<Record<Part, string>>; hat?: Hat; face?: Face; back?: Back; hatColor?: string; faceColor?: string; backColor?: string };
+
+/** Equipamento da mochila que aparece no boneco: o conjunto e a cor da raridade de cada peça. */
+export type Kit = Partial<Record<Exclude<Slot, "relic">, { set: SetKey; rim: string }>>;
+/** O armário mais o equipamento: tudo o que muda o desenho do herói. */
+export type Dress = Wardrobe & { kit?: Kit };
 
 const HEX = /^#[0-9a-f]{6}$/i;
 /** Confere um armário vindo de fora: `undefined` é vazio e `null` é inválido. */
