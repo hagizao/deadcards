@@ -55,29 +55,51 @@ function diver(b: Brush, { pose, f, s, c, eye: e }: Parts) {
   const h: Pt = pose === "hit" ? [-19, -33 + y] : pose === "wind" ? [-7, -43 + y] : [-13, -31 + y], l: Pt = pose === "hit" ? [-27, -26 + y] : [h[0] - 2 + Math.round(c), h[1] + 9]; bend(b, [-7 + x, -31 + y], pose === "wind" ? [-13, -35 + y] : [-12, -25 + y], h, 2.7, suit, true); b.ball(...h, 2.2, 2.2, lead); b.limb(...h, l[0], l[1] - 3, 0.4, 0.4, "!#8a90a4"); b.box(l[0] - 3, l[1] - 3, 7, 2, brass); b.box(l[0] - 3, l[1] - 1, 7, 7, "#24566a"); b.box(l[0] - 2, l[1], 5, 5, "#6ac8dc"); b.box(l[0] - 1, l[1] + 1, 2, 3, "#e8ffff"); b.box(l[0] - 3, l[1] + 6, 7, 1, brass);
 }
 
-/** Brutamontes: corcunda de craca, boca no peito e dois braços que são tentáculos inteiros. */
-function brute(b: Brush, { pose, f, s, eye: e }: Parts) {
-  const on = pose === "walk", x = pose === "hit" ? -5 : pose === "wind" ? 4 : 0, y = on ? -Math.round(Math.abs(wave(f, 0, 2))) : Math.round(s), skin = "#29485c", low = shadow(skin, 0.4);
-  const leg = (hip: number, at: number, col: string) => { const q = step(on, f, at, 6, 5), fx = hip + q.x, ky = -8 - q.up * 0.8; b.limb(hip, -16 + y, (hip + fx) / 2 - 2, ky, 5, 4.2, col, true); b.limb((hip + fx) / 2 - 2, ky, fx, -3 - q.up, 4.2, 3.6, col); b.ball(fx - 1, -2 - q.up, 5.5, 2.2, col); for (let i = 0; i < 3; i++) b.box(fx - 7 + i * 3, -2 - q.up, 2, 2, CUP); };
-  const sway = on ? wave(f, 0.25, 5) : wave(f, 0, 1.4);
-  // braço de trás
-  arm(b, pose === "cast" || pose === "wind" ? [[11 + x, -36 + y], [20, -42 + y], [23, -52 + y], [17 + wave(f, 0.2, 2), -58 + y]] : [[11 + x, -36 + y], [19, -30 + y], [20 + sway * 0.6, -17 + y], [16 + sway, -7]], 4.4, low);
-  leg(6, 0.5, low); leg(-5, 0, skin);
-  // costas altas, cracas e barbatana
-  b.poly([[4 + x, -46 + y], [12 + x, -55 + y], [13 + x, -46 + y], [19 + x, -47 + y], [16 + x, -37 + y], [19 + x, -33 + y], [12, -28 + y]], mix(skin, "#6a4a78", 0.4));
-  b.ball(3 + x, -32 + y, 14, 14, skin, true); b.poly([[-13 + x, -36 + y], [-5 + x, -45 + y], [8 + x, -45 + y], [15 + x, -34 + y], [13, -19 + y], [7, -12 + y], [-7, -12 + y], [-13 + x * 0.6, -22 + y]], skin); for (const [px, py, r] of [[10, -40, 2.4], [14, -30, 1.8], [6, -43, 1.6]]) { b.ball(px + x, py + y, r, r, "#b8b0a0", true); b.box(px + x - 1, py + y - 1, 1, 1, INK); }
-  // boca larga na barriga
-  const o = pose === "hit" ? 7 : pose === "wind" || pose === "cast" ? 6 : 3; b.ball(-4 + x, -22 + y, 9.5, o + 1.5, `!${INK}`); b.ball(-4 + x, -22 + y, 8, o, `!${GUM}`); b.ball(-3 + x, -21 + y, 4, Math.max(1, o - 3), "!#b0506a");
-  for (let i = 0; i < 5; i++) { const px = -11 + i * 3.3 + x, edge = Math.sqrt(Math.max(0, 1 - ((px + 5 - x) / 9) ** 2)) * o; b.poly([[px - 1, -23 + y - edge], [px + 2, -23 + y - edge], [px + 0.5, -19 + y - edge]], "#ece4cc", true); if (i % 2) b.poly([[px - 1, -20 + y + edge], [px + 2, -20 + y + edge], [px + 0.5, -24 + y + edge]], "#d4c8ae", true); }
-  // cabeça afundada entre os ombros, com três olhos
-  b.ball(-6 + x, -41 + y, 7.5, 6, skin, true); b.box(-13 + x, -46 + y, 13, 2, low); eye(b, -9 + x, -41 + y, 2.6, e); eye(b, -3 + x, -42 + y, 2, e); eye(b, 2 + x, -39 + y, 1.4, e); for (let i = 0; i < 3; i++) b.limb(-11 + i * 3 + x, -36 + y, -12 + i * 3 + x + wave(f, i * 0.2, 1), -31 + y, 1, 0.6, mix(skin, PALE, 0.3));
-  // braço da frente
-  arm(b, pose === "hit" ? [[-9 + x, -35 + y], [-20, -38 + y], [-29, -30], [-35, -21], [-30, -15]] : pose === "wind" || pose === "cast" ? [[-9 + x, -35 + y], [-18, -43 + y], [-21, -54 + y], [-13 + wave(f, 0.1, 2), -61 + y], [-8, -57 + y]] : [[-9 + x, -35 + y], [-18, -30 + y], [-20 - sway * 0.6, -17 + y], [-17 - sway, -6], [-22 - sway, -2]], 5, mix(skin, PALE, 0.12));
+/** Âncora de navio presa na ponta do tentáculo. (x, y) é o anel, e `a` vira ela em volta dele: em 0 fica de pé, com as pontas para baixo. */
+function anchor(b: Brush, x: number, y: number, a: number) {
+  const iron = "#6d7488", rust = "#8d5c40", at = (px: number, py: number): Pt => [x + px * Math.cos(a) - py * Math.sin(a), y + px * Math.sin(a) + py * Math.cos(a)];
+  const bar = (p: Pt, q: Pt, r0: number, r1: number, c: string) => { const [x0, y0] = at(...p), [x1, y1] = at(...q); b.limb(x0, y0, x1, y1, r0, r1, c, true); };
+  bar([-6, 5], [6, 5], 1.5, 1.5, rust); bar([0, 1], [0, 21], 1.8, 2.1, iron);
+  for (const side of [-1, 1]) { bar([0, 21], [side * 7, 19], 2.1, 1.9, iron); bar([side * 7, 19], [side * 10, 12], 1.9, 1, side < 0 ? iron : rust); b.poly([at(side * 12, 15), at(side * 11, 8), at(side * 6, 13)], iron); }
+  b.ball(...at(0, 0), 2.6, 2.6, iron, true); b.ball(...at(0, 0), 1, 1, `!${INK}`);
+}
+
+/** Polvo velho do porto: a cria pequena crescida, com um olho só, corda e arpão presos no manto, que arrasta uma âncora para bater. */
+function kraken(b: Brush, { pose, f, s }: Parts) {
+  const on = pose === "walk", x = pose === "hit" ? -5 : pose === "wind" ? 4 : pose === "cast" ? -3 : 0, y = Math.round(pose === "wind" ? 2 : on ? -Math.abs(wave(f, 0.1, 2)) : s) - 2, sway = on ? wave(f, 0.2, 2) : wave(f, 0.2, 0.8);
+  const skin = "#2f5a68", far = shadow(skin, 0.45), near = mix(skin, PALE, 0.22);
+  const leg = (from: number, foot: number, at: number, r: number, c: string, cups: boolean) => {
+    const q = step(on, f, at, 5, 6), side = Math.sign(foot - from) || 1, tx = foot + q.x + (pose === "hit" && foot < 0 ? -4 : 0), ty = -2 - q.up;
+    arm(b, [[from + x, -17 + y], [(from + tx) / 2 + side * 4 + x * 0.4, -17 + y - q.up * 0.6], [tx + side, ty - 7], [tx, ty], [tx + side * 5, ty], [tx + side * 7, ty - 3]], r, c, cups);
+  };
+  leg(10, 27, 0.5, 3.8, far, false); leg(3, 8, 0.15, 3.4, far, false); leg(-6, -14, 0.8, 3.4, far, false);
+  // arpão quebrado, espetado por trás
+  b.limb(16 + x, -47 + y, 27 + x + sway * 0.4, -60 + y, 0.9, 0.9, "#8d6b45", true);
+  // manto pesado, caído para trás
+  b.poly([[-13 + x, -31 + y], [-10 + x, -42 + y], [-1 + x, -51 + y], [10 + x, -55 + y + sway * 0.3], [20 + x, -53 + y + sway * 0.6], [25 + x, -45 + y + sway], [23 + x, -35 + y + sway * 0.6], [16 + x, -25 + y], [11 + x, -17 + y], [-9 + x, -17 + y]], skin);
+  b.ball(-2 + x, -25 + y, 13.5, 10.5, skin, true); b.poly([[-9 + x, -36 + y], [0 + x, -47 + y], [12 + x, -51 + y], [20 + x, -47 + y + sway * 0.5], [17 + x, -34 + y], [9 + x, -24 + y], [-2 + x, -24 + y]], skin);
+  for (const [px, py, r] of [[13, -46, 2], [18, -41, 1.5], [6, -48, 1.5], [16, -34, 1.5]]) b.ball(px + x, py + y, r, r, `!${mix(skin, PALE, 0.55)}`);
+  // corda de atracar com um nó, e cracas nas costas
+  const rope = "#94805a"; b.limb(5 + x, -51 + y, 18 + x, -28 + y, 1.1, 1.1, rope, true); b.ball(10 + x, -42 + y, 2.4, 2.2, rope, true); b.limb(10 + x, -41 + y, 8 + x, -35 + y + sway * 0.5, 0.9, 0.7, rope);
+  for (const [px, py, r] of [[19, -50, 2], [22, -46, 1.6], [16, -53, 1.4]]) { b.ball(px + x, py + y + sway * 0.6, r, r, "#a59d8c", true); b.box(px + x, py + y + sway * 0.6, 1, 1, INK); }
+  // o olho, de pupila em fenda e pálpebra pesada
+  const ex = -6 + x, ey = -33 + y, lid = pose === "wind" ? 1 : pose === "hit" ? 6 : 3; b.ball(ex, ey, 8, 7.4, `!${shadow(skin, 0.7)}`); b.ball(ex, ey, 6.4, 5.8, "!#e8b84a"); b.ball(ex - 1, ey - 1, 4.4, 3.6, "!#ffe08c"); b.box(ex - 5, ey - 1, 7, 3, INK); b.box(ex - 3, ey - 3, 2, 2, "#fffbe8");
+  b.poly([[ex - 9, ey - 5], [ex, ey - 10], [ex + 9, ey - 5], [ex + 9, ey - 6 + lid], [ex, ey - 7 + lid], [ex - 9, ey - 4 + lid]], mix(skin, PALE, 0.12)); b.limb(ex - 6, ey + 7, ex + 5, ey + 7, 1, 1, mix(skin, PALE, 0.2));
+  // bico
+  const open = pose === "hit" || pose === "cast" ? 4 : pose === "wind" ? 3 : 1; b.poly([[-13 + x, -18 + y], [-5 + x, -18 + y], [-10 + x, -13 + y]], "#d8c08a"); b.box(-12 + x, -14 + y, 6, open, GUM); b.poly([[-11 + x, -13 + y + open], [-5 + x, -14 + y + open], [-6 + x, -10 + y + open]], "#a88c58");
+  leg(6, 17, 0.3, 4, near, true); leg(-3, -3, 0.65, 4, near, true);
+  // tentáculo da âncora
+  const drag = on ? wave(f, 0.05, 1.5) : 0;
+  const [pts, turn]: [Pt[], number] = pose === "wind" ? [[[-9 + x, -20 + y], [-19, -27 + y], [-21, -41 + y], [-13, -53 + y]], 2.6]
+    : pose === "cast" ? [[[-9 + x, -20 + y], [-17, -29 + y], [-25, -30], [-29, -22]], 0.35]
+    : pose === "hit" ? [[[-9 + x, -20 + y], [-19, -17 + y], [-24, -24], [-25, -22]], -0.5]
+    : [[[-9 + x, -20 + y], [-17 + drag, -17 + y], [-24 + drag, -23 + y], [-23 + drag, -25]], 0.12 + drag * 0.04];
+  const hand = pts[pts.length - 1]; anchor(b, hand[0], hand[1], turn); arm(b, pts, 4.6, near); b.ball(hand[0], hand[1] + (pose === "wind" ? 1 : 3), 3, 2.2, near, true);
 }
 
 export const spawnArt: Foe = {
   tall: 32, talls: { 2: 56, 3: 50 }, wide: 14, muzzle: [-15, -24], zoom: { 1: 1, 2: 1, 3: 1.2 }, shot: "#6ac8dc", bits: "#2f5266",
-  draw: (b, o) => (o.tier === 1 ? crawler : o.tier === 2 ? diver : brute)(b, o),
+  draw: (b, o) => (o.tier === 1 ? crawler : o.tier === 2 ? diver : kraken)(b, o),
 };
 
 /** Flautista do metrô: casaco de retalhos, chapéu de pluma e flauta. Quem luta são os ratos dele. */
