@@ -8,6 +8,7 @@ import { ForgeDialog } from "../components/idle/ForgeDialog";
 import { GoalsDialog } from "../components/idle/GoalsDialog";
 import { RankingDialog } from "../components/idle/RankingDialog";
 import { useNow } from "../components/idle/useNow";
+import { useCaster } from "../components/idle/useCaster";
 import { useRanking } from "../components/idle/useRanking";
 import { CHEST_ITEMS, chestAt, chestItems, waiting } from "../lib/idle/goals";
 import { FormationPanel, Marks } from "../components/idle/FormationPanel";
@@ -34,7 +35,8 @@ import { Wood, WoodDialog } from "../components/idle/WoodDialog";
 import { useFallAlert } from "../components/idle/useFallAlert";
 import { useMusic } from "../components/idle/useMusic";
 import { useData } from "../lib/data";
-import { useLocale, useT } from "../lib/i18n";
+import { useLang, useLocale, useT } from "../lib/i18n";
+import { ENDLESS, spotLabel } from "../lib/idle/places";
 import { Game, quitCost, type HeroInfo, type Mode, type Run } from "../lib/idle/game";
 import { SEATS, castOf, firstTeam, skinOf } from "../lib/idle/cast";
 import { setPrefs, usePrefs } from "../lib/idle/prefs";
@@ -130,6 +132,10 @@ export function Idle({ onOpenCard, studio, onStudio, onProfile }: { onOpenCard: 
   const names = useMemo(() => heroes.map((h) => h.name), [heroes]);
   const levels = useMemo(() => heroes.map((h) => (h.id.startsWith("recruit-") ? undefined : levelOf(trainedOf(save, h.id).xp))), [heroes, save]);
   const shares = useMemo(() => heroes.map((h, i) => (levels[i] ? levelShare(trainedOf(save, h.id).xp) : undefined)), [heroes, levels, save]);
+  // o widget do OBS de quem criou o link
+  const { lang } = useLang(), signed = typeof cloud === "string" && cloud !== "loading" && cloud !== "guest";
+  const look = useMemo(() => ({ lang, skins, names, levels: heroes.map((_, i) => levels[i] ?? null), shares: heroes.map((_, i) => shares[i] ?? null), best: view.place === ENDLESS ? String(save.endless ?? 0) : spotLabel(save.far ?? 0), souls: save.souls }), [lang, skins, names, levels, shares, heroes, view.place, save.endless, save.far, save.souls]);
+  const cast = useCaster(game, look, signed);
   const free = heroes.reduce((n, h, i) => n + (levels[i] ? pointsAt(levels[i]) - spent(trainedOf(save, h.id).tree) : 0), 0);
   // quantas peças lendárias já dá para forjar
   const smelted = Math.min(Math.floor((save.shards ?? 0) / FORGE.shards), Math.floor((save.iron ?? 0) / FORGE.iron));
@@ -261,7 +267,7 @@ export function Idle({ onOpenCard, studio, onStudio, onProfile }: { onOpenCard: 
       </div>
 
       {drawer === "team" && <WoodDialog wide title={t.team} aside={<Purse view={view} />} onClose={() => setDrawer(null)}>{kit(true)}</WoodDialog>}
-      {open === "settings" && <Settings game={game} full={!!full} onFull={full ? leaveFull : goFull} onReset={() => game.restart()} onTraining={() => setTraining(true)} onClose={() => setOpen(null)} />}
+      {open === "settings" && <Settings link={cast} guest={guest} game={game} full={!!full} onFull={full ? leaveFull : goFull} onReset={() => game.restart()} onTraining={() => setTraining(true)} onClose={() => setOpen(null)} />}
       {(fresh || training) && <Training heroes={heroes} skins={skins} names={names} home={view.home && !mini.win} onStart={begin} onClose={() => { setPrefs({ taught: true }); setTraining(false); }} />}
       {open === "tree" && <TreeDialog game={game} view={view} heroes={heroes} skins={skins} hero={picked.hero} onHero={(hero) => setPicked((p) => ({ ...p, hero }))} onClose={() => setOpen(null)} />}
       {open === "shop" && <ShopDialog game={game} view={view} onClose={() => setOpen(null)} />}

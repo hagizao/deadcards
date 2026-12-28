@@ -290,7 +290,8 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
     }
 
     // cenário: troca num escurecer curto quando o local ou o ato mudam, e na porta da arena do chefão
-    const down = sim.phase === "dead", want = down ? scene : sceneOf(sim), late = down ? act : actOf(sim), den = down ? lair : lairOf(sim);
+    // caído, o cenário fica como estava; no primeiro quadro ainda não há o que manter
+    const down = sim.phase === "dead" && !first, want = down ? scene : sceneOf(sim), late = down ? act : actOf(sim), den = down ? lair : lairOf(sim);
     const move = () => { if (den && den !== lair) ahead = sim.phase === "walk" ? sim.timer * 10 : 0; scene = want; act = late; lair = den; };
     if (first) { move(); first = false; }
     if (want !== scene || late !== act || den !== lair) { fade += dt * (den ? 3.4 : 2); if (fade >= 1) move(); } else fade = Math.max(0, fade - dt * 1.5);
@@ -526,7 +527,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
       pop = Math.max(0, pop - dt);
       // com o time caído, o alto fica livre para o resumo da run
       if (wide && !(sim.phase === "dead" && stats.covered)) statsCorner(g, sim.phase === "dead" ? { ...stats, goal: undefined } : stats, hud, whole, chief ? wave : 0); else if (chief && !wide) waveCorner(g, vw, wave);
-      if (!chief && !opts.mini && sim.phase !== "dead") wavePlate(g, clear, wave, scene, hud, pop, bigEvery(sim.place));
+      if (!chief && (wide || !opts.mini) && sim.phase !== "dead") wavePlate(g, clear, wave, scene, hud, pop, bigEvery(sim.place));
       if (!chief && !wide && !opts.mini && stats.goal && sim.phase !== "dead" && !omenNow(sim)) pixelLabel(g, stats.goal, clear / 2, 39, "text", "#ffd98a");
       const guest = sim.units.find((u) => !u.dead && isRare(u.kind));
       if (!chief && sim.phase !== "dead") { if (omenNow(sim)) notice(g, clear, opts.text.omen, "#ff8a7a", time); else if (guest && isRare(guest.kind)) notice(g, clear, opts.text.rares[guest.kind], "#ffcf7a", time); }

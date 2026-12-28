@@ -9,6 +9,8 @@ import { WoodDialog } from "./WoodDialog";
 import { TestPanel } from "./TestPanel";
 import type { Game } from "../../lib/idle/game";
 import { canMini } from "./useMini";
+import type { CastLink } from "./useCaster";
+import { WidgetLink } from "./WidgetLink";
 import { askNotify, useNotifyPermission } from "./useFallAlert";
 
 function Switch({ label, on, text, stack, onChange }: { /** Rótulo em cima do botão. */ stack?: boolean; label: string; on: boolean; text: string; onChange: (on: boolean) => void }) {
@@ -33,7 +35,7 @@ function Volume({ label, value, disabled, onChange }: { label: string; value: nu
 }
 
 /** Ajustes do jogo: tela cheia, sons, música, efeitos e recomeçar. */
-export function Settings({ game, full, onFull, onReset, onTraining, onClose }: { game: Game; full: boolean; onFull: () => void; onReset: () => void; /** Abre o treino da primeira visita de novo. */ onTraining: () => void; onClose: () => void }) {
+export function Settings({ game, full, onFull, onReset, onTraining, onClose, link, guest }: { link: CastLink; guest: boolean; game: Game; full: boolean; onFull: () => void; onReset: () => void; /** Abre o treino da primeira visita de novo. */ onTraining: () => void; onClose: () => void }) {
   const t = useT(IDLE), s = t.settings, { again } = useT(TRAINING);
   const { sound, volume, music, musicVolume, runMusic, runVolume, calm, alert } = usePrefs(), allowed = useNotifyPermission();
   return (
@@ -71,6 +73,7 @@ export function Settings({ game, full, onFull, onReset, onTraining, onClose }: {
           <div className="hidden flex-col gap-1 xl:flex"><p>{s.keys}</p><p className="text-pretty text-px-dim">{s.keysHint}</p></div>
           {!canMini() && <p className="text-pretty text-px-dim">{t.mini.unsupported}</p>}
           </div>
+          <WidgetLink link={link} guest={guest} />
           <div className="flex flex-wrap items-center justify-between gap-4">
             <HoldButton label={t.resetLabel} className={`${pixelBtn} text-px-apple-light`} onConfirm={() => { onReset(); close(); }}>{t.reset}</HoldButton>
           </div>

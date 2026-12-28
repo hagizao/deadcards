@@ -5,7 +5,7 @@ import { UNVEILS, openPieces, unveiled, type Piece } from "./forge";
 import { itemPower, type Item } from "./items";
 import { flair, flairPrice, rollFlair, type FlairId } from "./flair";
 import { addFlair, bossMount, hasFlair, newTrophies } from "./front";
-import { ENDLESS, PARK, PLACES, endlessScore, scoreOf } from "./places";
+import { HOLD, ENDLESS, PARK, PLACES, endlessScore, scoreOf } from "./places";
 import { levelOf, xpAt } from "./level";
 import { huntOf, huntPlace, nextGoal, weekOf, type Count, type Goal } from "./goals";
 import { claimAll, openChest, settle, tally, today, type Haul } from "./rewards";
@@ -26,8 +26,6 @@ export type Run = { /** Quem ficou de pé quando o time caiu, o último golpe de
 const FINDS = 4;
 /** Chefão do local vencido com a pessoa olhando: `next` é para onde a run vai (o mesmo, para quem escolheu ficar) e `left`, os segundos até seguir. */
 export type Victory = { place: number; next: number; /** Abriu um local pela primeira vez. */ first: boolean; items: Item[]; looks: LookKey[]; left: number };
-/** Quanto a luta espera na tela de vitória. */
-const HOLD = 15;
 /** Desistir custa metade das almas da run. O que a pessoa já tinha antes, os itens e o recorde não mudam. */
 export const quitCost = (run: Run) => Math.floor(run.souls / 2);
 const newRun = (place = 0): Run => ({ place, to: 1, items: 0, souls: 0, bossDown: 0, record: false, finds: [] });

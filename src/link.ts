@@ -108,6 +108,7 @@ export async function accountLink(env: Env, request: Request, step: string): Pro
     env.DB.prepare(`DELETE FROM idle_saves AS t WHERE t.user_id = ?1 AND EXISTS (SELECT 1 FROM idle_saves s WHERE s.user_id = ?2
       AND (SELECT TOTAL(json_extract(value, '$.xp')) FROM json_each(s.save_json, '$.cards')) > (SELECT TOTAL(json_extract(value, '$.xp')) FROM json_each(t.save_json, '$.cards')))`).bind(target, source),
     env.DB.prepare("UPDATE OR IGNORE idle_saves SET user_id = ?1 WHERE user_id = ?2").bind(target, source),
+    env.DB.prepare("UPDATE OR IGNORE idle_widgets SET user_id = ?1 WHERE user_id = ?2").bind(target, source),
     // ranking do Cards Game: em cada semana fica a maior onda das duas
     env.DB.prepare(`INSERT INTO idle_weeks (week, user_id, wave, at) SELECT week, ?1, wave, at FROM idle_weeks WHERE user_id = ?2
       ON CONFLICT(week, user_id) DO UPDATE SET wave = excluded.wave, at = excluded.at WHERE excluded.wave > wave`).bind(target, source),

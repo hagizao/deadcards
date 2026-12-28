@@ -77,3 +77,5 @@ export function scoreAt(curve: number): number {
   while (wave < PLACES[at].waves && curveAt(at, wave) < curve) wave++;
   return scoreOf(at, wave);
 }
+/** Segundos que a tela de vitória do local espera antes de a run seguir sozinha. */
+export const HOLD = 15;

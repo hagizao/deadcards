@@ -1,6 +1,7 @@
 import { currentUser } from "./auth";
 import { PURSE, RANK_TOP, SAVE_MAX, SPAN, cleanSave, headStart, judge, readPurse, type IdleGet, type IdlePut, type Ranking } from "./lib/idle/fair";
 import { weekOf } from "./lib/idle/goals";
+import { LIVE_MAX, WIDGET_PATH, cleanLive, type Live, type WidgetGet } from "./lib/idle/live";
 import { newSave, parseSave } from "./lib/idle/save";
 import type { Env } from "./worker";
 
@@ -75,4 +76,37 @@ export async function idleRanking(env: Env, request: Request): Promise<Response>
     }
   }
   return json({ week, top: results.map((r) => ({ name: shown(r.name, r.handle), image: r.image, wave: r.wave, me: r.user_id === user?.id })), me } satisfies Ranking);
+}
+
+/**
+ * Widget para o OBS. Com login, GET devolve a chave do link, POST cria ou troca e PUT guarda a foto da run.
+ * Com a chave no caminho, qualquer um só lê: o navegador do OBS não tem o login da pessoa.
+ */
+export async function idleWidget(env: Env, request: Request): Promise<Response> {
+  const url = new URL(request.url), key = url.pathname.slice(WIDGET_PATH.length + 1), now = Date.now();
+  if (key) {
+    if (request.method !== "GET") return bad("método não aceito", 405, "method");
+    const row = /^[0-9a-f]{32}$/.test(key) ? await env.DB.prepare("SELECT live_json, updated_at FROM idle_widgets WHERE key = ?").bind(key).first<{ live_json: string | null; updated_at: number }>() : null;
+    if (!row) return bad("link não existe", 404, "key");
+    const rev = row.updated_at, age = Math.max(0, now - rev) / 1000;
+    return json((url.searchParams.get("rev") === String(rev) ? { rev, age } : { rev, age, live: row.live_json ? (JSON.parse(row.live_json) as Live) : null }) satisfies WidgetGet);
+  }
+  const user = await currentUser(env, request);
+  if (request.method === "GET") return json({ key: user ? await env.DB.prepare("SELECT key FROM idle_widgets WHERE user_id = ?").bind(user.id).first<string>("key") : null });
+  if (!user) return bad("faça login", 401, "login");
+  if (request.method === "POST") {
+    const made = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    await env.DB.prepare("INSERT INTO idle_widgets (user_id, key, updated_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET key = excluded.key").bind(user.id, made, now).run();
+    return json({ key: made });
+  }
+  if (request.method !== "PUT") return bad("método não aceito", 405, "method");
+  if (Number(request.headers.get("content-length") ?? 0) > LIVE_MAX * 2) return bad("run grande demais", 413, "size");
+  const text = await request.text();
+  if (text.length > LIVE_MAX) return bad("run grande demais", 413, "size");
+  let live: Live | null = null;
+  try { live = cleanLive(JSON.parse(text)); } catch { /* recusada logo abaixo */ }
+  if (!live) return bad("run inválida", 400, "invalid");
+  // sem link criado não há o que guardar; e a hora sempre avança, porque é por ela que o widget sabe que mudou
+  const done = await env.DB.prepare("UPDATE idle_widgets SET live_json = ?, updated_at = MAX(updated_at + 1, ?) WHERE user_id = ?").bind(JSON.stringify(live), now, user.id).run();
+  return done.meta.changes ? json({ ok: true }) : bad("link não existe", 404, "key");
 }
