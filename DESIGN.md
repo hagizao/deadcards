@@ -177,6 +177,9 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-27: Cards Game, no céu do Esconderijo passa de tempos em tempos a Ave Lendária, branca como a raridade, com cauda na luz das almas; no intervalo, um bando de corvos. Passam atrás do telhado, e com menos movimento não aparecem.
 - 2026-12-27: Cards Game, a ficha da loja tem altura fixa: as ofertas não mudam de tamanho a cada escolha, e o texto maior rola dentro dela com o botão de comprar sempre à vista.
 - 2026-12-27: Cards Game, na aba Time quem veste peça lendária reluz: um reflexo atravessa o herói e faíscas sobem em volta, mais quanto mais peças. A peça lendária vestida também flutua no espaço dela.
+- 2026-12-27: Cards Game, ícones da árvore: cada uma das 150 habilidades tem desenho próprio, feito por formas numa grade de 20 por 20 (`src/lib/idle/treeIcons.ts`) com materiais fixos (metal, ouro, madeira, couro, osso, fogo, alma). Porque o ícone repetido não dizia o que a habilidade era. Fechada guarda um resto da cor, para o mapa não virar um campo cinza.
+- 2026-12-27: Cards Game, domínio da árvore: cada habilidade aprendida dá 1% na especialidade do braço. A soma aparece só na lista dos braços, ao lado do mapa, e nunca em cada nó. Porque é um bônus para descobrir, não para explicar 150 vezes.
+- 2026-12-27: Cards Game, Esconderijo e luta: o placar da semana fica abaixo do título, com o canto atrás da macieira, para dar profundidade; ferro, estilhaços e mochila ficam em uma coluna, sem fundo, só com sombra de pixel.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.
