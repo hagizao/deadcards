@@ -4,22 +4,37 @@ Escrito em 2026-12-27. As cinco etapas e a versão 1.0 foram construídas até 2
 
 ## Como ficou
 
-| Nº | Local | Ondas | Trecho da curva | Aberto em (3 times simulados) |
+| Nº | Local | Ondas | Trecho da curva | Aberto em (times equilibrados, simulados) |
 | --- | --- | --- | --- | --- |
 | 1 | Esgoto da Broadway | 200 | 1 a 200 | início |
-| 2 | Times Square | 200 | 140 a 370 | 3 a 4 h |
-| 3 | Estação de trem | 200 | 290 a 455 | 8 a 13 h |
-| 4 | Teatro | 200 | 385 a 540 | 10 a 14 h |
-| 5 | Chinatown | 200 | 480 a 640 | 17 a 36 h |
-| 6 | Haunted Lot | 300 | 570 a 725 | 28 a 74 h |
-| 7 | Avenida do Oracle | 300 | 660 a 805 | 41 a 116 h |
-| 8 | Docas | 300 | 745 a 870 | 75 a 187 h |
-| 9 | Cemitério | 300 | 815 a 930 | 105 a 252 h |
-| 10 | Central Park | 300 | 870 a 1020 | 144 a 291 h |
+| 2 | Times Square | 200 | 140 a 370 | 2 a 4 h |
+| 3 | Estação de trem | 200 | 290 a 455 | 10 a 15 h |
+| 4 | Teatro | 200 | 385 a 540 | 13 a 23 h |
+| 5 | Chinatown | 200 | 480 a 640 | 14 a 24 h |
+| 6 | Haunted Lot | 300 | 570 a 725 | 26 a 54 h |
+| 7 | Avenida do Oracle | 300 | 660 a 805 | 37 a 64 h |
+| 8 | Docas | 300 | 745 a 870 | 57 a 106 h |
+| 9 | Cemitério | 300 | 815 a 930 | 78 a 139 h |
+| 10 | Central Park | 300 | 870 a 1020 | 114 a 202 h |
 
-- **Chefão da semana:** curva de 800 a 930. Os dois Patronos abrem com o mesmo escudo (8%), então a semana não muda a dificuldade. Na simulação, quem já chegou ao último local (por volta de 215 h) vence quase sempre, em cerca de 1 minuto; às 170 h ninguém vence; joias e lendários, que a simulação não usa, adiantam isso.
+- **Chefão da semana:** curva de 800 a 930, aberto para todos desde a primeira run. Quem está no começo cai nas primeiras ondas; na simulação, a primeira vitória vem entre 170 e 180 h. Almas, experiência e itens lá valem no máximo o que a pessoa já alcançou na jornada, para não virar atalho.
+- **Duas vidas:** o Rei Oculto e a Arquimãe têm duas vidas em todo lugar em que aparecem. Quando a primeira acaba, a forma cai, o Patrono se refaz inteiro por 2,6 s sem levar dano e vira a segunda forma, com dois golpes novos (Pulso e Explosão do poço) e o golpe final. Cada vida é menor que a única de antes, então a luta dura quase o mesmo.
+- **Funções:** o time equilibrado é o mais forte. A Frontline aguenta mais, provoca os inimigos e se cura; o Suporte cura o time todo e deixa os outros mais fortes; o Flex cobre a frente quando não há Frontline; o Carry tem o maior dano e a menor vida.
+- **Inimigos com papel:** os de barra laranja caçam a retaguarda, a não ser que alguém os provoque; os de barra verde com uma cruz são curandeiros (16% dos bandos, a partir da onda 20) e dá para interromper a cura. Lobisomem, Ghoul e Spawn do tier 3 e o Simon Pardoner se curam um pouco a cada golpe.
 - **Estilhaços:** o desmanche ficou cinco vezes mais raro (Archon 1 em 50.000, Oracle 1 em 12.500, Ascendant 1 em 2.500). Em 200 h ele rende por volta de um estilhaço e meio, e os lendários que caem inteiros dão os outros. O certo vem do chefão da semana.
 - **Luta de chefão de local:** 15 a 40 segundos, com teto de dano por segundo para ele usar os golpes.
+
+### Times na simulação
+
+Horas até abrir o local 10, sem joias nem lendários:
+
+| Time | Local 10 |
+| --- | --- |
+| Frontline, Carry e Suporte | 114 a 158 h |
+| Flex, Carry e Suporte | 169 h |
+| Frontline, OffCarry e Suporte | 162 a 202 h |
+| Dois da mesma função | passa de 190 h |
+| Três da mesma função | não chega em 200 h |
 
 ### Modo infinito
 
@@ -189,7 +204,7 @@ Peças de Initiate a Ascendant. O único lendário do perfil é um fundo; armas 
 
 ## Etapa 5: chefão da semana
 
-- Abre junto com o local 10. São 99 ondas e o chefão na 100ª. Tentativas livres.
+- Aberto para todos desde 2026-12-28 (antes, só com o local 10). São 99 ondas e o chefão na 100ª. Tentativas livres.
 - Os chefões são os dois Patronos do Deadlock, um por semana: o Hidden King (sombra de chifres e olhos amarelos, presa a um homem de vime em chamas) e a Archmother (máscara rachada que lembra a Estátua da Liberdade, com cristal e fogo azul).
 - A primeira vitória da semana dá 1 Estilhaço do Maelstrom. As outras dão só almas.
 - **Cuidado:** uma peça lendária custa 3 estilhaços, e o caminho deveria levar de 150 a 200 h. Os estilhaços do desmanche precisam ficar mais raros, na mesma medida.

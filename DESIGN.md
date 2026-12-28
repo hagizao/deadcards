@@ -210,6 +210,14 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-28: Cards Game, perfil: a pessoa escolhe a cor do nome e dos títulos da página, entre doze prontas ou qualquer outra. Cor escura demais clareia sozinha.
 - 2026-12-28: Cards Game, treino: nove passos num palco. A cortina de veludo abre a cada cena, o Mercador fala letra por letra com as palavras importantes sublinhadas, um fio de lâmpadas mostra o progresso, a Jornada passa pelos dez lugares em cartões e o final é o time no palco com confete. Com movimento reduzido, nada disso se mexe e a fala aparece inteira.
 - 2026-12-28: Cards Game, trapaça: o servidor guarda um saldo de cada tipo de ganho, que só o tempo recarrega, então gravar muitas vezes não rende nada. Recorde novo pede time com força e horas de luta para ele, item raro e lendário têm ritmo próprio, e progresso trazido de fora vale no máximo 36 horas de relógio. Os tetos saíram de simulações com folga: 840 horas de jogo limpo passaram sem nenhuma recusa.
+- 2026-12-28: Cartas, siglas: os atributos seguem o idioma (MIR vira AIM em inglês e PUN em espanhol). O rodapé da carta não muda, porque é escolhido no Editor.
+- 2026-12-28: Cards Game, funções: o time equilibrado é o mais forte. A Frontline aguenta, provoca e se cura; o Suporte cura e fortalece o time todo; o Flex cobre a frente; o Carry bate mais e tem menos vida. Três da mesma função rendem menos.
+- 2026-12-28: Cards Game, inimigos: barra laranja caça a retaguarda, barra verde com cruz é curandeiro, e alguns fortes, como o lobisomem, se curam a cada golpe. A cor vem sempre com um sinal ou um texto.
+- 2026-12-28: Cards Game, joias: agora 31 colares e 31 anéis. Os seis novos provocam os inimigos ou mudam quem o herói mira (o mais longe, o mais fraco).
+- 2026-12-28: Cards Game, time: cada jogador entra com uma carta só, mesmo que a pessoa tenha várias dele.
+- 2026-12-28: Cards Game, contratos e baú: pagam pela força da pessoa até o fim da jornada, no máximo perto de um milhão de almas por contrato. O infinito não aumenta esse valor.
+- 2026-12-28: Cards Game, chefão da semana: aberto para todos desde a primeira run, sem render mais do que a pessoa já alcançou.
+- 2026-12-28: Cards Game, Patronos: o Rei Oculto e a Arquimãe têm duas vidas, como no Deadlock. Dois losangos embaixo do medalhão mostram quantas faltam, e a segunda forma (a esfera de madeira em brasa e o rosto de pedra rachada) só aparece na segunda vida.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.
