@@ -19,15 +19,14 @@ const S = strings({
     claim: (n: number) => `Resgatar dia ${n}`,
     claimShort: "Resgatar",
     claiming: "Resgatando…",
-    ready: "Resgate o dia de hoje para manter a sequência.",
+    ready: "O dia de hoje está pronto para resgatar.",
     readyPack: "Hoje é dia de pack: resgate e ele vai para os seus packs.",
-    start: "Entre todo dia e ganhe packs. Faltou um dia, a sequência volta ao dia 1.",
+    start: "Um resgate por dia, e você ganha packs no caminho. Se faltar, continua de onde parou.",
     done: (n: number) => `Feito por hoje. Volte amanhã para o dia ${n}.`,
     cycleDone: "Ciclo completo! Amanhã começa um novo, no dia 1.",
     lastChance: "Ainda dá tempo hoje: o dia vira à meia-noite de Brasília.",
-    lost: (n: number) => `Sua sequência de ${n} dias terminou. Hoje começa de novo no dia 1.`,
     best: (n: number) => `Recorde: ${days(n, "dia", "dias")}`,
-    streak: (n: number) => days(n, "dia seguido", "dias seguidos"),
+    streak: (n: number) => days(n, "dia resgatado", "dias resgatados"),
     next: (day: number, name: string) => `Dia ${day}: ${name}`,
     when: (n: number) => (n === 0 ? "hoje" : n === 1 ? "amanhã" : `em ${n} dias`),
     gone: "pack indisponível",
@@ -61,15 +60,14 @@ const S = strings({
     claim: (n: number) => `Claim day ${n}`,
     claimShort: "Claim",
     claiming: "Claiming…",
-    ready: "Claim today to keep your streak.",
+    ready: "Today's reward is ready to claim.",
     readyPack: "Today is a pack day: claim it and it goes to your packs.",
-    start: "Sign in every day and earn packs. Miss a day and the streak goes back to day 1.",
+    start: "One claim a day, with packs along the way. Miss some days and you pick up where you left off.",
     done: (n: number) => `Done for today. Come back tomorrow for day ${n}.`,
     cycleDone: "Cycle complete! A new one starts tomorrow, on day 1.",
     lastChance: "There's still time today: the day turns at midnight Brasília time.",
-    lost: (n: number) => `Your ${n}-day streak ended. Today starts again on day 1.`,
     best: (n: number) => `Best: ${days(n, "day", "days")}`,
-    streak: (n: number) => days(n, "day in a row", "days in a row"),
+    streak: (n: number) => days(n, "day claimed", "days claimed"),
     next: (day: number, name: string) => `Day ${day}: ${name}`,
     when: (n: number) => (n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`),
     gone: "pack unavailable",
@@ -103,15 +101,14 @@ const S = strings({
     claim: (n: number) => `Reclamar día ${n}`,
     claimShort: "Reclamar",
     claiming: "Reclamando…",
-    ready: "Reclama hoy para mantener la racha.",
+    ready: "El día de hoy está listo para reclamar.",
     readyPack: "Hoy toca pack: reclámalo y va a tus packs.",
-    start: "Entra cada día y gana packs. Si faltas un día, la racha vuelve al día 1.",
+    start: "Un reclamo al día, con packs en el camino. Si faltas, sigues donde te quedaste.",
     done: (n: number) => `Listo por hoy. Vuelve mañana para el día ${n}.`,
     cycleDone: "¡Ciclo completo! Mañana empieza uno nuevo, en el día 1.",
     lastChance: "Aún hay tiempo hoy: el día cambia a medianoche de Brasilia.",
-    lost: (n: number) => `Tu racha de ${n} días terminó. Hoy empieza de nuevo en el día 1.`,
     best: (n: number) => `Récord: ${days(n, "día", "días")}`,
-    streak: (n: number) => days(n, "día seguido", "días seguidos"),
+    streak: (n: number) => days(n, "día reclamado", "días reclamados"),
     next: (day: number, name: string) => `Día ${day}: ${name}`,
     when: (n: number) => (n === 0 ? "hoy" : n === 1 ? "mañana" : `en ${n} días`),
     gone: "pack no disponible",
@@ -221,7 +218,6 @@ export function DailyStrip({ compact = false, onPack, onMore }: { compact?: bool
   const lastChance = !!me && !me.claimedToday && me.streak > 0 && late;
   const line = !me ? t.start
     : me.claimedToday ? (cycleComplete ? t.cycleDone : t.done(me.nextDay))
-    : me.lost ? t.lost(me.lost)
     : todayIsPack ? t.readyPack : t.ready;
 
   const button = me && !me.claimedToday && (
@@ -306,7 +302,7 @@ export function DailyStrip({ compact = false, onPack, onMore }: { compact?: bool
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {button}
           {check}
-          {me && me.best > 0 && <span className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-zinc-400 uppercase"><Icon name="trophy" className="size-4" />{t.best(me.best)}</span>}
+          {me && me.best > me.streak && <span className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-zinc-400 uppercase"><Icon name="trophy" className="size-4" />{t.best(me.best)}</span>}
         </div>
         {notes}
         <p className="text-xs text-zinc-500">{t.free}</p>

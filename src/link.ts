@@ -98,9 +98,9 @@ export async function accountLink(env: Env, request: Request, step: string): Pro
     // um pack por código por pessoa: o repetido fica na conta apagada e some com ela
     env.DB.prepare("UPDATE OR IGNORE user_packs SET user_id = ?1 WHERE user_id = ?2").bind(target, source),
     env.DB.prepare("UPDATE pack_openings SET user_id = ?1 WHERE user_id = ?2").bind(target, source),
-    // resgate diário: as duas com sequência viram uma (vale a mais recente, o maior recorde e a soma dos ciclos); senão a da outra vem inteira
+    // resgate diário: as duas com sequência viram uma (vale a maior, o maior recorde e a soma dos ciclos); senão a da outra vem inteira
     env.DB.prepare(`UPDATE daily_streaks AS t SET
-        streak = CASE WHEN s.last_day > t.last_day THEN s.streak WHEN s.last_day < t.last_day THEN t.streak ELSE MAX(t.streak, s.streak) END,
+        streak = MAX(t.streak, s.streak),
         last_day = MAX(t.last_day, s.last_day), best = MAX(t.best, s.best), cycles = t.cycles + s.cycles, updated_at = unixepoch()
       FROM daily_streaks AS s WHERE t.user_id = ?1 AND s.user_id = ?2`).bind(target, source),
     env.DB.prepare("UPDATE OR IGNORE daily_streaks SET user_id = ?1 WHERE user_id = ?2").bind(target, source),

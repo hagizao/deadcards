@@ -2,7 +2,7 @@ import { currentUser } from "./auth";
 import type { Env } from "./worker";
 import { parse } from "./rows";
 import { short, typeFromRow, type TypeRow } from "./packs";
-import { cycleDay, cycleLength, dailyMe, dayKey, parseRewards, previousDay, type DailyClaim, type DailyReward, type DailyStatus, type StreakRow } from "./lib/daily";
+import { cycleDay, cycleLength, dailyMe, dayKey, parseRewards, type DailyClaim, type DailyReward, type DailyStatus, type StreakRow } from "./lib/daily";
 import type { InventoryPack } from "./lib/packs";
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "cache-control": "private, no-store" } });
@@ -40,7 +40,7 @@ async function status(env: Env, userId: string | null, rewards: DailyReward[], n
 }
 
 /**
- * POST /api/daily/claim: um resgate por dia. Ontem resgatado = a sequência sobe; senão volta ao dia 1.
+ * POST /api/daily/claim: um resgate por dia, e cada um sobe um na contagem, tenha a pessoa vindo ontem ou não.
  * A gravação só vale se o registro ainda estiver como foi lido (duas abas ao mesmo tempo: só uma passa).
  * Dia de marco: o pack entra no inventário com o código daily:<dia>, um por dia por pessoa.
  */
@@ -51,7 +51,7 @@ async function claim(env: Env, userId: string, now: number): Promise<Response> {
   const today = dayKey(now);
   const row = await streakOf(env, userId);
   if (row?.last_day === today) return bad("você já resgatou hoje", 409, "claimed");
-  const streak = row?.last_day === previousDay(now) ? row.streak + 1 : 1;
+  const streak = (row?.streak ?? 0) + 1;
   const day = cycleDay(streak, length);
   const done = day === length ? 1 : 0;
   const reward = rewards.find((r) => r.day === day);
@@ -112,7 +112,7 @@ export async function daily(env: Env, request: Request, rest: string): Promise<R
   return bad("rota inválida", 404);
 }
 
-/** Sequência para o perfil público: atual (0 se quebrou), recorde e ciclos. */
+/** Contagem para o perfil público: dias resgatados, recorde e ciclos. */
 export async function profileStreak(env: Env, userId: string, now = Date.now()) {
   const row = await streakOf(env, userId).catch(() => null);
   const me = dailyMe(row, 0, now);

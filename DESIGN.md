@@ -200,6 +200,11 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-28: Cards Game, a chance de item de Oracle para cima sobe um pouco a cada local e no infinito, e aparece no cartão de cada um. É o motivo para ir mais longe.
 - 2026-12-28: Cards Game, a jornada acaba na onda 300 da noite do Maelstrom, com o Rei Oculto.
 - 2026-12-28: Cards Game, a cria grande do Adversário é um polvo velho do porto, com um olho âmbar, arpão quebrado e âncora. O brutamontes de dois braços e três olhos foi recusado.
+- 2026-12-28: Resgate diário, faltar não custa nada: a contagem fica parada e continua no dia seguinte ao último resgatado, seja depois de dois dias ou de um mês. Troca a regra de 2026-12-03 (sem perdão de falta) por pedido do dono. O texto fala em "dias resgatados", não em sequência, e a faixa não ameaça mais ninguém.
+- 2026-12-28: Cards Game, toda run sai pela Jornada: a tela tem duas metades, as dez fases à esquerda (uma por vez, com setas, números e som de cartão) e, à direita, o chefão da semana e o infinito. Cabe inteira na tela no desktop. "Lutar de novo", no resumo, repete o local já escolhido.
+- 2026-12-28: Cards Game, recomeçar a carta é de graça só do nível 99 em diante (5 sementes). Do 50 ao 98 dá para adiantar por 1 semente, pagando 5 milhões de almas, preço que dobra a cada vez. Antes do 50, nunca.
+- 2026-12-28: Cards Game, o Baú de Aventura tem oito níveis pagos, de 150 mil a 250 milhões de almas: cada um aumenta a chance de item bom, e os do meio e o último cortam as raridades mais baixas. É caro porque o baú trabalha com o site fechado.
+- 2026-12-28: Cards Game, com o menu lateral aberto a luta, as plaquinhas dos heróis e o placar do Esconderijo cabem no espaço que sobra: o menu nunca fica por cima de um herói.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.
