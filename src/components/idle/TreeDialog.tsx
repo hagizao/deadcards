@@ -10,6 +10,7 @@ import { IDLE } from "../../lib/idle/text";
 import { ARM_COLOR, ARM_KEYS, TREE, barrier, mastery, resetCost, resetPrice, spent, talentsOf, treeNode, treePerks, type Arm, type TreeNode } from "../../lib/idle/tree";
 import { REACH, nodeArt, nodeSize, treeMap, type Look } from "../../lib/idle/treeArt";
 import { PixelButton, Perks, pixelBtn, Soul } from "./pixel";
+import { Restart } from "./Restart";
 import { Paper, Texture } from "./Texture";
 import { countdown } from "./useNow";
 import type { SceneBox } from "./usePixelScene";
@@ -88,6 +89,7 @@ export function TreeDialog({ game, view, heroes, skins, hero, onHero, onClose }:
               </div>
             )}
             <Builds key={info.id} game={game} card={info.id} own={trainedOf(view.save, info.id)} camp={camp} souls={view.save.souls} paid={view.save.resets ?? 0} />
+            <Restart key={`again${info.id}`} game={game} card={info.id} name={info.name} save={view.save} camp={camp} />
             <p className="mt-auto text-pretty text-px-dim max-lg:order-5">{t.tree.hint}</p>
           </>}
           </div>
