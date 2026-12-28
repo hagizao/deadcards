@@ -191,6 +191,11 @@
   animation: pixel-hover 2.4s steps(3) infinite alternate;
 }
 @keyframes pixel-hover { to { translate: 0 -9px; } }
+/* a mesma ideia num espaço pequeno: a peça lendária vestida sobe e desce um ponto */
+@utility pixel-float {
+  animation: pixel-float 1.6s steps(2) infinite alternate;
+}
+@keyframes pixel-float { from { translate: 0 1px; } to { translate: 0 -3px; } }
 @keyframes pixel-gleam { from { background-position: 100% 0; } 28%, to { background-position: 0 0; } }
 @keyframes pixel-spark { 0%, 20% { transform: scale(0); } 34% { transform: scale(1); } 52%, to { transform: scale(0); } }
 @layer utilities {
@@ -213,8 +218,8 @@
       animation: pixel-gleam 4.8s linear infinite;
     }
   }
-  :root[data-fx="2"] :is(.pixel-drift, .pixel-twinkle, .pixel-hover, .pixel-slot[data-legend]::before, .pixel-slot[data-legend]::after) { animation: none; }
-  @media (prefers-reduced-motion: reduce) { .pixel-drift, .pixel-twinkle, .pixel-hover, .pixel-slot[data-legend]::before, .pixel-slot[data-legend]::after { animation: none; } }
+  :root[data-fx="2"] :is(.pixel-drift, .pixel-twinkle, .pixel-hover, .pixel-float, .pixel-slot[data-legend]::before, .pixel-slot[data-legend]::after) { animation: none; }
+  @media (prefers-reduced-motion: reduce) { .pixel-drift, .pixel-twinkle, .pixel-hover, .pixel-float, .pixel-slot[data-legend]::before, .pixel-slot[data-legend]::after { animation: none; } }
 }
 /* mochila: as mesmas peças, em couro */
 @utility pixel-tan {

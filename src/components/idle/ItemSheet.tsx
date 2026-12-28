@@ -30,7 +30,7 @@ export function ItemSheet({ pin, worn, wearer, item, delta, sameSet, save, camp,
     <Paper quiet={delta === undefined} seal={tier.c} className={`font-pixel text-pixel ${pin ? "min-h-0 flex-1 gap-2! px-5! pt-4! pb-5!" : ""}`}>
       <div className={pin ? "flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain" : "contents"}>
       <div className="flex items-start gap-4">
-        <span className="flex size-14 shrink-0 items-center justify-center pixel-slot" {...slotFrame(tier.c)}><ItemIcon item={item} className="size-9" /></span>
+        <span className="flex size-14 shrink-0 items-center justify-center pixel-slot" {...slotFrame(tier.c)}><ItemIcon item={item} className={`size-9 ${item.rarity === "eternus" ? "pixel-float" : ""}`} /></span>
         <div className="flex min-w-0 flex-1 flex-col">
           <p className="text-pretty" style={nameOnPaper(tier.c)}><ItemName item={item} /></p>
           {item.rarity === "eternus" && <LegendTag />}

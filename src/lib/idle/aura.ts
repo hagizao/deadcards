@@ -96,3 +96,29 @@ export function drawAura(g: G, glow: Glow, { style, c1, c2 }: Aura, x: number, y
     }
   }
 }
+
+let shine: HTMLCanvasElement | null = null;
+/**
+ * Brilho de quem veste peça lendária, no pedestal da tela do time: um reflexo branco que atravessa o herói de tempos em tempos e faíscas
+ * subindo em volta, mais quanto mais peças. (x, y) é o meio dos pés e `at`, o canto do desenho do herói.
+ */
+export function drawLegends(g: CanvasRenderingContext2D, img: CanvasImageSource & { width: number; height: number }, at: { x: number; y: number }, x: number, y: number, tall: number, wide: number, pieces: number, t: number) {
+  if (!pieces) return;
+  shine ??= document.createElement("canvas");
+  if (shine.width !== img.width || shine.height !== img.height) { shine.width = img.width; shine.height = img.height; }
+  const s = shine.getContext("2d")!, sweep = (t % 4.8) / 1.2;
+  if (sweep < 1) {
+    s.globalCompositeOperation = "copy"; s.drawImage(img, 0, 0); s.globalCompositeOperation = "source-in"; s.fillStyle = "#ffffff";
+    const from = x - at.x - wide - 14 + sweep * (wide * 2 + 28 + tall / 2);
+    // uma faixa larga e uma fina, inclinadas, linha por linha para ficar no pixel
+    s.beginPath(); for (let v = 0; v < img.height; v++) for (const [d, w] of [[0, 5], [7, 2]]) s.rect(Math.round(from + d - (v - (y - at.y - tall)) / 2), v, w, 1);
+    s.fill(); s.globalCompositeOperation = "source-over";
+    g.globalAlpha = 0.6; g.drawImage(shine, at.x, at.y);
+  }
+  for (let i = 0; i < Math.min(9, 2 + pieces); i++) {
+    const life = t * 0.42 + i * 0.381, k = life % 1, turn = Math.floor(life) * 7 + i * 13, px = Math.round(x + (rnd(turn) - 0.5) * (wide * 2 + 10)), py = Math.round(y - 2 - rnd(turn + 3) * tall * 0.7 - k * 12), big = k > 0.3 && k < 0.6;
+    g.globalAlpha = Math.sin(k * Math.PI); g.fillStyle = i % 3 ? "#ffffff" : "#ffd86b"; g.fillRect(px, py, 1, 1);
+    if (big) { g.fillRect(px - 1, py, 3, 1); g.fillRect(px, py - 1, 1, 3); }
+  }
+  g.globalAlpha = 1;
+}

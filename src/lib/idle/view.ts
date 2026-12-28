@@ -1,8 +1,10 @@
 import type { CSSProperties } from "react";
 import { RARITY_TIERS } from "../rarity";
 import { RARITY_KEYS, type RarityKey } from "../rarityBands";
-import type { Cosmetic } from "./cosmetics";
+import { cosmetic, type Cosmetic } from "./cosmetics";
 import { onPaper } from "./furnitureArt";
+import { jewel } from "./jewels";
+import type { Save } from "./save";
 
 /** Dentro do jogo o lendário é branco pérola, e não o azul das cartas do site: é a única peça sem cor, então se acha de longe. */
 export const LEGEND = "#f7f5ff";
@@ -21,3 +23,5 @@ export const slotFrame = (c: string | undefined, on = false, glow = true) => ({
 /** Cor do nome de uma peça escrito no papel. O branco do lendário some ali, então ele leva contorno de tinta. */
 export const nameOnPaper = (c: string): CSSProperties => (c === LEGEND ? { color: "#ffffff", textShadow: INKED } : { color: onPaper(c) });
 const INKED = [[-2, 0], [2, 0], [0, -2], [0, 2], [-2, -2], [2, -2], [-2, 2], [2, 2], [0, 4]].map(([x, y]) => `${x}px ${y}px 0 var(--color-px-paper-ink)`).join();
+/** Quantas peças lendárias a vaga veste, somando equipamento, joias e cosméticos. */
+export const legendsOn = (s: Save, hero: number) => [...Object.values(s.gear[hero] ?? {}).map((i) => i?.rarity === "eternus"), ...Object.values(s.adorn?.[hero] ?? {}).map((k) => jewel(k)?.rank === 5), ...Object.values(s.worn?.[hero] ?? {}).map((k) => cosmetic(k ?? "")?.rank === 5)].filter(Boolean).length;

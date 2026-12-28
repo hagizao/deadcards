@@ -10,6 +10,7 @@ import { heroSheet } from "../../lib/idle/sheet";
 import { IDLE } from "../../lib/idle/text";
 import { JewelEffect } from "./Jewel";
 import { Perks, PixelButton } from "./pixel";
+import { legendsOn } from "../../lib/idle/view";
 import { Stand } from "./TeamPanel";
 import { Paper, Texture } from "./Texture";
 import { LevelBar, LevelLeft } from "./TreeDialog";
@@ -45,7 +46,7 @@ export function HeroSheet({ game, view, slot, name, skin, level, xp, onClose }: 
       <div className="relative isolate flex flex-col gap-4 px-5 py-6 sm:px-7">
         <Texture still draw={cabinet} />
         <header className="flex flex-wrap items-stretch gap-4 sm:flex-nowrap">
-          <div className="relative isolate h-36 w-28 shrink-0 sm:w-36"><Stand skin={skin} down={u.dead} /></div>
+          <div className="relative isolate h-36 w-28 shrink-0 sm:w-36"><Stand skin={skin} down={u.dead} legends={legendsOn(view.save, slot)} /></div>
           <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 text-shadow-pixel">
             <h2 className="truncate font-pixel-display text-pixel-title text-px-gold" title={name}>{name}</h2>
             {level && <><p style={{ color: levelColor(level) }}>{t.level.name(level)}</p><div className="flex max-w-60 flex-col gap-1"><LevelBar xp={xp} thin /><LevelLeft xp={xp} /></div></>}

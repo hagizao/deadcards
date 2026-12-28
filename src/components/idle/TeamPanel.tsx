@@ -6,7 +6,7 @@ import { FAVOR, heroPower } from "../../lib/idle/engine";
 import type { Game, HeroInfo, View } from "../../lib/idle/game";
 import { LOOK_SLOTS, cosmetic, type LookSlot } from "../../lib/idle/cosmetics";
 import { SLOTS, activeSet, setOf, type Item, type Slot } from "../../lib/idle/items";
-import { drawAura } from "../../lib/idle/aura";
+import { drawAura, drawLegends } from "../../lib/idle/aura";
 import { drawCabinet, drawPlaque, drawStand } from "../../lib/idle/furnitureArt";
 import { artOf } from "../../lib/idle/heroes";
 import { glow, heroFace, short, type HeroSkin } from "../../lib/idle/render";
@@ -14,7 +14,7 @@ import { artSprite, heroSprite, lookIcon } from "../../lib/idle/sprites";
 import { IDLE } from "../../lib/idle/text";
 import { jewelIcon } from "../../lib/idle/jewelArt";
 import { JEWEL_SLOTS, jewel, type JewelSlot } from "../../lib/idle/jewels";
-import { lookTier, rankTier, rarityOf, slotFrame } from "../../lib/idle/view";
+import { LEGEND, legendsOn, lookTier, rankTier, rarityOf, slotFrame } from "../../lib/idle/view";
 import { STAT_NAMES } from "../../lib/statNames";
 import { carry, holdStill, type Spot } from "./drag";
 import { Branch, IconTab } from "./DrawerTab";
@@ -67,7 +67,7 @@ function HeroRow({ game, info, skin, special, view, hero, wide, picked, onPick, 
             onDoubleClick={() => item && empty((s) => unequip(s, hero, slot))} onPointerDown={(e) => { if (item && camp) carry(e, { slot, can: (to) => to !== hero, drop: move(slot, item) }); }}
             className={`${slotBtn} ${wide ? "h-10!" : ""} ${whole ? "" : "sm:w-10"} ${on ? "bg-px-face" : ""}`}
             {...slotFrame(item && rarityOf(item.rarity).c, on)}>
-            {item ? <ItemIcon item={item} className="size-9" /> : <SlotShape slot={slot} />}
+            {item ? <ItemIcon item={item} className={`size-9 ${item.rarity === "eternus" ? "pixel-float" : ""}`} /> : <SlotShape slot={slot} />}
           </button>
         );
       })}
@@ -103,14 +103,14 @@ function HeroRow({ game, info, skin, special, view, hero, wide, picked, onPick, 
       <Texture still draw={plaque} />
       {wide ? <>
         <div className="flex min-w-0 gap-4">
-          <button type="button" aria-pressed={!!picked} aria-label={name} onClick={() => onPick()} className="relative isolate w-28 shrink-0 cursor-pointer transition-[filter] hover:brightness-115 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 2xl:w-36"><Stand skin={skin} down={!!down} /></button>
+          <button type="button" aria-pressed={!!picked} aria-label={name} onClick={() => onPick()} className="relative isolate w-28 shrink-0 cursor-pointer transition-[filter] hover:brightness-115 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 2xl:w-36"><Stand skin={skin} down={!!down} legends={legendsOn(view.save, hero)} /></button>
           <div className="flex min-w-0 flex-1 flex-col gap-3">
             <div className="flex items-end gap-3">{about}{!recruit && <span className="relative"><IconTab label={`${t.tree.open}${free > 0 ? `, ${t.tree.free(free)}` : ""}`} onClick={onTree}><Branch /></IconTab>{free > 0 && <span aria-hidden className="pointer-events-none absolute -top-2 -right-1 min-w-6 bg-px-gold px-1 text-center font-pixel text-pixel leading-tight! text-px-ink">{free}</span>}</span>}</div>
             {slots}
           </div>
         </div>
       </> : <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
-        <div className="relative isolate w-32 max-sm:min-h-44 sm:row-span-2 sm:w-36"><Stand skin={skin} down={!!down} /></div>
+        <div className="relative isolate w-32 max-sm:min-h-44 sm:row-span-2 sm:w-36"><Stand skin={skin} down={!!down} legends={legendsOn(view.save, hero)} /></div>
         <div className="flex flex-col justify-center gap-2">
           {about}
           {grow}
@@ -134,15 +134,16 @@ function HeroRow({ game, info, skin, special, view, hero, wide, picked, onPick, 
 const slotBtn = "flex h-11 min-w-0 cursor-pointer items-center justify-center overflow-hidden pixel-slot transition-[filter] hover:brightness-150 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 select-none [-webkit-touch-callout:none] data-open:outline-4 data-open:-outline-offset-4 data-open:outline-px-gold data-open:outline-dashed data-open:in-data-over:outline-solid data-open:in-data-over:brightness-200 data-lifted:opacity-40";
 
 /** O herói de corpo inteiro na vitrine, do jeito que está vestido. A arma passa da moldura e é cortada por ela. */
-export function Stand({ skin, down }: { skin: HeroSkin; down: boolean }) {
+export function Stand({ skin, down, legends = 0 }: { skin: HeroSkin; down: boolean; /** Peças lendárias que ele veste: o herói reluz. */ legends?: number }) {
   const { hero, wear, look, aura, ring } = skin;
   const draw = useCallback((g: CanvasRenderingContext2D, box: SceneBox, t: number, calm: boolean) => {
     const at = drawStand(g, box.w, box.h, ring), art = artOf(hero), f = calm || down ? 0 : Math.floor(t * 4) % 4, s = art && hero ? artSprite(hero, "idle", f, wear) : heroSprite(look, "idle", f);
     const halo = (front: boolean) => { if (aura && art && !down) drawAura(g, glow, aura, at.x, at.y, art.tall, art.wide, calm ? 1 : t, front); };
     g.save(); g.beginPath(); g.rect(3, 3, box.w - 6, box.h - 6); g.clip();
     halo(false); g.globalAlpha = down ? 0.45 : 1; g.drawImage(s.img, at.x - s.fx, at.y - s.fy); g.globalAlpha = 1; halo(true);
+    if (art && !down) drawLegends(g, s.img, { x: at.x - s.fx, y: at.y - s.fy }, at.x, at.y, art.tall, art.wide, legends, calm ? 2.2 : t);
     g.restore();
-  }, [hero, wear, look, aura, ring, down]);
+  }, [hero, wear, look, aura, ring, down, legends]);
   return <Texture draw={draw} />;
 }
 
@@ -152,7 +153,7 @@ function Adorn({ on, place, who, name, tier, icon, shape, onClick, onTake }: { o
   return (
     <button type="button" aria-pressed={on} aria-label={`${who}, ${place}: ${name ?? t.empty}`} title={name ? `${place}: ${name}` : place} onClick={onClick} onDoubleClick={onTake} className={`${slotBtn} ${on ? "bg-px-face" : ""}`}
       {...slotFrame(tier, on)}>
-      {icon ? <img src={icon} alt="" className="size-11 max-w-none pixelated" /> : <svg viewBox="0 0 12 12" aria-hidden className="size-7 fill-px-rim" shapeRendering="crispEdges"><path d={shape} /></svg>}
+      {icon ? <img src={icon} alt="" className={`size-11 max-w-none pixelated ${tier === LEGEND ? "pixel-float" : ""}`} /> : <svg viewBox="0 0 12 12" aria-hidden className="size-7 fill-px-rim" shapeRendering="crispEdges"><path d={shape} /></svg>}
     </button>
   );
 }
