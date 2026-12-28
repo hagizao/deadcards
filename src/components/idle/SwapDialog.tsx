@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { POSITIONS, getPlayerOvr, useLabel } from "../../lib/cards";
+import { getPlayerOvr, useLabel } from "../../lib/cards";
 import { personOf } from "../../lib/cardKinds";
 import { strings, useT } from "../../lib/i18n";
+import { SEATS, dutyOf } from "../../lib/idle/cast";
 import { heroPower } from "../../lib/idle/engine";
 import type { HeroInfo } from "../../lib/idle/game";
 import { drawBeam, drawCase, drawLeather } from "../../lib/idle/furnitureArt";
@@ -61,7 +62,7 @@ export function SwapDialog({ seat, info, leaver, players, owned, guest, team, st
   const loading = !owned && !guest;
   const all = useMemo(() => choices(players, owned, team, starters, seat, save), [players, owned, team, starters, seat, save]);
   const q = normalize(query.trim());
-  const found = all.filter((c) => (!position || c.card.position === position) && (!q || normalize(`${c.card.name} ${c.card.hero}`).includes(q)));
+  const found = all.filter((c) => (!position || dutyOf(c.card) === position) && (!q || normalize(`${c.card.name} ${c.card.hero}`).includes(q)));
   const list = byOvr ? [...found].sort((a, b) => Number(!!a.taken) - Number(!!b.taken) || getPlayerOvr(b.card) - getPlayerOvr(a.card)) : found;
   const entry = all.find((c) => c.card.id === picked), entering = entry?.card;
   const few = !!owned && new Set(players.filter((p) => owned.has(p.id)).map(personOf)).size < 3;
@@ -72,7 +73,7 @@ export function SwapDialog({ seat, info, leaver, players, owned, guest, team, st
   const filter = (set: () => void) => () => { set(); setLimit(PAGE); };
 
   return (
-    <dialog ref={setEl} onClose={onClose} aria-label={t.pickCard(info.name)} style={box} className={`m-0 hidden size-full max-h-none max-w-none flex-col bg-px-ink p-0 font-pixel text-pixel text-dl-text pixel-tan backdrop:bg-black/70 open:flex ${box ? "pixel-panel overflow-hidden" : ""}`}>
+    <dialog ref={setEl} onClose={onClose} aria-label={t.pickCard(info.name)} data-loose={box && ""} style={box} className={`m-0 hidden size-full max-h-none max-w-none flex-col bg-px-ink p-0 font-pixel text-pixel text-dl-text pixel-tan backdrop:bg-black/70 open:flex ${box ? "pixel-panel overflow-hidden" : ""}`}>
       <header className="relative isolate z-10 flex items-center justify-between gap-4 px-3 pt-3 pb-7 sm:px-4">
         <Texture draw={beam} />
         <h2 className="font-pixel-display text-pixel-title text-px-gold text-shadow-pixel">{s.title}</h2>
@@ -90,7 +91,7 @@ export function SwapDialog({ seat, info, leaver, players, owned, guest, team, st
               {/* no celular os filtros correm numa linha só, para sobrar tela para as cartas */}
               <div className="flex max-w-full gap-x-6 gap-y-3 max-sm:overflow-x-auto max-sm:p-1 sm:flex-wrap">
               <div role="group" aria-label={s.role} className="flex gap-3 sm:flex-wrap">
-                {POSITIONS.filter((p) => all.some((c) => c.card.position === p)).map((p) => <PixelButton key={p} pressed={position === p} onClick={filter(() => setPosition(position === p ? "" : p))}>{role(p)}</PixelButton>)}
+                {SEATS.filter((p) => all.some((c) => dutyOf(c.card) === p)).map((p) => <PixelButton key={p} pressed={position === p} onClick={filter(() => setPosition(position === p ? "" : p))}>{role(p)}</PixelButton>)}
               </div>
               <div role="group" aria-label={s.sort} className="flex gap-3">
                 <PixelButton pressed={!byOvr} onClick={filter(() => setByOvr(false))}>{s.byLevel}</PixelButton>

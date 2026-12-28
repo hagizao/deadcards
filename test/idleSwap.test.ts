@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { loadSave, parseSave } from "../src/lib/idle/save";
 import { xpAt } from "../src/lib/idle/level";
-import { castOf, firstTeam } from "../src/lib/idle/cast";
+import { SEATS, castOf, dutyOf, firstTeam } from "../src/lib/idle/cast";
+import { ART_HEROES } from "../src/lib/idle/heroes";
 import { choices, seatIn } from "../src/lib/idle/swap";
 import type { Player } from "../src/lib/types";
 
@@ -45,5 +46,16 @@ describe("troca de carta", () => {
   });
   it("três cartas de um jogador só não contam como três: o time de saída continua emprestado", () => {
     expect(ids(choices(all, new Set(["z", "z-mina", "z-gold"]), ["z", "a", "b"], ["a", "b", "c"], 1, save))).toContain("c");
+  });
+});
+
+describe("função do herói no filtro da troca", () => {
+  it("os 44 heróis estão na lista, e a posição da carta não muda a função deles", () => {
+    const count = SEATS.map((s) => ART_HEROES.filter((hero) => dutyOf({ hero, position: "Flex" }) === s).length);
+    expect(count).toEqual([13, 17, 14]);
+    for (const hero of ART_HEROES) expect(new Set(["Carry", "OffCarry", "Flex", "Frontline", "Suporte"].map((position) => dutyOf({ hero, position }))).size, hero).toBe(1);
+  });
+  it("herói novo segue a posição da carta", () => {
+    expect(["Carry", "OffCarry", "Flex", "Frontline", "Suporte"].map((position) => dutyOf({ hero: "Novo", position }))).toEqual(["Carry", "Carry", "Frontline", "Frontline", "Suporte"]);
   });
 });
