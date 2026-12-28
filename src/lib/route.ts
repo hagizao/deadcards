@@ -8,7 +8,7 @@ export const TAB_PATHS = {
   home: "/", teams: "/teams", tierlist: "/tierlist", collection: "/collection", redeem: "/redeem", compare: "/lab",
   profile: "/profile", art: "/art", settings: "/settings", editor: "/editor", feedback: "/feedback", privacy: "/privacy", terms: "/terms",
   // o jogo (Cards Game no menu)
-  idle: "/idle",
+  idle: "/game",
 } as const;
 export type RouteTab = keyof typeof TAB_PATHS;
 
@@ -64,6 +64,8 @@ export function parseRoute(path: string): Route {
   if (squad) return squad[1] ? { tab: "compare", squad: squad[1] } : { tab: "compare" };
   const clean = path.replace(/\/+$/, "") || "/";
   const tab = (Object.keys(TAB_PATHS) as RouteTab[]).find((k) => TAB_PATHS[k] === clean && k !== "profile");
+  // o jogo nasceu em /idle: o endereço antigo continua abrindo
+  if (clean === "/idle") return { tab: "idle" };
   // o Lab já se chamou Comparar: o endereço antigo continua abrindo o Comparar
   if (clean === "/lab/comparar" || clean === "/compare") return { tab: "compare", lab: "compare" };
   return { tab: tab ?? "home" };
