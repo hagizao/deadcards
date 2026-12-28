@@ -41,11 +41,13 @@ type Painted = { life: number; max: number; draw: (g: CanvasRenderingContext2D, 
 // fonte 3x5: cada número são 5 linhas de 3 bits
 const FONT: Record<string, number[]> = {
   "0": [7, 5, 5, 5, 7], "1": [2, 6, 2, 2, 7], "2": [7, 1, 7, 4, 7], "3": [7, 1, 7, 1, 7], "4": [5, 5, 7, 1, 1], "5": [7, 4, 7, 1, 7], "6": [7, 4, 7, 5, 7],
-  "7": [7, 1, 1, 2, 2], "8": [7, 5, 7, 5, 7], "9": [7, 5, 7, 1, 7], "+": [0, 2, 7, 2, 0], ".": [0, 0, 0, 0, 2], k: [4, 5, 6, 6, 5], M: [5, 7, 7, 5, 5], "!": [2, 2, 2, 0, 2],
+  "7": [7, 1, 1, 2, 2], "8": [7, 5, 7, 5, 7], "9": [7, 5, 7, 1, 7], "+": [0, 2, 7, 2, 0], ".": [0, 0, 0, 0, 2], ",": [0, 0, 0, 2, 4], k: [4, 5, 6, 6, 5], M: [5, 7, 7, 5, 5], "!": [2, 2, 2, 0, 2],
 };
+/** Em inglês o milhar é vírgula e o decimal é ponto; em português e espanhol, o contrário. */
+const english = () => document.documentElement.lang.startsWith("en");
 /** Número inteiro enquanto couber: as almas sobem à vista, abate por abate. */
-export const whole = (n: number) => (n < 1e6 ? String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ".") : short(n));
-export const short = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${Math.round(n / 1e3)}k` : String(Math.round(n)));
+export const whole = (n: number) => (n < 1e6 ? String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, english() ? "," : ".") : short(n));
+export const short = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1).replace(".", english() ? "." : ",")}M` : n >= 1e4 ? `${Math.round(n / 1e3)}k` : String(Math.round(n)));
 
 const faces = new Map<HTMLCanvasElement, string>();
 /** Busto do boneco, para a ficha: o mesmo desenho do palco. */

@@ -9,6 +9,8 @@ const COOKIE = "lang";
 const PT_COUNTRIES = ["BR", "PT", "AO", "MZ", "CV", "GW", "ST", "TL"];
 const ES_COUNTRIES = ["ES", "MX", "AR", "CO", "CL", "PE", "VE", "EC", "GT", "CU", "BO", "DO", "HN", "PY", "SV", "NI", "CR", "PA", "UY", "PR", "GQ"];
 
+/** Marca o idioma na página antes de as telas desenharem: os números do jogo leem daqui. */
+const mark = (l: Lang) => { document.documentElement.lang = HTML_LANG[l]; return l; };
 const isLang = (v: unknown): v is Lang => LANGS.includes(v as Lang);
 const readCookie = () => document.cookie.match(/(?:^|; )lang=([^;]+)/)?.[1];
 const writeCookie = (lang: Lang) => { document.cookie = `${COOKIE}=${lang}; path=/; max-age=31536000; samesite=lax`; };
@@ -25,7 +27,7 @@ const LangContext = createContext<Ctx>({ lang: "pt", setLang: () => {} });
 export function LangProvider({ children }: { children: ReactNode }) {
   const saved = readCookie();
   const picked = useRef(false);
-  const [lang, setLangState] = useState<Lang>(isLang(saved) ? saved : fromBrowser);
+  const [lang, setLangState] = useState<Lang>(() => mark(isLang(saved) ? saved : fromBrowser()));
 
   useEffect(() => {
     if (isLang(saved)) return;
@@ -35,14 +37,12 @@ export function LangProvider({ children }: { children: ReactNode }) {
         if (picked.current) return;
         const l = fromCountry(country) ?? fromBrowser();
         writeCookie(l);
-        setLangState(l);
+        setLangState(mark(l));
       })
       .catch(() => {});
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { document.documentElement.lang = HTML_LANG[lang]; }, [lang]);
-
-  const setLang = (l: Lang) => { picked.current = true; writeCookie(l); setLangState(l); };
+  const setLang = (l: Lang) => { picked.current = true; writeCookie(l); setLangState(mark(l)); };
   return <LangContext.Provider value={{ lang, setLang }}>{children}</LangContext.Provider>;
 }
 
