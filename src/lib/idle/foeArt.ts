@@ -319,8 +319,8 @@ const OLD_ART: Record<Exclude<FoeKind, keyof typeof BOSS_ART | keyof typeof KIN_
 /** Todos os desenhos juntos; montado na primeira vez, porque os outros arquivos usam os traços deste. */
 let all: Record<FoeKind, Foe> | undefined;
 const artMap = () => (all ??= { ...OLD_ART, ...KIN_ART, ...BOSS_ART, ...PATRON_ART });
-/** O desenho de cada um. Os Patronos mudam de forma quando se enfurecem. */
-export const lookOf = (kind: string, stage: number) => (stage === 2 && `${kind}2` in PATRON_ART ? `${kind}2` : kind);
+/** O desenho de cada um. Os Patronos mudam de forma na segunda vida. */
+export const lookOf = (kind: string, reborn: boolean) => (reborn && `${kind}2` in PATRON_ART ? `${kind}2` : kind);
 export const foeZoom = (kind: string, tier: Tier) => artMap()[kind as FoeKind]?.zoom?.[tier] ?? 1;
 /** O capitão é o grandão da família, maior e com o estandarte dele nas costas. */
 const CAPTAIN_ZOOM = 1.3;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cleanSave, judge, unfair, type Purse } from "../src/lib/idle/fair";
-import { CHEST_EACH, CHEST_FULL, CHEST_ITEMS, CONTRACTS, CRATE, CRATE_MAX, cratePrice, contractPay, contractsOf, markPay, nextGoal, waiting, weekEnd, weekOf } from "../src/lib/idle/goals";
+import { CHEST_EACH, CHEST_FULL, CHEST_ITEMS, CONTRACTS, CRATE, CRATE_MAX, cratePrice, chestSouls, contractPay, contractsOf, markPay, nextGoal, waiting, weekEnd, weekOf } from "../src/lib/idle/goals";
 import { rareShare, rarityRank, type Item } from "../src/lib/idle/items";
 import { ENDLESS, PARK } from "../src/lib/idle/places";
 import { claimAll, claimContract, claimMark, openChest, settle, tally, today } from "../src/lib/idle/rewards";
@@ -163,5 +163,12 @@ describe("níveis do baú", () => {
       const s = { ...newSave(), best: 900, far: 2100, crate: CRATE_MAX, chest: { min: CHEST_FULL, at: NOON, n } }, { save, haul } = openChest(s, NOON);
       expect(haul!.items.every((i) => rarityRank(i.rarity) >= 2)).toBe(true); expect(unfair(s, save, 0.1, NOON)).toBeNull();
     }
+  });
+
+  it("contrato e baú pagam pouco no começo e param de crescer no fim da jornada", () => {
+    const pays = (best: number) => Array.from({ length: 60 }, (_, d) => contractsOf(20_000 + d)).flat().map((c) => contractPay(c, best));
+    expect(Math.max(...pays(1))).toBeLessThanOrEqual(2000);
+    expect(Math.max(...pays(1020))).toBeLessThan(1_200_000);
+    for (const best of [1245, 1500, 9000]) { expect(pays(best)).toEqual(pays(1020)); expect(chestSouls(10, best)).toBe(chestSouls(10, 1020)); }
   });
 });

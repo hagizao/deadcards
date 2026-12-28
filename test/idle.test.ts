@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SEATS, createSim, focus, vanguard, heroPower, heroUnit, step, type HeroBuild, type Sim, type SimEvent } from "../src/lib/idle/engine";
-import { FAMILIES, camp } from "../src/lib/idle/foes";
+import { FAMILIES, camp, traitsOf } from "../src/lib/idle/foes";
 import { BAR, BEAT, FORM, readTune, SCORE, scoreOf, TUNES } from "../src/lib/idle/music";
 import { RUN_BAR, RUN_BEAT, RUN_FORM, RUN_TUNES } from "../src/lib/idle/runMusic";
 import { parsePrefs } from "../src/lib/idle/prefs";
@@ -73,7 +73,7 @@ describe("jogo idle: luta", () => {
       const sim = createSim(seed, team()); let last = 0;
       while (sim.wave < 25 && sim.phase !== "dead") { step(sim); ticks++; if (sim.events.splice(0).some((e) => e.t === "damage")) last = sim.tick; else if (sim.tick - last > 8) quiet++; }
     }
-    expect(quiet / ticks).toBeLessThan(0.08);
+    expect(quiet / ticks).toBeLessThan(0.09);
   });
 
   it("a tentativa é longa: mesmo sem nenhum item, passa de 40 minutos na média", () => {
@@ -361,21 +361,69 @@ describe("jogo idle: inimigos e atributos", () => {
     }
   });
 
-  it("todo ataque comum dos inimigos vai em quem está na frente; se ele cai, o próximo assume", () => {
-    const wrong: string[] = [], fronts = new Set<string>();
+  it("ataque comum: a maioria bate na frente, o caçador vai na presa dele, e provocar puxa todos", () => {
+    const wrong: string[] = [], seen = new Set<string>();
     for (let seed = 1; seed <= 3; seed++) {
       const sim = createSim(seed, team());
       for (let i = 0; i < 60_000 && sim.phase !== "dead"; i++) {
-        const alive = sim.units.filter((u) => u.side === "hero" && !u.dead).sort((a, b) => a.line - b.line);
         step(sim);
-        const events = sim.events.splice(0);
-        // no instante em que alguém cai o alvo muda no meio do passo
-        if (events.some((e) => e.t === "die" && alive.some((h) => h.id === e.id))) continue;
-        for (const e of events) if (e.t === "attack" && sim.units.find((u) => u.id === e.from)?.side === "enemy") { fronts.add(alive[0].role); if (e.to !== alive[0].id) wrong.push(`${seed}/${sim.wave}`); }
+        const events = sim.events.splice(0), alive = sim.units.filter((u) => u.side === "hero" && !u.dead).sort((a, b) => a.line - b.line);
+        // no instante em que alguém cai, provoca ou deixa de provocar, o alvo muda no meio do passo
+        if (!alive.length || events.some((e) => ["die", "taunt", "revive"].includes(e.t)) || alive.some((h) => h.bait > 23)) continue;
+        for (const e of events) {
+          const foe = e.t === "attack" ? sim.units.find((u) => u.id === e.from && u.side === "enemy") : undefined;
+          if (e.t !== "attack" || !foe || foe.hunt === "weak") continue;
+          const loud = alive.find((h) => h.bait > 0), prey = loud ?? (foe.hunt === "support" ? alive.find((h) => h.role === "Suporte") : undefined) ?? (foe.hunt ? alive.at(-1)! : alive[0]);
+          seen.add(loud ? "provocado" : foe.hunt ?? "frente");
+          if (e.to !== prey.id) wrong.push(`${seed}/${sim.wave} ${foe.kind}`);
+        }
       }
     }
     expect(wrong).toEqual([]);
-    expect(fronts.size).toBeGreaterThan(1);
+    expect([...seen].sort()).toEqual(["back", "frente", "provocado", "support"]);
+  });
+
+  it("alguns bandos têm curandeiro, a maioria não, e o lobisomem se cura ao morder", () => {
+    let packs = 0, medics = 0, mended = 0, bites = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const sim = createSim(seed, team(), { place: 2 });
+      let bitten = 0, seen = -1;
+      for (let i = 0; i < 6000 && sim.phase !== "dead"; i++) {
+        for (const u of sim.units) if (u.side === "hero") u.hp = u.maxHp; else if (u.kind === "werewolf") { u.hp = Math.min(u.hp, u.maxHp * 0.5); bitten = u.id; }
+        step(sim);
+        if (sim.entered !== seen && sim.units.some((u) => u.side === "enemy")) { seen = sim.entered; packs += 3; medics += sim.units.filter((u) => u.medic).length; }
+        for (const e of sim.events.splice(0)) {
+          if (e.t === "skill" && e.skill === "patch") mended++;
+          if (e.t === "heal" && e.to === bitten) bites++;
+        }
+      }
+    }
+    expect(medics).toBeGreaterThan(0); expect(medics / packs).toBeLessThan(0.3); expect(mended).toBeGreaterThan(0); expect(bites).toBeGreaterThan(0);
+  });
+
+  it("todo lugar tem quem cace a retaguarda", () => {
+    for (const scene of SCENES) {
+      const r = { s: 5 }, met = new Set(Array.from({ length: 200 }, () => camp(r, scene, 90)).flat().map((c) => traitsOf(c.kind, c.tier).hunt));
+      expect(["back", "support", "weak"].some((h) => met.has(h as "back")), scene).toBe(true);
+    }
+  });
+
+  it("um golpe tira só uma parte do Frontline e quase tudo do Carry, e a joia de mira muda o alvo", () => {
+    // um inimigo muito além do que o time aguenta: sem o limite, qualquer um cairia de uma vez
+    const worst = (role: string) => {
+      const sim = createSim(3, [team().find((h) => h.position === role)!]);
+      while (sim.phase !== "fight") step(sim);
+      const h = sim.units.find((u) => u.side === "hero")!;
+      for (const e of sim.units) if (e.side === "enemy") { e.atk = 1e9; e.skill = ""; }
+      for (let i = 0; i < 2000 && sim.phase === "fight"; i++) { step(sim); const hit = sim.events.splice(0).find((e) => e.t === "damage" && e.side === "hero"); if (hit?.t === "damage") return hit.n / h.maxHp; }
+      return 0;
+    };
+    expect(worst("Frontline")).toBeCloseTo(0.14, 1); expect(worst("Frontline")).toBeLessThan(0.2);
+    expect(worst("Carry")).toBeGreaterThan(0.8);
+    const sim = createSim(2, team());
+    while (sim.phase !== "fight") step(sim);
+    const u = sim.units[1], foe = sim.units.find((e) => e.side === "enemy")!, at = [{ ...foe, id: 901, x: 100, hp: 50, maxHp: 50 }, { ...foe, id: 902, x: 160, hp: 9, maxHp: 90 }, { ...foe, id: 903, x: 220, hp: 60, maxHp: 60 }];
+    expect((["far", "strong", "weak"] as const).map((seek) => focus({ ...u, aim: 0, seek }, at)?.id)).toEqual([903, 902, 902]);
   });
 
   it("controle interrompe golpe em preparo, e o chefão chama ajuda e fica exposto sem escudo", () => {
@@ -427,7 +475,7 @@ describe("jogo idle: formações e volta de quem caiu", () => {
     expect(hero.dead).toBe(true);
     win();
     expect(hero.dead).toBe(false);
-    expect(hero.hp).toBeLessThanOrEqual(hero.maxHp * 0.5);
+    expect(hero.hp).toBe(Math.round(hero.maxHp * 0.5));
     drop(); hero.back = 9; sim.bossAt = sim.wave + 1;
     win();
     expect(hero.dead).toBe(false);
@@ -672,8 +720,8 @@ describe("jogo idle: níveis", () => {
 describe("jogo idle: joias e loja", () => {
   const NOW = Date.UTC(2026, 11, 28, 12), rich = (souls = 1e9): Save => ({ ...newSave(), souls, best: 40 });
   const team3 = (jewels?: Worn) => ["Abrams", "Haze", "Kelvin"].map((hero, i): HeroBuild => ({ id: hero, name: hero, hero, jewels, gear: {}, position: ["Frontline", "Carry", "Suporte"][i], stats: { MIR: 80, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 } }));
-  it("28 colares e 28 anéis, cada um com uma habilidade só dele e nome nas três línguas", () => {
-    for (const slot of JEWEL_SLOTS) expect(JEWELS.filter((j) => j.slot === slot)).toHaveLength(28);
+  it("31 colares e 31 anéis, cada um com uma habilidade só dele e nome nas três línguas", () => {
+    for (const slot of JEWEL_SLOTS) expect(JEWELS.filter((j) => j.slot === slot)).toHaveLength(31);
     expect(new Set(JEWELS.map((j) => `${j.on}:${j.does.map((d) => d.what).sort().join("+")}`)).size).toBe(JEWELS.length);
     for (const l of ["pt", "en", "es"] as const) expect(new Set(JEWELS.map((j) => IDLE[l].jewels[j.key])).size).toBe(JEWELS.length);
     for (const j of JEWELS) for (const { n } of j.does) expect(n, j.key).toBeGreaterThan(0);

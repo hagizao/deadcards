@@ -30,9 +30,9 @@ const ARC = Object.fromEntries(TREE.flatMap((n) => (n.talent ? [[n.talent, ARM_C
 type Act = { pose: "attack" | "attack2" | "special"; t: number; done: boolean; dx: number };
 /** Capitão: chefão que não tem desenho próprio, é o grandão da família. */
 const isCaptain = (u: Unit) => u.boss && !isBig(u.kind);
-const foeOf = (u: Unit) => foeArt(lookOf(u.kind, u.stage), u.tier, isCaptain(u));
+const foeOf = (u: Unit) => foeArt(lookOf(u.kind, u.reborn !== undefined), u.tier, isCaptain(u));
 /** Textos que aparecem dentro do palco. */
-export type StageText = { /** Nome do chefão ou do capitão. */ boss: (kind: string) => string; theft: (n: string) => string; skills: Record<FoeSkill, string>; exposed: string; cut: string; returned: string; level: (n: number) => string; omen: string; rares: Record<RareKey, string>; hud?: HudText };
+export type StageText = { /** Nome do chefão ou do capitão. */ boss: (kind: string) => string; theft: (n: string) => string; skills: Record<FoeSkill, string>; exposed: string; cut: string; taunt: string; /** O Patrono começou a segunda vida. */ rebirth: string; returned: string; level: (n: number) => string; omen: string; rares: Record<RareKey, string>; hud?: HudText };
 /** Queda de um herói: o corpo tomba e fica no chão, depois some e a alma acompanha o time até a hora de voltar. */
 type Fall = { t: number; x: number; y: number; /** Quanto o golpe joga para trás, sem sair do palco. */ back?: number; soul: number; sx: number; sy: number };
 type Seen = { fall?: Fall;  x: number; /** Zumbi levantando. */ rise?: number; hurt: number; swing: number; fade: number; hop: number; act?: Act; toss?: { x: number; y: number; t: number; time: number } };
@@ -273,7 +273,9 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
         case "skill": if (u && s) { s.swing = 0.3; release(fx, e.skill, tipOf(u), spot(u), e.to.flatMap((id) => { const h = find(id); return h ? [spot(h)] : []; }), u.tier === 3); } break;
         case "interrupt": if (u) { const id = u.id; paints = paints.filter((p) => p.owner !== -id); floats.push({ x: px(u), y: top(u) - 20, text: opts.text.cut, color: "#ffe14a", life: 0.9, big: true, word: true }); burst(px(u), top(u), "#ffe14a", 10, 60); } break;
         case "burst": if (u) { boom(fx, px(u), ROW_Y[u.row] - 12, 26, "#d8cf5a"); burst(px(u), ROW_Y[u.row] - 12, "#d8fff0", 14, 90); } break;
+        case "taunt": if (u) { ring(fx, px(u), ROW_Y[u.row], 60, "#ffb45a", 0.45); floats.push({ x: px(u), y: top(u) - 18, text: opts.text.taunt, color: "#ffd08a", life: 1, big: true, word: true }); } break;
         case "rise": if (s) s.rise = 1.4; break;
+        case "rebirth": if (u && s) { shake = 1; white = Math.max(white, 0.35); const c = foeOf(u).shot; burst(px(u), ROW_Y[u.row] - 40, c, 90, 190, { g: 160 }); burst(px(u), ROW_Y[u.row] - 30, foeOf(u).bits, 60, 150, { g: 260 }); for (let i = 0; i < 3; i++) ring(fx, px(u), ROW_Y[u.row], 70 + i * 50, c, 0.5 + i * 0.2); floats.push({ x: px(u), y: top(u) - 14, text: opts.text.rebirth, color: "#ffe6a8", life: 1.6, big: true, word: true }); } break;
         case "exposed": if (u) { shake = Math.max(shake, 0.4); burst(px(u), top(u) + 10, "#c7a6ff", 50, 130, { g: 120 }); ring(fx, px(u), ROW_Y[u.row], 80, "#e6d0ff", 0.5); floats.push({ x: px(u), y: top(u) - 4, text: opts.text.exposed, color: "#e6d0ff", life: 1.2, big: true, word: true }); } break;
         case "stage": if (u) { shake = 0.7; white = Math.max(white, 0.12); const id = u.id; for (let i = 0; i < 4; i++) later(fx, i * 0.14, 0.5, (q, k) => { const n = find(id); if (n) oval(q, px(n), top(n) + 14, 20 + k * 110, 12 + k * 60, "#ff6a5c", (1 - k) * 0.8, 2); }); } break;
         case "theft": if (u) { floats.push({ x: px(u), y: top(u) - 14, text: opts.text.theft(short(e.n)), color: "#8fffe0", life: 1.2, big: true, word: true }); burst(px(u), top(u) + 6, "#5ff0e0", 12, 50, { add: true }); } break;
@@ -392,7 +394,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
         const foe = foeOf(u), bunny = u.form === "bunny", still = u.form === "stone" || u.form === "sleep", jump = bunny ? Math.abs(Math.sin(time * 9 + u.id)) * 6 : 0;
         const gap = u.x - front, pose: FoePose = swing ? "hit" : u.cast ? "cast" : u.moving ? "walk" : u.cd <= 3 && !u.stun && !u.dead && gap <= u.range + 6 ? "wind" : "idle";
         const pace = pose === "walk" ? 5 + u.speed * 2.4 : pose === "cast" ? 10 : u.boss && u.stage === 2 ? 9 : 5;
-        const spr = foeSprite(bunny ? u.kind : lookOf(u.kind, u.stage), u.tier, bunny || !u.boss || !u.dead ? pose : "idle", bunny ? (jump > 2 ? 1 : 0) : Math.floor(time * pace + u.id * 1.7) % FOE_FRAMES[pose], u.form, isCaptain(u));
+        const spr = foeSprite(bunny ? u.kind : lookOf(u.kind, u.reborn !== undefined), u.tier, bunny || !u.boss || !u.dead ? pose : "idle", bunny ? (jump > 2 ? 1 : 0) : Math.floor(time * pace + u.id * 1.7) % FOE_FRAMES[pose], u.form, isCaptain(u));
         // quem cai tomba para trás; o zumbi deita e levanta
         const lift = tossed(u), ex = x + lift.x, down = u.dead ? (1 - s.fade) * (u.boss ? 0.35 : 1.3) : s.rise ? (Math.PI / 2) * (1 - smooth(1 - s.rise / 0.9)) : 0;
         const tremble = u.cast && !opts.calm ? Math.round(Math.sin(time * 70) * (u.charge < 6 ? 1 : 0)) : 0, ey = y - lift.y + (u.dead && foe.floats ? (1 - s.fade) * 8 : 0);
@@ -405,7 +407,9 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
         if (!u.dead) {
           const hy = ey - jump - tall - 5;
           if (!u.boss) {
-            bar(g, ex, hy, 16 + u.tier * 5, u.hp / u.maxHp, "#ff6a5c");
+            bar(g, ex, hy, 16 + u.tier * 5, u.hp / u.maxHp, u.medic ? "#5fd88a" : u.hunt ? "#ffa53a" : "#ff6a5c");
+            // a cruz do curandeiro
+            if (u.medic) { const cx = Math.round(ex - 12 - u.tier * 2.5), cy = Math.round(hy); dot(g, cx - 5, cy - 3, 9, 9, "#0e0c14"); dot(g, cx - 4, cy, 7, 3, "#7dffb0"); dot(g, cx - 2, cy - 2, 3, 7, "#7dffb0"); }
             if (u.cast) { const w = 16 + u.tier * 5; dot(g, ex - w / 2, hy + 4, w, 3, "#0e0c14"); dot(g, ex - w / 2 + 1, hy + 5, Math.round((w - 2) * (1 - u.charge / u.chargeMax)), 1, "#ffc23a"); dot(g, ex - 1, hy - 9, 2, 5, "#ffc23a"); dot(g, ex - 1, hy - 3, 2, 2, "#ffc23a"); }
           }
           // quem está mirando nele: uma setinha da cor de cada herói
@@ -601,6 +605,8 @@ function bossBar(g: CanvasRenderingContext2D, vw: number, u: Unit, ghost: number
   box(x + w + 1, y + 1, 3, 7, "#0e0c14"); box(x + w + 1, y + 2, 2, 5, "#c89a4e"); box(x + w + 3, y + 3, 3, 3, "#0e0c14"); box(x + w + 3, y + 4, 2, 1, "#ffe6a8");
   const mx = x - 8, my = y + 4; oval(g, mx, my, 11, 11, "#0e0c14", fade); oval(g, mx, my, 10, 10, "#b07a30", fade); oval(g, mx - 0.5, my - 0.5, 9, 9, "#dfb15e", fade); oval(g, mx, my, 7.5, 7.5, "#150d1c", fade);
   const look = Math.round(Math.sin(time * 1.3) * 2), blink = time % 4 < 0.12; if (!blink) { oval(g, mx + look * 0.5, my, 5.5, u.cast ? 5.5 : 4.5, iris, fade); oval(g, mx + look, my, 2, 3, "#150d1c", fade); box(mx + look - 2, my - 3, 1, 1, "#ffffff"); } else box(mx - 5, my, 11, 1, iris);
+  // duas vidas: um losango para cada uma embaixo do medalhão, e o da primeira apaga
+  if (planOf(u.kind).second) for (const [i, on] of [u.reborn === undefined, true].entries()) { const lx = x - 3 - i * 10, ly = y + 21; for (let r = 0; r < 4; r++) box(lx - r, ly - 4 + r, r * 2 + 1, 9 - r * 2, "#0e0c14"); for (let r = 0; r < 3; r++) box(lx - r, ly - 3 + r, r * 2 + 1, 7 - r * 2, on ? iris : "#4a3a44"); }
   // escudo por baixo da vida, em gomos; exposto pisca
   let below = y + 13;
   if (u.maxShield > 0) {

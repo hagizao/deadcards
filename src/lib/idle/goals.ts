@@ -10,6 +10,8 @@ import { dayOf } from "./shop";
 
 /** Almas por hora de luta de quem tem este recorde, medidas nas simulações. Todo prêmio sai daqui, para não ficar velho nem furar a economia. */
 export const hourly = (best: number) => 2000 * Math.pow(1.07, depth(Math.max(1, best)));
+/** O mesmo, para prêmio: não passa do fim da jornada. No infinito quem paga mais é a luta, senão um contrato chegaria a dezenas de milhões. */
+const given = (best: number) => hourly(Math.min(best, PLACES[PARK].to));
 
 // ---------- Baú de Aventura ----------
 
@@ -24,7 +26,7 @@ export type Chest = { min: number; at: number; n: number };
 /** Minutos no baú agora. Ele enche com o time parado ou com o site fechado; lutando, o time não está lá fora. */
 export const chestAt = (c: Chest | undefined, now: number, fighting: boolean) => (c ? Math.min(CHEST_FULL, c.min + (fighting ? 0 : Math.max(0, now - c.at) / 60_000)) : 0);
 export const chestItems = (minutes: number) => Math.floor(minutes / CHEST_EACH + 1e-6);
-export const chestSouls = (items: number, best: number) => Math.round(items * CHEST_PAY * hourly(best));
+export const chestSouls = (items: number, best: number) => Math.round(items * CHEST_PAY * given(best));
 
 /**
  * Níveis do baú, pagos com almas. Caros de propósito: ele trabalha sozinho, com o site fechado. O último custa dezenas de horas de luta de um time do fim da jornada.
@@ -57,7 +59,7 @@ export function contractsOf(day: number): Contract[] {
   rand(r);
   return Array.from({ length: CONTRACTS }, () => { const key = pick(r, left); left.splice(left.indexOf(key), 1); const [goal, hours] = pick(r, TASKS[key]); return { key, goal, hours }; });
 }
-export const contractPay = (c: Contract, best: number) => Math.round(c.hours * hourly(best));
+export const contractPay = (c: Contract, best: number) => Math.round(c.hours * given(best));
 /** `count`: quanto já fez de cada um. `paid`: quais já receberam. */
 export type Daily = { day: number; count: number[]; paid: number[] };
 
@@ -131,6 +133,6 @@ export function cleanGoals(s: Save): Pick<Save, "chest" | "daily" | "life" | "ma
     daily: d && whole(d.day) && Array.isArray(d.count) && d.count.length === CONTRACTS && d.count.every(whole) && Array.isArray(d.paid) ? { day: d.day, count: [...d.count], paid: [...new Set(d.paid)].filter((i) => whole(i) && i < CONTRACTS) } : undefined,
     life: Object.keys(life).length ? life : undefined, marks: marks && Object.keys(marks).length ? marks : undefined,
     week: w && whole(w.id) && whole(w.best) && w.best <= Math.max(top, s.endless ? endlessScore(s.endless) : 0) ? { id: w.id, best: w.best } : undefined,
-    hunt: h && whole(h.id) && whole(h.best) && h.best <= PLACES[HUNTS[0]].waves && spotOf(top).place >= PARK ? { id: h.id, best: h.best, ...(h.won === true && { won: true }) } : undefined,
+    hunt: h && whole(h.id) && whole(h.best) && h.best <= PLACES[HUNTS[0]].waves ? { id: h.id, best: h.best, ...(h.won === true && { won: true }) } : undefined,
   };
 }

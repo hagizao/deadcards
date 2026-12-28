@@ -6,7 +6,7 @@ import { huntOf, huntPlace, weekEnd } from "../../lib/idle/goals";
 import { ENDLESS, FINISHED, LAP, PARK, PLACES, luckAt, spotLabel, spotOf } from "../../lib/idle/places";
 import { rareShare } from "../../lib/idle/items";
 import { usePrefs } from "../../lib/idle/prefs";
-import { endlessOpen, farPlace, huntOpen, startPlace } from "../../lib/idle/save";
+import { endlessOpen, farPlace, startPlace } from "../../lib/idle/save";
 import { drawPostcard, POSTCARD } from "../../lib/idle/postcard";
 import { playSound } from "../../lib/idle/sound";
 import { IDLE } from "../../lib/idle/text";
@@ -61,7 +61,7 @@ function Stages({ game, view, camp, onStart }: { game: Game; view: View; camp: b
       </ol>
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
         <dt className="text-px-dim">{m.boss}</dt><dd>{open ? t.bosses[p.boss] : m.unseen}</dd>
-        {done && <><dt className="text-px-dim">{m.blows}</dt><dd className="text-pretty">{[...plan.moves, ...(plan.last ? [plan.last] : [])].map((k) => t.skills[k]).join(", ")}</dd></>}
+        {done && <><dt className="text-px-dim">{m.blows}</dt><dd className="text-pretty">{[...plan.moves, ...(plan.second ?? []), ...(plan.last ? [plan.last] : [])].map((k) => t.skills[k]).join(", ")}</dd></>}
       </dl>
       <p className="flex flex-wrap gap-x-6"><span className="text-px-gold">{m.rare(rare(luckAt(at, 1)))}</span><span className="text-px-dim">{m.set(t.sets[p.set])}</span></p>
       <div className="flex flex-wrap gap-3 pt-1">
@@ -78,7 +78,7 @@ function Extras({ view, camp, onStart }: { view: View; camp: boolean; onStart: (
   const t = useT(IDLE), h = t.hunt, e = t.endless, rare = useRare(), now = useNow(), { save } = view;
   const [{ at, turn }, setAt] = useState<{ at: "hunt" | "endless"; turn: Turn }>(() => ({ at: view.place === ENDLESS && !camp ? "endless" : "hunt", turn: 1 }));
   const flip = (way: Turn) => { setAt({ at: at === "hunt" ? "endless" : "hunt", turn: way }); playSound("flip"); };
-  const hunting = at === "hunt", open = hunting ? huntOpen(save) : endlessOpen(save), place = hunting ? huntPlace(now) : ENDLESS, mine = huntOf(save, now), left = weekEnd(now) - now, best = save.endless ?? 0;
+  const hunting = at === "hunt", open = hunting || endlessOpen(save), place = hunting ? huntPlace(now) : ENDLESS, mine = huntOf(save, now), left = weekEnd(now) - now, best = save.endless ?? 0;
   return (
     <Side label={t.map.extras} edge={open ? "var(--color-px-soul)" : undefined} onTurn={flip} prev={t.map.flip} next={t.map.flip}
       picture={<Postcard key={at} place={place} open={open} seen={open} turn={turn} />}
@@ -86,7 +86,7 @@ function Extras({ view, camp, onStart }: { view: View; camp: boolean; onStart: (
       <ol aria-hidden className="flex justify-center gap-3">{(["hunt", "endless"] as const).map((k) => <li key={k} className={`h-2 w-10 ${k === at ? "bg-px-soul" : "bg-px-rim"}`} />)}</ol>
       {hunting ? <>
         <p className="text-pretty">{h.text}</p>
-        <p className="flex flex-wrap items-center gap-3"><Shard /><span className={mine.won ? "text-px-dim" : "text-px-gold"}>{mine.won ? h.won : `${h.prize}: ${t.ore.shard}`}</span></p>
+        <p className="flex items-center gap-3"><Shard /><span className={mine.won ? "text-px-dim" : "text-px-gold"}>{mine.won ? h.won : `${h.prize}: ${t.ore.shard}`}</span></p>
         <p className="text-pretty text-px-dim">{h.again}{mine.best > 0 && ` ${h.best(mine.best)}.`} {h.ends(left > DAY ? `${Math.floor(left / DAY)}d ${Math.floor((left % DAY) / 3_600_000)}h` : countdown(left))}.</p>
       </> : <>
         <p className="text-pretty">{e.text}</p>
@@ -95,7 +95,7 @@ function Extras({ view, camp, onStart }: { view: View; camp: boolean; onStart: (
       </>}
       <div className="mt-auto flex pt-1">
         {open ? <PixelButton gold className="min-h-14 flex-1 px-6" disabled={!camp} onClick={() => onStart(at)}>{hunting ? h.go : e.go}</PixelButton>
-          : <p className="flex min-h-14 items-center gap-3 text-pretty text-px-dim"><Lock className="h-4 fill-px-dim" />{hunting ? h.closed : e.closed}</p>}
+          : <p className="flex min-h-14 items-center gap-3 text-pretty text-px-dim"><Lock className="h-4 fill-px-dim" />{e.closed}</p>}
       </div>
     </Side>
   );

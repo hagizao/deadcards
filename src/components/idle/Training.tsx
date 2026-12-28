@@ -295,7 +295,7 @@ function Fight({ heroes, skins, names, calm, part, doomed = false, onDrop = stil
     const el = ref.current;
     if (!el) return;
     const hud = panel ? { wave: idle.wave, scenes: idle.scenes, best: idle.best, souls: idle.souls, waves: idle.waves, level: idle.level.name, lv: idle.sheet.short } : undefined;
-    const renderer = createRenderer(el, { calm, text: { hud, boss: (kind: string) => bossName(idle, kind), theft: (n: string) => n, skills: idle.skills, exposed: idle.exposed, cut: idle.cut, returned: idle.returned, level: idle.level.up, omen: idle.omen, rares: idle.rares } });
+    const renderer = createRenderer(el, { calm, text: { hud, boss: (kind: string) => bossName(idle, kind), theft: (n: string) => n, skills: idle.skills, exposed: idle.exposed, cut: idle.cut, taunt: idle.taunt, rebirth: idle.rebirth, returned: idle.returned, level: idle.level.up, omen: idle.omen, rares: idle.rares } });
     const sim = createSim(7, heroes.map((h) => ({ ...h, gear: {} })));
     sim.bossAt = 99;
     let raf = 0, last = performance.now(), debt = 0, ticks = 0, doom = 0, ended = 0, dropped = panel;

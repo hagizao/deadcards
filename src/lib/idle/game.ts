@@ -1,6 +1,6 @@
 import { TICKS_PER_SECOND, actOf, bigEvery, createSim, omenNow, refit, sceneOf, step, type HeroBuild, type SceneKey, type Sim, type SimEvent, type Tally } from "./engine";
 import { cosmetic, lookPrice, type LookKey } from "./cosmetics";
-import { isBig, isRare, type FoeSkill, type RareKey, type Tier } from "./foes";
+import { BLOWS, isBig, isBlow, isRare, type FoeSkill, type RareKey, type Tier } from "./foes";
 import { UNVEILS, openPieces, unveiled, type Piece } from "./forge";
 import { itemPower, type Item } from "./items";
 import { flair, flairPrice, rollFlair, type FlairId } from "./flair";
@@ -9,7 +9,7 @@ import { ENDLESS, PARK, PLACES, endlessScore, scoreOf } from "./places";
 import { levelOf, xpAt } from "./level";
 import { huntOf, huntPlace, nextGoal, weekOf, type Count, type Goal } from "./goals";
 import { claimAll, openChest, settle, tally, today, type Haul } from "./rewards";
-import { addLook, addLoot, addXp, applyPlan, buildOf, ruled, buy, learn, restock, trainedOf, loadRun, newSave, storeRun, storeSave, unlockAll, endlessOpen, farPlace, huntOpen, startPlace, type Save } from "./save";
+import { addLook, addLoot, addXp, applyPlan, buildOf, ruled, buy, learn, restock, trainedOf, loadRun, newSave, storeRun, storeSave, unlockAll, endlessOpen, farPlace, startPlace, type Save } from "./save";
 
 /** Liga o motor ao progresso guardado: relógio, runs, itens que caem e o que a tela precisa saber. */
 
@@ -129,10 +129,10 @@ export class Game {
 
   /** Começa no local escolhido, na caçada da semana ou no infinito, que é sempre da onda 1. */
   start(mode?: Mode) {
-    if (this.paused || (mode === "hunt" && !huntOpen(this.save)) || (mode === "endless" && !endlessOpen(this.save))) return;
+    if (this.paused || (mode === "endless" && !endlessOpen(this.save))) return;
     this.save = settle(this.save, Date.now(), false);
     this.home = false;
-    this.sim = createSim(seed(), this.builds(), { place: mode === "hunt" ? huntPlace(Date.now()) : mode === "endless" ? ENDLESS : startPlace(this.save) }, this.save.formation);
+    this.sim = createSim(seed(), this.builds(), { place: mode === "hunt" ? huntPlace(Date.now()) : mode === "endless" ? ENDLESS : startPlace(this.save), ...(mode === "hunt" && { cap: Math.max(1, this.save.best) }) }, this.save.formation);
     this.sim.stay = this.save.stay;
     this.opened = this.victory = null;
     this.run = { ...newRun(this.sim.place), from: this.levels(), far: (mode === "endless" ? this.save.endless : this.save.far) ?? 0, uid: this.save.uid };
@@ -329,7 +329,7 @@ export class Game {
       }
     }
     for (const e of events) {
-      if (e.t === "skill") this.blow = { id: e.id, skill: e.skill };
+      if (e.t === "skill" && !(isBlow(e.skill) && !BLOWS[e.skill].n)) this.blow = { id: e.id, skill: e.skill };
       else if (e.t === "wipe" && !this.run.quit) {
         const foe = this.sim.units.filter((u) => u.side === "enemy" && !u.dead).sort((a, b) => Number(b.boss) - Number(a.boss) || b.maxHp - a.maxHp)[0];
         if (foe) this.run.by = { key: foe.kind, tier: foe.tier, captain: foe.boss && !isBig(foe.kind), left: foe.hp / foe.maxHp, ...(this.blow?.id === foe.id && { skill: this.blow.skill }) };

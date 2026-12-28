@@ -74,8 +74,8 @@ export function readPurse(raw: string | null | undefined): Purse {
  * do da conta e entre duas gravações. Sumir um mês não dá um mês de ganhos.
  */
 export const SPAN = 36 * 60;
-/** Almas por minuto. Crescem com o recorde: um time forte rende até umas dez vezes a média da onda dele. */
-export const soulsMax = (best: number) => Math.max(1500, (hourly(best) / 60) * 15);
+/** Almas por minuto. Crescem com o recorde: um time forte rende até umas quinze vezes a média da onda dele. */
+export const soulsMax = (best: number) => Math.max(1500, (hourly(best) / 60) * 20);
 
 /** Os três builds mais fortes que a pessoa podia montar com o que tem nos dois saves: quem trocou, vendeu ou recomeçou depois do recorde não é acusado. */
 function strongest(a: Save, b: Save): number {

@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { useLabel } from "../../lib/cards";
 import { useLocale, useT } from "../../lib/i18n";
 import { cosmetic } from "../../lib/idle/cosmetics";
-import { lineup } from "../../lib/idle/engine";
+import { AID, lineup } from "../../lib/idle/engine";
 import { drawCabinet } from "../../lib/idle/furnitureArt";
 import type { Game, View } from "../../lib/idle/game";
 import { levelColor } from "../../lib/idle/level";
@@ -20,7 +21,7 @@ const cabinet = (g: CanvasRenderingContext2D, box: { w: number; h: number }) => 
 
 /** Ficha de um herói que está na luta: quanto bate, o que a habilidade faz, quanto aguenta e o que já fez na run. A luta segue atrás, e os números seguem com ela. */
 export function HeroSheet({ game, view, slot, name, skin, level, xp, onClose }: { game: Game; view: View; slot: number; name: string; skin: HeroSkin; /** Recruta não tem. */ level?: number; xp: number; onClose: () => void }) {
-  const t = useT(IDLE), s = t.sheet, locale = useLocale();
+  const t = useT(IDLE), s = t.sheet, locale = useLocale(), label = useLabel();
   const [el, setEl] = useState<HTMLDialogElement | null>(null), box = useStageBox(true);
   useEffect(() => { el?.showModal(); }, [el]);
   const team = lineup(game.getSim()), u = team.find((h) => h.slot === slot);
@@ -36,7 +37,9 @@ export function HeroSheet({ game, view, slot, name, skin, level, xp, onClose }: 
   // o número grande é o que a habilidade tem de principal
   const main = special.one ? [special.one * special.times, s.one] as const : special.all ? [special.all, s.all] as const : special.heal ? [special.heal, s.heal] as const : [special.ward ?? 0, special.worst ? s.worst : s.ward] as const;
   const lines = Math.max(...team.map((h) => h.line)) + 1, tally = view.tally[slot], look = Object.values(view.save.worn?.[slot] ?? {}).map((k) => cosmetic(k ?? "")).filter((c) => !!c);
+  const job = u.role in s.jobs ? (u.role as keyof typeof s.jobs) : "Flex", helps = job !== "Carry" && job !== "OffCarry";
   const effects: [string, ReactNode][] = [
+    [s.job(label(job)), `${s.jobs[job]({ command: pct(AID.command), shelter: pct(AID.shelter), taunt: sec(AID.taunt / 10), cover: pct(AID.cover) })}${helps ? ` ${s.noStack}` : ""}`],
     ...(u.set ? [[t.sets[u.set], t.setBonus[u.set]] as [string, ReactNode]] : []), ...(u.relic ? [[t.relics[u.relic], t.relicText[u.relic]] as [string, ReactNode]] : []),
     ...(u.talents ?? []).map((k): [string, ReactNode] => [t.talents[k][0], t.talents[k][1]]), ...(u.jewels ?? []).map((j): [string, ReactNode] => [t.jewels[j.key], <JewelEffect jewel={j} />]),
   ];

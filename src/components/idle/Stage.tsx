@@ -38,7 +38,7 @@ export function Stage({ game, view, skins, names, levels, shares, aside, menu = 
     if (!el) return;
     // na janelinha, os quadros, o relógio e a visibilidade são os dela: a página pode estar escondida atrás
     const doc = el.ownerDocument, win = doc.defaultView!;
-    const renderer = createRenderer(el, { calm, mini, text: { boss: (kind: string) => bossName(t, kind), theft: (n: string) => `-${n} ${t.souls.toLocaleLowerCase()}`, skills: t.skills, exposed: t.exposed, cut: t.cut, returned: t.returned, level: t.level.up, omen: t.omen, rares: t.rares, hud: { wave: t.wave, scenes: placeNames(t), best: t.best, souls: t.souls, waves: t.waves, level: t.level.name, lv: t.sheet.short } } });
+    const renderer = createRenderer(el, { calm, mini, text: { boss: (kind: string) => bossName(t, kind), theft: (n: string) => `-${n} ${t.souls.toLocaleLowerCase()}`, skills: t.skills, exposed: t.exposed, cut: t.cut, taunt: t.taunt, rebirth: t.rebirth, returned: t.returned, level: t.level.up, omen: t.omen, rares: t.rares, hud: { wave: t.wave, scenes: placeNames(t), best: t.best, souls: t.souls, waves: t.waves, level: t.level.name, lv: t.sheet.short } } });
     let raf = 0, last = win.performance.now(), sim = game.getSim();
     const loop = (now: number) => {
       // o horário do primeiro quadro pode ser um pouco antes do início: nunca anda para trás

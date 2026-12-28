@@ -87,37 +87,48 @@ export const BLOWS = {
   jars: { windup: 15, hit: "all", n: 0.28, times: 3, gap: 5, wait: 5, sore: 50 },
   splinters: { windup: 16, hit: "all", n: 0.26, times: 5, gap: 3, wait: 4 },
   shatter: { windup: 17, hit: "lines", n: 1, wait: 4, gap: 5 },
+  // a segunda vida dos Patronos, como na wiki: pulsos sem parar e a explosão lenta do poço, que amaldiçoa
+  pulse: { windup: 7, hit: "all", n: 0.18, times: 3, gap: 5, wait: 1 },
+  pit: { windup: 30, hit: "all", n: 1.1, wait: 2, sore: 70, weak: 25 },
+  // o curandeiro de um bando
+  patch: { windup: 12, hit: "front", n: 0, mend: 0.16 },
 } satisfies Record<string, Blow>;
 /** Golpe preparado, com aviso na tela. Parar o inimigo (sono, pedra, atordoar) cancela. */
 export type FoeSkill = OldSkill | keyof typeof BLOWS;
 export const isBlow = (k: FoeSkill): k is keyof typeof BLOWS => k in BLOWS;
 
+/**
+ * Quem um caçador procura em vez da linha da frente: a última linha, o Suporte (sem ele, a última linha) ou o mais ferido.
+ * Todo lugar tem pelo menos uma família assim, para ninguém na retaguarda ficar em paz. Provocar chama todos de volta.
+ */
+export type Hunt = "back" | "support" | "weak";
+
 export type Family = {
   tiers: Tier[];
   /** Sobre a medida do tier. */
   hp: number; atk: number;
-  every: number; range: number; melee?: boolean; speed: number; skill?: FoeSkill;
+  every: number; range: number; melee?: boolean; speed: number; skill?: FoeSkill; hunt?: Hunt; /** Parte da vida que recupera a cada golpe que acerta. */ leech?: number;
   /** O tier II é bem diferente do I. */
   second?: { range: number; melee: boolean };
   /** Alcance e golpe de cada tier, quando mudam. */
-  each?: Partial<Record<Tier, { range?: number; melee?: boolean; skill?: FoeSkill; speed?: number }>>;
+  each?: Partial<Record<Tier, { range?: number; melee?: boolean; skill?: FoeSkill; speed?: number; hunt?: Hunt; leech?: number }>>;
 };
 
 export const FAMILIES = {
   // saco de lixo de braços compridos; joga lixo tóxico
-  ghoul: { tiers: [1, 2, 3], hp: 1, atk: 1, every: 11, range: 20, melee: true, speed: 3.2, skill: "sludge" },
-  // ladrão encapuzado que voa e atira de longe
-  underhand: { tiers: [1, 2, 3], hp: 0.85, atk: 1.05, every: 15, range: 118, speed: 2.8, skill: "laser" },
-  // mão que anda nos dedos; pequena e rápida, a II explode ao morrer
-  specimen: { tiers: [1, 2], hp: 0.75, atk: 0.75, every: 8, range: 17, melee: true, speed: 4.2 },
-  // marionete de bailarina guiada por uma mão preta
-  stagehand: { tiers: [1, 2, 3], hp: 0.95, atk: 1.1, every: 15, range: 122, speed: 2.4, skill: "laser" },
+  ghoul: { tiers: [1, 2, 3], hp: 1, atk: 1, every: 11, range: 20, melee: true, speed: 3.2, skill: "sludge", each: { 3: { leech: 0.025 } } },
+  // ladrão encapuzado que voa por cima da frente e atira no Suporte
+  underhand: { tiers: [1, 2, 3], hp: 0.85, atk: 1.05, every: 15, range: 118, speed: 2.8, skill: "laser", hunt: "support" },
+  // mão que anda nos dedos; pequena e rápida, passa por baixo de todos até a última linha, e a II explode ao morrer
+  specimen: { tiers: [1, 2], hp: 0.75, atk: 0.75, every: 8, range: 17, melee: true, speed: 4.2, hunt: "back" },
+  // marionete de bailarina guiada por uma mão preta; dança para quem está atrás
+  stagehand: { tiers: [1, 2, 3], hp: 0.95, atk: 1.1, every: 15, range: 122, speed: 2.4, skill: "laser", hunt: "back" },
   // livro voador; a II é uma pilha de livros com carimbo e só bate de perto
   pastdue: { tiers: [1, 2], hp: 0.9, atk: 1, every: 13, range: 112, speed: 3, skill: "books", second: { range: 22, melee: true } },
   // lanterna de papel que solta fogos
   lantern: { tiers: [2, 3], hp: 0.85, atk: 1, every: 14, range: 130, speed: 2.2, skill: "rockets" },
-  // cogumelo de chapéu; as minas dele cortam a cura pela metade
-  shroom: { tiers: [2, 3], hp: 1.15, atk: 0.9, every: 14, range: 94, speed: 1.7, skill: "mines" },
+  // cogumelo de chapéu; as minas dele cortam a cura pela metade, e ele as joga no Suporte
+  shroom: { tiers: [2, 3], hp: 1.15, atk: 0.9, every: 14, range: 94, speed: 1.7, skill: "mines", hunt: "support" },
   // barril com porrete; carrega 4 segundos e explode em volta
   barrel: { tiers: [2, 3], hp: 1.25, atk: 1.1, every: 15, range: 23, melee: true, speed: 2.1, skill: "boom" },
   // planta de vaso; espeta quem chega perto
@@ -125,13 +136,13 @@ export const FAMILIES = {
   // autômato de patrulha: vela na cabeça bate de perto, lampião atira, o do estandarte cura os outros
   trooper: { tiers: [1, 2, 3], hp: 0.95, atk: 1, every: 12, range: 20, melee: true, speed: 3, each: { 1: { skill: "flare" }, 2: { range: 118, melee: false, skill: "volley" }, 3: { range: 96, melee: false, skill: "banner" } } },
   // rato que corre e morde, rato de cartola que rouba almas, flautista que fica atrás e manda os ratos; quando ele cai, os dois que andam com ele continuam
-  rat: { tiers: [1, 2, 3], hp: 0.85, atk: 0.95, every: 9, range: 17, melee: true, speed: 4.4, each: { 1: { skill: "gnaw" }, 2: { skill: "steal" }, 3: { range: 98, melee: false, skill: "pipe", speed: 2.6 } } },
+  rat: { tiers: [1, 2, 3], hp: 0.85, atk: 0.95, every: 9, range: 17, melee: true, speed: 4.4, each: { 1: { skill: "gnaw" }, 2: { skill: "steal", hunt: "weak" }, 3: { range: 98, melee: false, skill: "pipe", speed: 2.6 } } },
   // estátua: a pequena voa, a média é de pedra até quebrar a casca, a de catedral joga pedaços da fachada
-  gargoyle: { tiers: [1, 2, 3], hp: 1.05, atk: 1, every: 13, range: 22, melee: true, speed: 2.6, each: { 1: { range: 108, melee: false, speed: 3.4 }, 2: { skill: "quake" }, 3: { range: 104, melee: false, skill: "rubble" } } },
+  gargoyle: { tiers: [1, 2, 3], hp: 1.05, atk: 1, every: 13, range: 22, melee: true, speed: 2.6, each: { 1: { range: 108, melee: false, speed: 3.4, hunt: "back" }, 2: { skill: "quake" }, 3: { range: 104, melee: false, skill: "rubble" } } },
   // polvinho que cospe, mergulhador possuído que puxa com a lanterna, brutamontes de tentáculos que segura a frente
-  spawn: { tiers: [1, 2, 3], hp: 1, atk: 0.95, every: 11, range: 19, melee: true, speed: 3, each: { 1: { skill: "spit" }, 2: { range: 112, melee: false, skill: "lure" }, 3: { skill: "grip" } } },
+  spawn: { tiers: [1, 2, 3], hp: 1, atk: 0.95, every: 11, range: 19, melee: true, speed: 3, each: { 1: { skill: "spit" }, 2: { range: 112, melee: false, skill: "lure" }, 3: { skill: "grip", leech: 0.03 } } },
   // mão que sai da terra, esqueleto que levanta uma vez, coveiro com pá e lampião
-  risen: { tiers: [1, 2, 3], hp: 0.9, atk: 1.05, every: 12, range: 19, melee: true, speed: 2.5, each: { 1: { skill: "clutch" }, 2: { skill: "bonethrow" }, 3: { range: 90, melee: false, skill: "grave" } } },
+  risen: { tiers: [1, 2, 3], hp: 0.9, atk: 1.05, every: 12, range: 19, melee: true, speed: 2.5, each: { 1: { skill: "clutch", hunt: "support" }, 2: { skill: "bonethrow" }, 3: { range: 90, melee: false, skill: "grave" } } },
   // os Troopers da noite do Maelstrom: maiores e pretos
   rift: { tiers: [1, 2, 3], hp: 1.05, atk: 1.05, every: 12, range: 20, melee: true, speed: 3, each: { 1: { skill: "flare" }, 2: { range: 118, melee: false, skill: "riftbolt" }, 3: { range: 96, melee: false, skill: "banner" } } },
 } satisfies Record<FamilyKey, Family>;
@@ -143,10 +154,10 @@ export const TIERS: Record<Tier, { hp: number; atk: number; speed: number; souls
   3: { hp: 165, atk: 12, speed: 0.75, souls: 4.4 },
 };
 
-/** Visitas de vez em quando. O zumbi levanta uma vez; o lobisomem é o mais rápido e bate sem parar. */
+/** Visitas de vez em quando. O zumbi levanta uma vez; o lobisomem é o mais rápido, bate sem parar e se cura a cada mordida. */
 export const RARES = {
   zombie: { hp: 2, atk: 1.2, every: 14, range: 18, melee: true, speed: 1.7, souls: 6, from: 4, chance: 0.07 },
-  werewolf: { hp: 3.4, atk: 1.15, every: 8, range: 20, melee: true, speed: 5.4, souls: 12, from: 14, chance: 0.05 },
+  werewolf: { hp: 3.4, atk: 1.15, every: 8, range: 20, melee: true, speed: 5.4, souls: 12, from: 14, chance: 0.05, leech: 0.05 },
 };
 export type RareKey = keyof typeof RARES;
 export const isRare = (kind: string): kind is RareKey => kind in RARES;
@@ -184,7 +195,7 @@ export function camp(r: Rng, scene: SceneKey, wave: number): { kind: FamilyKey; 
   return tiers.map((tier) => ({ kind, tier }));
 }
 
-export type BossPlan = { hp: number; atk: number; every: number; range: number; melee?: boolean; speed: number; /** Parte da vida que vem de escudo; quebrado, ele fica exposto. */ shield?: number; moves: FoeSkill[]; /** O golpe final, que só sai com ele enfurecido. */ last?: FoeSkill; /** Chama ajudantes e depois se enfurece. */ marks: [number, number]; call: FamilyKey };
+export type BossPlan = { hp: number; atk: number; every: number; range: number; melee?: boolean; speed: number; /** Parte da vida que vem de escudo; quebrado, ele fica exposto. */ shield?: number; moves: FoeSkill[]; /** O golpe final, que só sai com ele enfurecido. */ last?: FoeSkill; /** Os golpes da segunda vida, de quem tem duas; o final só sai nela. */ second?: FoeSkill[]; leech?: number; /** Chama ajudantes e depois se enfurece. */ marks: [number, number]; call: FamilyKey };
 /** Os chefões. A cada aparição no local ele usa um golpe a mais da lista; o golpe final vem com a fúria, em qualquer aparição. */
 export const BOSS_PLAN: Record<BossKey, BossPlan> = {
   midboss: { hp: 520, atk: 8, every: 17, range: 135, speed: 1.8, shield: 0.1, moves: ["beam", "slam"], last: "roar", marks: [0.65, 0.3], call: "ghoul" },
@@ -193,11 +204,12 @@ export const BOSS_PLAN: Record<BossKey, BossPlan> = {
   cooke: { hp: 490, atk: 7.4, every: 13, range: 120, speed: 2, moves: ["headthrow", "lights"], last: "curtain", marks: [0.6, 0.3], call: "stagehand" },
   dragon: { hp: 520, atk: 7.6, every: 14, range: 126, speed: 2.4, moves: ["swoop", "bell"], last: "crackers", marks: [0.65, 0.3], call: "lantern" },
   jersey: { hp: 500, atk: 8, every: 12, range: 40, melee: true, speed: 3.4, moves: ["dive", "scream"], last: "joke", marks: [0.6, 0.3], call: "crabbage" },
-  pardoner: { hp: 500, atk: 7.6, every: 13, range: 118, speed: 2.2, moves: ["bats", "drain"], last: "mesmer", marks: [0.6, 0.3], call: "gargoyle" },
+  pardoner: { hp: 500, atk: 7.6, every: 13, range: 118, speed: 2.2, leech: 0.004, moves: ["bats", "drain"], last: "mesmer", marks: [0.6, 0.3], call: "gargoyle" },
   adversary: { hp: 560, atk: 7.8, every: 16, range: 132, speed: 1.6, shield: 0.1, moves: ["tentacles", "darkness"], last: "whirl", marks: [0.65, 0.3], call: "spawn" },
   lich: { hp: 530, atk: 7.6, every: 15, range: 126, speed: 1.8, shield: 0.12, moves: ["curse", "raise"], last: "jars", marks: [0.65, 0.3], call: "risen" },
-  king: { hp: 600, atk: 8.2, every: 15, range: 124, speed: 1.8, shield: 0.08, moves: ["gore", "pyre", "court"], last: "splinters", marks: [0.65, 0.35], call: "trooper" },
-  mother: { hp: 600, atk: 8, every: 16, range: 130, speed: 1.7, shield: 0.08, moves: ["shards", "blueflame", "petrify"], last: "shatter", marks: [0.65, 0.35], call: "rift" },
+  // os dois Patronos têm duas vidas, então cada uma é menor
+  king: { hp: 390, atk: 8.2, every: 15, range: 124, speed: 1.8, shield: 0.08, moves: ["gore", "pyre", "court"], second: ["pulse", "pit"], last: "splinters", marks: [0.65, 0.35], call: "trooper" },
+  mother: { hp: 390, atk: 8, every: 16, range: 130, speed: 1.7, shield: 0.08, moves: ["shards", "blueflame", "petrify"], second: ["pulse", "pit"], last: "shatter", marks: [0.65, 0.35], call: "rift" },
   troubadour: { hp: 480, atk: 7, every: 11, range: 122, speed: 2.2, moves: ["serenade", "crows"], marks: [0.6, 0.3], call: "stagehand" },
 };
 export const isBig = (kind: string): kind is BossKey => kind in BOSS_PLAN;
@@ -207,6 +219,6 @@ export const topTier = (kind: FamilyKey) => Math.max(...FAMILIES[kind].tiers) as
 /** O que vale para um tier da família. */
 export const traitsOf = (kind: FamilyKey, tier: Tier): Family => { const f: Family = FAMILIES[kind]; return { ...f, ...(tier > 1 && f.second), ...f.each?.[tier] }; };
 /** De quem o capitão chama ajuda e o que ele solta. */
-export const planOf = (kind: string): Pick<BossPlan, "moves" | "last" | "marks" | "call"> => { if (isBig(kind)) return BOSS_PLAN[kind]; const k = kind as FamilyKey; return { moves: [traitsOf(k, topTier(k)).skill ?? "slam"], marks: [0.55, 0.25], call: k }; };
+export const planOf = (kind: string): Pick<BossPlan, "moves" | "last" | "second" | "marks" | "call"> => { if (isBig(kind)) return BOSS_PLAN[kind]; const k = kind as FamilyKey; return { moves: [traitsOf(k, topTier(k)).skill ?? "slam"], marks: [0.55, 0.25], call: k }; };
 /** Os que voltam um atrás do outro no último local. */
 export const RETURNS: readonly BossKey[] = ["midboss", "walker", "gator", "cooke", "dragon", "jersey", "pardoner", "adversary", "lich"];

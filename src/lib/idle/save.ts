@@ -251,8 +251,6 @@ export const buildOf = (s: Save, info: Omit<HeroBuild, "gear" | "look" | "jewels
 /** O local mais longe já aberto, e onde a próxima run começa. */
 export const farPlace = (s: Save) => spotOf(s.far ?? 0).place;
 export const startPlace = (s: Save) => Math.min(s.at ?? PARK, farPlace(s));
-/** A caçada da semana abre com o último local. */
-export const huntOpen = (s: Save) => farPlace(s) >= PARK;
 /** O infinito abre com a jornada inteira vencida. */
 export const endlessOpen = (s: Save) => (s.far ?? 0) >= FINISHED;
 

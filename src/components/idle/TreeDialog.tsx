@@ -60,7 +60,7 @@ export function TreeDialog({ game, view, heroes, skins, hero, onHero, onClose }:
 
         <aside className="relative isolate flex max-h-[46%] shrink-0 flex-col lg:max-h-none lg:w-md xl:w-sm 2xl:w-md">
           <Texture still draw={leather} />
-          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-8 py-6 xl:px-6 xl:py-5">
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-8 py-6">
           {recruit ? <p className="text-pretty text-px-dim">{t.tree.recruit}</p> : <>
             {/* no celular a ficha do nó vem antes: é por ela que a pessoa veio */}
             <div className="flex flex-col gap-2 max-lg:order-2">
