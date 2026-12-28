@@ -22,6 +22,7 @@ import { Texture } from "./Texture";
 import { TreeTour } from "./TreeTour";
 import { canMini } from "./useMini";
 import { usePixelScene, type SceneBox } from "./usePixelScene";
+import { useStageBox } from "./useStageBox";
 
 /**
  * O treino da primeira visita: oito passos curtos em que a pessoa faz cada coisa do jogo uma vez. É um ensaio com o time de verdade,
@@ -37,7 +38,7 @@ type Draw = (g: CanvasRenderingContext2D, box: SceneBox, t: number, calm: boolea
 
 export function Training({ heroes, skins, names, home, onClose, onStart }: { heroes: HeroInfo[]; skins: HeroSkin[]; names: string[]; /** No Esconderijo, o fim do treino já começa a primeira run. */ home: boolean; onClose: () => void; onStart: () => void }) {
   const t = useT(TRAINING), idle = useT(IDLE), less = usePrefs().calm, calm = !!useReducedMotion() || less;
-  const [el, setEl] = useState<HTMLDialogElement | null>(null);
+  const [el, setEl] = useState<HTMLDialogElement | null>(null), box = useStageBox(true);
   useEffect(() => { el?.showModal(); }, [el]);
   const [step, setStep] = useState<Step>("team"), at = STEPS.indexOf(step);
   const [dropped, setDropped] = useState(false), [taken, setTaken] = useState(false), [worn, setWorn] = useState(false), [node, setNode] = useState<Arm | null>(null), [touring, setTouring] = useState(true);
@@ -103,7 +104,7 @@ export function Training({ heroes, skins, names, home, onClose, onStart }: { her
   const sky = useCallback<Draw>((g, box, time, still) => drawNight(g, box.w, box.h, time, { hours, items, open: night === "open", calm: still }), [hours, items, night]);
 
   return (
-    <dialog ref={setEl} onClose={() => { onClose(); if (go.current) onStart(); }} aria-label={t.title} className="pixel-panel m-auto hidden h-[min(42rem,94dvh)] max-h-none w-[min(56rem,calc(100vw-1.5rem))] max-w-none flex-col overflow-hidden bg-px-ink p-0 font-pixel text-pixel text-dl-text pixel-tan backdrop:bg-black/80 open:flex">
+    <dialog ref={setEl} onClose={() => { onClose(); if (go.current) onStart(); }} aria-label={t.title} style={box} className="pixel-panel m-auto hidden h-[min(42rem,94dvh)] max-h-none w-[min(56rem,calc(100vw-1.5rem))] max-w-none flex-col overflow-hidden bg-px-ink p-0 font-pixel text-pixel text-dl-text pixel-tan backdrop:bg-black/80 open:flex">
       <header className="flex shrink-0 items-center gap-4 px-4 py-3">
         <h2 className="font-pixel-display text-pixel-title text-px-gold max-sm:sr-only">{t.title}</h2>
         <ol aria-label={t.step(at + 1, STEPS.length)} className="flex flex-1 gap-1.5">{STEPS.map((s, i) => <li key={s} className={`h-2 flex-1 ${i < at ? "bg-px-gold" : i === at ? "bg-dl-text" : "bg-px-rim/50"}`} />)}</ol>

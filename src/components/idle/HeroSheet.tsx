@@ -13,13 +13,14 @@ import { Perks, PixelButton } from "./pixel";
 import { Stand } from "./TeamPanel";
 import { Paper, Texture } from "./Texture";
 import { LevelBar, LevelLeft } from "./TreeDialog";
+import { useStageBox } from "./useStageBox";
 
 const cabinet = (g: CanvasRenderingContext2D, box: { w: number; h: number }) => drawCabinet(g, box.w, box.h);
 
 /** Ficha de um herói que está na luta: quanto bate, o que a habilidade faz, quanto aguenta e o que já fez na run. A luta segue atrás, e os números seguem com ela. */
 export function HeroSheet({ game, view, slot, name, skin, level, xp, onClose }: { game: Game; view: View; slot: number; name: string; skin: HeroSkin; /** Recruta não tem. */ level?: number; xp: number; onClose: () => void }) {
   const t = useT(IDLE), s = t.sheet, locale = useLocale();
-  const [el, setEl] = useState<HTMLDialogElement | null>(null);
+  const [el, setEl] = useState<HTMLDialogElement | null>(null), box = useStageBox(true);
   useEffect(() => { el?.showModal(); }, [el]);
   const team = lineup(game.getSim()), u = team.find((h) => h.slot === slot);
   if (!u) return null;
@@ -40,7 +41,7 @@ export function HeroSheet({ game, view, slot, name, skin, level, xp, onClose }: 
   ];
   const more = Object.keys(perks).length > 0;
   return (
-    <dialog ref={setEl} onClose={onClose} aria-label={name} className="m-auto max-h-[94dvh] w-[min(62rem,calc(100vw-1rem))] overflow-y-auto bg-px-ink p-0 font-pixel text-pixel text-dl-text pixel-tan backdrop:bg-black/70">
+    <dialog ref={setEl} onClose={onClose} aria-label={name} style={box} className="m-auto max-h-[94dvh] w-[min(62rem,calc(100vw-1rem))] overflow-y-auto bg-px-ink p-0 font-pixel text-pixel text-dl-text pixel-tan backdrop:bg-black/70">
       <div className="relative isolate flex flex-col gap-4 px-5 py-6 sm:px-7">
         <Texture still draw={cabinet} />
         <header className="flex flex-wrap items-stretch gap-4 sm:flex-nowrap">

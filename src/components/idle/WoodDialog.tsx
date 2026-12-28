@@ -12,10 +12,10 @@ const cabinet = (g: CanvasRenderingContext2D, box: SceneBox) => drawCabinet(g, b
 
 /** Janela de madeira por cima do jogo, com a viga de lâmpadas da loja. O miolo rola; o título e o botão de fechar ficam. */
 export function WoodDialog({ title, aside, wide, foot, onClose, children }: { title: string; /** Do tamanho da janela do jogo, com o miolo cuidando da própria rolagem. */ wide?: boolean; /** Fica sempre à vista, embaixo do miolo. */ foot?: ReactNode; /** Ao lado do título: quanto falta para mudar. */ aside?: ReactNode; onClose: () => void; children: ReactNode }) {
-  const t = useT(IDLE), [el, setEl] = useState<HTMLDialogElement | null>(null), box = useStageBox();
+  const t = useT(IDLE), [el, setEl] = useState<HTMLDialogElement | null>(null), box = useStageBox(!wide);
   useEffect(() => { el?.showModal(); }, [el]);
   return (
-    <dialog ref={setEl} onClose={onClose} aria-label={title} style={wide ? box : undefined} className={`pixel-panel m-auto hidden max-w-none ${wide ? "h-[96dvh] max-h-none w-[min(110rem,calc(100vw-1.5rem))]" : "max-h-[92dvh] w-[min(50rem,calc(100vw-1.5rem))]"} flex-col overflow-hidden p-0 font-pixel text-pixel text-dl-text pixel-tan backdrop:bg-black/70 open:flex`}>
+    <dialog ref={setEl} onClose={onClose} aria-label={title} style={box} className={`pixel-panel m-auto hidden max-w-none ${wide ? "h-[96dvh] max-h-none w-[min(110rem,calc(100vw-1.5rem))]" : "max-h-[92dvh] w-[min(50rem,calc(100vw-1.5rem))]"} flex-col overflow-hidden p-0 font-pixel text-pixel text-dl-text pixel-tan backdrop:bg-black/70 open:flex`}>
       <header className={`relative isolate z-10 flex shrink-0 flex-wrap items-center gap-x-6 gap-y-2 px-4 ${wide ? "pt-2 pb-5" : "pt-3 pb-7"}`}>
         <Texture draw={beam} />
         <h2 className="min-w-0 font-pixel-display text-pixel-title text-balance text-px-gold text-shadow-pixel max-sm:flex-1">{title}</h2>

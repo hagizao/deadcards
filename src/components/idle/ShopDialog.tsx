@@ -14,10 +14,11 @@ import { lookIcon } from "../../lib/idle/sprites";
 import { IDLE } from "../../lib/idle/text";
 import { nameOnPaper, rankTier } from "../../lib/idle/view";
 import { JewelEffect } from "./Jewel";
-import { ItemBonus, ItemIcon, ItemName, LookPerks, PixelButton, Shard, Soul } from "./pixel";
+import { ItemBonus, ItemIcon, ItemName, LegendTag, LookPerks, PixelButton, Shard, Soul } from "./pixel";
 import { GRAIN, Paper, Texture } from "./Texture";
 import { countdown, useNow } from "./useNow";
 import { usePixelScene, type SceneBox } from "./usePixelScene";
+import { useStageBox } from "./useStageBox";
 
 const beam = (g: CanvasRenderingContext2D, box: SceneBox, time: number, calm: boolean) => drawBeam(g, box.w, box.h, time, calm);
 const cabinet = (g: CanvasRenderingContext2D, box: SceneBox) => drawCabinet(g, box.w, box.h);
@@ -27,7 +28,7 @@ type Mood = "hello" | "buy" | "poor" | "rare" | "gone";
 /** A loja do Mercador em tela cheia: o carrinho com ele falando, as quatro ofertas do dia no armário e a ficha da escolhida. Abre também com o time lutando. */
 export function ShopDialog({ game, view, onClose }: { game: Game; view: View; onClose: () => void }) {
   const t = useT(IDLE), locale = useLocale(), now = useNow(), day = dayOf(now);
-  const [el, setEl] = useState<HTMLDialogElement | null>(null);
+  const [el, setEl] = useState<HTMLDialogElement | null>(null), box = useStageBox();
   useEffect(() => { el?.showModal(); }, [el]);
   const { save } = view, offers = shelf(save, now), camp = view.phase === "dead";
   const [picked, setPicked] = useState<string | null>(null);
@@ -41,7 +42,7 @@ export function ShopDialog({ game, view, onClose }: { game: Game; view: View; on
   const pick = (o: Offer) => { setPicked(o.id); const why = refusal(save, o); say(why === "bought" || why === "owned" ? "gone" : o.rank >= 4 ? "rare" : why === "poor" ? "poor" : "hello"); };
   const take = () => { if (open && game.buy(open.id)) { playSound(open.rank >= 4 ? "cosmetic" : "loot"); say("buy"); } };
   return (
-    <dialog ref={setEl} onClose={onClose} aria-label={t.shop.title} className="m-0 hidden size-full max-h-none max-w-none flex-col bg-px-ink p-0 font-pixel text-pixel text-dl-text pixel-tan open:flex">
+    <dialog ref={setEl} onClose={onClose} aria-label={t.shop.title} style={box} className={`m-0 hidden size-full max-h-none max-w-none flex-col bg-px-ink p-0 font-pixel text-pixel text-dl-text pixel-tan backdrop:bg-black/70 open:flex ${box ? "pixel-panel overflow-hidden" : ""}`}>
       <header className="relative isolate z-10 flex flex-wrap items-center gap-x-6 gap-y-2 px-3 pt-3 pb-7 sm:px-4">
         <Texture draw={beam} />
         <h2 className="font-pixel-display text-pixel-title text-px-gold text-shadow-pixel max-sm:sr-only">{t.shop.title}</h2>
@@ -56,12 +57,12 @@ export function ShopDialog({ game, view, onClose }: { game: Game; view: View; on
 
         <div className="relative isolate lg:w-[56%] lg:max-w-4xl">
           <Texture still draw={cabinet} />
-          <div className="flex flex-col gap-5 p-6 lg:h-full lg:overflow-y-auto lg:p-8">
-          <ul aria-label={t.shop.stock} className="grid flex-1 auto-rows-fr grid-cols-2 gap-3 lg:gap-5">
+          <div className="flex flex-col gap-5 p-6 lg:h-full lg:gap-3 lg:overflow-y-auto lg:p-4 lg:[@media(min-height:1000px)]:p-6">
+          <ul aria-label={t.shop.stock} className="grid flex-1 auto-rows-fr grid-cols-2 gap-3">
             {offers.map((o) => <li key={o.id} className="flex"><OfferCard offer={o} best={save.best} why={refusal(save, o)} on={o === open} onClick={() => pick(o)} /></li>)}
           </ul>
           {/* a ficha fica presa embaixo: a escolha e o botão aparecem juntos em qualquer altura de tela */}
-          <Paper seal={open ? rankTier(open.rank).c : "#d9a040"} className="sticky bottom-0 z-10 shrink-0 lg:min-h-42">
+          <Paper seal={open ? rankTier(open.rank).c : "#d9a040"} className="sticky bottom-0 z-10 shrink-0 lg:min-h-36">
             {open ? <Sheet offer={open} view={view} camp={camp} onBuy={take} /> : <p className="text-pretty">{t.shop.odds}</p>}
           </Paper>
           </div>
@@ -104,11 +105,11 @@ function OfferCard({ offer: o, best, why, on, onClick }: { offer: Offer; best: n
   const t = useT(IDLE), locale = useLocale(), tier = rankTier(o.rank), gone = why === "bought" || why === "owned";
   const draw = useCallback((g: CanvasRenderingContext2D, box: SceneBox, time: number, calm: boolean) => drawNiche(g, box.w, box.h, time, { tint: tier.c, rank: o.rank, on, gone, calm }), [tier.c, o.rank, on, gone]);
   return (
-    <button type="button" aria-pressed={on} onClick={onClick} className="relative isolate flex min-h-52 w-full min-w-0 cursor-pointer flex-col text-center transition-[filter] hover:brightness-125 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 lg:min-h-44">
+    <button type="button" aria-pressed={on} onClick={onClick} className="relative isolate flex min-h-52 w-full min-w-0 cursor-pointer flex-col text-center transition-[filter] hover:brightness-125 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 lg:min-h-40">
       <Texture draw={draw} />
       <span className="absolute top-3 left-4 text-shadow-pixel max-sm:sr-only" style={{ color: `color-mix(in oklab, ${tier.c} 55%, var(--color-dl-text))` }}>{tier.name}</span>
       {/* a peça pousa no pedestal do desenho */}
-      <span className="flex flex-1 items-end justify-center pb-3"><OfferIcon offer={o} best={best} className={`size-18 max-w-none lg:[@media(min-height:850px)]:size-24 ${gone ? "opacity-35 grayscale" : o.rank >= 4 ? "pixel-hover" : ""}`} /></span>
+      <span className="flex flex-1 items-end justify-center pb-3"><OfferIcon offer={o} best={best} className={`size-18 max-w-none lg:size-14 lg:[@media(min-height:1000px)]:size-18 ${gone ? "opacity-35 grayscale" : o.rank >= 4 ? "pixel-hover" : ""}`} /></span>
       <span className="flex shrink-0 flex-col items-center justify-center px-2 pt-1" style={{ height: PLANK * GRAIN }}>
         <span className="text-balance text-shadow-pixel"><OfferName offer={o} best={best} /></span>
         <span className={`flex items-center gap-1.5 text-shadow-pixel ${gone ? "text-px-dim" : why === "poor" ? "text-px-apple-light" : "text-px-soul"}`}>{why === "bought" ? t.shop.bought : why === "owned" ? t.shop.owned : <><Soul />{o.price.toLocaleString(locale)}</>}</span>
@@ -126,10 +127,10 @@ function Sheet({ offer: o, view, camp, onBuy }: { offer: Offer; view: View; camp
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <h3 className="font-pixel-display text-pixel-title text-balance" style={nameOnPaper(tier.c)}><OfferName offer={o} best={save.best} /></h3>
         <p className="text-px-paper-dim">{kind}, {tier.name}</p>
+        {o.rank === 5 && o.kind !== "shard" && <LegendTag />}
         {item ? <>
           <p className="flex flex-wrap gap-x-4 empty:hidden"><ItemBonus item={item} /></p>
           <p className="text-pretty">{relic ? t.relicText[relic] : set && `${t.sets[set]}, ${t.setCount(3)}: ${t.setBonus[set]}`}</p>
-          <p className="text-px-paper-dim">{t.shop.gearAt(item.wave)}</p>
         </> : <p className="text-pretty">{gem ? <JewelEffect jewel={gem} /> : o.kind === "look" ? <LookPerks look={cosmetic(o.key)!} /> : t.forge.shopShard}</p>}
         {why === "bought" && !camp && o.kind !== "shard" && <p className="text-pretty text-px-apple-dark">{t.shop.wearLater}</p>}
       </div>
@@ -144,7 +145,7 @@ function Sheet({ offer: o, view, camp, onBuy }: { offer: Offer; view: View; camp
 function DevShop({ game }: { game: Game }) {
   const t = useT(IDLE).dev;
   return (
-    <div role="group" aria-label={t.title} className="flex flex-wrap items-center gap-3 border-2 border-dashed border-px-apple-light bg-px-ink p-3 lg:absolute lg:bottom-3 lg:left-3 lg:z-10 lg:max-w-[40%]">
+    <div role="group" aria-label={t.title} className="flex flex-wrap items-center gap-3 border-2 border-dashed border-px-apple-light bg-px-ink p-3 lg:absolute lg:top-3 lg:left-3 lg:z-10 lg:max-w-[40%]">
       <PixelButton onClick={() => game.devShop()}>{t.restock}</PixelButton>
       <PixelButton onClick={() => game.devShop(1_000_000)}>{t.souls}</PixelButton>
       <PixelButton onClick={() => game.devUnlock()}>{t.unlock}</PixelButton>

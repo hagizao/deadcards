@@ -15,6 +15,7 @@ import { PixelButton, pixelBtn } from "./pixel";
 import { Texture } from "./Texture";
 import { LevelBar, LevelLeft } from "./TreeDialog";
 import type { SceneBox } from "./usePixelScene";
+import { useStageBox } from "./useStageBox";
 
 const S = strings({
   pt: {
@@ -49,7 +50,7 @@ type Props = { seat: number; info: HeroInfo; leaver?: Player; players: Player[];
 /** O estojo de cartas, em tela cheia: a coleção com o nível embaixo de cada carta e, do lado, quem sai e quem entra. Nada muda até confirmar. */
 export function SwapDialog({ seat, info, leaver, players, owned, guest, team, starters, save, onPick, onClose }: Props) {
   const t = useT(IDLE), s = useT(S), role = useLabel();
-  const [el, setEl] = useState<HTMLDialogElement | null>(null);
+  const [el, setEl] = useState<HTMLDialogElement | null>(null), box = useStageBox();
   useEffect(() => { el?.showModal(); }, [el]);
   const [picked, setPicked] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -70,7 +71,7 @@ export function SwapDialog({ seat, info, leaver, players, owned, guest, team, st
   const filter = (set: () => void) => () => { set(); setLimit(PAGE); };
 
   return (
-    <dialog ref={setEl} onClose={onClose} aria-label={t.pickCard(info.name)} className="m-0 hidden size-full max-h-none max-w-none flex-col bg-px-ink p-0 font-pixel text-pixel text-dl-text pixel-tan open:flex">
+    <dialog ref={setEl} onClose={onClose} aria-label={t.pickCard(info.name)} style={box} className={`m-0 hidden size-full max-h-none max-w-none flex-col bg-px-ink p-0 font-pixel text-pixel text-dl-text pixel-tan backdrop:bg-black/70 open:flex ${box ? "pixel-panel overflow-hidden" : ""}`}>
       <header className="relative isolate z-10 flex items-center justify-between gap-4 px-3 pt-3 pb-7 sm:px-4">
         <Texture draw={beam} />
         <h2 className="font-pixel-display text-pixel-title text-px-gold text-shadow-pixel">{s.title}</h2>

@@ -17,6 +17,11 @@ export function PixelButton({ onClick, children, gold, disabled, pressed, label,
 }
 export const pixelBtn = "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 pixel-btn px-3 pb-1 font-pixel text-pixel transition-[filter] hover:brightness-125 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 disabled:cursor-not-allowed disabled:hover:brightness-100";
 
+/** Selo de lendário, escrito: a cor sozinha não conta para quem não conhece as raridades. */
+export function LegendTag() {
+  const t = useT(IDLE);
+  return <span className="flex w-fit items-center gap-2 bg-px-paper-ink px-1.5 whitespace-nowrap text-white"><svg viewBox="0 0 7 7" aria-hidden className="h-3.5 fill-white max-sm:hidden" shapeRendering="crispEdges"><path d="M3 0h1v2h1v1h2v1H5v1H4v2H3V5H2V4H0V3h2V2h1z" /></svg>{t.forge.legend}</span>;
+}
 export const ItemIcon = ({ item, className }: { item: Item; className: string }) => <img src={itemIcon(item.def, rarityOf(item.rarity).c)} alt="" className={`shrink-0 pixelated ${className}`} />;
 
 export function ItemName({ item }: { item: Item }) {

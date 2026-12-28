@@ -7,7 +7,7 @@ import { copiesOf, scrap, sell, type Save } from "../../lib/idle/save";
 import { IDLE } from "../../lib/idle/text";
 import { nameOnPaper, rarityOf, slotFrame } from "../../lib/idle/view";
 import { Copies, Lock } from "./ItemCell";
-import { Iron, ItemBonus, ItemIcon, ItemName, PixelButton, Shard, Soul } from "./pixel";
+import { Iron, ItemBonus, ItemIcon, ItemName, LegendTag, PixelButton, Shard, Soul } from "./pixel";
 import { Paper } from "./Texture";
 
 /** Vender ou desmanchar um item, com o que cada um paga. Lendário pede um segundo clique. */
@@ -33,6 +33,7 @@ export function ItemSheet({ pin, worn, wearer, item, delta, sameSet, save, camp,
         <span className="flex size-14 shrink-0 items-center justify-center pixel-slot" {...slotFrame(tier.c)}><ItemIcon item={item} className="size-9" /></span>
         <div className="flex min-w-0 flex-1 flex-col">
           <p className="text-pretty" style={nameOnPaper(tier.c)}><ItemName item={item} /></p>
+          {item.rarity === "eternus" && <LegendTag />}
           <p className="flex flex-wrap gap-x-3 text-px-paper-dim">{tier.name}, {t.foundAt(item.wave).toLocaleLowerCase(locale)}{delta !== undefined && delta !== 0 && <span className={delta > 0 ? "text-emerald-900" : "text-px-apple-dark"}>{delta > 0 ? "+" : "−"}{short(Math.abs(delta))} {t.power.toLowerCase()}</span>}</p>
           <p className="flex flex-wrap gap-x-3 empty:hidden"><ItemBonus item={item} /></p>
           <p className="text-pretty text-px-paper-dim"><Copies of={copiesOf(save, item.def)} /></p>

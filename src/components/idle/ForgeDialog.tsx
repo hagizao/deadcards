@@ -15,7 +15,7 @@ import { LEGEND, nameOnPaper, slotFrame } from "../../lib/idle/view";
 import { Purse } from "./BulkDialog";
 import { Copies, Lock } from "./ItemCell";
 import { JewelEffect } from "./Jewel";
-import { Iron, ItemBonus, ItemIcon, ItemName, LookPerks, PixelButton, Shard } from "./pixel";
+import { Iron, ItemBonus, ItemIcon, ItemName, LegendTag, LookPerks, PixelButton, Shard } from "./pixel";
 import { Paper, Texture } from "./Texture";
 import type { SceneBox } from "./usePixelScene";
 import { WoodDialog } from "./WoodDialog";
@@ -38,9 +38,12 @@ export function ForgeDialog({ game, view, onClose }: { game: Game; view: View; o
   const make = () => { if (!open || why) return; game.tidy((s) => forge(s, open.id)); playSound("cosmetic"); setDone(open.id); };
   const odds = (rank: number) => SHARD_ODDS[rank].toLocaleString(locale);
   return (
-    <WoodDialog title={f.title} aside={<Purse view={view} />} onClose={onClose}>
-      <div className="relative isolate h-40 shrink-0"><Texture draw={draw} /></div>
-      <div className="grid gap-3 sm:grid-cols-2">
+    <WoodDialog wide title={f.title} aside={<Purse view={view} />} onClose={onClose}>
+      {/* de um lado, o que falta; do outro, as peças, que são o que a pessoa veio ver */}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="flex flex-col gap-4">
+      <div className="relative isolate h-32 shrink-0"><Texture draw={draw} /></div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
         <Need icon={<Shard big />} name={t.ore.shards(FORGE.shards)} have={shards} need={FORGE.shards} />
         <Need icon={<Iron big />} name={t.ore.iron} have={iron} need={FORGE.iron} />
       </div>
@@ -50,6 +53,9 @@ export function ForgeDialog({ game, view, onClose }: { game: Game; view: View; o
         {next !== null && <p className="text-pretty text-px-dim">{f.why}</p>}
         {import.meta.env.DEV && <div className="flex border-2 border-dashed border-px-apple-light p-3"><PixelButton pressed={sealed} onClick={() => setSealed(!sealed)}>{f.test}</PixelButton></div>}
       </div>
+      <div className="flex flex-col gap-1"><h3 className="text-px-gold">{f.how}</h3><p className="text-pretty">{f.howText({ archon: odds(2), oracle: odds(3), ascendant: odds(4) })}</p></div>
+      </div>
+      <div className="flex flex-col gap-4 max-lg:order-first">
       <div role="group" aria-label={f.title} className="flex flex-wrap gap-3">{FORGE_GROUPS.map((g) => <PixelButton key={g} pressed={group === g} onClick={() => { setGroup(g); setChosen(null); setDone(null); }}>{f.groups[g]}</PixelButton>)}</div>
       <ul className="grid grid-cols-[repeat(auto-fill,4rem)] gap-3" aria-label={f.groups[group]}>
         {list.map((p) => { const on = p === open, mine = forged(save, p); return (
@@ -67,6 +73,7 @@ export function ForgeDialog({ game, view, onClose }: { game: Game; view: View; o
           <span className="flex size-22 shrink-0 items-center justify-center overflow-hidden pixel-slot" {...slotFrame(LEGEND)}><PieceIcon piece={open} big /></span>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <h3 className="font-pixel-display text-pixel-title text-balance" style={nameOnPaper(LEGEND)}><PieceName piece={open} /></h3>
+            <LegendTag />
             <PieceText piece={open} best={save.best} />
             {open.kind === "gear" && <p className="text-px-paper-dim">{copiesOf(save, open.def).all > 0 ? <Copies of={copiesOf(save, open.def)} /> : t.store.have(0)}</p>}
             {done === open.id && <p className="text-emerald-900">{f.made}</p>}
@@ -74,7 +81,8 @@ export function ForgeDialog({ game, view, onClose }: { game: Game; view: View; o
           <PixelButton gold className="shrink-0 sm:min-w-44" disabled={!!why || view.paused} onClick={make}>{why === "owned" ? f.owned : why === "full" ? f.full : <>{f.make} <Shard />{FORGE.shards} <Iron />{FORGE.iron.toLocaleString(locale)}</>}</PixelButton>
         </div> : <p>{list.length ? f.pick : f.closed}</p>}
       </Paper>
-      <div className="flex flex-col gap-1"><h3 className="text-px-gold">{f.how}</h3><p className="text-pretty">{f.howText({ archon: odds(2), oracle: odds(3), ascendant: odds(4) })}</p></div>
+      </div>
+      </div>
     </WoodDialog>
   );
 }
@@ -96,5 +104,5 @@ function PieceText({ piece: p, best }: { piece: Piece; best: number }) {
   if (p.kind === "jewel") return <p className="text-pretty"><JewelEffect jewel={jewel(p.key)!} /></p>;
   if (p.kind === "look") return <p className="text-pretty"><LookPerks look={cosmetic(p.key)!} /></p>;
   const item = asItem(p.def, best), relic = relicOf(item), set = setOf(item);
-  return <><p className="flex flex-wrap gap-x-4"><ItemBonus item={item} /></p><p className="text-pretty">{relic ? t.relicText[relic] : set && `${t.sets[set]}, ${t.setCount(3)}: ${t.setBonus[set]}`}</p><p className="text-px-paper-dim">{t.forge.strength(item.wave)}</p></>;
+  return <><p className="flex flex-wrap gap-x-4"><ItemBonus item={item} /></p><p className="text-pretty">{relic ? t.relicText[relic] : set && `${t.sets[set]}, ${t.setCount(3)}: ${t.setBonus[set]}`}</p></>;
 }
