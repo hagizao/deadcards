@@ -218,6 +218,7 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-28: Cards Game, contratos e baú: pagam pela força da pessoa até o fim da jornada, no máximo perto de um milhão de almas por contrato. O infinito não aumenta esse valor.
 - 2026-12-28: Cards Game, chefão da semana: aberto para todos desde a primeira run, sem render mais do que a pessoa já alcançou.
 - 2026-12-28: Cards Game, Patronos: o Rei Oculto e a Arquimãe têm duas vidas, como no Deadlock. Dois losangos embaixo do medalhão mostram quantas faltam, e a segunda forma (a esfera de madeira em brasa e o rosto de pedra rachada) só aparece na segunda vida.
+- 2026-12-28: Cards Game, widget do OBS: um link secreto nos Ajustes mostra só a run, sem menu nem site em volta. Entre uma run e outra fica parado na vitória ou na derrota. Quem tem o link só assiste, e dá para trocar o link quando quiser.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.

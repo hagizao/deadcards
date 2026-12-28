@@ -209,6 +209,13 @@ Peças de Initiate a Ascendant. O único lendário do perfil é um fundo; armas 
 - A primeira vitória da semana dá 1 Estilhaço do Maelstrom. As outras dão só almas.
 - **Cuidado:** uma peça lendária custa 3 estilhaços, e o caminho deveria levar de 150 a 200 h. Os estilhaços do desmanche precisam ficar mais raros, na mesma medida.
 
+## Widget para o OBS
+
+- Ajustes › Widget para o OBS cria o link `/widget/<chave>`, que vai numa fonte Navegador do OBS. A chave é secreta, só dá leitura, e "Trocar link" desliga a antiga.
+- O jogo manda uma foto da luta (perto de 5 a 15 kB) no começo, no fim, quando o time muda e a cada minuto; só de quem criou o link. O widget continua a luta sozinho a partir dela, porque o mesmo sorteio dá sempre a mesma luta. Por isso ele não para com a aba do jogo escondida atrás de outro programa.
+- Com a run andando, o widget pergunta por novidade a cada 15 s; parado, a cada 5 s. A run nova aparece em até 5 s.
+- Código: `src/lib/idle/live.ts` (formato), `src/lib/idle/liveRun.ts` (os dois lados), `src/views/Widget.tsx` (página), `idleWidget` em `src/idle.ts` e a tabela `idle_widgets` (migration 0027).
+
 ## De fora
 
 | Ideia | Motivo |
