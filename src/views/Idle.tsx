@@ -185,7 +185,7 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
 
   // os três heróis com os itens embaixo de cada um e, depois deles, a mochila ou o guarda-roupa do lugar escolhido
   const kit = (wide: boolean) => <>
-    <TeamPanel wide={wide} heroes={heroes} skins={skins} specials={cards.map((c) => !!c?.special)} view={view} picked={picked} onPick={(p) => { setPicked(p); setAll(false); }} onTree={openTree} />
+    <TeamPanel game={game} wide={wide} heroes={heroes} skins={skins} specials={cards.map((c) => !!c?.special)} view={view} picked={picked} onPick={(p) => { setPicked(p); setAll(false); }} onTree={openTree} />
     {isLookSlot(picked.slot) ? <Closet key={`${picked.hero}${picked.slot}`} game={game} view={view} heroes={heroes} hero={picked.hero} slot={picked.slot} />
       : isJewelSlot(picked.slot) ? <JewelBox key={`${picked.hero}${picked.slot}`} game={game} view={view} heroes={heroes} hero={picked.hero} slot={picked.slot} onShop={() => setOpen("shop")} />
       : <Bag key={String(wide)} wide={wide} game={game} view={view} heroes={heroes} picked={{ ...picked, slot: picked.slot }} all={all} onAll={setAll} onPick={setPicked} />}

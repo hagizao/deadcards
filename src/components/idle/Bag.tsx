@@ -7,10 +7,12 @@ import { SLOTS, itemPower, setOf, slotOf, type Item, type Slot } from "../../lib
 import { short } from "../../lib/idle/render";
 import { improve } from "../../lib/idle/rewards";
 import { RULE_MAX, VAULT_MAX, bagRoom, buildOf, copies, equip, equipBest, outclassed, planBest, planSwap, relicTaken, ruled, scrap, storedOf, toggleLock, unequip, vaultOf } from "../../lib/idle/save";
+import { playSound } from "../../lib/idle/sound";
 import { IDLE } from "../../lib/idle/text";
 import { RARITY_KEYS } from "../../lib/rarityBands";
 import { rarityOf } from "../../lib/idle/view";
 import { BulkDialog, TidyUp } from "./BulkDialog";
+import { carry, holdStill } from "./drag";
 import { CELLS, ItemCell } from "./ItemCell";
 import { ItemSheet, Part } from "./ItemSheet";
 import { PackDialog } from "./PackDialog";
@@ -46,6 +48,13 @@ export function Bag({ game, view, heroes, picked, wide, all, onAll, onPick }: { 
   /** Vaga que vai receber o item quando a run acabar. */
   const bound = (item: Item) => save.plan?.findIndex((p) => p[slotOf(item)] === item.uid) ?? -1;
   const shown = all ? items : fitting;
+  /** Veste o item num herói ou, com o time lutando, deixa a troca preparada. */
+  const give = (to: number, item: Item) => {
+    if (relicTaken(save, to, item)) return;
+    if (camp) game.edit((s) => equip(s, to, item.uid)); else if (bound(item) !== to) game.tidy((s) => planSwap(s, to, slotOf(item), item.uid));
+    playSound("coin");
+    onPick({ hero: to, slot: slotOf(item), uid: camp ? undefined : item.uid });
+  };
   const taken = open && relicTaken(save, hero, open.item);
   const ruling = (
     <div className="flex flex-col gap-3 border-t-2 border-px-rim pt-3">
@@ -62,7 +71,7 @@ export function Bag({ game, view, heroes, picked, wide, all, onAll, onPick }: { 
     </div>
   );
   return (
-    <section className={`pixel-panel isolate flex flex-col pixel-tan ${wide ? "min-h-0 flex-1" : ""}`} aria-labelledby={id}>
+    <section ref={holdStill} data-drop="bag" className={`pixel-panel isolate flex flex-col pixel-tan data-over:outline-4 data-over:outline-px-gold data-over:outline-dashed ${wide ? "min-h-0 flex-1" : ""}`} aria-labelledby={id}>
       <Texture still draw={hide} />
       <div className={`flex flex-wrap items-center justify-between gap-3 px-4 pixel-leather ${wide ? "py-1.5" : "py-3"}`}>
         <h2 id={id} className="font-pixel text-pixel text-dl-text">{t.store.title(vaultOf(save).length, VAULT_MAX)}</h2>
@@ -79,7 +88,8 @@ export function Bag({ game, view, heroes, picked, wide, all, onAll, onPick }: { 
         <h3 className="font-pixel text-pixel text-dl-text">{all ? t.store.everything : t.store.for(t.slots[slot])} ({shown.length})</h3>
         {shown.length > 0 && <ul className={CELLS} aria-label={all ? t.store.everything : t.store.for(t.slots[slot])}>
           {shown.map(({ item, delta }) => (
-            <ItemCell key={item.uid} item={item} on={!own && open?.item.uid === item.uid} count={count.get(item.def)} dim={slotOf(item) !== slot} onClick={() => choose(item)}
+            <ItemCell key={item.uid} item={item} on={!own && open?.item.uid === item.uid} count={count.get(item.def)} dim={slotOf(item) !== slot} onClick={() => choose(item)} onDoubleClick={() => give(hero, item)}
+              onPointerDown={(e) => carry(e, { slot: slotOf(item), can: (to) => to !== "bag" && !relicTaken(save, to, item), drop: (to) => { if (to !== "bag") give(to, item); } })}
               more={`${delta > 0 ? `, +${short(delta)} ${t.power}` : ""}${bound(item) >= 0 ? `, ${t.tidy.planned(heroes[bound(item)].name)}` : ""}`}>
               {bound(item) >= 0 && <svg viewBox="0 0 5 5" aria-hidden className="absolute right-0.5 bottom-0.5 size-3.5 fill-px-soul" shapeRendering="crispEdges"><path d="M0 0h5v1H4v1H3v1h1v1h1v1H0V4h1V3h1V2H1V1H0z" /></svg>}
               {delta > 0 && !relicTaken(save, hero, item) && <svg viewBox="0 0 5 5" aria-hidden className="absolute top-0.5 right-0.5 size-3.5 fill-emerald-400" shapeRendering="crispEdges"><path d="M2 0h1v1h1v1h1v1H3v2H2V3H0V2h1V1h1z" /></svg>}
@@ -104,7 +114,7 @@ export function Bag({ game, view, heroes, picked, wide, all, onAll, onPick }: { 
         {(!wide || own) && <div className={wide ? "flex min-h-0 flex-1 flex-col gap-1" : "flex flex-col gap-3 border-t-2 border-px-rim pt-3"}>
           <h3 className="font-pixel text-pixel text-px-dim">{t.wearing(info.name, t.slots[slot])}{!worn && <span className="text-dl-text"> ({t.empty.toLowerCase()})</span>}</h3>
           {worn && (
-            <ItemSheet pin={wide} item={worn} sameSet={!!open && slot !== "relic" && setOf(open.item) === setOf(worn)} save={save} camp={camp} onLock={() => game.tidy((s) => toggleLock(s, worn.uid))} onUpgrade={() => game.edit((s) => improve(s, worn.uid, Date.now()))}>
+            <ItemSheet pin={wide} item={worn} sameSet={!!open && slot !== "relic" && setOf(open.item) === setOf(worn)} save={save} camp={camp} note={camp ? undefined : t.locked} onLock={() => game.tidy((s) => toggleLock(s, worn.uid))} onUpgrade={() => game.edit((s) => improve(s, worn.uid, Date.now()))}>
               <PixelButton disabled={!camp} onClick={() => game.edit((s) => unequip(s, hero, slot))}>{t.remove}</PixelButton>
             </ItemSheet>
           )}
