@@ -77,6 +77,8 @@ export function Bag({ game, view, heroes, picked, wide, all, onAll, onPick }: { 
         <h2 id={id} className="font-pixel text-pixel text-dl-text">{t.store.title(vaultOf(save).length, VAULT_MAX)}</h2>
         <div className="flex flex-wrap items-center gap-4 font-pixel text-pixel">
           <PixelButton onClick={() => setSub("pack")}>{t.store.pack(save.bag.length, bagRoom(save))}</PixelButton>
+          {/* só no servidor local, como os botões de teste da loja */}
+          {import.meta.env.DEV && <PixelButton onClick={() => game.devUnlock()}>{t.dev.unlock}</PixelButton>}
           <PixelButton disabled={!items.length} onClick={() => setSub("bulk")}>{t.bulk.open}</PixelButton>
           <button type="button" aria-pressed={all} onClick={() => onAll(!all)} className="min-h-11 cursor-pointer font-pixel text-pixel text-px-dim underline underline-offset-4 hover:text-dl-text focus-visible:outline-4 focus-visible:outline-zinc-100 active:text-px-gold">{all ? t.onlySlot(t.slots[slot]) : t.seeAll}</button>
           <PixelButton gold onClick={() => (camp ? game.edit((s) => equipBest(s, heroes)) : game.tidy((s) => planBest(s, heroes)))}>{camp ? t.equipBest : t.tidy.planBest}</PixelButton>
