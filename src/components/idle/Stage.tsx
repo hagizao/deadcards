@@ -8,7 +8,7 @@ import { createRenderer, short, type HeroSkin } from "../../lib/idle/render";
 import { usePrefs } from "../../lib/idle/prefs";
 import { VIEW_H } from "../../lib/idle/scenes";
 import { playSound, soundOf } from "../../lib/idle/sound";
-import { spotLabel } from "../../lib/idle/places";
+import { PLACES, spotLabel } from "../../lib/idle/places";
 import { IDLE, bossName, placeNames, runSpot } from "../../lib/idle/text";
 import { lookTier, rarityOf, slotFrame } from "../../lib/idle/view";
 import { cosmetic } from "../../lib/idle/cosmetics";
@@ -100,7 +100,7 @@ export function Stage({ game, view, skins, names, levels, shares, aside, full, m
         </div>
       )}
 
-      {!camp && (
+      {!camp && !view.victory && (
         <ul className="absolute top-1/3 left-3 flex flex-col gap-3" aria-live="polite">
           {view.found.map(({ id, key, souls }) => { const look = cosmetic(key)!, tier = lookTier(look); return (
             <li key={`look${id}`} className="flex items-center gap-3 py-1 pr-3 pl-1 pixel-slot" {...slotFrame(tier.c)}>
@@ -134,6 +134,14 @@ export function Stage({ game, view, skins, names, levels, shares, aside, full, m
         </div>
       )}
       {pack && <PackDialog game={game} view={view} onClose={() => setPack(false)} />}
+
+      {view.victory && (
+        <div className="absolute inset-x-0 top-0 flex h-[71%] flex-col items-center justify-center gap-4 bg-px-ink/85 px-4 text-center xl:hidden">
+          <p className="font-pixel-display text-pixel-title text-balance text-px-gold text-shadow-pixel sm:text-pixel-hero">{t.outcome.won(t.scenes[PLACES[view.victory.place].scene])}</p>
+          <PixelButton gold className="px-5" onClick={() => game.goOn()}>{t.outcome.go}</PixelButton>
+          {mini && <p aria-hidden className="font-pixel text-pixel text-dl-text text-shadow-pixel">{t.outcome.soon(view.victory.left)}</p>}
+        </div>
+      )}
 
       {/* no celular o palco é baixo: aqui fica só o aviso, e o resumo vem logo embaixo */}
       {camp && (

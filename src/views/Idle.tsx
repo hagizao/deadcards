@@ -18,6 +18,7 @@ import { Mini } from "../components/idle/MiniWindow";
 import { canMini, useMini } from "../components/idle/useMini";
 import { PixelButton } from "../components/idle/pixel";
 import { PixelDialog } from "../components/idle/PixelDialog";
+import { VictoryPanel } from "../components/idle/Outcome";
 import { RunReport } from "../components/idle/RunReport";
 import { FlairToast, PieceToast, PlaceToast, ShardToast } from "../components/idle/ShardToast";
 import { Settings } from "../components/idle/Settings";
@@ -143,6 +144,7 @@ export function Idle({ onOpenCard, studio, onStudio, onProfile }: { onOpenCard: 
     keys.current = (key) => {
       const at = "1234567".indexOf(key);
       if (key === " " && view.home && !mini.win) begin();
+      else if (key === " " && view.victory) game.goOn();
       else if (at === 1) toTeam(); else if (at === 2) setDrawer(drawer === "formation" ? null : "formation"); else if (at === 3) openTree();
       else if (at >= 0) setOpen((["map", null, null, null, "forge", "shop", "goals"] as const)[at]);
       else return false;
@@ -227,6 +229,11 @@ export function Idle({ onOpenCard, studio, onStudio, onProfile }: { onOpenCard: 
         {camp && !view.home && !mini.win && (
           <div className={`flex xl:absolute xl:inset-y-0 xl:left-0 xl:z-10 xl:items-center xl:justify-center xl:p-4 ${aside ? "xl:right-156" : "xl:right-52"}`}>
             <div className="w-full xl:flex xl:max-h-full xl:max-w-4xl"><RunReport view={view} skins={skins} names={names} points={free} heroes={heroes} onPoints={() => openTree()} onGear={() => { game.edit((s) => equipBest(s, heroes)); playSound("pop"); }} onHome={() => game.goHome()} onAgain={begin} /></div>
+          </div>
+        )}
+        {view.victory && !mini.win && (
+          <div className={`flex xl:absolute xl:inset-y-0 xl:left-0 xl:z-10 xl:items-center xl:justify-center xl:p-4 ${aside ? "xl:right-156" : "xl:right-52"}`}>
+            <div className="w-full xl:flex xl:max-h-full xl:max-w-4xl"><VictoryPanel victory={view.victory} skins={skins} onGo={() => game.goOn()} onHome={() => game.retire()} /></div>
           </div>
         )}
         <div className={`absolute top-4 z-20 hidden items-start gap-4 xl:flex ${aside ? "right-126" : "right-4"}`}>

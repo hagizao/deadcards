@@ -126,3 +126,50 @@ describe("jornada: resumo", () => {
     expect(left.getView().run.by).toBeUndefined();
   });
 });
+
+describe("jornada: tela de vitória", () => {
+  const card = { MIR: 80, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 };
+  /** Um jogo na véspera do chefão do primeiro local, com os inimigos sempre por um fio. */
+  const eve = (step: (g: Game) => void, stay = false) => {
+    const game = new Game({ ...newSave(), ...(stay && { stay }) });
+    game.setHeroes(["a", "b", "c"].map((id) => ({ id, name: id, position: "Frontline", stats: card })));
+    game.start();
+    const sim = game.getSim();
+    sim.units = sim.units.filter((u) => u.side === "hero");
+    sim.wave = 199; sim.bossAt = 200; sim.phase = "walk"; sim.timer = 2;
+    for (let i = 0; i < 4000 && spotOf(game.save.far ?? 0).place === 0; i++) { for (const u of sim.units) { if (u.side === "enemy") { u.hp = Math.min(u.hp, 1); u.shield = 0; } else u.hp = u.maxHp; } step(game); }
+    return game;
+  };
+  const live = (g: Game) => { g.advance(0.1); };
+
+  it("com a pessoa olhando, a luta espera na vitória e depois segue sozinha para o próximo local", () => {
+    const game = eve(live), { victory, opened, run } = game.getView(), sim = game.getSim();
+    expect(victory).toMatchObject({ place: 0, next: 1, first: true, left: 15 });
+    expect(victory!.items.length).toBeGreaterThan(0);
+    expect(opened).toBeNull();
+    expect(run.opened).toBe(1);
+    const tick = sim.tick;
+    for (let i = 0; i < 100; i++) live(game);
+    expect(sim.tick).toBe(tick);
+    for (let i = 0; i < 80; i++) live(game);
+    expect(game.getView().victory).toBeNull();
+    expect(sim.tick).toBeGreaterThan(tick);
+    expect(game.getView().place).toBe(1);
+  });
+  it("sair na vitória leva para o Esconderijo sem custo de desistência", () => {
+    const game = eve(live), { souls } = game.save;
+    game.giveUp();
+    expect(game.getView()).toMatchObject({ home: true, victory: null });
+    expect(game.save.souls).toBe(souls);
+    expect(spotOf(game.save.far!).place).toBe(1);
+  });
+  it("longe da tela a viagem não para", () => {
+    const game = eve((g) => g.catchUp(0.1)), tick = game.getSim().tick;
+    expect(game.getView().victory).toBeNull();
+    game.catchUp(5);
+    expect(game.getSim().tick).toBeGreaterThan(tick);
+  });
+  it("quem escolheu ficar vê que o local se repete", () => {
+    expect(eve(live, true).getView().victory).toMatchObject({ place: 0, next: 0 });
+  });
+});

@@ -193,6 +193,9 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-28: Cards Game, título é uma placa (papel, latão ou ouro) conforme a dificuldade da conquista. Continua sem venda.
 - 2026-12-28: Cards Game, toda janela e todo aviso usam a mesma madeira com a viga de lâmpadas. Porque os painéis azuis lisos destoavam. Texto corrido fica em fundo escuro ou em tábua escura, nunca em tábua clara.
 - 2026-12-28: Cards Game, o resumo da run diz quem derrubou o time e com qual golpe, e já oferece equipar os melhores e gastar pontos. Os botões ficam fixos embaixo.
+- 2026-12-28: Cards Game, a noite do Maelstrom é um parque calmo em azuis próximos: só o eclipse, os lampiões e a água brilham. Porque o portal em néon tomava a tela e brigava com os heróis. Luz no chão é elipse lisa ou risco de reflexo, não pontinhos coloridos.
+- 2026-12-28: Cards Game, os telões da Times Square têm cor fechada e brilho baixo. A cena continua a mesma.
+- 2026-12-28: Cards Game, vencer um local com a pessoa olhando para a luta por 15 segundos numa tela de vitória, com o próximo local e o que o chefão deixou. Longe da tela, a run segue sem parar. A derrota mostra quem derrubou o time e quanto faltava para o chefão.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.

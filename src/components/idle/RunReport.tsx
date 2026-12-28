@@ -15,6 +15,7 @@ import { lookTier, rankTier, rarityOf, slotFrame } from "../../lib/idle/view";
 import { usePrefs } from "../../lib/idle/prefs";
 import { askNotify, useNotifyPermission } from "./useFallAlert";
 import { ItemIcon, ItemName, PixelButton, Shard, Soul } from "./pixel";
+import { OutcomeArt, Road } from "./Outcome";
 import { WoodPanel } from "./WoodDialog";
 
 const COLUMNS = [["dealt", "bg-px-apple"], ["healed", "bg-emerald-500"], ["taken", "bg-px-rim"]] as const;
@@ -52,7 +53,13 @@ export function RunReport({ view, skins, names, points, heroes, onPoints, onGear
   return (
     <WoodPanel foot={foot} className="xl:max-h-full" aria-label={r.title} title={run.won ? t.hunt.victory(bossName(t, PLACES[run.place].boss)) : run.quit ? t.quit(at) : t.fell(at)} aside={run.shard ? <p className="flex items-center gap-3 text-px-gold"><Shard />{t.hunt.shard}</p> : run.opened !== undefined ? <p className="text-px-gold">{t.map.opened(t.scenes[PLACES[run.opened].scene])}</p> : (run.record || run.bossDown > 0) && <p className="text-px-gold">{run.record ? t.record : t.bossDown}</p>}>
 
-      {run.by && <p className="flex flex-wrap gap-x-4 text-pretty text-px-apple-light">{r.by(foeName(run.by.key), run.by.skill && t.skills[run.by.skill])}{isBig(run.by.key) && <span className="text-px-dim">{r.left(Math.max(1, Math.round(run.by.left * 100)))}</span>}</p>}
+      <div className="grid gap-4 @3xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @3xl:gap-6">
+        <OutcomeArt place={run.place} how={run.won ? "won" : run.quit ? "quit" : "fell"} skins={skins} foe={run.won ? { key: PLACES[run.place].boss, tier: 3 } : run.by && { key: run.by.key, tier: run.by.tier ?? 3, captain: run.by.captain }} className="h-44 xl:h-36" />
+        <div className="flex flex-col justify-center gap-4">
+          {run.by && <p className="flex flex-col text-pretty text-px-apple-light">{r.by(foeName(run.by.key), run.by.skill && t.skills[run.by.skill])}{isBig(run.by.key) && <span className="text-px-dim">{r.left(Math.max(1, Math.round(run.by.left * 100)))}</span>}</p>}
+          {!run.won && <Road place={run.place} to={run.to} />}
+        </div>
+      </div>
 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
         {facts.map(([name, value, color], i) => (
