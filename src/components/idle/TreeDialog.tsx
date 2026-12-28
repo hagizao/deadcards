@@ -7,7 +7,7 @@ import { heroFace, type HeroSkin } from "../../lib/idle/render";
 import { BUILDS, buildCost, forget, saveBuild, trainedOf, useBuild as applyBuild, type Trained } from "../../lib/idle/save";
 import { playSound } from "../../lib/idle/sound";
 import { IDLE } from "../../lib/idle/text";
-import { ARM_COLOR, ARM_KEYS, TREE, barrier, resetCost, resetPrice, spent, talentsOf, treeNode, treePerks, type Arm, type TreeNode } from "../../lib/idle/tree";
+import { ARM_COLOR, ARM_KEYS, TREE, barrier, mastery, resetCost, resetPrice, spent, talentsOf, treeNode, treePerks, type Arm, type TreeNode } from "../../lib/idle/tree";
 import { REACH, nodeArt, nodeSize, treeMap, type Look } from "../../lib/idle/treeArt";
 import { PixelButton, Perks, pixelBtn, Soul } from "./pixel";
 import { Paper, Texture } from "./Texture";
@@ -29,7 +29,7 @@ export function TreeDialog({ game, view, heroes, skins, hero, onHero, onClose }:
   const t = useT(IDLE);
   const [el, setEl] = useState<HTMLDialogElement | null>(null), box = useStageBox();
   useEffect(() => { el?.showModal(); }, [el]);
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(null), [goal, setGoal] = useState<{ arm: Arm } | null>(null);
   const info = heroes[hero], recruit = info.id.startsWith("recruit-"), { xp, tree } = trainedOf(view.save, info.id), level = levelOf(xp), points = pointsAt(level), free = points - spent(tree), camp = view.phase === "dead";
   const node = picked ? treeNode(picked) : undefined, why = node && barrier(tree, node, points);
   const learn = () => { if (node && !why && !recruit) { game.teach(info.id, node.id); playSound("loot"); } };
@@ -55,7 +55,7 @@ export function TreeDialog({ game, view, heroes, skins, hero, onHero, onClose }:
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <TreeView key={info.id} tree={tree} points={points} picked={picked} onPick={setPicked} />
+        <TreeView key={info.id} tree={tree} points={points} picked={picked} onPick={setPicked} goal={goal} />
 
         <aside className="relative isolate flex max-h-[46%] shrink-0 flex-col lg:max-h-none lg:w-md xl:w-sm 2xl:w-md">
           <Texture still draw={leather} />
@@ -77,6 +77,7 @@ export function TreeDialog({ game, view, heroes, skins, hero, onHero, onClose }:
               {node && why !== "owned" && <PixelButton gold disabled={!!why} onClick={learn}>{t.tree.learn(t.tree.points(node.cost))}</PixelButton>}
             </Paper>
 
+            <Arms tree={tree} onGo={(arm) => setGoal({ arm })} />
             {tree.length > 0 && (
               <div className="flex flex-col gap-3 border-t-2 border-px-rim pt-4 max-lg:order-3">
                 <h3 className="text-px-dim">{t.tree.sum}</h3>
@@ -91,6 +92,26 @@ export function TreeDialog({ game, view, heroes, skins, hero, onHero, onClose }:
         </aside>
       </div>
     </dialog>
+  );
+}
+
+/** Os seis braços: quanto já foi gasto em cada um e o 1% por habilidade que ele rendeu. Clicar leva o mapa até lá. */
+function Arms({ tree, onGo }: { tree: string[]; onGo: (arm: Arm) => void }) {
+  const t = useT(IDLE);
+  return (
+    <ul className="grid grid-cols-2 gap-x-4 border-t-2 border-px-rim pt-2 max-lg:order-3">
+      {ARM_KEYS.map((arm) => {
+        const grown = Math.round(mastery(tree, arm) * 100);
+        return (
+          <li key={arm} className="min-w-0">
+            <button type="button" onClick={() => onGo(arm)} title={grown ? `+${grown}% ${t.tree.mastery[arm]}` : undefined} className="flex min-h-14 w-full cursor-pointer flex-col justify-center text-left transition-[filter,background-color] hover:bg-px-well hover:brightness-130 focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 sm:px-2">
+              <span style={{ color: ARM_COLOR[arm] }}>{t.arms[arm]}</span>
+              <span className="flex gap-3 text-px-dim">{t.tree.spent(spent(tree, arm), armCost[arm])}{grown > 0 && <span key={grown} className="animate-[achPop_260ms_ease-out] text-dl-text motion-reduce:animate-none">+{grown}%<span className="sr-only"> {t.tree.mastery[arm]}</span></span>}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -180,7 +201,7 @@ function NodeSheet({ node, on }: { node: TreeNode; on: boolean }) {
 }
 
 type Pose = { x: number; y: number; k: number };
-function TreeView({ tree, points, picked, onPick }: { tree: string[]; points: number; picked: string | null; onPick: (id: string) => void }) {
+function TreeView({ tree, points, picked, onPick, goal }: { tree: string[]; points: number; picked: string | null; onPick: (id: string) => void; /** Braço que a lista ao lado pediu para mostrar. */ goal: { arm: Arm } | null }) {
   const t = useT(IDLE);
   const box = useRef<HTMLDivElement>(null), world = useRef<HTMLDivElement>(null), wood = useRef<HTMLCanvasElement>(null);
   const pose = useRef<Pose>({ x: 0, y: 0, k: 0 });
@@ -201,7 +222,7 @@ function TreeView({ tree, points, picked, onPick }: { tree: string[]; points: nu
 
   useEffect(() => {
     const b = box.current!;
-    const seen = new ResizeObserver(() => { const small = b.clientWidth < 700; place(pose.current.k ? pose.current : { x: 0, y: 0, k: small ? 0.62 : fit() }); });
+    const seen = new ResizeObserver(() => { const small = b.clientWidth < 700; place(pose.current.k ? pose.current : { x: 0, y: 0, k: small ? 0.62 : Math.max(fit(), 0.5) }); });
     seen.observe(b);
     const fromMiddle = (e: { clientX: number; clientY: number }) => { const r = b.getBoundingClientRect(); return [e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2] as const; };
     const onWheel = (e: WheelEvent) => { e.preventDefault(); zoom(Math.exp(-e.deltaY * 0.0014), ...fromMiddle(e)); };
@@ -234,6 +255,11 @@ function TreeView({ tree, points, picked, onPick }: { tree: string[]; points: nu
     out.getContext("2d")!.drawImage(art, 0, 0);
   }, [tree]);
 
+  useEffect(() => {
+    if (!goal) return;
+    const hub = treeNode(`${goal.arm}-hub1`)!, k = Math.max(pose.current.k, 0.5);
+    place({ k, x: -hub.x * k, y: -hub.y * k }, true);
+  }, [goal, place]);
   /** Traz o nó para perto do meio quando ele está fora da vista. */
   const show = (n: TreeNode) => {
     const b = box.current!, { x, y, k } = pose.current, near = (at: number, size: number) => Math.abs(at) < size / 2 - 60;
@@ -258,7 +284,7 @@ function TreeView({ tree, points, picked, onPick }: { tree: string[]; points: nu
         {ARM_KEYS.map((arm, a) => {
           const turn = ((-90 + a * 60) * Math.PI) / 180;
           return (
-            <p key={arm} className="pointer-events-none absolute flex flex-col items-center whitespace-nowrap text-shadow-pixel" style={{ left: Math.cos(turn) * 850, top: Math.sin(turn) * (Math.abs(Math.sin(turn)) > 0.9 ? 912 : 850), transformOrigin: `${50 - Math.sign(Math.round(Math.cos(turn) * 9)) * 50}% 50%`, transform: `translate(${-50 + Math.sign(Math.round(Math.cos(turn) * 9)) * 50}%, -50%) scale(var(--label))`, color: ARM_COLOR[arm] }}>
+            <p key={arm} className="pointer-events-none absolute flex flex-col items-center whitespace-nowrap text-shadow-pixel" style={{ left: Math.cos(turn) * 1030, top: Math.sin(turn) * (Math.abs(Math.sin(turn)) > 0.9 ? 1096 : 1030), transformOrigin: `${50 - Math.sign(Math.round(Math.cos(turn) * 9)) * 50}% 50%`, transform: `translate(${-50 + Math.sign(Math.round(Math.cos(turn) * 9)) * 50}%, -50%) scale(var(--label))`, color: ARM_COLOR[arm] }}>
               {t.arms[arm]}<span className="text-dl-text">{t.tree.spent(spent(tree, arm), armCost[arm])}</span>
             </p>
           );

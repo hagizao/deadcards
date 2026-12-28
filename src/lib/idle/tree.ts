@@ -69,23 +69,27 @@ export type NamedKey = Exclude<Choice, string>[0] | (typeof BRIDGES)[Arm][0];
 
 export type NodeKind = "root" | "small" | "mid" | "bridge" | "strong" | "big" | "final";
 export const COST: Record<NodeKind, number> = { root: 1, small: 1, mid: 2, bridge: 2, strong: 3, big: 3, final: 5 };
+/** Quanto de cada efeito vale um ponto na árvore. Parte da conta dos cosméticos, com os ajustes medidos aqui. */
+export const PER: Record<Perk, number> = { ...PER_POINT, atk: 0.041, haste: 0.035, crit: 0.043, dodge: 0.016, leech: 0.0023, blast: 0.8, rage: 0.13, hp: 0.029, magic: 0.085, tempo: 0.029, boss: 0.26, opening: 0.42, ready: 0.4, stun: 0.056, aid: 0.0105, armor: 0.018, regen: 0.0004, care: 0.09, thorns: 0.019, sharp: 0.65, grit: 0.028 };
 /** Quanto do poder do herói cada tipo vale, em pontos de cem. O caro rende um pouco mais por ponto, para valer o caminho. */
 const NODE_WORTH = { root: 0.5, small: 0.5, mid: 1.2, bridge: 1.2, strong: 3 } as const;
-/** Dano, crítico e execução se multiplicam entre si: sem este desconto, o braço de Mira passava 10 ondas dos outros. */
-const ARM_WORTH: Partial<Record<Arm, number>> = { MIR: 0.55 };
+/** Dano, crítico e execução se multiplicam entre si, e cura e tempo rendem menos juntos: sem estes pesos, o braço de Mira ia o dobro mais longe que o de Suporte. Medido em lutas simuladas com 45 pontos num braço só. */
+export const ARM_WORTH: Partial<Record<Arm, number>> = { MIR: 0.5, MOV: 0.95, CON: 1.2, SUP: 1.5, MAC: 1.75, POL: 0.85 };
 /** Pontos que o braço pede antes de abrir o poder final dele. */
 export const FINAL_GATE = 15;
 
 export type TreeNode = { id: string; arm: Arm; kind: NodeKind; cost: number; /** Lugar no mapa, com a maçã em (0, 0). */ x: number; y: number; perks: Perks; name?: NamedKey; talent?: Talent; links: string[]; /** Poder final do mesmo braço: aprendido um, o outro fecha. */ rival?: string };
 
+/** Folga do mapa: afasta tudo do centro na mesma medida, para os ícones grandes não se encostarem. */
+export const SPREAD = 1.2;
 const NODES = new Map<string, TreeNode>();
 {
-  const give = (arm: Arm, kind: keyof typeof NODE_WORTH, ...keys: Perk[]): Perks => Object.fromEntries(keys.map((k) => [k, (PER_POINT[k] * NODE_WORTH[kind] * (ARM_WORTH[arm] ?? 1)) / keys.length]));
+  const give = (arm: Arm, kind: keyof typeof NODE_WORTH, ...keys: Perk[]): Perks => Object.fromEntries(keys.map((k) => [k, (PER[k] * NODE_WORTH[kind] * (ARM_WORTH[arm] ?? 1)) / keys.length]));
   ARM_KEYS.forEach((arm, a) => {
     const plan: ArmPlan = PLAN[arm], turn = ((-90 + a * 60) * Math.PI) / 180, id = (s: string) => `${arm}-${s}`;
     // `out` é a distância do centro e `side`, o quanto sai para os lados do tronco
     const put = (s: string, kind: NodeKind, out: number, side: number, rest: Partial<TreeNode>, ...links: string[]) =>
-      NODES.set(id(s), { id: id(s), arm, kind, cost: COST[kind], x: Math.round(out * Math.cos(turn) - side * Math.sin(turn)), y: Math.round(out * Math.sin(turn) + side * Math.cos(turn)), perks: {}, links: links.map(id), ...rest });
+      NODES.set(id(s), { id: id(s), arm, kind, cost: COST[kind], x: Math.round(SPREAD * (out * Math.cos(turn) - side * Math.sin(turn))), y: Math.round(SPREAD * (out * Math.sin(turn) + side * Math.cos(turn))), perks: {}, links: links.map(id), ...rest });
     put("root", "root", 160, 0, { perks: give(arm, "root", plan.root) });
     plan.tiers.forEach((tier, t) => {
       const out = 285 + t * 165, hub = `hub${t}`;
@@ -94,13 +98,13 @@ const NODES = new Map<string, TreeNode>();
         const [near, one, other] = tier[key], s = `${t}${key}`, top = t === 2;
         const add = (at: string, out: number, side: number, [name, ...perks]: Named) => put(`${s}${at}`, top ? "strong" : "mid", out, side, { name: name as NamedKey, perks: give(arm, top ? "strong" : "mid", ...perks) }, `${s}A`);
         put(`${s}A`, "small", out + 26, way * 72, { perks: give(arm, "small", near) }, hub);
-        add("B", out + 10, way * 140, one);
-        if (typeof other === "string") put(`${s}C`, "big", out + 96, way * 122, { talent: other }, `${s}A`); else add("C", out + 92, way * 108, other);
+        add("B", out + 10, way * (t ? 140 : 124), one);
+        if (typeof other === "string") put(`${s}C`, "big", out + 88, way * 138, { talent: other }, `${s}A`); else add("C", out + 92, way * 108, other);
       });
     });
-    plan.finals.forEach((talent, i) => put(`final${i}`, "final", 775, i ? 52 : -52, { talent, rival: id(`final${1 - i}`) }, "hub2"));
+    plan.finals.forEach((talent, i) => put(`final${i}`, "final", 782, i ? 56 : -56, { talent, rival: id(`final${1 - i}`) }, "hub2"));
     const [name, ...perks] = BRIDGES[arm], next = ARM_KEYS[(a + 1) % 6], way = turn + Math.PI / 6;
-    NODES.set(id("bridge"), { id: id("bridge"), arm, kind: "bridge", cost: COST.bridge, x: Math.round(520 * Math.cos(way)), y: Math.round(520 * Math.sin(way)), perks: give(arm, "bridge", ...perks), name, links: [id("1rightB"), `${next}-1leftB`] });
+    NODES.set(id("bridge"), { id: id("bridge"), arm, kind: "bridge", cost: COST.bridge, x: Math.round(SPREAD * 520 * Math.cos(way)), y: Math.round(SPREAD * 520 * Math.sin(way)), perks: give(arm, "bridge", ...perks), name, links: [id("1rightB"), `${next}-1leftB`] });
   });
   // o caminho vale nos dois sentidos
   for (const n of NODES.values()) for (const l of n.links) { const other = NODES.get(l)!; if (!other.links.includes(n.id)) other.links.push(n.id); }
@@ -132,6 +136,9 @@ export function treePerks(ids: readonly string[] = []): Perks {
   for (const id of ids) for (const [k, v] of Object.entries(NODES.get(id)?.perks ?? {}) as [Perk, number][]) sum[k] = (sum[k] ?? 0) + v;
   return sum;
 }
+/** Domínio: cada habilidade aprendida dá 1% a mais na especialidade do braço, por cima do que ela diz. A tela só mostra a soma, no nome do braço. */
+export const MASTERY = 0.01;
+export const mastery = (ids: readonly string[] = [], arm: Arm) => ids.reduce((n, id) => n + (NODES.get(id)?.arm === arm ? MASTERY : 0), 0);
 export const talentsOf = (ids: readonly string[] = []): Talent[] => ids.flatMap((id) => NODES.get(id)?.talent ?? []);
 /**
  * Almas do reset seguinte a tantos já pagos: 10, 20, 40, 60, 90, 125 mil... O degrau cresce, mas a conta é quadrática e não dobra para sempre:

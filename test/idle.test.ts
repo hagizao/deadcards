@@ -9,13 +9,15 @@ import { Game } from "../src/lib/idle/game";
 import { ART_HEROES } from "../src/lib/idle/heroes";
 import { akin, dressed, dyer, paletteOf, redye } from "../src/lib/idle/dye";
 import { auraOf } from "../src/lib/idle/aura";
-import { BACKS, COSMETICS, FACES, HATS, LOOK_ODDS, PER_POINT, WORTH, cosmetic, lookPrice, rollCosmetic, type LookKey, type Perk } from "../src/lib/idle/cosmetics";
+import { BACKS, COSMETICS, FACES, HATS, LOOK_ODDS, WORTH, cosmetic, lookPrice, rollCosmetic, type LookKey, type Perk } from "../src/lib/idle/cosmetics";
 import { IDLE } from "../src/lib/idle/text";
 import { cleanWardrobe } from "../src/lib/idle/wardrobe";
 import { FRAME_PRESETS } from "../src/lib/rarity";
 import { SPECIALS } from "../src/lib/idle/specials";
 import { levelCost, levelOf, pointsAt, strength, waveXp, xpAt } from "../src/lib/idle/level";
-import { ARM_KEYS, BIGS, FINALS, TALENT_WORTH, TREE, TREE_COST, barrier, resetPrice, spent, talentsOf, treeNode, treePerks, validTree, type TreeNode } from "../src/lib/idle/tree";
+import { ARM_KEYS, ARM_WORTH, BIGS, FINALS, PER, TALENT_WORTH, TREE, TREE_COST, barrier, mastery, resetPrice, spent, talentsOf, treeNode, treePerks, validTree, type TreeNode } from "../src/lib/idle/tree";
+import { iconOf, nodeSize, paintIcon } from "../src/lib/idle/treeArt";
+import { INKS } from "../src/lib/idle/treeIcons";
 import { JEWELS, JEWEL_SLOTS, type Worn } from "../src/lib/idle/jewels";
 import { PRICE, dayOf, nextStock, stockOf, type Offer } from "../src/lib/idle/shop";
 import { cleanSave, unfair } from "../src/lib/idle/fair";
@@ -738,11 +740,29 @@ describe("jogo idle: árvore", () => {
       for (const k of FINALS) expect(t.talents[k][2]).toBeTruthy();
     }
     // nada de uma em cima da outra
-    for (const a of TREE) for (const b of TREE) if (a.id < b.id) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(50);
+    for (const a of TREE) for (const b of TREE) if (a.id < b.id) expect(Math.hypot(a.x - b.x, a.y - b.y) - (nodeSize(a.kind) + nodeSize(b.kind)) / 2, `${a.id} e ${b.id}`).toBeGreaterThan(4);
+  });
+  it("cada habilidade tem o seu desenho, e nenhum sai vazio ou com material que não existe", () => {
+    expect(new Set(TREE.map((n) => iconOf(n.id))).size).toBe(150);
+    for (const n of TREE) {
+      for (const part of iconOf(n.id).split("|")) { const [kind, ink, nums] = part.split(" "); expect(kind === "e" || ink in INKS, `${n.id}: ${part}`).toBe(true); expect(nums.split(",").every((v) => v !== "" && Number.isFinite(Number(v))), `${n.id}: ${part}`).toBe(true); }
+      const dots = paintIcon(iconOf(n.id), 20).filter(Boolean).length;
+      expect(dots, n.id).toBeGreaterThan(60);
+    }
+  });
+  it("cada habilidade aprendida dá 1% a mais na especialidade do braço", () => {
+    const hero = (tree: string[]) => heroUnit({ id: "a", name: "a", hero: "Haze", position: "Carry", tree, gear: {}, stats: { MIR: 80, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 } });
+    expect(mastery(["MIR-root", "MIR-hub0", "CON-root"], "MIR")).toBeCloseTo(0.02);
+    expect(mastery(undefined, "MIR")).toBe(0);
+    // o poder de crítico não mexe no ataque: o que sobra é o 1% de cada uma
+    const crit = TREE.filter((n) => n.arm === "MIR" && n.perks.crit && !n.perks.atk).map((n) => n.id);
+    expect(hero(crit).atk / hero([]).atk).toBeCloseTo(1 + crit.length * 0.01, 5);
+    const far = TREE.filter((n) => n.arm === "CON" && !n.perks.hp && !n.talent).map((n) => n.id);
+    expect(hero(far).maxHp / hero([]).maxHp).toBeCloseTo(1 + far.length * 0.01, 1);
   });
   it("bifurcação é escolha de verdade: os dois lados custam e valem o mesmo e não repetem efeito", () => {
     const keys = (n: TreeNode) => Object.keys(n.perks) as Perk[], shared = (a: TreeNode, b: TreeNode) => keys(a).filter((k) => keys(b).includes(k));
-    const worth = (n: TreeNode) => (n.talent ? TALENT_WORTH[n.talent] : keys(n).reduce((sum, k) => sum + n.perks[k]! / PER_POINT[k], 0) / (n.arm === "MIR" ? 0.55 : 1));
+    const worth = (n: TreeNode) => (n.talent ? TALENT_WORTH[n.talent] : keys(n).reduce((sum, k) => sum + n.perks[k]! / PER[k], 0) / (ARM_WORTH[n.arm] ?? 1));
     for (const n of TREE) for (const l of n.links) expect(shared(n, treeNode(l)!), `${n.id} e ${l}`).toEqual([]);
     for (const a of TREE.filter((n) => n.id.endsWith("A"))) {
       const b = treeNode(a.id.slice(0, -1) + "B")!, c = treeNode(a.id.slice(0, -1) + "C")!;
