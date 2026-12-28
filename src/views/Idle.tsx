@@ -51,7 +51,7 @@ import { shelfOf, type Filter } from "../lib/idle/view";
 import { useMyCards } from "../lib/myCards";
 
 /**
- * Protótipo do jogo idle (/idle, "Cards Game" no menu): três cartas viram bonecos em pixel e lutam sozinhas contra ondas sem fim.
+ * Jogo idle (/idle, "Cards Game" no menu): três cartas viram bonecos em pixel e lutam sozinhas contra ondas sem fim.
  * O progresso fica neste navegador e, com login, na conta (lib/idle/sync.ts). Regras em lib/idle.
  */
 
@@ -182,10 +182,7 @@ export function Idle({ onOpenCard, studio, onStudio, onProfile }: { onOpenCard: 
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-x-8 gap-y-3 xl:flex-row xl:items-center">
-        <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2">
-          <h1 className="font-pixel-display text-pixel-title text-dl-text text-shadow-pixel">{t.title}</h1>
-          <span className="bg-px-gold px-2 font-pixel text-pixel text-px-ink">{t.prototype}</span>
-        </div>
+        <h1 className="shrink-0 font-pixel-display text-pixel-title text-dl-text text-shadow-pixel">{t.title}</h1>
         <p className="max-w-xl font-pixel text-pixel text-pretty text-dl-text text-shadow-pixel">{t.intro}</p>
         <AccountNote state={cloud} />
       </header>
@@ -213,21 +210,7 @@ export function Idle({ onOpenCard, studio, onStudio, onProfile }: { onOpenCard: 
         ) : view.home ? <Hideout view={view} skins={skins} heroes={heroes} free={free} aside={aside} folded={folded} full={!!full} onStart={begin} onTree={() => openTree()} onTeam={toTeam} onShop={() => setOpen("shop")} rank={rank.data} guest={guest} onChest={() => setOpen("chest")} onRank={() => setOpen("rank")} />
           : <Stage game={game} view={view} skins={skins} names={names} levels={levels} shares={shares} aside={aside} menu={big && !folded && !aside && !camp && !view.victory} full={!!full} onHero={setSheet} />}
         <AccountGate state={cloud} sync={sync} />
-        <div className="flex flex-wrap gap-4 pixel-tan xl:hidden">
-          {view.home && !mini.win && <StartButton className="w-full" label={t.home.start} onClick={begin} />}
-          <div className="grid w-full grid-cols-2 gap-4 md:grid-cols-6">
-            <Tile icon={<MapIcon />} label={t.map.tab} onClick={() => setOpen("map")} />
-            <Tile icon={<Branch big />} label={t.tree.title} note={free > 0 ? t.tree.points(free) : undefined} onClick={() => openTree()} />
-            <Tile icon={<ChestIcon big />} label={t.chest.short} note={`${chest}/${CHEST_ITEMS}`} on={chest > 0} onClick={() => setOpen("chest")} />
-            <Tile icon={<Scroll />} label={t.goals.tab} note={prizes > 0 ? t.goals.ready(prizes) : undefined} onClick={() => setOpen("goals")} />
-            <Tile icon={<Anvil />} label={t.forge.tab} note={smelted ? t.goals.ready(1) : undefined} onClick={() => setOpen("forge")} />
-            <Tile icon={<Cart />} label={t.shop.tab} onClick={() => setOpen("shop")} />
-          </div>
-          <PixelButton className="flex-1" onClick={() => setOpen("rank")}><Podium />{t.rank.short}</PixelButton>
-          <PixelButton className="flex-1" onClick={() => setOpen("settings")}><Gear />{t.settings.title}</PixelButton>
-          <PixelButton className="flex-1 whitespace-nowrap" onClick={() => setOpen("studio")}><Portrait />{t.studio.open}</PixelButton>
-          {!view.home && <PixelButton className="flex-1" disabled={camp} onClick={() => setOpen("giveUp")}><Flag />{t.giveUp.yes}</PixelButton>}
-        </div>
+        {/* no celular o fim da run vem logo abaixo do cenário, antes dos botões */}
         {camp && !view.home && !mini.win && (
           <div className={`flex xl:absolute xl:inset-y-0 xl:left-0 xl:z-10 xl:items-center xl:justify-center xl:p-4 ${aside ? "xl:right-156" : "xl:right-52"}`}>
             <div className="w-full xl:flex xl:max-h-full xl:max-w-4xl"><RunReport view={view} skins={skins} names={names} points={free} heroes={heroes} onPoints={() => openTree()} onGear={() => { game.edit((s) => equipBest(s, heroes)); playSound("pop"); }} onHome={() => game.goHome()} onAgain={fightAgain} /></div>
@@ -238,6 +221,21 @@ export function Idle({ onOpenCard, studio, onStudio, onProfile }: { onOpenCard: 
             <div className="w-full xl:flex xl:max-h-full xl:max-w-4xl"><VictoryPanel victory={view.victory} skins={skins} onGo={() => game.goOn()} onHome={() => game.retire()} /></div>
           </div>
         )}
+        <div className="flex flex-wrap gap-4 pixel-tan xl:hidden">
+          {view.home && !mini.win && <StartButton className="w-full" label={t.home.start} onClick={begin} />}
+          <div className="grid w-full grid-cols-2 gap-4 md:grid-cols-6">
+            <Tile icon={<MapIcon />} label={t.map.tab} onClick={() => setOpen("map")} />
+            <Tile icon={<Branch big />} label={t.tree.title} note={free > 0 ? t.tree.points(free) : undefined} onClick={() => openTree()} />
+            <Tile icon={<ChestIcon big />} label={t.chest.short} note={`${chest}/${CHEST_ITEMS}`} on={chest > 0} onClick={() => setOpen("chest")} />
+            <Tile icon={<Scroll />} label={t.goals.tab} note={prizes > 0 ? t.goals.ready(prizes) : undefined} onClick={() => setOpen("goals")} />
+            <Tile icon={<Anvil />} label={t.forge.tab} note={smelted ? t.goals.ready(smelted) : undefined} onClick={() => setOpen("forge")} />
+            <Tile icon={<Cart />} label={t.shop.tab} onClick={() => setOpen("shop")} />
+          </div>
+          <PixelButton className="flex-1" onClick={() => setOpen("rank")}><Podium />{t.rank.short}</PixelButton>
+          <PixelButton className="flex-1" onClick={() => setOpen("settings")}><Gear />{t.settings.title}</PixelButton>
+          <PixelButton className="flex-1 whitespace-nowrap" onClick={() => setOpen("studio")}><Portrait />{t.studio.open}</PixelButton>
+          {!view.home && <PixelButton className="flex-1" disabled={camp} onClick={() => setOpen("giveUp")}><Flag />{t.giveUp.yes}</PixelButton>}
+        </div>
         <div className={`absolute top-4 z-20 hidden items-start gap-4 xl:flex ${aside ? "right-126" : "right-4"}`}>
           <IconTab label={folded ? t.menu.unfold : t.menu.fold} expanded={!folded} onClick={() => { setPrefs({ folded: !folded }); setDrawer(null); }}><Arrow left={folded} /></IconTab>
           <SignPost pair={!view.home} className={folded ? "hidden" : "flex"}>

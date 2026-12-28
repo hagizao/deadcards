@@ -8,7 +8,7 @@ import { newSave, type Save } from "./save";
  */
 export type SyncState = "loading" | "guest" | "saved" | "saving" | "failed" | "elsewhere" | { local: Save; cloud: Save };
 type Tag = { user: string; rev: string | null; /** Gravação enviada cuja resposta ainda não chegou. */ sent?: string };
-const TAG = "cardslock-idle-cloud", EVERY = 60_000, SOON = 1500, RETRY = 45_000;
+const TAG = "cardslock-idle-cloud", EVERY = 60_000, SOON = 1500, RETRY = 45_000, REFUSALS = 4;
 
 const readTag = (): Tag | null => { try { return JSON.parse(localStorage.getItem(TAG) ?? "null") as Tag | null; } catch { return null; } };
 const writeTag = (t: Tag) => { try { localStorage.setItem(TAG, JSON.stringify(t)); } catch { /* sem storage: vale só até fechar */ } };
@@ -24,6 +24,8 @@ export class Sync {
   /** Última gravação mandada pela página anterior ao fechar: pode chegar depois da nossa leitura. */
   private prior: string | undefined;
   private busy = false;
+  /** Recusas seguidas da conta. Uma ou outra passa sozinha; muitas, a pessoa precisa saber que não está guardando. */
+  private refused = 0;
   private again = false;
   private stopped = false;
   private cloudRev: string | null = null;
@@ -121,13 +123,14 @@ export class Sync {
     if (!this.tag || this.busy || this.stopped) return;
     this.busy = true;
     this.again = false;
-    if (this.state !== "saved") this.set("saving");
+    if (this.state !== "saved" && this.refused < REFUSALS) this.set("saving");
     const body = this.body(fresh), sent = this.tag.sent!;
     let status = 0;
     try { status = (await fetch(IDLE_PATH, { method: "PUT", body, headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(15_000) })).status; } catch { /* sem rede: tenta de novo */ }
     this.busy = false;
     if (this.stopped || this.taken) return;
     if (status === 200) {
+      this.refused = 0;
       this.tag = { user: this.tag.user, rev: sent };
       writeTag(this.tag);
       this.set("saved");
@@ -136,7 +139,7 @@ export class Sync {
     // sessão que acabou: volta a ser visitante, e o progresso fica aqui
     else if (status === 401) { this.tag = null; this.set("guest"); }
     // ganho grande demais para o tempo desde a última gravação: daqui a pouco cabe
-    else { if (status !== 422) this.set("failed"); this.wait(RETRY, () => void this.push(fresh)); }
+    else { if (status !== 422 || ++this.refused >= REFUSALS) this.set("failed"); this.wait(RETRY, () => void this.push(fresh)); }
   }
   /** Alguém gravou por cima. Se fomos nós mesmos, antes de recarregar a página, segue daí; senão o jogo está em outro lugar. */
   private async lost() {

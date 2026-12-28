@@ -9,7 +9,7 @@ import { TALENT_WORTH, mastery, talentsOf, treePerks, type Arm, type Talent } fr
 import { SPECIALS, SPECIAL_TICKS, type Form, type Special } from "./specials";
 
 /**
- * Motor da luta do jogo idle (protótipo). Não sabe de tela nem de relógio: `step` avança um décimo de segundo.
+ * Motor da luta do jogo idle. Não sabe de tela nem de relógio: `step` avança um décimo de segundo.
  * Com a mesma semente, o mesmo time e a mesma onda inicial, a luta sai sempre igual.
  */
 

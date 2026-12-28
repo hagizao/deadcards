@@ -1,6 +1,6 @@
 import { RARITY_KEYS, type RarityKey } from "../rarityBands";
 
-/** Itens do jogo idle (protótipo): dados e contas, sem React nem desenho, para o servidor poder usar depois. */
+/** Itens do jogo idle: dados e contas, sem React nem desenho, para o servidor poder usar depois. */
 
 /** Sorteio com semente: a mesma semente dá sempre a mesma luta, o que permite conferir uma tentativa depois. */
 export type Rng = { s: number };

@@ -20,7 +20,7 @@ type Report = { title: string; souls: string; items: string; kills: string; time
 
 /** Textos do jogo idle. As relíquias comuns ficam com o nome do Deadlock em inglês nas três línguas. */
 type Text = CosmeticText & GoalText & GrowthText & ShopText & SheetText & PackText & ForgeText & JourneyText & FlairText & {
-  title: string; prototype: string; intro: string; wave: (n: number) => string; best: string; souls: string; field: string; team: string;
+  title: string; intro: string; wave: (n: number) => string; best: string; souls: string; field: string; team: string;
   scenes: Record<SceneKey, string>; bosses: Record<BossKey, string>; omen: string; shield: string; skills: Record<FoeSkill, string>; exposed: string; cut: string; rares: Record<RareKey, string>; traits: Record<keyof Stats, string>; cardStats: string;
   /** Onde a run parou, já escrito. */ fell: (at: string) => string; quit: (at: string) => string; settings: Settings; giveUp: GiveUp; menu: { fold: string; unfold: string }; bossDown: string; record: string; report: Report;
   slots: Record<Slot, string>; sets: Record<SetKey, string>; setBonus: Record<SetKey, string>; pieces: Record<SetKey, Record<Exclude<Slot, "relic">, string>>;
@@ -46,7 +46,7 @@ export const IDLE = strings<Text>({
     waves: (n) => `${n} ${n === 1 ? "onda" : "ondas"}`, showCards: "Mudar o time", hideCards: "Fechar", move: "Mover", here: "Aqui", swapShort: "Trocar", wearing: (n, s) => `${n} usa: ${s}`,
     returned: "Voltou!", returnsIn: (n) => `Caiu. Volta em ${n} ${n === 1 ? "onda" : "ondas"}`, formation: "Formação", formationHint: "Os inimigos batem na linha da frente. Com dois nela, eles dividem os golpes. Clique numa carta para ver de perto.",
     formations: { "1-1-1": "Em fila", "2-1": "Dois na frente", "1-2": "Dois atrás" }, lines: (i, of) => (i === 0 ? "Frente" : i === of - 1 ? "Trás" : "Meio"), seat: (n, l) => `${n}, ${l}. Trocar de lugar`,
-    title: "Maçã Amaldiçoada", prototype: "Protótipo", intro: "Seu time luta sozinho, onda atrás de onda. Quando ele cair, arrume o equipamento e mande de volta.",
+    title: "Maçã Amaldiçoada", intro: "Seu time luta sozinho, onda atrás de onda. Quando ele cair, arrume o equipamento e mande de volta.",
     wave: (n) => `Onda ${n}`, best: "Recorde", souls: "Almas", field: "Campo de batalha", team: "Time",
     scenes: { ...JOURNEY_TEXT.pt.places, sewer: "Esgoto da Broadway", theater: "Teatro", lot: "Haunted Lot", station: "Estação de trem", chinatown: "Chinatown", avenue: "Avenida do Oracle", cemetery: "Cemitério", docks: "Docas" }, bosses: { ...JOURNEY_TEXT.pt.chiefs, midboss: "Midboss", troubadour: "O Troubadour" }, omen: "Algo grande se aproxima", shield: "Escudo",
     skills: { ...JOURNEY_TEXT.pt.blows, sludge: "Lixo tóxico", laser: "Raio", boom: "Explosão", books: "Chuva de livros", rockets: "Fogos", mines: "Minas de esporos", thorns: "Espinhos", beam: "Raio do olho", slam: "Raízes", serenade: "Última canção", crows: "Bando de corvos" },
@@ -65,14 +65,14 @@ export const IDLE = strings<Text>({
     equip: "Equipar", remove: "Tirar", upgrade: "Melhorar", scrap: "Desmanchar", taken: "Outro herói já usa esta relíquia", foundAt: (n) => `Força ${n}`, setCount: (n) => `${n}/3 peças`, setOn: "Conjunto ativo",
     stats: { atk: "dano", hp: "vida", crit: "crítico", haste: "velocidade", dodge: "esquiva" },
     away: (m) => `Você ficou ${m} min em outra aba`, awayText: (i, s, b) => `${i} ${i === 1 ? "item" : "itens"} e ${s} almas${b ? `. Recorde: +${b} ${b === 1 ? "onda" : "ondas"}` : ""}.`,
-    reset: "Recomeçar do zero", resetLabel: "Apagar o progresso do protótipo e recomeçar do zero", recruit: "Recruta",
+    reset: "Recomeçar do zero", resetLabel: "Apagar o progresso do jogo e recomeçar do zero", recruit: "Recruta",
   },
   en: {
     ...COSMETIC_TEXT.en, ...GROWTH_TEXT.en, ...SHOP_TEXT.en, ...SHEET_TEXT.en, ...PACK_TEXT.en, ...JOURNEY_TEXT.en, ...FORGE_TEXT.en, ...GOAL_TEXT.en, ...FLAIR_TEXT.en,
     waves: (n) => `${n} ${n === 1 ? "wave" : "waves"}`, showCards: "Edit team", hideCards: "Close", move: "Move", here: "Here", swapShort: "Change", wearing: (n, s) => `${n} is wearing: ${s}`,
     returned: "Back!", returnsIn: (n) => `Down. Back in ${n} ${n === 1 ? "wave" : "waves"}`, formation: "Formation", formationHint: "Enemies hit the front line. With two on it, they split the blows. Click a card to see it up close.",
     formations: { "1-1-1": "Single file", "2-1": "Two in front", "1-2": "Two behind" }, lines: (i, of) => (i === 0 ? "Front" : i === of - 1 ? "Back" : "Middle"), seat: (n, l) => `${n}, ${l}. Swap places`,
-    title: "The Cursed Apple", prototype: "Prototype", intro: "Your team fights on its own, wave after wave. When it falls, sort out the gear and send it back in.",
+    title: "The Cursed Apple", intro: "Your team fights on its own, wave after wave. When it falls, sort out the gear and send it back in.",
     wave: (n) => `Wave ${n}`, best: "Best", souls: "Souls", field: "Battlefield", team: "Team",
     scenes: { ...JOURNEY_TEXT.en.places, sewer: "Broadway Sewer", theater: "Theater", lot: "Haunted Lot", station: "Train Station", chinatown: "Chinatown", avenue: "Oracle Avenue", cemetery: "Cemetery", docks: "Docks" }, bosses: { ...JOURNEY_TEXT.en.chiefs, midboss: "Midboss", troubadour: "The Troubadour" }, omen: "Something big is coming", shield: "Shield",
     skills: { ...JOURNEY_TEXT.en.blows, sludge: "Toxic waste", laser: "Laser", boom: "Explosion", books: "Book barrage", rockets: "Fireworks", mines: "Spore mines", thorns: "Thorns", beam: "Eye beam", slam: "Roots", serenade: "Last song", crows: "Murder of crows" },
@@ -91,14 +91,14 @@ export const IDLE = strings<Text>({
     equip: "Equip", remove: "Remove", upgrade: "Upgrade", scrap: "Scrap", taken: "Another hero already has this relic", foundAt: (n) => `Strength ${n}`, setCount: (n) => `${n}/3 pieces`, setOn: "Set active",
     stats: { atk: "damage", hp: "health", crit: "crit", haste: "speed", dodge: "dodge" },
     away: (m) => `You spent ${m} min in another tab`, awayText: (i, s, b) => `${i} ${i === 1 ? "item" : "items"} and ${s} souls${b ? `. Best: +${b} ${b === 1 ? "wave" : "waves"}` : ""}.`,
-    reset: "Start over", resetLabel: "Erase the prototype progress and start over", recruit: "Recruit",
+    reset: "Start over", resetLabel: "Erase the game progress and start over", recruit: "Recruit",
   },
   es: {
     ...COSMETIC_TEXT.es, ...GROWTH_TEXT.es, ...SHOP_TEXT.es, ...SHEET_TEXT.es, ...PACK_TEXT.es, ...JOURNEY_TEXT.es, ...FORGE_TEXT.es, ...GOAL_TEXT.es, ...FLAIR_TEXT.es,
     waves: (n) => `${n} ${n === 1 ? "oleada" : "oleadas"}`, showCards: "Cambiar el equipo", hideCards: "Cerrar", move: "Mover", here: "Aquí", swapShort: "Cambiar", wearing: (n, s) => `${n} usa: ${s}`,
     returned: "¡Volvió!", returnsIn: (n) => `Cayó. Vuelve en ${n} ${n === 1 ? "oleada" : "oleadas"}`, formation: "Formación", formationHint: "Los enemigos golpean la línea de adelante. Con dos en ella, se reparten los golpes. Haz clic en una carta para verla de cerca.",
     formations: { "1-1-1": "En fila", "2-1": "Dos adelante", "1-2": "Dos atrás" }, lines: (i, of) => (i === 0 ? "Frente" : i === of - 1 ? "Atrás" : "Medio"), seat: (n, l) => `${n}, ${l}. Cambiar de lugar`,
-    title: "La Manzana Maldita", prototype: "Prototipo", intro: "Tu equipo pelea solo, oleada tras oleada. Cuando caiga, arregla el equipamiento y mándalo de vuelta.",
+    title: "La Manzana Maldita", intro: "Tu equipo pelea solo, oleada tras oleada. Cuando caiga, arregla el equipamiento y mándalo de vuelta.",
     wave: (n) => `Oleada ${n}`, best: "Récord", souls: "Almas", field: "Campo de batalla", team: "Equipo",
     scenes: { ...JOURNEY_TEXT.es.places, sewer: "Alcantarilla de Broadway", theater: "Teatro", lot: "Haunted Lot", station: "Estación de tren", chinatown: "Chinatown", avenue: "Avenida del Oracle", cemetery: "Cementerio", docks: "Muelles" }, bosses: { ...JOURNEY_TEXT.es.chiefs, midboss: "Midboss", troubadour: "El Troubadour" }, omen: "Algo grande se acerca", shield: "Escudo",
     skills: { ...JOURNEY_TEXT.es.blows, sludge: "Basura tóxica", laser: "Rayo", boom: "Explosión", books: "Lluvia de libros", rockets: "Fuegos", mines: "Minas de esporas", thorns: "Espinas", beam: "Rayo del ojo", slam: "Raíces", serenade: "Última canción", crows: "Bandada de cuervos" },
@@ -117,7 +117,7 @@ export const IDLE = strings<Text>({
     equip: "Equipar", remove: "Quitar", upgrade: "Mejorar", scrap: "Desarmar", taken: "Otro héroe ya usa esta reliquia", foundAt: (n) => `Fuerza ${n}`, setCount: (n) => `${n}/3 piezas`, setOn: "Conjunto activo",
     stats: { atk: "daño", hp: "vida", crit: "crítico", haste: "velocidad", dodge: "esquiva" },
     away: (m) => `Estuviste ${m} min en otra pestaña`, awayText: (i, s, b) => `${i} ${i === 1 ? "objeto" : "objetos"} y ${s} almas${b ? `. Récord: +${b} ${b === 1 ? "oleada" : "oleadas"}` : ""}.`,
-    reset: "Empezar de cero", resetLabel: "Borrar el progreso del prototipo y empezar de cero", recruit: "Recluta",
+    reset: "Empezar de cero", resetLabel: "Borrar el progreso del juego y empezar de cero", recruit: "Recluta",
   },
 });
 /** Nome de quem está na barra de chefão: os chefões têm o deles; o capitão usa o da família. */

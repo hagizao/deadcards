@@ -26,7 +26,7 @@ function Volume({ label, value, disabled, onChange }: { label: string; value: nu
       <span className="sr-only">{label}</span>
       <span className="relative flex h-11 items-center gap-1 has-focus-visible:outline-4 has-focus-visible:outline-offset-4 has-focus-visible:outline-zinc-100">
         {Array.from({ length: 10 }, (_, i) => <span key={i} aria-hidden className={`h-6 w-3 sm:w-4 ${i < value ? "bg-px-gold" : "bg-px-rim/50"}`} />)}
-        <input type="range" min={0} max={10} step={1} value={value} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))} className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed" />
+        <input type="range" min={0} max={10} step={1} value={value} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))} className="absolute inset-0 h-full! w-full cursor-pointer opacity-0 disabled:cursor-not-allowed" />
       </span>
     </label>
   );

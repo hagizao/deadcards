@@ -142,10 +142,11 @@ function Preview({ front, trying }: { front: Front; trying: boolean }) {
   const draw = useCallback((g: CanvasRenderingContext2D, box: SceneBox, time: number, calm: boolean) => drawPreview(g, box.w, box.h, calm ? 2 : time, { bg: bg as AnyBg | undefined, fx, mount, frame }), [bg, fx, mount, frame]);
   const { box } = usePixelScene(ref, 90, 138, draw);
   return (
-    <div className="relative h-72 overflow-hidden pixel-slot lg:h-auto lg:min-h-72 lg:flex-1">
-      <canvas ref={ref} aria-hidden width={box?.w} height={box?.h} className="block size-full pixelated" />
+    <div className="relative flex flex-col overflow-hidden pixel-slot lg:min-h-72 lg:flex-1">
+      <div className="h-60 lg:absolute lg:inset-0 lg:h-auto"><canvas ref={ref} aria-hidden width={box?.w} height={box?.h} className="block size-full pixelated" /></div>
       {trying && <p className="absolute top-3 left-3 bg-px-ink px-2 text-px-soul">{t.studio.trying}</p>}
-      <div className="absolute bottom-3 left-3 flex flex-col items-start gap-2">
+      {/* no celular o texto fica embaixo: por cima, a carta o cobriria */}
+      <div className="flex flex-col items-start gap-2 bg-px-ink p-3 lg:absolute lg:bottom-3 lg:left-3 lg:bg-transparent lg:p-0">
         <p className="font-display text-2xl font-black tracking-[0.11em] uppercase title-depth" style={{ color: front.ink ?? INKS[0] }}>{t.studio.sample}</p>
         {front.title && <p><TitlePlate title={front.title} /></p>}
       </div>

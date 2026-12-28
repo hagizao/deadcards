@@ -93,6 +93,19 @@ describe("Cards Game: jogo e conta", () => {
     expect(xpOf(game)).toBe(0); expect(trainedOf(cloud.save!, "a").xp).toBe(0);
     sync.stop();
   });
+  it("recusa seguida avisa que não está guardando, e o aviso some quando a conta aceita", async () => {
+    let refuse = true;
+    const real = globalThis.fetch;
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => (refuse && init?.method === "PUT" ? Response.json({}, { status: 422 }) : real(url, init)));
+    const { sync } = await open(played(50));
+    expect(sync.getState()).toBe("saving");
+    await vi.advanceTimersByTimeAsync(3 * 46_000);
+    expect(sync.getState()).toBe("failed");
+    refuse = false;
+    await vi.advanceTimersByTimeAsync(46_000);
+    expect(sync.getState()).toBe("saved");
+    sync.stop();
+  });
   it("sem rede o jogo segue e sobe quando ela volta", async () => {
     down = true;
     const { game, sync } = await open(played(50));
