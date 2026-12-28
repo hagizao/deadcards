@@ -30,7 +30,7 @@ export function JourneyDialog({ game, view, onStart, onClose }: { game: Game; vi
   return (
     <WoodDialog wide title={m.title} aside={<span className="text-px-gold">{t.best}: {spotLabel(view.save.far ?? 0)}</span>} onClose={onClose}>
       {(!camp || !farPlace(view.save)) && <p className="text-pretty">{camp ? m.intro : m.busy}</p>}
-      <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-2">
+      <div className="grid gap-4 lg:shrink-0 lg:grow lg:grid-cols-2">
         <Stages game={game} view={view} camp={camp} onStart={onStart} />
         <Extras view={view} camp={camp} onStart={onStart} />
       </div>
@@ -114,10 +114,11 @@ function Side({ label, main = false, edge, picture, title, note, share, prev, ne
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
   }, [main]);
-  const side = "absolute top-3 z-10 flex size-14 sm:top-1/2 sm:-translate-y-1/2 cursor-pointer items-center justify-center pixel-btn transition-[filter] hover:brightness-150 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90";
+  // presas no alto da foto: ela muda de altura com o texto (e com a letra ainda carregando), e as setas não podem andar nem cobrir o nome
+  const side = "absolute top-3 z-10 flex size-14 cursor-pointer items-center justify-center pixel-btn transition-[filter] hover:brightness-150 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90";
   return (
-    <section ref={ref} data-side aria-label={label} className="flex min-w-0 flex-col pixel-slot lg:min-h-0" style={{ "--px-edge": edge } as React.CSSProperties}>
-      <div className="relative h-52 shrink-0 overflow-hidden bg-px-ink sm:h-64 lg:h-auto lg:min-h-40 lg:flex-1 lg:shrink">
+    <section ref={ref} data-side aria-label={label} className="flex min-w-0 flex-col pixel-slot" style={{ "--px-edge": edge } as React.CSSProperties}>
+      <div className="relative h-52 shrink-0 overflow-hidden bg-px-ink sm:h-64 lg:h-auto lg:min-h-48 lg:flex-1 lg:shrink">
         {picture}
         <button type="button" aria-label={prev} title={prev} onClick={() => onTurn(-1)} className={`${side} left-3`}><Arrow left /></button>
         <button type="button" aria-label={next} title={next} onClick={() => onTurn(1)} className={`${side} right-3`}><Arrow /></button>
