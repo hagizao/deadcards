@@ -111,7 +111,7 @@ export function Training({ heroes, skins, names, home, onClose, onStart }: { her
   const cheer = useCallback<Draw>((g, box, time, still) => drawCheer(g, box.w, box.h, still ? 0 : time, { skins, calm: still }), [skins]);
 
   return (
-    <dialog ref={setEl} onClose={() => { onClose(); if (go.current) onStart(); }} aria-label={t.title} style={box && { ...box, height: `min(42rem, ${box.maxHeight}px)` }} className="pixel-panel m-auto hidden h-[min(42rem,94dvh)] max-h-none w-[min(56rem,calc(100vw-1.5rem))] max-w-none flex-col overflow-hidden bg-px-ink p-0 font-pixel text-pixel text-dl-text pixel-tan backdrop:bg-black/80 open:flex">
+    <dialog ref={setEl} onClose={() => { onClose(); if (go.current) onStart(); }} aria-label={t.title} data-loose={box && ""} style={box && { ...box, height: `min(42rem, ${box.maxHeight}px)` }} className="pixel-panel m-auto hidden h-[min(42rem,94dvh)] max-h-none w-[min(56rem,calc(100vw-1.5rem))] max-w-none flex-col overflow-hidden bg-px-ink p-0 font-pixel text-pixel text-dl-text pixel-tan backdrop:bg-black/80 open:flex">
       <header className="relative isolate z-10 flex shrink-0 items-center gap-4 px-4 pt-3 pb-7">
         <Texture draw={beam} />
         <h2 className="font-pixel-display text-pixel-title text-px-gold text-shadow-pixel max-sm:sr-only">{t.title}</h2>

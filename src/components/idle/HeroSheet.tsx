@@ -45,7 +45,7 @@ export function HeroSheet({ game, view, slot, name, skin, level, xp, onClose }: 
   ];
   const more = Object.keys(perks).length > 0;
   return (
-    <dialog ref={setEl} onClose={onClose} aria-label={name} style={box} className="m-auto max-h-[94dvh] w-[min(62rem,calc(100vw-1rem))] overflow-y-auto bg-px-ink p-0 font-pixel text-pixel text-dl-text pixel-tan backdrop:bg-black/70">
+    <dialog ref={setEl} onClose={onClose} aria-label={name} data-loose={box && ""} style={box} className="m-auto max-h-[94dvh] w-[min(62rem,calc(100vw-1rem))] overflow-y-auto bg-px-ink p-0 font-pixel text-pixel text-dl-text pixel-tan backdrop:bg-black/70">
       <div className="relative isolate flex flex-col gap-4 px-5 py-6 sm:px-7">
         <Texture still draw={cabinet} />
         <header className="flex flex-wrap items-stretch gap-4 sm:flex-nowrap">

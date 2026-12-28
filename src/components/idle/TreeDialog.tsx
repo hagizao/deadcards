@@ -35,7 +35,7 @@ export function TreeDialog({ game, view, heroes, skins, hero, onHero, onClose }:
   const node = picked ? treeNode(picked) : undefined, why = node && barrier(tree, node, points);
   const learn = () => { if (node && !why && !recruit) { game.teach(info.id, node.id); playSound("loot"); } };
   return (
-    <dialog ref={setEl} onClose={onClose} aria-label={t.tree.title} style={box} className={`m-0 hidden size-full max-h-none max-w-none flex-col bg-px-ink p-0 font-pixel text-pixel text-dl-text pixel-tan backdrop:bg-black/70 open:flex ${box ? "pixel-panel overflow-hidden" : ""}`}>
+    <dialog ref={setEl} onClose={onClose} aria-label={t.tree.title} data-loose={box && ""} style={box} className={`m-0 hidden size-full max-h-none max-w-none flex-col bg-px-ink p-0 font-pixel text-pixel text-dl-text pixel-tan backdrop:bg-black/70 open:flex ${box ? "pixel-panel overflow-hidden" : ""}`}>
       <header className="relative isolate z-10 flex flex-wrap items-center gap-x-6 gap-y-3 px-3 pt-3 pb-7 sm:px-4">
         <Texture draw={beam} />
         <h2 className="font-pixel-display text-pixel-title text-px-gold text-shadow-pixel max-sm:sr-only">{t.tree.title}</h2>

@@ -44,7 +44,7 @@ export function ShopDialog({ game, view, onClose }: { game: Game; view: View; on
   const pick = (o: Offer) => { setPicked(o.id); const why = refusal(save, o); say(why === "bought" || why === "owned" ? "gone" : o.rank >= 4 ? "rare" : why === "poor" ? "poor" : "hello"); };
   const take = () => { if (open && game.buy(open.id)) { playSound(open.rank >= 4 ? "cosmetic" : "loot"); say("buy"); } };
   return (
-    <dialog ref={setEl} onClose={onClose} aria-label={t.shop.title} style={box} className={`m-0 hidden size-full max-h-none max-w-none flex-col bg-px-ink p-0 font-pixel text-pixel text-dl-text pixel-tan backdrop:bg-black/70 open:flex ${box ? "pixel-panel overflow-hidden" : ""}`}>
+    <dialog ref={setEl} onClose={onClose} aria-label={t.shop.title} data-loose={box && ""} style={box} className={`m-0 hidden size-full max-h-none max-w-none flex-col bg-px-ink p-0 font-pixel text-pixel text-dl-text pixel-tan backdrop:bg-black/70 open:flex ${box ? "pixel-panel overflow-hidden" : ""}`}>
       <header className="relative isolate z-10 flex flex-wrap items-center gap-x-6 gap-y-2 px-3 pt-3 pb-7 sm:px-4">
         <Texture draw={beam} />
         <h2 className="font-pixel-display text-pixel-title text-px-gold text-shadow-pixel max-sm:sr-only">{t.shop.title}</h2>
