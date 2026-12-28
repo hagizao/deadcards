@@ -221,6 +221,11 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-28: Cards Game, widget do OBS: um link secreto nos Ajustes mostra só a run, sem menu nem site em volta. Entre uma run e outra fica parado na vitória ou na derrota. Quem tem o link só assiste, e dá para trocar o link quando quiser.
 - 2026-12-28: Cards Game, troca de carta: o filtro tem só Frontline, Carry e Suporte, pela função do herói (lista em `src/lib/idle/cast.ts`). É um guia para achar a carta; na luta vale a posição dela.
 - 2026-12-28: Cards Game, janelas: no desktop a página rola com uma janela do jogo aberta, e ela vai junto com o palco. As setas da Jornada ficam presas no alto da foto.
+- 2026-12-28: Cards Game, fundos do perfil: o cenário fica parado e inteiro. As camadas andando em velocidades diferentes quebravam a arte e disputavam com o texto; agora só se mexe o que tem vida no lugar (goteira, folhas, neblina, vaga-lumes), pouco e devagar (`src/lib/idle/flairAir.ts`). O redemoinho do Maelstrom ficou mais lento e escorre sem pulos.
+- 2026-12-28: Cards Game, personalizar: abre num painel na própria página de perfil, ao lado (no celular, embaixo), e a página inteira é a prévia, até da peça que a pessoa ainda não tem. Antes levava para o jogo e a prova era uma miniatura. Dentro do jogo a janela continua, para quem está lá.
+- 2026-12-28: conquistas do perfil: 14 do Cards Game, com a maçã na insígnia e filtro próprio. Saem do progresso salvo na conta; recomeçar uma carta não tira conquista de nível.
+- 2026-12-28: o jogo passou a morar em `/game`; o `/idle` antigo leva para lá.
+- 2026-12-28: Cards Game, moldura e efeito do perfil seguem o contorno da carta que está na página (topo reto, chanfrado, em arco ou de bico; base reta ou em ponta), com os enfeites nos cantos dela. Reentrância pequena do topo fica com fundo escuro, sem quebrar a moldura.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.
