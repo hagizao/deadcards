@@ -45,6 +45,8 @@ export type Save = {
   vault?: Item[];
   /** Ferro Ixiano e Estilhaços do Maelstrom, os minérios da forja. */
   iron?: number; shards?: number;
+  /** O sorteio da ordem em que as peças da forja abrem para esta pessoa. Sai na primeira peça; sem ele, vale a ordem zero. */
+  deck?: number;
   /** Quem fica em cada linha. Sem isso, um atrás do outro, com quem segura a frente na frente. */
   formation?: Formation;
   /** Cosméticos que a pessoa já achou, um de cada, e o que cada vaga veste. Ficam fora da mochila: nunca são desmanchados. */
@@ -102,7 +104,7 @@ export function parseSave(raw: string | null): Save {
     const count = (n: unknown) => (Number.isInteger(n) && (n as number) > 0 ? (n as number) : undefined);
     // save de antes do limite: o que passou de 99 fica em 99
     const cap = (i: Item) => (i.lvl > LVL_MAX ? { ...i, lvl: LVL_MAX } : i);
-    return { ...s, ...cleanGoals(s), bag: s.bag.map(cap), vault: Array.isArray(s.vault) && s.vault.length ? s.vault.map(cap) : undefined, gear: s.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, cap(i)])) as Gear), iron: count(s.iron), shards: count(s.shards), pack, plan: tidyPlan(plan), rule, resets, jewels: jewels.length ? jewels : undefined, adorn: jewels.length ? adorn : undefined, shop, ...(s.cards && { cards: Object.fromEntries(cards) }), formation: fine ? f : undefined, ...(looks.length > 0 && { looks, worn }) };
+    return { ...s, ...cleanGoals(s), bag: s.bag.map(cap), vault: Array.isArray(s.vault) && s.vault.length ? s.vault.map(cap) : undefined, gear: s.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, cap(i)])) as Gear), iron: count(s.iron), shards: count(s.shards), deck: count(s.deck), pack, plan: tidyPlan(plan), rule, resets, jewels: jewels.length ? jewels : undefined, adorn: jewels.length ? adorn : undefined, shop, ...(s.cards && { cards: Object.fromEntries(cards) }), formation: fine ? f : undefined, ...(looks.length > 0 && { looks, worn }) };
   } catch { return newSave(); }
 }
 export const loadSave = () => { try { return parseSave(localStorage.getItem(KEY)); } catch { return newSave(); } };

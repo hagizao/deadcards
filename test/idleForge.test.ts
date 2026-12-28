@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cleanSave, unfair } from "../src/lib/idle/fair";
-import { FORGE, FORGEABLE, forge, forgeStop } from "../src/lib/idle/forge";
+import { FORGE, FORGEABLE, UNVEILS, forge, forgeStop, nextUnveil, openPieces, unveilOrder, unveiled } from "../src/lib/idle/forge";
 import { LVL_MAX, gearPrice, itemPower, rarityRank, scrapValue, sellValue, shardChance, smelt, upgradeCost, type Item } from "../src/lib/idle/items";
 import { JEWELS } from "../src/lib/idle/jewels";
 import { openChest } from "../src/lib/idle/rewards";
@@ -71,13 +71,26 @@ describe("inventário", () => {
 });
 
 describe("forja", () => {
-  const rich: Save = { ...newSave(), best: 80, uid: 5, shards: 4, iron: FORGE.iron + 10 };
+  const rich: Save = { ...newSave(), best: 400, uid: 5, shards: 4, iron: FORGE.iron + 10 };
   it("cobra o minério e entrega a peça; joia e cosmético são um de cada", () => {
-    expect(forge(rich, "rats:weapon")).toMatchObject({ shards: 1, iron: 10, vault: [{ def: "rats:weapon", rarity: "eternus", wave: 80, lvl: 0 }], uid: 6 });
+    expect(forge(rich, "rats:weapon")).toMatchObject({ shards: 1, iron: 10, vault: [{ def: "rats:weapon", rarity: "eternus", wave: 400, lvl: 0 }], uid: 6 });
     const gem = FORGEABLE.jewel[0], look = FORGEABLE.look[0], made = forge(rich, gem.id);
     expect(made.jewels).toEqual([gem.id]); expect(forge(rich, look.id).looks).toEqual([look.id]);
     expect(forgeStop({ ...made, shards: 3, iron: FORGE.iron }, gem)).toBe("owned"); expect(forge(made, "rats:weapon")).toBe(made); expect(forge(rich, "nada")).toBe(rich);
     for (const p of Object.values(FORGEABLE).flat()) expect(forgeStop(rich, p)).toBeNull();
+  });
+  it("as peças começam fechadas e o recorde abre uma a uma, na ordem da pessoa", () => {
+    const at = (best: number, more: Partial<Save> = {}): Save => ({ ...rich, best, ...more }), all = Object.values(FORGEABLE).flat();
+    expect([0, 9, 10, 29, 30, 90, 110, 130].map((n) => unveiled(at(n)).length)).toEqual([0, 0, 1, 1, 2, 5, 7, 9]);
+    expect(UNVEILS).toHaveLength(all.length); expect(unveiled(at(UNVEILS.at(-1)!))).toHaveLength(all.length); expect(nextUnveil(rich)).toBeNull();
+    for (const deck of [0, 1, 2, 777, 2 ** 31]) { const order = unveilOrder(deck).map((p) => p.id); expect(new Set(order).size).toBe(all.length); expect(unveilOrder(deck)[0].kind).toBe("gear"); expect(unveilOrder(deck).map((p) => p.id)).toEqual(order); }
+    expect(unveilOrder(1)).not.toEqual(unveilOrder(2)); expect(nextUnveil(at(10))).toBe(30);
+    // fechada não se forja; a que a pessoa já tem, ou já achou lendária, aparece mesmo sem o recorde
+    const shut = unveilOrder().filter((p) => p.kind === "gear").at(-1)!, look = FORGEABLE.look[0];
+    expect(forgeStop(at(10), shut)).toBe("closed"); expect(forge(at(10), shut.id)).toEqual(at(10));
+    expect(openPieces(at(0, { bag: [{ uid: 1, def: shut.id, rarity: "eternus", wave: 1, lvl: 0 }] }))).toEqual(new Set([shut.id])); expect(openPieces(at(0, { bag: [{ uid: 1, def: shut.id, rarity: "ascendant", wave: 1, lvl: 0 }] })).size).toBe(0);
+    expect(openPieces(at(0, { looks: [look.id as never] }))).toEqual(new Set([look.id]));
+    expect(cleanSave(at(10, { deck: 777 }))?.deck).toBe(777); expect(cleanSave(at(10, { deck: -3 }))?.deck).toBeUndefined();
   });
   it("a loja vende o estilhaço no lugar da peça lendária", () => {
     let day = dayOf(NOW); while (!stockOf(day).some((o) => o.kind === "shard")) day++;

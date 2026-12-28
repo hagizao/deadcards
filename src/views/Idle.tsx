@@ -20,7 +20,7 @@ import { canMini, useMini } from "../components/idle/useMini";
 import { PixelButton } from "../components/idle/pixel";
 import { PixelDialog } from "../components/idle/PixelDialog";
 import { RunReport } from "../components/idle/RunReport";
-import { ShardToast } from "../components/idle/ShardToast";
+import { PieceToast, ShardToast } from "../components/idle/ShardToast";
 import { Settings } from "../components/idle/Settings";
 import { ShopDialog } from "../components/idle/ShopDialog";
 import { Stage } from "../components/idle/Stage";
@@ -271,6 +271,7 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
       {open === "shop" && <ShopDialog game={game} view={view} onClose={() => setOpen(null)} />}
       {open === "forge" && <ForgeDialog game={game} view={view} onClose={() => setOpen(null)} />}
       <ShardToast lucky={view.lucky} shards={save.shards ?? 0} />
+      <PieceToast fresh={view.fresh} />
       {open === "goals" && <GoalsDialog game={game} view={view} onClose={() => setOpen(null)} />}
       {open === "chest" && <ChestDialog game={game} view={view} onClose={() => setOpen(null)} />}
       {open === "rank" && <RankingDialog rank={rank} guest={guest} onClose={() => setOpen(null)} />}
