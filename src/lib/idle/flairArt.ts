@@ -1,7 +1,8 @@
 import type { AnyBg, Front } from "./front";
 import { SCENES, type SceneKey } from "./places";
-import { type Bg, type CardFx, type FlairId, type PhotoFrame, type PlaceBg, flair } from "./flair";
+import { type Bg, type CardFx, type CardMount, type FlairId, type PhotoFrame, type PlaceBg, flair } from "./flair";
 import { drawAt, vortexNight } from "./flairNight";
+import { drawMount, shield } from "./flairMount";
 import { glow } from "./render";
 import { sceneArt } from "./sceneActs";
 import { GROUND, TILE, VIEW_H, box, bricks, disc, floor, lamp, layer, mist, noise, stroke, taper, tower, type Layer } from "./scenes";
@@ -100,10 +101,11 @@ function flakes(g: G, w: number, h: number, t: number, n: number, seed = 0, drif
 /** O efeito fica atrás da carta, então só aparece na sobra em volta dela (`gap`, em pontos). A borda e a aura das cartas especiais continuam só delas. */
 export function drawFx(g: G, w: number, h: number, t: number, fx: CardFx, gap: number) {
   g.clearRect(0, 0, w, h);
-  const cx = w / 2, cy = h / 2, cw = w - gap * 2, ch = h - gap * 2, k = w / 130, many = (n: number) => Math.max(8, Math.round(n * Math.min(1, k)));
+  const cx = w / 2, cy = h / 2, k = w / 130, many = (n: number) => Math.max(8, Math.round(n * Math.min(1, k)));
   const light = (x: number, y: number, r: number, c: string, a: number) => glow(g, x, y, r, c, a);
+  const card = shield(w, h, gap);
   /** Um ponto na volta da carta, com `u` de 0 a 1, afastado `out` da borda. */
-  const rim = (u: number, out: number): [number, number] => { const p = ((u % 1) + 1) % 1 * 2 * (cw + ch), a = cw / 2 + out, b = ch / 2 + out; return p < cw ? [cx - cw / 2 + p, cy - b] : p < cw + ch ? [cx + a, cy - ch / 2 + p - cw] : p < cw * 2 + ch ? [cx + cw / 2 - (p - cw - ch), cy + b] : [cx - a, cy + ch / 2 - (p - cw * 2 - ch)]; };
+  const rim = card.at;
   /** Queda ou subida em duas colunas, dos lados da carta e por cima dela. */
   const rain = (i: number, speed: number): [number, number] => [i % 4 ? (i % 2 ? w - gap - 3 : 0) + noise(i * 7 + 1) * (gap + 3) : noise(i * 7 + 1) * w, (((noise(i * 3 + 2) * h + t * speed) % h) + h) % h];
   if (fx === "dust") {
@@ -113,7 +115,7 @@ export function drawFx(g: G, w: number, h: number, t: number, fx: CardFx, gap: n
     const cs = fx === "leaves" ? ["#d86a2a", "#f0a83a", "#a83a24", "#c8b84a"] : ["#ffb8d0", "#ff8ab0", "#ffe0ea", "#e86a98"];
     for (let i = 0; i < many(fx === "leaves" ? 40 : 52); i++) { const [x0, y] = rain(i, 10 + noise(i) * 8), x = x0 + Math.sin(t * 1.3 + i * 1.7) * 7, turn = Math.sin(t * 2.4 + i), c = cs[i % 4], s = Math.abs(turn) > 0.5; box(g, x, y, s ? 4 : 2, s ? 2 : 3, c); box(g, x + (s ? 1 : 0), y - 1, 2, 1, shade(c, 0.25)); if (fx === "leaves") box(g, x + (turn > 0 ? 4 : -1), y + 1, 1, 1, "#5a2c1a"); }
   } else if (fx === "rain") {
-    light(cx, h, w * 0.6, "#4a8ac8", 0.25);
+    light(cx, cy, h * 0.5, "#4a8ac8", 0.25);
     for (let i = 0; i < many(80); i++) { const [x, y] = rain(i, 120 + noise(i) * 60), l = 5 + (i % 4); g.globalAlpha = 0.45 + (i % 3) * 0.22; for (let j = 0; j < l; j++) box(g, x - j * 0.3 + y * -0.08, y - l + j, 1, 1, i % 3 ? "#8ac0f0" : "#d8f0ff"); }
     g.globalAlpha = 1; for (let i = 0; i < many(16); i++) { const q = (t * 1.6 + noise(i)) % 1, x = noise(i + Math.floor(t * 1.6 + noise(i)) * 9) * w, y = h - 3 - (i % 4) * 2; g.globalAlpha = 1 - q; box(g, x - 1 - q * 4, y - q * 3, 1, 1, "#d8f0ff"); box(g, x + 1 + q * 4, y - q * 3, 1, 1, "#d8f0ff"); }
   } else if (fx === "snowfall") {
@@ -121,15 +123,27 @@ export function drawFx(g: G, w: number, h: number, t: number, fx: CardFx, gap: n
     // cristais maiores
     for (let i = 0; i < many(9); i++) { const [x, y] = rain(i + 90, 7); for (const [dx, dy] of [[0, -2], [0, 2], [-2, 0], [2, 0], [-1, -1], [1, 1], [-1, 1], [1, -1], [0, 0]]) box(g, x + dx, y + dy, 1, 1, "#e8f4ff"); }
   } else if (fx === "embers") {
-    light(cx, h - gap, w * 0.62, "#ff5a1e", 0.5); light(cx, cy, h * 0.5, "#ff8a3a", 0.16);
-    for (let i = 0; i < many(20); i++) { const x = (i + 0.5) * (w / many(20)), f = 5 + Math.sin(t * 7 + i * 2.2) * 3 + noise(i) * 7; for (let j = 0; j < f; j++) box(g, x - (1 - j / f) * 3, h - j - 1, (1 - j / f) * 6 + 1, 1, j < f * 0.35 ? "#ffd86b" : j < f * 0.7 ? "#ff8a3a" : "#c83a1e"); }
+    light(cx, card.low, h - card.low + 2, "#ff5a1e", 0.6); light(cx, cy, h * 0.5, "#ff8a3a", 0.16);
+    for (const p of card.walk(-2, 3)) if (p.side === "foot") { const f = (5 + Math.sin(t * 7 + p.i * 2.2) * 3 + noise(p.i) * 8) * Math.min(1, gap / 11); for (let j = 0; j < f; j++) { const q = j / f; box(g, p.x + p.nx * j - (1 - q) * 2.5, p.y + p.ny * 3 + j * 0.8, (1 - q) * 5 + 1, 1, q < 0.35 ? "#ffd86b" : q < 0.7 ? "#ff8a3a" : "#c83a1e"); } }
     for (let i = 0; i < many(62); i++) { const [x0, y] = rain(i, -18 - noise(i) * 26), life = y / h; g.globalAlpha = Math.min(1, life * 1.6); box(g, x0 + Math.sin(t * 2 + i) * 4, y, i % 5 ? 1 : 2, i % 5 ? 1 : 2, life > 0.7 ? "#ffe08a" : life > 0.35 ? "#ff8a3a" : "#c8402a"); }
   } else if (fx === "bats") {
     light(cx, cy, h * 0.52, "#8a2a5a", 0.32);
     for (let i = 0; i < many(16); i++) { const u = i / many(16) + t * (0.03 + noise(i) * 0.02), [x, y0] = rim(u, gap * (0.3 + noise(i * 5) * 0.5)), y = y0 + Math.sin(t * 2 + i) * 4, up = Math.sin(t * 13 + i * 2) > 0, big = k > 0.6 && i % 3 !== 2 ? 2 : 1, c = i % 2 ? "#e8588a" : "#b04a88"; for (const d of [-1, 1]) { box(g, x + (d > 0 ? 1 : -3 * big), y + (up ? -big : 0), 3 * big, big, c); box(g, x + d * 4 * big - (d < 0 ? 0 : big), y + (up ? -2 * big : big), 2 * big, big, c); } box(g, x - big / 2, y - 1, big + 1, big + 1, "#2a1024"); box(g, x, y - 1, 1, 1, "#ffd86b"); }
   } else if (fx === "souls") {
     light(cx, cy, h * 0.56, "#3fe0b0", 0.3);
-    for (let i = 0; i < many(13); i++) { const u = i / many(13) + t * 0.035, out = gap * (0.42 + Math.sin(t + i * 2) * 0.2); for (let j = 9; j >= 0; j--) { const [x, y] = rim(u - j * 0.0045, out + Math.sin(t * 2 + i - j * 0.4) * 2), r = Math.max(1, 4 - j * 0.42); g.globalAlpha = 1 - j * 0.095; box(g, x - r / 2, y - r / 2, r, r, j ? (j < 4 ? "#7dffd0" : "#2fae90") : "#f0fff8"); } const [x, y] = rim(u, out + Math.sin(t * 2 + i) * 2); g.globalAlpha = 1; light(x, y, 9, "#7dffd0", 0.5); }
+    for (let i = 0; i < many(15); i++) {
+      const u = i / many(15) + t * (0.03 + (i % 3) * 0.006), out = (j: number) => gap * (0.4 + (i % 3) * 0.16) + Math.sin(t * 2 + i - j * 0.22) * 2.5;
+      for (let j = 22; j > 0; j--) { const [x, y] = rim(u - j * 0.0024, out(j)), r = Math.max(1, 4 - j * 0.16); g.globalAlpha = (1 - j / 23) ** 1.4; box(g, x - r / 2, y - r / 2, r, r, j < 5 ? "#8dffd8" : j < 12 ? "#46d0a8" : "#1f8a78"); }
+      const [x, y] = rim(u, out(0)); g.globalAlpha = 1; light(x, y, 10, "#7dffd0", 0.45); disc(g, x, y, 3, 3, "#c8fff0"); box(g, x - 1, y - 1, 1, 1, "#0c3a34"); box(g, x + 1, y - 1, 1, 1, "#0c3a34");
+    }
+  } else if (fx === "notes") {
+    // pauta que ondula em volta da carta, com as notas andando nela
+    light(cx, cy, h * 0.54, "#e0a83a", 0.2);
+    for (let l = 0; l < 3; l++) { g.globalAlpha = 0.5; for (let i = 0; i < 260; i++) { const [x, y] = rim(i / 260, gap * 0.28 + l * 3 + Math.sin(i * 0.17 + t * 1.2) * 2); box(g, x, y, 1, 1, l === 1 ? "#c8943c" : "#7a5a2c"); } }
+    g.globalAlpha = 1; for (let i = 0; i < many(16); i++) { const u = i / many(16) + t * 0.022, [x, y] = rim(u, gap * 0.28 + (i % 3) * 3 + Math.sin(u * 260 * 0.17 + t * 1.2) * 2), c = ["#ffd86b", "#5ae0c8", "#ff8a7a"][i % 3]; disc(g, x, y, 2, 2, "#0b0910"); box(g, x - 2, y - 1, 4, 3, c); box(g, x + 1, y - 8, 1, 8, c); if (i % 2) box(g, x + 2, y - 8, 2, 2, c); else { box(g, x + 7, y - 8, 1, 7, c); box(g, x + 1, y - 9, 7, 2, c); box(g, x + 4, y - 2, 4, 3, c); } light(x, y - 3, 7, c, 0.25); }
+  } else if (fx === "lanterns") {
+    light(cx, cy, h * 0.5, "#ff7a3a", 0.3);
+    for (let i = 0; i < many(20); i++) { const [x0, y] = rain(i, -5 - noise(i) * 5), x = x0 + Math.sin(t * 0.7 + i * 1.9) * 4, big = i % 3 ? 2 : 3, c = i % 4 === 1 ? "#ffc04a" : "#e8452e"; light(x, y, 8 + big * 3, "#ff8a3a", 0.5 + Math.sin(t * 4 + i) * 0.08); disc(g, x, y, big + 1, big + 1, shade(c, -0.35)); disc(g, x, y, big, big + 1, c); box(g, x - 1, y - big + 1, 1, big + 1, "#fff0b0"); box(g, x - big / 2, y - big - 2, big + 1, 1, "#ffd86b"); box(g, x, y + big + 1, 1, 3, "#ffd86b"); }
   } else if (fx === "storm") {
     light(cx, cy, h * 0.55, "#6a5af0", 0.3 + noise(Math.floor(t * 5)) * 0.14);
     for (let i = 0; i < 7; i++) { const beat = Math.floor(t * 2.4 + i * 0.37), q = (t * 2.4 + i * 0.37) % 1; if (q > 0.5) continue; const u = noise(beat * 7 + i), span = 0.08 + noise(beat + i) * 0.09, steps = Math.round(14 * Math.max(0.5, k)); let last: [number, number] | null = null; g.globalAlpha = 1 - q * 1.6; for (let j = 0; j <= steps; j++) { const p = rim(u + (span * j) / steps, gap * (0.12 + noise(beat * 3 + j * 5 + i) * 0.62)); if (last) { stroke(g, last[0], last[1], p[0], p[1], 2, "#8a7aff"); stroke(g, last[0], last[1], p[0], p[1], 1, "#f0f4ff"); } last = p; } }
@@ -140,6 +154,29 @@ export function drawFx(g: G, w: number, h: number, t: number, fx: CardFx, gap: n
     for (let i = 0; i < many(24); i++) { const [x0, y] = rain(i, 9), x = x0 + Math.sin(t * 1.1 + i * 2) * 6; box(g, x, y, 1, 4, "#1a2a3a"); box(g, x + 1, y + 1, 1, 2, "#5a8aa8"); }
     for (let i = 0; i < many(11); i++) { const [x, y0] = rim(i / many(11) - t * 0.028, gap * (0.42 + noise(i) * 0.25)), y = y0 + Math.sin(t * 1.7 + i) * 3, f = Math.sin(t * 8 + i * 1.9), d = y < cy ? -1 : 1; box(g, x - 5, y, 10, 4, "#23384c"); box(g, x - 5, y, 10, 1, "#8ac0e8"); box(g, x + d * 5 - 1, y - 2, 4, 4, "#23384c"); box(g, x + (d > 0 ? 7 : -8), y, 2, 1, "#f0b83a"); box(g, x + d * 5, y - 1, 1, 1, "#ff5a4a"); box(g, x - d * 6 - 1, y + 1, 3, 1, "#0c141e"); for (let j = 0; j < 7; j++) box(g, x - 3 - j * 0.4 * d, y - f * j * 1.4, 7 - j * 0.7, 2, j > 4 ? "#8ac0e8" : "#35546e"); }
   }
+  // some aos poucos na beira da tela, para o brilho não acabar num corte reto
+  g.globalCompositeOperation = "destination-out"; g.fillStyle = "#000";
+  for (let i = 0; i < 5; i++) { g.globalAlpha = 1 - (i + 0.5) / 5; g.fillRect(i, 0, 1, h); g.fillRect(w - 1 - i, 0, 1, h); g.fillRect(0, i, w, 1); g.fillRect(0, h - 1 - i, w, 1); }
+  g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+}
+
+/** A parte do efeito que passa pela frente da carta. É pouca coisa e quase toda na borda, para a arte e os números seguirem livres. */
+export function drawFxFront(g: G, w: number, h: number, t: number, fx: CardFx, gap: number) {
+  const s = shield(w, h, gap), tall = s.tip - s.top, big = s.half > 30, few = (n: number) => (big ? n : Math.ceil(n / 3));
+  /** Algo que cruza a frente de cima para baixo (ou de baixo para cima) e some ao entrar no meio da carta. */
+  const cross = (n: number, speed: number, f: (x: number, y: number, i: number) => void) => { for (let i = 0; i < few(n); i++) { const y = s.top - gap + ((((noise(i * 5 + 3) * (tall + gap * 2) + t * speed) % (tall + gap * 2)) + tall + gap * 2) % (tall + gap * 2)), side = i % 2 ? 1 : -1, x = s.cx + side * (s.half - 1 - noise(i * 9) * s.half * 0.1) + Math.sin(t * 1.2 + i * 2) * 2; if (y < s.low) f(x, y, i); } g.globalAlpha = 1; };
+  if (fx === "snowfall") { for (let i = 0; i <= s.half * 2; i++) { const d = 1 + Math.round(noise(Math.floor(i / 5)) * 2 + Math.sin(i * 0.35) * 0.8); box(g, s.L + i, s.top - d, 1, d + 1, "#eef5ff"); if (noise(i * 3) > 0.93) box(g, s.L + i, s.top, 1, 2 + noise(i) * 5, "#c8dcff"); } cross(10, 9, (x, y, i) => box(g, x, y, i % 3 ? 1 : 2, i % 3 ? 1 : 2, "#ffffff")); }
+  else if (fx === "leaves") { for (let i = 0; i < s.half * 0.7; i++) { const x = s.L + noise(i * 3) ** 2 * s.half * 0.9; box(g, x, s.top - 1 - noise(i) * 4 * (1 - (x - s.L) / s.half), 3, 2, ["#d86a2a", "#f0a83a", "#a83a24", "#8a4a24"][i % 4]); } cross(8, 10, (x, y, i) => box(g, x, y, Math.sin(t * 2 + i) > 0 ? 3 : 2, 2, ["#d86a2a", "#f0a83a", "#a83a24"][i % 3])); }
+  else if (fx === "petals") cross(12, 11, (x, y, i) => { box(g, x, y, Math.sin(t * 2 + i) > 0 ? 3 : 2, 2, i % 2 ? "#ffb8d0" : "#ff8ab0"); box(g, x, y, 1, 1, "#ffeef4"); });
+  else if (fx === "embers") { cross(14, -26, (x, y, i) => { const k = (y - s.top) / tall; g.globalAlpha = Math.max(0, Math.min(1, k * 2)); box(g, x, y, i % 4 ? 1 : 2, i % 4 ? 1 : 2, k > 0.6 ? "#ffe08a" : "#ff8a3a"); }); for (const p of s.walk(0, 3)) if (p.side === "foot") { const k = 0.5 + Math.sin(t * 3 + p.i * 1.3) * 0.5; g.globalAlpha = k * 0.9; box(g, p.x, p.y - 1, 2, 1, k > 0.7 ? "#ffd86b" : "#ff6a2a"); } }
+  else if (fx === "rain") { for (let i = 0; i < few(18); i++) { const q = (t * 2.2 + noise(i * 3)) % 1, x = s.L + noise(i + Math.floor(t * 2.2 + noise(i * 3)) * 7) * s.half * 2; g.globalAlpha = 1 - q; for (const d of [-1, 1]) box(g, x + d * (1 + q * 4), s.top - 1 - Math.sin(q * 3) * 4, 1, 1, "#d8f0ff"); } cross(8, 26, (x, y, i) => { g.globalAlpha = 0.6; box(g, x, y, 1, 2 + (i % 2), "#c8e6ff"); }); }
+  else if (fx === "dust") cross(10, -5, (x, y, i) => { g.globalAlpha = 0.4 + Math.sin(t * 2 + i) * 0.35; box(g, x, y, 1, 1, "#fff0c0"); });
+  else if (fx === "souls") { for (let i = 0; i < few(3); i++) { const a = t * 0.7 + (i * TAU) / 3; for (let j = 14; j >= 0; j--) { const b = a - j * 0.05; if (Math.sin(b) < 0) continue; const x = s.cx + Math.cos(b) * (s.half + gap * 0.6), y = s.low - tall * 0.02 + Math.sin(b) * 9 + i * 2; g.globalAlpha = (1 - j / 15) * Math.min(1, Math.sin(b) * 3); disc(g, x, y, j ? Math.max(1, 3 - j * 0.2) : 3, j ? Math.max(1, 2 - j * 0.12) : 3, j < 2 ? "#d8fff4" : "#4ad8b0"); } } }
+  else if (fx === "bats") { const q = (t * 0.16) % 1.6; if (q < 1) { const x = s.L - gap + q * (w + 8), y = s.top + 6 + Math.sin(q * 6) * 7, up = Math.sin(t * 13) > 0; for (const d of [-1, 1]) { box(g, x + (d > 0 ? 2 : -6), y + (up ? -2 : 1), 5, 2, "#b04a88"); box(g, x + (d > 0 ? 6 : -9), y + (up ? -4 : 3), 4, 2, "#e8588a"); } box(g, x - 1, y - 1, 3, 4, "#2a1024"); box(g, x, y, 1, 1, "#ffd86b"); } for (const [i, d] of [0.2, 0.32, 0.8].entries()) if (big) { const x = s.L + s.half * 2 * d, k = Math.sin(t * 1.4 + i); box(g, x - 2, s.top - 1, 5, 2, "#1c0a18"); box(g, x - 3 + k * 0.5, s.top + 1, 6, 6, "#7a2f5c"); box(g, x - 1 + k * 0.5, s.top + 1, 2, 7, "#3a1430"); box(g, x - 1 + k * 0.5, s.top + 8, 3, 2, "#2a1024"); box(g, x - 1 + k * 0.5, s.top + 8, 1, 1, "#ffd86b"); box(g, x + 1 + k * 0.5, s.top + 8, 1, 1, "#ffd86b"); } }
+  else if (fx === "storm") { const beat = Math.floor(t * 3), q = (t * 3) % 1; if (noise(beat) > 0.35 && q < 0.6) { let last: [number, number] | null = null; const u = noise(beat * 5); g.globalAlpha = 1 - q; for (let j = 0; j < 12; j++) { const p = s.at(u + j * 0.012, (noise(beat + j * 3) - 0.6) * 7); if (last) { stroke(g, last[0], last[1], p[0], p[1], 2, "#9a8aff"); stroke(g, last[0], last[1], p[0], p[1], 1, "#ffffff"); } last = p; } } }
+  else if (fx === "ravens") { const x = s.R - Math.min(16, s.half * 0.5), y = s.top, nod = Math.sin(t * 0.8) > 0.8 ? 1 : 0, c = "#2c465c"; if (big) { box(g, x - 5, y - 8, 11, 6, c); box(g, x - 3, y - 9, 8, 1, "#5a8aa8"); box(g, x + 5, y - 6, 6, 3, "#121d29"); box(g, x - 2, y - 7, 8, 4, "#2c4458"); box(g, x - 8, y - 13 + nod, 6, 6, c); box(g, x - 7, y - 13 + nod, 4, 1, "#5a8aa8"); box(g, x - 6, y - 8, 4, 3, c); box(g, x - 12, y - 11 + nod, 4, 2, "#f0b83a"); box(g, x - 7, y - 11 + nod, 1, 1, "#ff5a4a"); box(g, x - 2, y - 2, 1, 3, "#f0b83a"); box(g, x + 2, y - 2, 1, 3, "#f0b83a"); } cross(6, 9, (px, py) => { box(g, px, py, 1, 4, "#1a2a3a"); box(g, px + 1, py + 1, 1, 2, "#8ac0e8"); }); }
+  else if (fx === "notes") cross(5, -9, (x, y, i) => { const c = i % 2 ? "#ffd86b" : "#5ae0c8"; box(g, x - 2, y, 3, 2, c); box(g, x, y - 5, 1, 6, c); box(g, x + 1, y - 5, 2, 1, c); });
+  else cross(4, -6, (x, y) => { glow(g, x, y, 9, "#ff8a3a", 0.5); disc(g, x, y, 2, 3, "#e8452e"); box(g, x - 1, y - 1, 1, 2, "#fff0b0"); box(g, x, y + 3, 1, 2, "#ffd86b"); });
   g.globalAlpha = 1;
 }
 
@@ -194,8 +231,12 @@ const FACE = (g: G, x: number, s: number) => { box(g, x, x, s, s, "#24202e"); di
 /** Ícone de uma peça de perfil: um cartão-postal, uma cartinha com o efeito ou a moldura com uma silhueta. */
 export function flairIcon(id: FlairId): string {
   const f = flair(id)!;
-  return iconOf(id, 44, (g) => {
+  return iconOf(id, f.kind === "mount" ? 88 : 44, (g) => {
     if (f.kind === "frame") { FACE(g, FRAME_PAD, 20); drawFrame(g, 20, f.key as PhotoFrame, 0.5); }
+    else if (f.kind === "mount") {
+      const gap = 11, pic = document.createElement("canvas"), q = pic.getContext("2d")!; pic.width = 80; pic.height = 88; const s = shield(80, 88, gap + 9);
+      drawMount(q, 80, 88, 1.3, f.key as CardMount, gap + 9); for (let y = s.top; y < s.tip; y++) { const a = s.wide(y, 0); box(q, s.cx - a, y, a * 2, 1, "#c8a45a"); if (a > 2 && y > s.top) box(q, s.cx - a + 1, y, a * 2 - 2, 1, "#2a2634"); } disc(q, s.cx, s.top + 15, 6, 7, "#8a8298"); disc(q, s.cx, s.top + 33, 11, 11, "#8a8298", -1, 0); drawMount(q, 80, 88, 1.3, f.key as CardMount, gap + 9, true); g.drawImage(pic, 4, 0);
+    }
     else if (f.kind === "fx") { g.save(); g.beginPath(); g.rect(1, 1, 42, 42); g.clip(); g.fillStyle = "#14121c"; const pic = document.createElement("canvas"); pic.width = pic.height = 42; drawFx(pic.getContext("2d")!, 42, 42, 2.1, f.key as CardFx, 12); g.fillRect(1, 1, 42, 42); g.drawImage(pic, 1, 1); g.restore(); box(g, 14, 9, 16, 25, "#0a0810"); box(g, 15, 10, 14, 23, "#8a7a5a"); box(g, 16, 11, 12, 21, "#2a2634"); disc(g, 22, 18, 3, 4, "#8a8298"); disc(g, 22, 30, 5, 6, "#8a8298", -1, 0); }
     else { const pic = document.createElement("canvas"); pic.width = 84; pic.height = 84; drawAt(pic.getContext("2d")!, 84, 84, (q) => drawBg(q, 84, VIEW_H, 1, f.key as Bg)); box(g, 1, 1, 42, 42, "#e8dcc0"); g.drawImage(pic, 8, 0, 76, 76, 3, 3, 38, 38); }
   });
@@ -207,10 +248,11 @@ export function flairIcon(id: FlairId): string {
 export function drawPreview(g: G, w: number, h: number, t: number, front: Front) {
   if (front.bg) { drawBg(g, w, h, t, front.bg); g.globalAlpha = 0.32; box(g, 0, 0, w, h, "#09090b"); g.globalAlpha = 1; }
   else for (let y = 0; y < h; y++) box(g, 0, y, w, 1, shade("#1c2430", -(y / h) * 0.6));
-  const cw = 44, ch = 64, gap = 13, cx = Math.round(w * 0.72), cy = Math.round((h - ch) / 2);
-  if (front.fx) { const p = document.createElement("canvas"); p.width = cw + gap * 2; p.height = ch + gap * 2; drawFx(p.getContext("2d")!, p.width, p.height, t, front.fx, gap); g.drawImage(p, cx - p.width / 2, cy - gap); }
-  box(g, cx - cw / 2, cy, cw, ch, "#0a0810"); box(g, cx - cw / 2 + 1, cy + 1, cw - 2, ch - 2, "#c8a45a"); box(g, cx - cw / 2 + 3, cy + 3, cw - 6, ch - 6, "#2a2634");
-  disc(g, cx, cy + 22, 7, 9, "#8a8298"); disc(g, cx, cy + 45, 13, 13, "#8a8298", -1, 0); box(g, cx - 14, cy + 49, 28, 3, "#e8dcc0"); for (let i = 0; i < 4; i++) box(g, cx - 14 + i * 8, cy + 55, 5, 3, "#6a6478");
+  const cw = 44, ch = 64, gap = front.mount ? 20 : 13, cx = Math.round(w * 0.72), cy = Math.round((h - ch) / 2) + (front.mount ? 3 : 0), fw = cw + gap * 2, fh = ch + gap * 2, side = document.createElement("canvas"), c = side.getContext("2d")!, card = shield(fw, fh, gap);
+  side.width = fw; side.height = fh; if (front.fx) drawFx(c, fw, fh, t, front.fx, gap); if (front.mount) drawMount(c, fw, fh, t, front.mount, gap);
+  for (let y = card.top; y < card.tip; y++) { const a = card.wide(y, 0); box(c, card.cx - a, y, a * 2, 1, "#c8a45a"); if (a > 2 && y > card.top + 1) box(c, card.cx - a + 2, y, a * 2 - 4, 1, "#2a2634"); }
+  disc(c, card.cx, gap + 20, 7, 9, "#8a8298"); disc(c, card.cx, gap + 43, 13, 13, "#8a8298", -1, 0); box(c, card.cx - 14, gap + 45, 28, 3, "#e8dcc0"); for (let i = 0; i < 4; i++) box(c, card.cx - 14 + i * 8, gap + 51, 5, 3, "#6a6478");
+  if (front.mount) drawMount(c, fw, fh, t, front.mount, gap, true); if (front.fx) drawFxFront(c, fw, fh, t, front.fx, gap); g.drawImage(side, cx - fw / 2, cy - gap);
   const s = 40, fx = Math.round(w * 0.27) - s / 2, fy = Math.round((h - s) / 2) - 4, p = document.createElement("canvas"); p.width = p.height = s + FRAME_PAD * 2;
   const q = p.getContext("2d")!; if (!front.frame) box(q, FRAME_PAD - 2, FRAME_PAD - 2, s + 4, s + 4, "#ffefd7"); FACE(q, FRAME_PAD, s); if (front.frame) drawFrame(q, s, front.frame, t); g.drawImage(p, fx - FRAME_PAD, fy - FRAME_PAD);
 }

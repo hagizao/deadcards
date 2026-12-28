@@ -3,7 +3,7 @@ import { cleanSave, unfair } from "../src/lib/idle/fair";
 import { FLAIRS, FLAIR_POOL, LEGEND_BG, PLACE_BGS, flairPrice, rollFlair } from "../src/lib/idle/flair";
 import { FLAIR_TEXT } from "../src/lib/idle/flairText";
 import { FORGE } from "../src/lib/idle/forge";
-import { ALL_BGS, TITLES, addFlair, forgeBg, hasBg, hasTitle, pinMark, shownMarks, showcaseOf, wearFront } from "../src/lib/idle/front";
+import { ALL_BGS, TITLES, addFlair, forgeBg, hasBg, hasTitle, pinMark, shownMarks, showcaseOf, titleRank, wearFront } from "../src/lib/idle/front";
 import { claimAll } from "../src/lib/idle/rewards";
 import { PARK, scoreOf } from "../src/lib/idle/places";
 import { xpAt } from "../src/lib/idle/level";
@@ -14,8 +14,8 @@ const NOW = Date.UTC(2026, 11, 28, 15);
 const far = (place: number, wave: number, more: Partial<Save> = {}): Save => ({ ...newSave(), far: scoreOf(place, wave), best: 5, ...more });
 
 describe("peças de perfil", () => {
-  it("são 13 fundos, 10 efeitos, 10 molduras e 20 títulos, com nome nas três línguas e um lendário só", () => {
-    expect([ALL_BGS.length, FLAIRS.filter((f) => f.kind === "fx").length, FLAIRS.filter((f) => f.kind === "frame").length, TITLES.length]).toEqual([13, 10, 10, 20]);
+  it("são 13 fundos, 12 efeitos, 10 molduras de carta, 10 de foto e 36 títulos, com nome nas três línguas e um lendário só", () => {
+    expect([ALL_BGS.length, FLAIRS.filter((f) => f.kind === "fx").length, FLAIRS.filter((f) => f.kind === "mount").length, FLAIRS.filter((f) => f.kind === "frame").length, TITLES.length]).toEqual([13, 12, 10, 10, 36]);
     expect(FLAIRS.filter((f) => f.rank === 5).map((f) => f.id)).toEqual([LEGEND_BG]);
     for (const l of ["pt", "en", "es"] as const) {
       expect(new Set(FLAIRS.map((f) => FLAIR_TEXT[l].flair[f.id])).size).toBe(FLAIRS.length);
@@ -40,6 +40,8 @@ describe("peças de perfil", () => {
     expect(wearFront(on, "frame", "crown").front).toBeUndefined();
     expect(wearFront(s, "frame", "kraken").front).toBeUndefined();
     expect(wearFront(s, "bg", "maelstrom").front).toBeUndefined();
+    expect(wearFront(s, "mount", "dragon").front).toBeUndefined();
+    expect(wearFront(addFlair(on, "mount:dragon"), "mount", "dragon").front).toEqual({ frame: "crown", mount: "dragon" });
   });
   it("cada local vencido dá o fundo dele, e o de onde a pessoa está ainda não", () => {
     const s = far(3, 20);
@@ -62,6 +64,15 @@ describe("títulos e vitrine", () => {
     const after = startOver(claimAll(s, NOW), "a");
     expect(after.cards!.a.xp).toBe(0);
     for (const k of ["legend", "veteran", "reborn"] as const) expect(hasTitle(after, k)).toBe(true);
+  });
+  it("os títulos novos saem do que a pessoa fez, e quem ainda não fez não tem", () => {
+    const none = newSave(), cards = { a: { xp: xpAt(50), tree: [] }, b: { xp: xpAt(60), tree: [] }, c: { xp: 0, tree: [], again: 1 } };
+    expect(TITLES.filter((k) => hasTitle(none, k))).toEqual([]);
+    expect(hasTitle(far(0, 50), "rookie")).toBe(true); expect(hasTitle(far(0, 49), "rookie")).toBe(false);
+    expect(hasTitle({ ...none, cards }, "trio")).toBe(true); expect(hasTitle({ ...none, cards: { a: cards.a, b: cards.b } }, "trio")).toBe(false);
+    expect(hasTitle({ ...none, vault: [{ uid: 1, def: "rats:head", rarity: "eternus", wave: 9, lvl: 0 }] }, "golden")).toBe(true);
+    expect(hasTitle(far(PARK, 250), "storm")).toBe(true); expect(hasTitle(far(PARK, 250), "abyss")).toBe(false);
+    expect([...new Set(TITLES.map(titleRank))].sort()).toEqual([0, 1, 2]);
   });
   it("mostra até três conquistas: com a quarta, a mais antiga sai", () => {
     let s = far(1, 50, { life: { kills: 1e6, bosses: 1e4, items: 1e6, chests: 100 } });

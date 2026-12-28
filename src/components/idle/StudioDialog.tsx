@@ -12,10 +12,11 @@ import { IDLE } from "../../lib/idle/text";
 import { rankTier, slotFrame } from "../../lib/idle/view";
 import { Lock } from "./ItemCell";
 import { Iron, PixelButton, Shard } from "./pixel";
+import { TitlePlate } from "./TitlePlate";
 import { usePixelScene, type SceneBox } from "./usePixelScene";
 import { WoodDialog } from "./WoodDialog";
 
-const TABS: StudioTab[] = ["bg", "fx", "frame", "title", "marks"];
+const TABS: StudioTab[] = ["bg", "fx", "mount", "frame", "title", "marks"];
 type Piece = { key: string; name: string; icon: string; rank?: number; own: boolean; how: string; legend?: boolean };
 
 /** Meu perfil: o que a pessoa usa na página dela, com uma prova em cima. Um clique usa a peça, outro tira. */
@@ -68,7 +69,7 @@ export function StudioDialog({ game, view, guest, onProfile, onClose }: { game: 
               <ul className="grid gap-3 p-1 sm:grid-cols-2">
                 {tab === "title" ? TITLES.map((k) => { const own = hasTitle(save, k); return (
                   <li key={k} className="flex"><Choice row on={front.title === k} own={own} label={`${t.titles[k]}, ${t.earn[k]}`} onClick={() => { if (own) { game.tidy((x) => wearFront(x, "title", k)); playSound("pop"); } }}>
-                    <span className={own ? "text-px-gold" : "text-px-dim"}>{t.titles[k]}</span><span className="text-pretty text-px-dim">{t.earn[k]}</span>
+                    <TitlePlate title={k} dim={!own} /><span className="text-pretty text-px-dim">{t.earn[k]}</span>
                   </Choice></li>
                 ); }) : MARKS.map((k) => { const own = markReached(save, k) > 0, text = t.goals.mark[k](markValue(save, k).toLocaleString(locale)); return (
                   <li key={k} className="flex"><Choice row on={shownMarks(save).includes(k)} own={own} label={t.marks[k]} onClick={() => { if (own) { game.tidy((x) => pinMark(x, k)); playSound("pop"); } }}>
@@ -98,14 +99,14 @@ function Choice({ on, own, row, label, color, onClick, children }: { on: boolean
 }
 
 function Preview({ front }: { front: Front }) {
-  const t = useT(IDLE), ref = useRef<HTMLCanvasElement>(null);
-  const { bg, fx, frame } = front;
-  const draw = useCallback((g: CanvasRenderingContext2D, box: SceneBox, time: number, calm: boolean) => drawPreview(g, box.w, box.h, calm ? 2 : time, { bg: bg as AnyBg | undefined, fx, frame }), [bg, fx, frame]);
+  const ref = useRef<HTMLCanvasElement>(null);
+  const { bg, fx, mount, frame } = front;
+  const draw = useCallback((g: CanvasRenderingContext2D, box: SceneBox, time: number, calm: boolean) => drawPreview(g, box.w, box.h, calm ? 2 : time, { bg: bg as AnyBg | undefined, fx, mount, frame }), [bg, fx, mount, frame]);
   const { box } = usePixelScene(ref, 90, 138, draw);
   return (
     <div className="relative h-72 overflow-hidden pixel-slot lg:h-auto lg:min-h-72 lg:flex-1">
       <canvas ref={ref} aria-hidden width={box?.w} height={box?.h} className="block size-full pixelated" />
-      {front.title && <p className="absolute bottom-3 left-3 bg-px-ink px-2 text-px-gold">{t.titles[front.title]}</p>}
+      {front.title && <p className="absolute bottom-3 left-3"><TitlePlate title={front.title} /></p>}
     </div>
   );
 }

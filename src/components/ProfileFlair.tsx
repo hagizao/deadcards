@@ -3,8 +3,9 @@ import { useData } from "../lib/data";
 import { useLocale, useT } from "../lib/i18n";
 import { drawAura } from "../lib/idle/aura";
 import { castOf, firstTeam, skinOf } from "../lib/idle/cast";
-import type { CardFx, PhotoFrame } from "../lib/idle/flair";
-import { FRAME_PAD, drawBg, drawFrame, drawFx } from "../lib/idle/flairArt";
+import type { CardFx, CardMount, PhotoFrame } from "../lib/idle/flair";
+import { FRAME_PAD, drawBg, drawFrame, drawFx, drawFxFront } from "../lib/idle/flairArt";
+import { drawMount } from "../lib/idle/flairMount";
 import type { AnyBg, Showcase, Title } from "../lib/idle/front";
 import { PLACES, spotLabel, spotOf, type SceneKey } from "../lib/idle/places";
 import { glow, type HeroSkin } from "../lib/idle/render";
@@ -12,6 +13,7 @@ import { artOf } from "../lib/idle/heroes";
 import { artSprite, heroSprite } from "../lib/idle/sprites";
 import { IDLE } from "../lib/idle/text";
 import { PixelButton } from "./idle/pixel";
+import { TitlePlate } from "./idle/TitlePlate";
 import { usePixelScene, type SceneBox } from "./idle/usePixelScene";
 
 /** O que a pessoa montou no Cards Game, na página de perfil. Carregado à parte: quem não joga não baixa os desenhos. */
@@ -19,8 +21,8 @@ import { usePixelScene, type SceneBox } from "./idle/usePixelScene";
 type Draw = (g: CanvasRenderingContext2D, box: SceneBox, t: number, calm: boolean) => void;
 /** Pixels da página por ponto do desenho. */
 const DOT = 3;
-/** Sobra do efeito em volta da carta, em pixels da página. */
-const GAP = 40;
+/** Sobra em volta da carta, em pontos: a moldura precisa de mais que o efeito. */
+const GAP = { fx: 13, mount: 20 };
 function Scene({ draw, className = "" }: { draw: Draw; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null), { box } = usePixelScene(ref, 0, DOT, draw);
   return <canvas ref={ref} aria-hidden width={box?.w} height={box?.h} className={`block size-full pixelated ${className}`} />;
@@ -31,10 +33,12 @@ export function ProfileBackdrop({ bg }: { bg: AnyBg }) {
   const draw = useCallback<Draw>((g, box, t, calm) => drawBg(g, box.w, box.h, calm ? 2 : t, bg), [bg]);
   return <div aria-hidden className="profile-backdrop pointer-events-none absolute -inset-x-4 -top-10 -z-10 h-160 sm:-inset-x-6 lg:-inset-x-24"><Scene draw={draw} /></div>;
 }
-/** O efeito em volta da carta. Fica atrás dela, então o pai precisa de `relative isolate`. */
-export function ProfileFx({ fx }: { fx: CardFx }) {
-  const draw = useCallback<Draw>((g, box, t, calm) => drawFx(g, box.w, box.h, calm ? 2 : t, fx, Math.round(GAP / DOT)), [fx]);
-  return <span aria-hidden className="pointer-events-none absolute -inset-10 -z-10"><Scene draw={draw} /></span>;
+/** O efeito e a moldura em volta da carta, em duas camadas: uma atrás e outra, com pouca coisa, por cima da borda. O pai precisa de `relative isolate`. */
+export function ProfileCardDress({ fx, mount }: { fx?: CardFx; mount?: CardMount }) {
+  const gap = mount ? GAP.mount : GAP.fx, inset = mount ? "-inset-15" : "-inset-10";
+  const back = useCallback<Draw>((g, box, t, calm) => { const at = calm ? 2 : t; g.clearRect(0, 0, box.w, box.h); if (fx) drawFx(g, box.w, box.h, at, fx, gap); if (mount) drawMount(g, box.w, box.h, at, mount, gap); }, [fx, mount, gap]);
+  const over = useCallback<Draw>((g, box, t, calm) => { const at = calm ? 2 : t; g.clearRect(0, 0, box.w, box.h); if (mount) drawMount(g, box.w, box.h, at, mount, gap, true); if (fx) drawFxFront(g, box.w, box.h, at, fx, gap); }, [fx, mount, gap]);
+  return <><span aria-hidden className={`pointer-events-none absolute -z-10 ${inset}`}><Scene draw={back} /></span><span aria-hidden className={`pointer-events-none absolute z-10 ${inset}`}><Scene draw={over} /></span></>;
 }
 /** A foto com a moldura em pixel por cima da borda dela. */
 export function ProfileFrame({ frame, children }: { frame: PhotoFrame; children: ReactNode }) {
@@ -44,7 +48,7 @@ export function ProfileFrame({ frame, children }: { frame: PhotoFrame; children:
   return <div className="relative flex size-32 shrink-0 items-center justify-center">{children}<span aria-hidden className="pointer-events-none absolute inset-0"><canvas ref={ref} width={box?.w} height={box?.h} className="block size-full pixelated" /></span></div>;
 }
 export function ProfileTitle({ title }: { title: Title }) {
-  return <p className="w-fit bg-px-ink px-2 font-pixel text-pixel text-px-gold">{useT(IDLE).titles[title]}</p>;
+  return <p><TitlePlate title={title} /></p>;
 }
 
 /** A vitrine: o time no lugar mais longe a que chegou e, ao lado, os números. Sem jogo, só quem é dono da página vê o convite. */

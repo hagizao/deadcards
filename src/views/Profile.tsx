@@ -23,7 +23,7 @@ import { CountUp, FillBar } from "../components/Motion";
 // o que vem do Cards Game só é baixado quando o perfil tem algo dele para mostrar
 const flair = () => import("../components/ProfileFlair");
 const ProfileBackdrop = lazy(() => flair().then((m) => ({ default: m.ProfileBackdrop })));
-const ProfileFx = lazy(() => flair().then((m) => ({ default: m.ProfileFx })));
+const ProfileCardDress = lazy(() => flair().then((m) => ({ default: m.ProfileCardDress })));
 const ProfileFrame = lazy(() => flair().then((m) => ({ default: m.ProfileFrame })));
 const ProfileTitle = lazy(() => flair().then((m) => ({ default: m.ProfileTitle })));
 const ProfileShowcase = lazy(() => flair().then((m) => ({ default: m.ProfileShowcase })));
@@ -189,9 +189,9 @@ export function Profile({ userId, onOpenCard, onRedeem, onArtist, onPlay }: { us
   const cardBlock = (
     <>
       {card && (
-        <div className={front.fx ? "max-w-full py-5" : "max-w-full"}>
+        <div className={`max-w-full ${front.mount ? "py-11" : front.fx ? "py-5" : ""}`}>
         <div className="relative isolate w-fit max-w-full">
-          {front.fx && <Suspense><ProfileFx fx={front.fx} /></Suspense>}
+          {(front.fx || front.mount) && <Suspense><ProfileCardDress fx={front.fx} mount={front.mount} /></Suspense>}
           <div ref={cardRef}><Card player={profilePlayer(card)} /></div>
         </div>
         </div>
