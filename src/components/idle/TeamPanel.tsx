@@ -4,7 +4,7 @@ import { useLabel } from "../../lib/cards";
 import { useT } from "../../lib/i18n";
 import { FAVOR, heroPower } from "../../lib/idle/engine";
 import type { Game, HeroInfo, View } from "../../lib/idle/game";
-import { LOOK_SLOTS, cosmetic, type LookSlot } from "../../lib/idle/cosmetics";
+import { cosmetic, rivalOf, seatOf, type LookSlot } from "../../lib/idle/cosmetics";
 import { SLOTS, activeSet, setOf, type Item, type Slot } from "../../lib/idle/items";
 import { drawAura, drawLegends } from "../../lib/idle/aura";
 import { drawCabinet, drawPlaque, drawStand } from "../../lib/idle/furnitureArt";
@@ -60,11 +60,13 @@ function HeroRow({ game, info, skin, special, view, hero, wide, picked, onPick, 
     if (to !== "bag") onSend(to, slot);
   };
   /** O mesmo para joia e cosmético: sem destino, a peça volta para a coleção. */
-  const haul = (e: ReactPointerEvent<HTMLElement>, slot: JewelSlot | LookSlot, change: (s: Save, to?: number) => Save) => carry(e, { slot, can: (to) => to !== hero, drop: (to) => { empty((s) => change(s, to === "bag" ? undefined : to)); if (to !== "bag") onSend(to, slot); } });
+  const haul = (e: ReactPointerEvent<HTMLElement>, slot: JewelSlot | LookSlot, change: (s: Save, to?: number) => Save) => carry(e, { slot: seatOf(slot) ?? slot, can: (to) => to !== hero, drop: (to) => { empty((s) => change(s, to === "bag" ? undefined : to)); if (to !== "bag") onSend(to, slot); } });
   const slots = (
     <div className={`grid grid-cols-5 ${wide ? "gap-2" : picked ? "col-span-2 gap-2 sm:col-span-1" : "w-full gap-2 sm:w-auto sm:gap-1"}`}>
       {SLOTS.map((slot) => {
-        const item = gear[slot], on = picked === slot;
+        // na cabeça e nas costas cabe uma coisa só: equipamento ou cosmético
+        const item = gear[slot], rival = rivalOf(slot), hat = !item && rival ? cosmetic(look?.[rival] ?? "") : undefined, on = picked === slot || picked === rival;
+        if (hat && rival) return <Adorn key={slot} wide={wide} narrow={!whole} on={on} place={t.slots[slot]} who={name} name={t.looks[hat.key]} tier={lookTier(hat).c} icon={lookIcon(hat)} shape="" slot={slot} onClick={() => onPick(rival)} onTake={() => empty((s) => wearLook(s, hero, rival))} onCarry={camp ? (e) => haul(e, rival, (s, to) => wearLook(s, to ?? hero, rival, to === undefined ? undefined : hat.key)) : undefined} />;
         return (
           <button key={slot} type="button" aria-pressed={on} aria-label={`${name}, ${t.slots[slot]}`} title={t.slots[slot]} onClick={() => onPick(slot)} data-slot={slot}
             onDoubleClick={() => item && empty((s) => unequip(s, hero, slot))} onPointerDown={(e) => { if (item && camp) carry(e, { slot, can: (to) => to !== hero, drop: move(slot, item) }); }}
@@ -76,7 +78,7 @@ function HeroRow({ game, info, skin, special, view, hero, wide, picked, onPick, 
       })}
       {whole && <>
         {JEWEL_SLOTS.map((slot) => { const j = jewel(adorn?.[slot]); return <Adorn key={slot} on={picked === slot} place={t.jewelSlots[slot]} who={name} name={j && t.jewels[j.key]} tier={j && rankTier(j.rank).c} icon={j && jewelIcon(j)} shape={JEWEL_SHAPES[slot]} slot={slot} onClick={() => onPick(slot)} onTake={() => j && empty((s) => wearJewel(s, hero, slot))} onCarry={j && camp ? (e) => haul(e, slot, (s, to) => wearJewel(s, to ?? hero, slot, to === undefined ? undefined : j.key)) : undefined} />; })}
-        {LOOK_SLOTS.map((slot) => { const worn = cosmetic(look?.[slot] ?? ""); return <Adorn key={slot} on={picked === slot} place={t.lookSlots[slot]} who={name} name={worn && t.looks[worn.key]} tier={worn && lookTier(worn).c} icon={worn && lookIcon(worn)} shape={LOOK_SHAPES[slot]} slot={slot} onClick={() => onPick(slot)} onTake={() => worn && empty((s) => wearLook(s, hero, slot))} onCarry={worn && camp ? (e) => haul(e, slot, (s, to) => wearLook(s, to ?? hero, slot, to === undefined ? undefined : worn.key)) : undefined} />; })}
+        {(["face"] as const).map((slot) => { const worn = cosmetic(look?.[slot] ?? ""); return <Adorn key={slot} on={picked === slot} place={t.lookSlots[slot]} who={name} name={worn && t.looks[worn.key]} tier={worn && lookTier(worn).c} icon={worn && lookIcon(worn)} shape={LOOK_SHAPES[slot]} slot={slot} onClick={() => onPick(slot)} onTake={() => worn && empty((s) => wearLook(s, hero, slot))} onCarry={worn && camp ? (e) => haul(e, slot, (s, to) => wearLook(s, to ?? hero, slot, to === undefined ? undefined : worn.key)) : undefined} />; })}
       </>}
     </div>
   );
@@ -151,10 +153,10 @@ export function Stand({ skin, down, legends = 0 }: { skin: HeroSkin; down: boole
 }
 
 /** Lugar de joia ou cosmético. O nome do lugar vai no balão e para o leitor de tela; vazio, mostra a sombra do que vai ali. */
-function Adorn({ on, slot, place, who, name, tier, icon, shape, onClick, onTake, onCarry }: { slot: JewelSlot | LookSlot; /** Começa a arrastar a peça; sem ela, o lugar está vazio ou o time está lutando. */ onCarry?: (e: ReactPointerEvent<HTMLElement>) => void; on: boolean; place: string; who: string; name?: string; tier?: string; icon?: string; shape: string; onClick: () => void; /** Dois cliques tiram a peça. */ onTake: () => void }) {
+function Adorn({ on, slot, wide, narrow, place, who, name, tier, icon, shape, onClick, onTake, onCarry }: { /** No lugar de um equipamento, do tamanho dos vizinhos. */ wide?: boolean; narrow?: boolean; slot: Slot | JewelSlot | LookSlot; /** Começa a arrastar a peça; sem ela, o lugar está vazio ou o time está lutando. */ onCarry?: (e: ReactPointerEvent<HTMLElement>) => void; on: boolean; place: string; who: string; name?: string; tier?: string; icon?: string; shape: string; onClick: () => void; /** Dois cliques tiram a peça. */ onTake: () => void }) {
   const t = useT(IDLE);
   return (
-    <button type="button" aria-pressed={on} aria-label={`${who}, ${place}: ${name ?? t.empty}`} title={name ? `${place}: ${name}` : place} data-slot={slot} onClick={onClick} onDoubleClick={onTake} onPointerDown={onCarry} className={`${slotBtn} ${on ? "bg-px-face" : ""}`}
+    <button type="button" aria-pressed={on} aria-label={`${who}, ${place}: ${name ?? t.empty}`} title={name ? `${place}: ${name}` : place} data-slot={slot} onClick={onClick} onDoubleClick={onTake} onPointerDown={onCarry} className={`${slotBtn} ${wide ? "h-10!" : ""} ${narrow ? "sm:w-10" : ""} ${on ? "bg-px-face" : ""}`}
       {...slotFrame(tier, on)}>
       {icon ? <img src={icon} alt="" className={`size-11 max-w-none pixelated ${tier === LEGEND ? "pixel-float" : ""}`} /> : <svg viewBox="0 0 12 12" aria-hidden className="size-7 fill-px-rim" shapeRendering="crispEdges"><path d={shape} /></svg>}
     </button>
@@ -165,10 +167,8 @@ const JEWEL_SHAPES: Record<JewelSlot, string> = {
   neck: "M1 1h2v3h1v2h1v1h2V6h1V4h1V1h2v4h-1v2H9v1H8v3H7v1H5v-1H4V8H3V7H2V5H1z", ring: "M4 0h4v1h1v2H8v1h1v1h1v5H9v1H8v1H4v-1H3v-1H2V5h1V4h1V3H3V1h1zM5 6v1H4v2h1v1h2V9h1V7H7V6z",
 };
 const SHAPES: Record<Slot, string> = {
-  weapon: "M9 1h2v2h-1v1H9v1H8v1H7v1H6v1H5v1h1v1H5v-1H4v1H3v1H1V9h1V8h1V7H2V6h1v1h1V6h1V5h1V4h1V3h1V2h1z", head: "M3 2h6v1h1v4h1v2H1V7h1V3h1z", chest: "M2 1h2v1h4V1h2v1h1v3h-1v6H2V5H1V2h1z", boots: "M3 1h4v6h2v1h1v3H3z", relic: "M5 1h2v1h1v1h1v1h1v3H9v1H8v1H7v2H5V9H4V8H3V7H2V4h1V3h1V2h1z",
+  weapon: "M1 2h2v1h1v1h1v2h2V4h1V3h1V2h2v5h-1v1H9v1H7V8H5v1H3V8H2V7H1z", head: "M3 2h6v1h1v4h1v2H1V7h1V3h1z", chest: "M2 1h2v1h4V1h2v1h1v3h-1v6H2V5H1V2h1z", boots: "M3 1h4v6h2v1h1v3H3z", relic: "M5 1h2v1h1v1h1v1h1v3H9v1H8v1H7v2H5V9H4V8H3V7H2V4h1V3h1V2h1z",
 };
-const LOOK_SHAPES: Record<LookSlot, string> = {
-  hat: "M4 1h4v5h3v2H1V6h3z", face: "M1 4h10v3h-1v1H7V7H6V6v1H5v1H2V7H1z", back: "M1 2h2v1h1v1h1v2h2V4h1V3h1V2h2v5h-1v1H9v1H7V8H5v1H3V8H2V7H1z",
-};
+const LOOK_SHAPES = { face: "M1 4h10v3h-1v1H7V7H6V6v1H5v1H2V7H1z" };
 /** Espaço vazio: a sombra do que vai ali. */
 const SlotShape = ({ slot }: { slot: Slot }) => <svg viewBox="0 0 12 12" aria-hidden className="size-7 fill-px-rim" shapeRendering="crispEdges"><path d={SHAPES[slot]} /></svg>;

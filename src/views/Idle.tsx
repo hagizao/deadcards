@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Bag, type Filter } from "../components/idle/Bag";
+import { Bag } from "../components/idle/Bag";
 import { AccountGate, AccountNote } from "../components/idle/Account";
 import { Anvil, Arrow, Backpack, Branch, Cart, ChestIcon, DrawerTab, Flag, Gear, IconTab, MiniIcon, Podium, Scroll, SignPost, Speaker } from "../components/idle/DrawerTab";
 import { Purse } from "../components/idle/BulkDialog";
@@ -46,7 +46,7 @@ import { Sync } from "../lib/idle/sync";
 import { spent } from "../lib/idle/tree";
 import { shade } from "../lib/idle/sprites";
 import { IDLE } from "../lib/idle/text";
-import { rarityOf } from "../lib/idle/view";
+import { rarityOf, shelfOf, type Filter } from "../lib/idle/view";
 import { useMyCards } from "../lib/myCards";
 import type { Player } from "../lib/types";
 
@@ -180,7 +180,7 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
 
   // os três heróis com os itens embaixo de cada um e, depois deles, tudo o que a pessoa tem
   const kit = (wide: boolean) => <>
-    <TeamPanel game={game} wide={wide} heroes={heroes} skins={skins} specials={cards.map((c) => !!c?.special)} view={view} picked={picked} onPick={(p) => { setPicked(p); setShelf(p.slot); }} onTree={openTree} />
+    <TeamPanel game={game} wide={wide} heroes={heroes} skins={skins} specials={cards.map((c) => !!c?.special)} view={view} picked={picked} onPick={(p) => { setPicked(p); setShelf(shelfOf(p.slot)); }} onTree={openTree} />
     <Bag key={String(wide)} wide={wide} game={game} view={view} heroes={heroes} picked={picked} shelf={shelf} onShelf={setShelf} onPick={setPicked} onShop={() => setOpen("shop")} />
   </>;
 

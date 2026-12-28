@@ -35,7 +35,7 @@ export type Item = { uid: number; def: string; rarity: RarityKey; wave: number; 
 export type Gear = Partial<Record<Slot, Item>>;
 
 export const slotOf = (item: Item): Slot => (item.def.startsWith("relic:") ? "relic" : (item.def.split(":")[1] as Slot));
-export const setOf = (item: Item): SetKey | null => (item.def.startsWith("relic:") ? null : (item.def.split(":")[0] as SetKey));
+export const setOf = (item: Item): SetKey | null => (item.def.startsWith("relic:") || item.def.startsWith("look:") ? null : (item.def.split(":")[0] as SetKey));
 export const relicOf = (item?: Item): RelicKey | null => (item?.def.startsWith("relic:") ? (item.def.slice(6) as RelicKey) : null);
 
 /** 0 = Initiate ... 5 = Eternus. */

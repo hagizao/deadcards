@@ -1,10 +1,17 @@
-import { rand, type Rng } from "./items";
+import { rand, type Rng, type Slot } from "./items";
 
 /** Cosméticos: peças de cabeça, rosto e costas que mudam o boneco e dão um poder pequeno. Só regras e listas: o worker também usa. */
 
 export const LOOK_SLOTS = ["hat", "face", "back"] as const;
 export type LookSlot = (typeof LOOK_SLOTS)[number];
 export const isLookSlot = (s: string): s is LookSlot => (LOOK_SLOTS as readonly string[]).includes(s);
+
+/** Chapéu e peça das costas ocupam o mesmo espaço do equipamento: na cabeça e nas costas só cabe uma coisa. O rosto é só deles. */
+export const SHARED = { hat: "head", back: "weapon" } as const satisfies Partial<Record<LookSlot, Slot>>;
+/** O cosmético que disputa o espaço de um equipamento. */
+export const rivalOf = (slot: string): "hat" | "back" | null => (slot === "head" ? "hat" : slot === "weapon" ? "back" : null);
+/** O equipamento que disputa o espaço de um cosmético. */
+export const seatOf = (slot: string): "head" | "weapon" | null => (slot === "hat" || slot === "back" ? SHARED[slot] : null);
 
 /** O que uma peça pode fazer. Os primeiros mudam a ficha do herói; os outros agem durante a luta. */
 export const STAT_PERKS = ["atk", "hp", "crit", "haste", "dodge", "magic", "care", "tempo", "armor", "souls", "xp"] as const;

@@ -21,7 +21,7 @@ import { INKS } from "../src/lib/idle/treeIcons";
 import { JEWELS, JEWEL_SLOTS, type Worn } from "../src/lib/idle/jewels";
 import { PRICE, dayOf, nextStock, stockOf, type Offer } from "../src/lib/idle/shop";
 import { cleanSave, unfair } from "../src/lib/idle/fair";
-import { VAULT_MAX, unlockAll, buy, refusal, shelf, wearJewel, bagRoom, growPack, packCost, forget, learn, trainedOf, addLook, addLoot, equip, equipBest, newSave, parseSave, scrap, unequip, upgrade, wearLook, type Save } from "../src/lib/idle/save";
+import { VAULT_MAX, applyPlan, planBest, storedOf, unlockAll, buy, refusal, shelf, wearJewel, bagRoom, growPack, packCost, forget, learn, trainedOf, addLook, addLoot, equip, equipBest, newSave, parseSave, scrap, unequip, upgrade, wearLook, type Save } from "../src/lib/idle/save";
 
 const stats = { MIR: 85, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 };
 const team = (gear: Gear[] = [{}, {}, {}]): HeroBuild[] =>
@@ -608,6 +608,28 @@ describe("jogo idle: cosméticos", () => {
     expect(wearLook(s, 0, "face", "cap")).toBe(s);
     expect(wearLook(s, 2, "hat").worn).toEqual([{}, {}, {}]);
     expect(parseSave(JSON.stringify(s))).toEqual(s);
+  });
+
+  it("na cabeça e nas costas cabe uma coisa só: o cosmético guarda o equipamento, e o equipamento guarda o cosmético", () => {
+    const head: Item = { uid: 1, def: "rats:head", rarity: "arcanist", wave: 1, lvl: 0 }, base = { ...newSave(), best: 100, uid: 2, gear: [{ head }, {}, {}], looks: ["cap", "oni"] as LookKey[] };
+    const hat = wearLook(base, 0, "hat", "cap");
+    expect([hat.gear[0], hat.vault, hat.worn?.[0]]).toEqual([{}, [head], { hat: "cap" }]);
+    const back = equip(hat, 0, 1);
+    expect([back.gear[0], back.vault, back.worn?.[0]]).toEqual([{ head }, [], {}]);
+    expect(wearLook(base, 0, "face", "oni").gear[0]).toEqual({ head });
+    // save de antes da regra: fica o equipamento, e o boné continua na coleção
+    const old = parseSave(JSON.stringify({ ...base, worn: [{ hat: "cap", face: "oni" }, {}, {}] }));
+    expect([old.gear[0].head, old.worn?.[0], old.looks]).toEqual([head, { face: "oni" }, ["cap", "oni"]]);
+  });
+
+  it("equipar os melhores vale também para chapéu, costas, rosto e joias, sem repetir peça, e dá para preparar na luta", () => {
+    const s: Save = { ...newSave(), best: 200, uid: 3, gear: [{ head: { uid: 1, def: "rats:head", rarity: "initiate", wave: 1, lvl: 0 } }, {}, {}], looks: ["apple", "oni", "nose", "moon"], jewels: JEWELS.map((j) => j.key) };
+    const best = equipBest(s, team()), looks = best.worn!.flatMap((w) => Object.values(w)), gems = best.adorn!.flatMap((w) => Object.values(w));
+    expect([...looks].sort()).toEqual(["apple", "moon", "nose", "oni"]);
+    expect([gems.length, new Set(gems).size]).toEqual([6, 6]);
+    expect(storedOf(best).length + best.gear.flatMap((g) => Object.values(g)).length).toBe(1);
+    const later = applyPlan(parseSave(JSON.stringify(planBest(s, team())))).save;
+    expect([later.worn, later.adorn, later.outfit]).toEqual([best.worn, best.adorn, undefined]);
   });
 
   it("cosmético desconhecido no save sai sozinho, sem apagar o progresso", () => {

@@ -301,7 +301,7 @@ export class Game {
     this.run.bossDown = beaten;
     if (events.some((e) => e.t === "clear" || e.t === "wipe")) s = settle(s, Date.now(), true);
     // o time voltou: as trocas que a pessoa deixou preparadas acontecem agora
-    if (s.plan && events.some((e) => e.t === "wipe")) { const { save, done } = applyPlan(s); s = save; if (done) this.run.swapped = done; }
+    if ((s.plan || s.outfit) && events.some((e) => e.t === "wipe")) { const { save, done } = applyPlan(s); s = save; if (done) this.run.swapped = done; }
     this.save = s;
     this.luck(before);
     if (events.some((e) => e.t === "clear" || e.t === "wipe")) { this.store(events.some((e) => e.t === "wipe")); storeRun({ sim: this.sim, run: this.run, team: this.infos.map((i) => i.id).join() }); }

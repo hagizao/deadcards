@@ -1,7 +1,7 @@
 import { useId, useMemo, useRef, useState } from "react";
 import { useLocale, useT } from "../../lib/i18n";
 import { heroPower } from "../../lib/idle/engine";
-import { COSMETICS, isLookSlot, type LookSlot } from "../../lib/idle/cosmetics";
+import { COSMETICS, isLookSlot, rivalOf, seatOf, type LookSlot } from "../../lib/idle/cosmetics";
 import { drawHide } from "../../lib/idle/furnitureArt";
 import type { Game, HeroInfo, View } from "../../lib/idle/game";
 import { SLOTS, itemPower, setOf, slotOf, type Item, type Slot } from "../../lib/idle/items";
@@ -14,7 +14,7 @@ import { playSound } from "../../lib/idle/sound";
 import { lookIcon } from "../../lib/idle/sprites";
 import { IDLE } from "../../lib/idle/text";
 import { RARITY_KEYS } from "../../lib/rarityBands";
-import { SHELVES, lookTier, rankTier, rarityOf, type Shelf } from "../../lib/idle/view";
+import { SHELVES, lookTier, rankTier, rarityOf, shelfOf, type Filter, type Shelf } from "../../lib/idle/view";
 import { BulkDialog, TidyUp } from "./BulkDialog";
 import { carry, holdStill } from "./drag";
 import { CELLS, ItemCell } from "./ItemCell";
@@ -27,16 +27,13 @@ import { PixelButton } from "./pixel";
 import type { Pick } from "./TeamPanel";
 import { Texture } from "./Texture";
 
-/** O que a grade do inventário mostra. */
-export type Filter = Shelf | JewelSlot | LookSlot;
-
 const hide = (g: CanvasRenderingContext2D, box: { w: number; h: number }) => drawHide(g, box.w, box.h);
 
 /**
  * Tudo o que a pessoa tem, junto: equipamento, joias e cosméticos, com um filtro por tipo. Tocar num espaço do herói filtra o que serve nele.
  * A seta marca o equipamento que deixa o herói escolhido mais forte.
  */
-export function Bag({ game, view, heroes, picked, wide, shelf, onShelf, onPick, onShop }: { game: Game; /** Na tela grande do time: tudo à vista, com as fichas do lado. */ wide?: boolean; view: View; heroes: HeroInfo[]; picked: Pick; /** O que a grade mostra: um tipo de peça ou só o que serve num espaço de joia ou cosmético. */ shelf: Filter; onShelf: (f: Filter) => void; onPick: (p: Pick) => void; onShop: () => void }) {
+export function Bag({ game, view, heroes, picked, wide, shelf, onShelf, onPick, onShop }: { game: Game; /** Na tela grande do time: tudo à vista, com as fichas do lado. */ wide?: boolean; view: View; heroes: HeroInfo[]; picked: Pick; /** O que a grade mostra: um tipo de peça ou só o que serve num espaço de joia. */ shelf: Filter; onShelf: (f: Filter) => void; onPick: (p: Pick) => void; onShop: () => void }) {
   const t = useT(IDLE), locale = useLocale();
   const { save } = view, camp = view.phase === "dead", { hero, uid, key } = picked, info = heroes[hero];
   // com uma joia ou um cosmético escolhido, a ficha é a deles; o equipamento fica no espaço da arma, sem aparecer
@@ -52,7 +49,7 @@ export function Bag({ game, view, heroes, picked, wide, shelf, onShelf, onPick, 
   const items = useMemo(() => {
     const build = buildOf(save, info, hero), now = heroPower(build);
     // a ordem não depende do espaço escolhido, para os itens não trocarem de lugar a cada toque
-    return storedOf(save).map((item) => ({ item, delta: heroPower({ ...build, gear: { ...build.gear, [slotOf(item)]: item } }) - now }))
+    return storedOf(save).map((item) => ({ item, delta: heroPower({ ...build, gear: { ...build.gear, [slotOf(item)]: item }, look: { ...build.look, ...(rivalOf(slotOf(item)) && { [rivalOf(slotOf(item))!]: undefined }) } }) - now }))
       .sort((a, b) => SLOTS.indexOf(slotOf(a.item)) - SLOTS.indexOf(slotOf(b.item)) || itemPower(b.item) - itemPower(a.item) || a.item.uid - b.item.uid);
   }, [save, hero, info]);
   const fitting = items.filter((i) => slotOf(i.item) === slot).sort((a, b) => b.delta - a.delta);
@@ -69,7 +66,7 @@ export function Bag({ game, view, heroes, picked, wide, shelf, onShelf, onPick, 
   const pieces = useMemo(() => [
     ...JEWELS.map((j) => ({ key: j.key as string, slot: j.slot as JewelSlot | LookSlot, name: t.jewels[j.key], tier: rankTier(j.rank), icon: () => jewelIcon(j), mine: !!save.jewels?.includes(j.key) })),
     ...COSMETICS.map((c) => ({ key: c.key as string, slot: c.slot as JewelSlot | LookSlot, name: t.looks[c.key], tier: lookTier(c), icon: () => lookIcon(c), mine: !!save.looks?.includes(c.key) })),
-  ].filter((p) => (shelf === "all" ? p.mine : p.slot === shelf || (shelf === "jewel" && isJewelSlot(p.slot)) || (shelf === "look" && isLookSlot(p.slot)))).map((p) => ({ ...p, icon: p.icon() })), [t, save.jewels, save.looks, shelf]);
+  ].filter((p) => (shelf === "all" ? p.mine : (isLookSlot(p.slot) ? shelfOf(p.slot) === shelf : p.slot === shelf || shelf === "jewel"))).map((p) => ({ ...p, icon: p.icon() })), [t, save.jewels, save.looks, shelf]);
   const wearing = (s: JewelSlot | LookSlot) => (isJewelSlot(s) ? save.adorn?.[hero]?.[s] : save.worn?.[hero]?.[s]);
   /** A peça da ficha: a escolhida, a que o herói usa ali ou a última que a pessoa ganhou. */
   const gem = adorn && isJewelSlot(adorn) ? JEWELS.find((j) => j.key === (key ?? wearing(adorn))) ?? JEWELS.filter((j) => j.slot === adorn).sort((a, b) => Number(save.jewels?.includes(b.key) ?? 0) - Number(save.jewels?.includes(a.key) ?? 0))[0] : undefined;
@@ -89,8 +86,8 @@ export function Bag({ game, view, heroes, picked, wide, shelf, onShelf, onPick, 
     onPick({ hero: to, slot: slotOf(item), uid: camp ? undefined : item.uid });
   };
   const taken = open && relicTaken(save, hero, open.item);
-  const loose = isJewelSlot(shelf) ? t.jewelSlots[shelf] : isLookSlot(shelf) ? t.lookSlots[shelf] : null, title = loose ? loose.charAt(0).toLocaleUpperCase(locale) + loose.slice(1) : t.shelf[shelf as Shelf];
-  const gearShelf = shelf === "all" || (SLOTS as readonly string[]).includes(shelf), hint = shelf === "jewel" || isJewelSlot(shelf) ? t.jewel.hint : shelf === "look" || isLookSlot(shelf) ? t.look.hint : "";
+  const loose = isJewelSlot(shelf) ? t.jewelSlots[shelf] : null, title = loose ? loose.charAt(0).toLocaleUpperCase(locale) + loose.slice(1) : t.shelf[shelf as Shelf];
+  const gearShelf = shelf === "all" || (SLOTS as readonly string[]).includes(shelf), hint = shelf === "jewel" || isJewelSlot(shelf) ? t.jewel.hint : shelf === "face" || rivalOf(shelf) ? t.look.hint : "";
   const ruling = (
     <div className="flex flex-col gap-3 border-t-2 border-px-rim pt-3">
       <div className="flex flex-wrap items-center gap-3">
@@ -121,7 +118,7 @@ export function Bag({ game, view, heroes, picked, wide, shelf, onShelf, onPick, 
 
       <div className={`flex flex-wrap items-center justify-between gap-x-4 px-3 font-pixel text-pixel ${wide ? "" : "pt-3"}`}>
       <div role="group" aria-label={t.shelf.label} className="flex flex-wrap gap-x-1">
-        {SHELVES.map((k) => { const on = k === shelf || (k === "jewel" && isJewelSlot(shelf)) || (k === "look" && isLookSlot(shelf)); return (
+        {SHELVES.map((k) => { const on = k === shelf || (k === "jewel" && isJewelSlot(shelf)); return (
           <button key={k} type="button" aria-pressed={on} onClick={() => onShelf(k)} className={`min-h-11 cursor-pointer border-b-4 px-2.5 hover:text-dl-text focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-zinc-100 active:text-px-gold ${on ? "border-px-gold text-px-gold" : "border-transparent text-px-dim"}`}>{t.shelf[k]}</button>
         ); })}
       </div>
@@ -140,8 +137,8 @@ export function Bag({ game, view, heroes, picked, wide, shelf, onShelf, onPick, 
             </ItemCell>
           ))}
           {pieces.map((p) => (
-            <PieceCell key={p.key} piece={p} on={openPiece?.key === p.key} missing={isJewelSlot(p.slot) ? t.jewel.missing : t.look.missing} onClick={() => pick({ hero, slot: p.slot, key: p.key })} onDoubleClick={() => dress(hero, p.slot, p.key)}
-              onPointerDown={(e) => { if (camp) carry(e, { slot: p.slot, can: (to) => to !== "bag", drop: (to) => { if (to !== "bag") dress(to, p.slot, p.key); } }); }} />
+            <PieceCell key={`${p.slot}:${p.key}`} piece={p} on={openPiece?.key === p.key && adorn === p.slot} missing={isJewelSlot(p.slot) ? t.jewel.missing : t.look.missing} onClick={() => pick({ hero, slot: p.slot, key: p.key })} onDoubleClick={() => dress(hero, p.slot, p.key)}
+              onPointerDown={(e) => { if (camp) carry(e, { slot: seatOf(p.slot) ?? p.slot, can: (to) => to !== "bag", drop: (to) => { if (to !== "bag") dress(to, p.slot, p.key); } }); }} />
           ))}
         </ul>}
         {hint && <p className="font-pixel text-pixel text-pretty text-px-dim">{hint}</p>}
