@@ -17,7 +17,7 @@ Escrito em 2026-12-27. As cinco etapas foram construídas até 2026-12-28, só n
 | 9 | Cemitério | 300 | 815 a 930 | 105 a 252 h |
 | 10 | Central Park | infinitas | 870 em diante | 144 a 291 h |
 
-- **Chefão da semana:** curva de 800 a 930. Só o melhor dos três times simulados venceu, por volta de 160 h; joias e lendários, que a simulação não usa, adiantam isso.
+- **Chefão da semana:** curva de 800 a 930. Os dois Patronos abrem com o mesmo escudo (8%), então a semana não muda a dificuldade. Na simulação, quem já chegou ao último local (por volta de 215 h) vence quase sempre, em cerca de 1 minuto; às 170 h ninguém vence; joias e lendários, que a simulação não usa, adiantam isso.
 - **Estilhaços:** o desmanche ficou cinco vezes mais raro (Archon 1 em 50.000, Oracle 1 em 12.500, Ascendant 1 em 2.500). Em 200 h ele rende por volta de um estilhaço e meio, e os lendários que caem inteiros dão os outros. O certo vem do chefão da semana.
 - **Luta de chefão de local:** 15 a 40 segundos, com teto de dano por segundo para ele usar os golpes.
 

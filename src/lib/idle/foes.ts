@@ -196,8 +196,8 @@ export const BOSS_PLAN: Record<BossKey, BossPlan> = {
   pardoner: { hp: 500, atk: 7.6, every: 13, range: 118, speed: 2.2, moves: ["bats", "drain"], last: "mesmer", marks: [0.6, 0.3], call: "gargoyle" },
   adversary: { hp: 560, atk: 7.8, every: 16, range: 132, speed: 1.6, shield: 0.1, moves: ["tentacles", "darkness"], last: "whirl", marks: [0.65, 0.3], call: "spawn" },
   lich: { hp: 530, atk: 7.6, every: 15, range: 126, speed: 1.8, shield: 0.12, moves: ["curse", "raise"], last: "jars", marks: [0.65, 0.3], call: "risen" },
-  king: { hp: 600, atk: 8.2, every: 15, range: 124, speed: 1.8, shield: 0.12, moves: ["gore", "pyre", "court"], last: "splinters", marks: [0.65, 0.35], call: "trooper" },
-  mother: { hp: 600, atk: 8, every: 16, range: 130, speed: 1.7, shield: 0.15, moves: ["shards", "blueflame", "petrify"], last: "shatter", marks: [0.65, 0.35], call: "rift" },
+  king: { hp: 600, atk: 8.2, every: 15, range: 124, speed: 1.8, shield: 0.08, moves: ["gore", "pyre", "court"], last: "splinters", marks: [0.65, 0.35], call: "trooper" },
+  mother: { hp: 600, atk: 8, every: 16, range: 130, speed: 1.7, shield: 0.08, moves: ["shards", "blueflame", "petrify"], last: "shatter", marks: [0.65, 0.35], call: "rift" },
   troubadour: { hp: 480, atk: 7, every: 11, range: 122, speed: 2.2, moves: ["serenade", "crows"], marks: [0.6, 0.3], call: "stagehand" },
 };
 export const isBig = (kind: string): kind is BossKey => kind in BOSS_PLAN;
