@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "motion/react";
-import { Suspense, lazy, useDeferredValue, useEffect, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { ProfileSkeleton } from "../components/Skeleton";
 import { Achievements } from "../components/Achievements";
 import { ArtistAdminPanel, ArtistShowcase } from "../components/ArtistArea";
@@ -12,6 +12,8 @@ import { POSITIONS, STAT_KEYS, calculateOVR, getPlayerOvr, teamOf, useLabel } fr
 import { useData } from "../lib/data";
 import { strings, useLocale, useT } from "../lib/i18n";
 import { STAT_ABBR } from "../lib/statNames";
+import type { StudioTab } from "../lib/idle/flairText";
+import type { Front, Showcase } from "../lib/idle/front";
 import { MAX_FAVORITES, PROFILE_ART_PATH, PROFILE_CARD_PATH, PROFILE_NAME_MAX, profilePlayer, profileUrl, summarizeCollection, type ProfileCard, type ProfileCardState, type ProfileLook, type PublicProfile } from "../lib/profile";
 import { FRAME_PRESETS, cardOutline, getCardTier } from "../lib/rarity";
 import { useMyCards } from "../lib/myCards";
@@ -26,6 +28,8 @@ const flair = () => import("../components/ProfileFlair");
 const ProfileCardDress = lazy(() => flair().then((m) => ({ default: m.ProfileCardDress })));
 const ProfileFrame = lazy(() => flair().then((m) => ({ default: m.ProfileFrame })));
 const ProfileTitle = lazy(() => flair().then((m) => ({ default: m.ProfileTitle })));
+// o painel de personalizar traz o progresso do jogo: só baixa quando a pessoa abre
+const ProfileStudio = lazy(() => import("../components/idle/ProfileStudio").then((m) => ({ default: m.ProfileStudio })));
 const ProfileShowcase = lazy(() => flair().then((m) => ({ default: m.ProfileShowcase })));
 
 const S = strings({
@@ -113,8 +117,14 @@ function issueOf(error: unknown): Issue {
   return (ISSUES as string[]).includes(code) ? code as Issue : "unavailable";
 }
 
+/** Leva a página até o que a aba do painel muda, para a prévia ficar à vista. */
+const reveal = (tab: StudioTab) => {
+  const at = tab === "marks" ? document.getElementById("profile-game") : tab === "fx" || tab === "mount" ? document.getElementById("profile-card") : null, behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  if (at) at.scrollIntoView({ behavior, block: "start" }); else scrollTo({ top: 0, behavior });
+};
+
 /** `onLook`: avisa como é o perfil aberto, para o fundo do site ficar em grafite (artista) ou dar lugar ao que a pessoa escolheu. */
-export function Profile({ userId, onOpenCard, onRedeem, onLook, onPlay }: { userId: string; onOpenCard: (id: string) => void; onRedeem: () => void; onLook: (look: ProfileLook) => void; /** Abre o Cards Game; `edit` já na tela de personalizar o perfil. */ onPlay: (edit: boolean) => void }) {
+export function Profile({ userId, onOpenCard, onRedeem, onLook, onPlay }: { userId: string; onOpenCard: (id: string) => void; onRedeem: () => void; onLook: (look: ProfileLook) => void; /** Abre o Cards Game. */ onPlay: () => void }) {
   const t = useT(S);
   const { me, settings, heroArt } = useData();
   const [profile, setProfile] = useState<PublicProfile>();
@@ -122,6 +132,11 @@ export function Profile({ userId, onOpenCard, onRedeem, onLook, onPlay }: { user
   const [editing, setEditing] = useState(false);
   const [copy, setCopy] = useState<"copied" | "copyFailed">();
   const cardRef = useRef<HTMLDivElement>(null);
+
+  // personalizar: a página mostra na hora o que a pessoa usa e, em `trial`, a peça que ela só está provando
+  const [styling, setStyling] = useState(false), [trial, setTrial] = useState<Front | null>(null);
+  const onShow = useCallback((idle: Showcase) => setProfile((p) => p && { ...p, idle }), []);
+  const stopStyling = useCallback(() => setStyling(false), []);
 
   const [version, setVersion] = useState(0);
   useEffect(() => {
@@ -135,7 +150,7 @@ export function Profile({ userId, onOpenCard, onRedeem, onLook, onPlay }: { user
     return () => controller.abort();
   }, [userId, version]);
 
-  const isArtist = !!profile?.artist, bg = profile?.idle?.front.bg;
+  const isArtist = !!profile?.artist, worn = trial ?? profile?.idle?.front, bg = worn?.bg;
   useEffect(() => {
     onLook({ artist: isArtist, bg });
     return () => onLook({ artist: false });
@@ -155,7 +170,7 @@ export function Profile({ userId, onOpenCard, onRedeem, onLook, onPlay }: { user
   // atrás da ficha: a arte própria da carta (artistas) ou, sem ela, a arte do herói
   const art = card?.art ?? (card && heroArt(card.hero));
   // ficha do dossiê: foto 3×4 com carimbo, número da ficha à máquina de escrever, nome em destaque
-  const front = profile.idle?.front ?? {};
+  const front = worn ?? {};
   // com moldura do jogo, a foto tem um tamanho só, para cair certa nos pontos dela
   const photoSize = front.frame ? "w-20" : "w-16 sm:w-20";
   const photo = profile.image
@@ -186,10 +201,11 @@ export function Profile({ userId, onOpenCard, onRedeem, onLook, onPlay }: { user
     </div>
   );
 
+  const style = () => { setStyling(true); reveal("bg"); };
   const cardBlock = (
     <>
       {card && (
-        <div className={`max-w-full ${front.mount ? "py-11" : front.fx ? "py-5" : ""}`}>
+        <div id="profile-card" className={`max-w-full scroll-mt-20 ${front.mount ? "py-11" : front.fx ? "py-5" : ""}`}>
         <div className="relative isolate w-fit max-w-full">
           {tier && (front.fx || front.mount) && <Suspense><ProfileCardDress fx={front.fx} mount={front.mount} outline={cardOutline(tier)} /></Suspense>}
           <div ref={cardRef}><Card player={profilePlayer(card)} /></div>
@@ -261,7 +277,8 @@ export function Profile({ userId, onOpenCard, onRedeem, onLook, onPlay }: { user
         </div>
       )}
 
-      {(profile.idle || owner) && <Suspense><ProfileShowcase show={profile.idle ?? null} owner={owner} onPlay={() => onPlay(false)} onEdit={() => onPlay(true)} /></Suspense>}
+      {styling && owner && <Suspense><ProfileStudio onShow={onShow} onTry={setTrial} onTab={reveal} onClose={stopStyling} /></Suspense>}
+      {(profile.idle || owner) && <Suspense><ProfileShowcase show={profile.idle ?? null} owner={owner} onPlay={onPlay} onEdit={style} /></Suspense>}
       {me?.admin && <ArtistAdminPanel userId={profile.id} onChanged={() => setVersion((v) => v + 1)} />}
       {profile.artist && <Achievements ids={profile.cards} profileCard={!!profile.card} favorites={profile.favorites.length} streak={profile.streak} game={profile.idle?.feats} collapsible seenKey={owner ? `achievements-seen:${profile.id}` : undefined} />}
       <ProfileFavorites ids={profile.cards} profileFavorites={profile.favorites} owner={owner} onOpenCard={onOpenCard} />

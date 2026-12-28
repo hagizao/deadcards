@@ -53,11 +53,11 @@ import { shelfOf, type Filter } from "../lib/idle/view";
 import { useMyCards } from "../lib/myCards";
 
 /**
- * Jogo idle (/idle, "Cards Game" no menu): três cartas viram bonecos em pixel e lutam sozinhas contra ondas sem fim.
+ * Jogo idle (/game, "Cards Game" no menu): três cartas viram bonecos em pixel e lutam sozinhas contra ondas sem fim.
  * O progresso fica neste navegador e, com login, na conta (lib/idle/sync.ts). Regras em lib/idle.
  */
 
-export function Idle({ onOpenCard, studio, onStudio, onProfile }: { onOpenCard: (id: string) => void; /** Abre já em Meu perfil: quem veio da página de perfil. */ studio?: boolean; onStudio: (open: boolean) => void; /** Vai para a página de perfil de quem está logado. */ onProfile?: () => void }) {
+export function Idle({ onOpenCard, onProfile }: { onOpenCard: (id: string) => void; /** Vai para a página de perfil de quem está logado. */ onProfile?: () => void }) {
   const t = useT(IDLE);
   const locale = useLocale();
   const { players } = useData(), { owned } = useMyCards();
@@ -81,7 +81,7 @@ export function Idle({ onOpenCard, studio, onStudio, onProfile }: { onOpenCard: 
   // recolhido, sobra só a seta; com a gaveta aberta as abas voltam, porque são elas que a fecham
   const aside = drawer === "formation", big = useMedia("(min-width: 80rem)"), broad = useMedia("(min-width: 48rem)");
   const folded = prefs.folded && !drawer;
-  const [open, setOpen] = useState<"settings" | "giveUp" | "tree" | "shop" | "forge" | "goals" | "chest" | "rank" | "map" | "studio" | null>(studio ? "studio" : null);
+  const [open, setOpen] = useState<"settings" | "giveUp" | "tree" | "shop" | "forge" | "goals" | "chest" | "rank" | "map" | "studio" | null>(null);
   const [training, setTraining] = useState(false);
 
   const [sheet, setSheet] = useState<number | null>(null);
@@ -276,7 +276,7 @@ export function Idle({ onOpenCard, studio, onStudio, onProfile }: { onOpenCard: 
       <PieceToast fresh={view.fresh} />
       <PlaceToast opened={view.opened} />
       <FlairToast gift={view.gift} />
-      {open === "studio" && <StudioDialog game={game} view={view} guest={guest} onProfile={onProfile && (() => { leaveFull(); onStudio(false); void sync.flush().then(onProfile); })} onClose={() => { onStudio(false); setOpen(null); }} />}
+      {open === "studio" && <StudioDialog game={game} view={view} guest={guest} onProfile={onProfile && (() => { leaveFull(); void sync.flush().then(onProfile); })} onClose={() => setOpen(null)} />}
       {open === "map" && <JourneyDialog game={game} view={view} onStart={travel} onClose={() => setOpen(null)} />}
       {open === "goals" && <GoalsDialog game={game} view={view} onClose={() => setOpen(null)} />}
       {open === "chest" && <ChestDialog game={game} view={view} onClose={() => setOpen(null)} />}

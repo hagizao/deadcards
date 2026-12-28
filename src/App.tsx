@@ -262,8 +262,6 @@ function Shell() {
   // o endereço de entrada decide a tela: aba, perfil, time ou carta aberta (links compartilhados)
   const [start] = useState(() => parseRoute(location.pathname));
   const [profileId, setProfileId] = useState(start.profile);
-  // o jogo abre já em "Meu perfil" para quem veio da página de perfil personalizar
-  const [studio, setStudio] = useState(false);
   const [look, setLook] = useState<ProfileLook>({ artist: false });
   const [tab, setTab] = useState<Tab>(start.tab);
   // direção da troca de aba, derivada durante a renderização (padrão do React para "valor anterior")
@@ -372,13 +370,13 @@ function Shell() {
             {tab === "collection" && <Collection onOpenCard={setSpotlight} />}
             {tab === "redeem" && <Redeem onOpenCard={setSpotlight} />}
             {tab === "compare" && <Lab sub={lab ?? "dream"} squad={squad} onSub={(s) => { setSquad(undefined); setLab(s === "compare" ? "compare" : undefined); }} onSquadEdit={() => setSquad(undefined)} onOpenCard={setSpotlight} />}
-            {tab === "profile" && profileId && <Profile key={profileId} userId={profileId} onOpenCard={setSpotlight} onRedeem={() => setTab("redeem")} onLook={setLook} onPlay={(edit) => { setStudio(edit); setTab("idle"); }} />}
+            {tab === "profile" && profileId && <Profile key={profileId} userId={profileId} onOpenCard={setSpotlight} onRedeem={() => setTab("redeem")} onLook={setLook} onPlay={() => setTab("idle")} />}
             {tab === "settings" && me && <Settings link={linkResult} />}
             {tab === "art" && me && <ArtSubmit />}
             {tab === "editor" && me?.admin && <Editor editId={editId} onEditId={setEditId} />}
             {(tab === "privacy" || tab === "terms") && <Legal page={tab} />}
             {tab === "feedback" && <Feedback />}
-            {tab === "idle" && <Suspense><Idle onOpenCard={setSpotlight} studio={studio} onStudio={setStudio} onProfile={me ? () => openProfile(me.handle ?? me.id) : undefined} /></Suspense>}
+            {tab === "idle" && <Suspense><Idle onOpenCard={setSpotlight} onProfile={me ? () => openProfile(me.handle ?? me.id) : undefined} /></Suspense>}
           </motion.div>
       </main>
       </div>

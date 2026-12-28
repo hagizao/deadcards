@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useLocale, useT } from "../../lib/i18n";
 import { FORGE } from "../../lib/idle/forge";
 import { FLAIRS, LEGEND_BG, PLACE_BGS, TROPHIES, type FlairId, type FlairKind } from "../../lib/idle/flair";
@@ -18,15 +18,23 @@ import { usePixelScene, type SceneBox } from "./usePixelScene";
 import { WoodDialog } from "./WoodDialog";
 
 const TABS: StudioTab[] = ["bg", "fx", "mount", "frame", "title", "ink", "marks"];
+const NONE: Front = {};
 type Piece = { key: string; name: string; icon: string; rank?: number; own: boolean; how: string; legend?: boolean };
 
-/** Meu perfil: o que a pessoa usa na página dela, com uma prova em cima. Um clique usa a peça, outro tira. */
+/** Meu perfil, dentro do jogo. Na página de perfil o mesmo miolo abre num painel (ProfileStudio). */
 export function StudioDialog({ game, view, guest, onProfile, onClose }: { game: Game; view: View; guest: boolean; onProfile?: () => void; onClose: () => void }) {
-  const t = useT(IDLE), s = t.studio, locale = useLocale(), { save } = view, front = save.front ?? {};
+  const s = useT(IDLE).studio;
+  return <WoodDialog wide title={s.title} aside={onProfile && <PixelButton onClick={onProfile}>{s.view}</PixelButton>} onClose={onClose}><Studio game={game} view={view} guest={guest} /></WoodDialog>;
+}
+
+/** O que a pessoa usa na página dela. Um clique usa a peça, outro tira. Com `onTry`, quem mostra a prova é a página, e o miolo fica numa coluna só. */
+export function Studio({ game, view, guest, onTry, onTab }: { game: Game; view: View; guest: boolean; /** A peça que a pessoa ainda não tem e está provando, já somada ao resto; `null` quando não há. */ onTry?: (front: Front | null) => void; onTab?: (tab: StudioTab) => void }) {
+  const t = useT(IDLE), s = t.studio, locale = useLocale(), { save } = view, front = save.front ?? NONE;
   const [tab, setTab] = useState<StudioTab>("bg"), [picked, setPicked] = useState<string | null>(null);
   const kind = tab === "title" || tab === "marks" || tab === "ink" ? null : tab, list = kind ? piecesOf(kind) : [], open = list.find((p) => p.key === picked);
   // a peça que ainda falta aparece na prova, sem entrar no perfil
-  const trying = !!open && !open.own;
+  const trying = !!open && !open.own, trial = trying ? open.key : null;
+  useEffect(() => { onTry?.(trial && kind ? { ...front, [kind]: trial } : null); }, [onTry, kind, trial, front]);
   const total = tab === "title" ? TITLES.length : tab === "marks" ? FRONT_MARKS : list.length, got = tab === "title" ? TITLES.filter((k) => hasTitle(save, k)).length : tab === "marks" ? shownMarks(save).length : list.filter((p) => p.own).length;
 
   function howTo(id: FlairId) {
@@ -43,56 +51,54 @@ export function StudioDialog({ game, view, guest, onProfile, onClose }: { game: 
   }
   const use = (k: FlairKind, p: Piece) => { setPicked(p.key); if (p.own) { game.tidy((x) => wearFront(x, k, p.key as Front[FlairKind])); playSound("pop"); } };
   return (
-    <WoodDialog wide title={s.title} aside={onProfile && <PixelButton onClick={onProfile}>{s.view}</PixelButton>} onClose={onClose}>
-      <div className="flex min-h-0 flex-1 flex-col gap-5 max-lg:shrink-0 lg:flex-row">
-        <div className="flex flex-col gap-3 lg:w-[40%] lg:shrink-0">
-          <Preview front={trying ? { ...front, [kind!]: open!.key } : front} trying={trying} />
-          <div role="status" className="flex min-h-34 flex-col gap-2 p-4 pixel-slot">
-            {open && kind ? <>
-              <p className="flex flex-wrap gap-x-3"><span style={{ color: open.rank === undefined ? "var(--color-px-gold)" : rankTier(open.rank).c }}>{open.name}</span>{open.rank !== undefined && <span className="text-px-dim">{rankTier(open.rank).name}</span>}</p>
-              <p className="text-pretty text-px-dim">{open.own ? (front[kind] === open.key ? s.using : s.yours) : `${s.locked}. ${open.how}.`}</p>
-              {open.legend && !open.own && (
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                  <PixelButton gold disabled={!canForgeBg(save)} onClick={() => { game.tidy(forgeBg); playSound("cosmetic"); }}>{s.make}</PixelButton>
-                  <p className="flex items-center gap-2" aria-label={s.cost(`${save.shards ?? 0}/${FORGE.shards}`, `${(save.iron ?? 0).toLocaleString(locale)}/${FORGE.iron.toLocaleString(locale)}`)}><Shard />{save.shards ?? 0}/{FORGE.shards}<Iron />{(save.iron ?? 0).toLocaleString(locale)}/{FORGE.iron.toLocaleString(locale)}</p>
-                </div>
-              )}
-            </> : <p className="text-pretty text-px-dim">{s.hint[tab]}</p>}
-            {guest && <p className="text-pretty text-px-apple-light">{s.guest}</p>}
-          </div>
-        </div>
-
-        <div className="flex min-w-0 flex-1 flex-col gap-3 lg:min-h-0">
-          <div role="group" aria-label={s.title} className="flex flex-wrap items-center gap-2">
-            {TABS.map((k) => <PixelButton key={k} pressed={k === tab} onClick={() => { setTab(k); setPicked(null); }}>{s.tabs[k]}</PixelButton>)}
-            {tab !== "ink" && <span className="ml-auto text-px-dim">{s.owned(got, total)}</span>}
-          </div>
-          <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain">
-            {kind ? (
-              <ul className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3 p-1">
-                {list.map((p) => (
-                  <li key={p.key} className="flex"><Choice on={front[kind] === p.key} own={p.own} label={`${p.name}, ${p.own ? s.yours : s.locked}`} color={p.rank === undefined ? undefined : rankTier(p.rank).c} onClick={() => use(kind, p)}>
-                    <img src={p.icon} alt="" className={`size-22 pixelated ${p.own ? "" : "opacity-45 grayscale"}`} /><span className="text-balance">{p.name}</span>
-                  </Choice></li>
-                ))}
-              </ul>
-            ) : tab === "ink" ? <InkPicker value={front.ink} onPick={(ink) => { game.tidy((x) => wearFront({ ...x, front: { ...x.front, ink: undefined } }, "ink", ink)); playSound("pop"); }} /> : (
-              <ul className="grid gap-3 p-1 sm:grid-cols-2">
-                {tab === "title" ? TITLES.map((k) => { const own = hasTitle(save, k); return (
-                  <li key={k} className="flex"><Choice row on={front.title === k} own={own} label={`${t.titles[k]}, ${t.earn[k]}`} onClick={() => { if (own) { game.tidy((x) => wearFront(x, "title", k)); playSound("pop"); } }}>
-                    <TitlePlate title={k} dim={!own} /><span className="text-pretty text-px-dim">{t.earn[k]}</span>
-                  </Choice></li>
-                ); }) : MARKS.map((k) => { const own = markReached(save, k) > 0, text = t.goals.mark[k](markValue(save, k).toLocaleString(locale)); return (
-                  <li key={k} className="flex"><Choice row on={shownMarks(save).includes(k)} own={own} label={t.marks[k]} onClick={() => { if (own) { game.tidy((x) => pinMark(x, k)); playSound("pop"); } }}>
-                    <span className={own ? "text-px-gold" : "text-px-dim"}>{t.marks[k]}</span><span className="text-px-dim">{own ? markValue(save, k).toLocaleString(locale) : text}</span>
-                  </Choice></li>
-                ); })}
-              </ul>
+    <div className={onTry ? "flex min-h-0 flex-1 flex-col-reverse gap-3" : "flex min-h-0 flex-1 flex-col gap-5 max-lg:shrink-0 lg:flex-row"}>
+      <div className={onTry ? "shrink-0" : "flex flex-col gap-3 lg:w-[40%] lg:shrink-0"}>
+        {!onTry && <Preview front={trying ? { ...front, [kind!]: open!.key } : front} trying={trying} />}
+        <div role="status" className={`flex ${onTry ? `max-lg:py-2 lg:min-h-24 ${open || guest ? "" : "max-lg:hidden"}` : "min-h-34"} flex-col gap-2 p-4 pixel-slot`}>
+          {open && kind ? <>
+            <p className="flex flex-wrap gap-x-3"><span style={{ color: open.rank === undefined ? "var(--color-px-gold)" : rankTier(open.rank).c }}>{open.name}</span>{open.rank !== undefined && <span className="text-px-dim">{rankTier(open.rank).name}</span>}</p>
+            <p className="text-pretty text-px-dim">{open.own ? (front[kind] === open.key ? s.using : s.yours) : `${s.locked}. ${open.how}.`}</p>
+            {open.legend && !open.own && (
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                <PixelButton gold disabled={!canForgeBg(save)} onClick={() => { game.tidy(forgeBg); playSound("cosmetic"); }}>{s.make}</PixelButton>
+                <p className="flex items-center gap-2" aria-label={s.cost(`${save.shards ?? 0}/${FORGE.shards}`, `${(save.iron ?? 0).toLocaleString(locale)}/${FORGE.iron.toLocaleString(locale)}`)}><Shard />{save.shards ?? 0}/{FORGE.shards}<Iron />{(save.iron ?? 0).toLocaleString(locale)}/{FORGE.iron.toLocaleString(locale)}</p>
+              </div>
             )}
-          </div>
+          </> : <p className="text-pretty text-px-dim">{s.hint[tab]}</p>}
+          {guest && <p className="text-pretty text-px-apple-light">{s.guest}</p>}
         </div>
       </div>
-    </WoodDialog>
+
+      <div className={`flex min-w-0 flex-1 flex-col gap-3 ${onTry ? "min-h-0" : "lg:min-h-0"}`}>
+        <div role="group" aria-label={s.title} className={onTry ? "flex shrink-0 items-center gap-2 p-1 max-lg:overflow-x-auto max-lg:*:shrink-0 lg:flex-wrap" : "flex flex-wrap items-center gap-2"}>
+          {TABS.map((k) => <PixelButton key={k} pressed={k === tab} onClick={() => { setTab(k); setPicked(null); onTab?.(k); }}>{s.tabs[k]}</PixelButton>)}
+          {tab !== "ink" && <span className="ml-auto text-px-dim">{s.owned(got, total)}</span>}
+        </div>
+        <div className={onTry ? "@container min-h-0 flex-1 overflow-y-auto overscroll-contain" : "lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain"}>
+          {kind ? (
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3 p-1">
+              {list.map((p) => (
+                <li key={p.key} className="flex"><Choice on={front[kind] === p.key} own={p.own} label={`${p.name}, ${p.own ? s.yours : s.locked}`} color={p.rank === undefined ? undefined : rankTier(p.rank).c} onClick={() => use(kind, p)}>
+                  <img src={p.icon} alt="" className={`size-22 pixelated ${p.own ? "" : "opacity-45 grayscale"}`} /><span className="text-balance">{p.name}</span>
+                </Choice></li>
+              ))}
+            </ul>
+          ) : tab === "ink" ? <InkPicker value={front.ink} onPick={(ink) => { game.tidy((x) => wearFront({ ...x, front: { ...x.front, ink: undefined } }, "ink", ink)); playSound("pop"); }} /> : (
+            <ul className={`grid gap-3 p-1 ${onTry ? "@xl:grid-cols-2" : "sm:grid-cols-2"}`}>
+              {tab === "title" ? TITLES.map((k) => { const own = hasTitle(save, k); return (
+                <li key={k} className="flex"><Choice row on={front.title === k} own={own} label={`${t.titles[k]}, ${t.earn[k]}`} onClick={() => { if (own) { game.tidy((x) => wearFront(x, "title", k)); playSound("pop"); } }}>
+                  <TitlePlate title={k} dim={!own} /><span className="text-pretty text-px-dim">{t.earn[k]}</span>
+                </Choice></li>
+              ); }) : MARKS.map((k) => { const own = markReached(save, k) > 0, text = t.goals.mark[k](markValue(save, k).toLocaleString(locale)); return (
+                <li key={k} className="flex"><Choice row on={shownMarks(save).includes(k)} own={own} label={t.marks[k]} onClick={() => { if (own) { game.tidy((x) => pinMark(x, k)); playSound("pop"); } }}>
+                  <span className={own ? "text-px-gold" : "text-px-dim"}>{t.marks[k]}</span><span className="text-px-dim">{own ? markValue(save, k).toLocaleString(locale) : text}</span>
+                </Choice></li>
+              ); })}
+            </ul>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 
