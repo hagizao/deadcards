@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef } from "react";
 import { useT } from "../../lib/i18n";
 import type { View } from "../../lib/idle/game";
 import { drawOutcome, type Outcome } from "../../lib/idle/outcomeArt";
-import { BOSS_EVERY, PLACES } from "../../lib/idle/places";
+import { bigBoss, bigEvery } from "../../lib/idle/engine";
+import { PARK, PLACES } from "../../lib/idle/places";
 import { drawPostcard, POSTCARD } from "../../lib/idle/postcard";
 import type { HeroSkin } from "../../lib/idle/render";
 import { cosmetic } from "../../lib/idle/cosmetics";
@@ -23,20 +24,20 @@ export function OutcomeArt({ place, how, skins, foe, className = "" }: Outcome &
 
 const Skull = ({ on }: { on: boolean }) => <svg viewBox="0 0 7 7" aria-hidden className={`size-5.25 shrink-0 ${on ? "fill-px-gold" : "fill-px-rim"}`} shapeRendering="crispEdges"><path d="M1 0h5v1h1v3H6v1H5v2H2V5H1V4H0V1h1zM1 2v1h2V2zm3 0v1h2V2z" fillRule="evenodd" /></svg>;
 
-/** Até onde o time chegou no local, com um risco em cada chefão do caminho. No último, que não acaba, conta só até o próximo. */
+/** Até onde o time chegou no local, com um risco em cada chefão do caminho. No infinito, conta só até o próximo. */
 export function Road({ place, to }: { place: number; to: number }) {
-  const t = useT(IDLE), { waves, boss } = PLACES[place], endless = !Number.isFinite(waves);
-  const end = endless ? Math.ceil(Math.max(1, to) / BOSS_EVERY) * BOSS_EVERY : waves, from = endless ? end - BOSS_EVERY : 0, share = Math.min(1, (to - from) / (end - from)), left = end - to;
+  const t = useT(IDLE), { waves, endless } = PLACES[place], every = bigEvery(place);
+  const end = endless ? Math.ceil(Math.max(1, to) / every) * every : waves, from = endless ? end - every : 0, share = Math.min(1, (to - from) / (end - from)), left = end - to;
   return (
     <div className="flex flex-col gap-2">
       <p className="text-dl-text">{t.map.reached(to, endless ? 0 : waves)}</p>
       <div aria-hidden className="flex items-center gap-3">
         <span className="relative h-3 flex-1 bg-px-ink"><span className="block h-full origin-left bg-px-gold" style={{ transform: `scaleX(${share})` }} />
-          {Array.from({ length: Math.ceil((end - from) / BOSS_EVERY) - 1 }, (_, i) => <span key={i} className="absolute inset-y-0 w-0.75 bg-px-rim" style={{ left: `${(((i + 1) * BOSS_EVERY) / (end - from)) * 100}%` }} />)}
+          {Array.from({ length: Math.ceil((end - from) / every) - 1 }, (_, i) => <span key={i} className="absolute inset-y-0 w-0.75 bg-px-rim" style={{ left: `${(((i + 1) * every) / (end - from)) * 100}%` }} />)}
         </span>
         <Skull on={left <= 0} />
       </div>
-      <p className="text-pretty text-px-dim">{left > 0 ? t.outcome.missing(t.waves(left), endless ? undefined : bossName(t, boss)) : t.outcome.facing}</p>
+      <p className="text-pretty text-px-dim">{left > 0 ? t.outcome.missing(t.waves(left), bossName(t, bigBoss(place, end))) : t.outcome.facing}</p>
     </div>
   );
 }
@@ -59,7 +60,7 @@ export function VictoryPanel({ victory, skins, onGo, onHome }: { victory: NonNul
       <div className="grid gap-5 @2xl:grid-cols-2">
         <div className="flex min-w-0 items-start gap-4">
           <Ahead place={next} />
-          <div className="flex min-w-0 flex-col gap-1"><p className="text-px-gold">{next === place ? o.again : first ? o.fresh : o.next}</p><p className="text-pretty text-dl-text">{name}</p><p className="text-px-dim">{Number.isFinite(PLACES[next].waves) ? t.map.waves(PLACES[next].waves) : t.map.endless}</p></div>
+          <div className="flex min-w-0 flex-col gap-1"><p className="text-px-gold">{first && next === place && place === PARK ? o.finish : next === place ? o.again : first ? o.fresh : o.next}</p><p className="text-pretty text-dl-text">{name}</p><p className="text-px-dim">{t.map.waves(PLACES[next].waves)}</p></div>
         </div>
         {items.length + looks.length > 0 && (
           <div className="flex min-w-0 flex-col gap-3">

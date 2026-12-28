@@ -8,7 +8,7 @@ import { createRenderer, short, type HeroSkin } from "../../lib/idle/render";
 import { usePrefs } from "../../lib/idle/prefs";
 import { VIEW_H } from "../../lib/idle/scenes";
 import { playSound, soundOf } from "../../lib/idle/sound";
-import { PLACES, spotLabel } from "../../lib/idle/places";
+import { ENDLESS, PLACES, spotLabel } from "../../lib/idle/places";
 import { IDLE, bossName, placeNames, runSpot } from "../../lib/idle/text";
 import { lookTier, rarityOf, slotFrame } from "../../lib/idle/view";
 import { cosmetic } from "../../lib/idle/cosmetics";
@@ -47,8 +47,8 @@ export function Stage({ game, view, skins, names, levels, shares, aside, full, m
       if (sim !== game.getSim()) { sim = game.getSim(); renderer.reset(); }
       const heroes = sim.units;
       for (const e of events) { const key = soundOf(e, (id) => heroes.some((u) => u.id === id && u.side === "hero")); if (key) playSound(key); }
-      const { far, souls } = game.save;
-      renderer.frame(sim, events, dt, live.current.skins, { best: spotLabel(far ?? 0), souls, names: live.current.names, levels: live.current.levels, shares: live.current.shares, goal: live.current.goal ?? undefined, covered: live.current.aside && win.matchMedia("(min-width: 80rem)").matches ? 496 / el.clientWidth : 0 });
+      const { far, endless, souls } = game.save;
+      renderer.frame(sim, events, dt, live.current.skins, { best: sim.place === ENDLESS ? String(endless ?? 0) : spotLabel(far ?? 0), souls, names: live.current.names, levels: live.current.levels, shares: live.current.shares, goal: live.current.goal ?? undefined, covered: live.current.aside && win.matchMedia("(min-width: 80rem)").matches ? 496 / el.clientWidth : 0 });
       raf = win.requestAnimationFrame(loop);
     };
     raf = win.requestAnimationFrame(loop);
@@ -84,7 +84,7 @@ export function Stage({ game, view, skins, names, levels, shares, aside, full, m
 
       <dl className="sr-only">
         <dt>{t.wave(view.wave)}</dt><dd>{t.scenes[view.scene]}</dd>
-        <dt>{t.best}</dt><dd>{spotLabel(save.far ?? 0)}</dd>
+        <dt>{t.best}</dt><dd>{view.place === ENDLESS ? t.wave(save.endless ?? 0) : spotLabel(save.far ?? 0)}</dd>
         <dt>{t.souls}</dt><dd>{save.souls}{goal && !camp && `. ${goal}`}</dd>
         {names.map((name, i) => levels[i] && <Fragment key={i}><dt>{name}</dt><dd>{t.level.name(levels[i])}, {Math.floor((shares[i] ?? 0) * 100)}%</dd></Fragment>)}
         {boss && <><dt>{bossName(t, boss.key)}</dt><dd>{Math.round((boss.hp / boss.maxHp) * 100)}%{boss.maxShield > 0 && `, ${t.shield} ${Math.round((boss.shield / boss.maxShield) * 100)}%`}</dd></>}
@@ -147,7 +147,7 @@ export function Stage({ game, view, skins, names, levels, shares, aside, full, m
       {camp && (
         <div className="absolute inset-x-0 top-0 flex h-[71%] flex-col items-center justify-center gap-4 px-4 text-center xl:hidden">
           <p className="font-pixel-display text-pixel-title text-balance text-dl-text text-shadow-pixel sm:text-pixel-hero">{view.home ? t.home.title : run.quit ? t.quit(at) : t.fell(at)}</p>
-          <PixelButton gold className="px-5" onClick={() => (mini ? game.start() : game.goHome())}>{!mini ? t.home.go : view.home ? t.home.start : t.home.again}</PixelButton>
+          <PixelButton gold className="px-5" onClick={() => (!mini ? game.goHome() : view.home ? game.start() : game.again())}>{!mini ? t.home.go : view.home ? t.home.start : t.home.again}</PixelButton>
         </div>
       )}
     </section>

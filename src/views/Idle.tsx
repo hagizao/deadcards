@@ -35,7 +35,7 @@ import { useFallAlert } from "../components/idle/useFallAlert";
 import { useMusic } from "../components/idle/useMusic";
 import { useData } from "../lib/data";
 import { useLocale, useT } from "../lib/i18n";
-import { Game, quitCost, type HeroInfo, type Run } from "../lib/idle/game";
+import { Game, quitCost, type HeroInfo, type Mode, type Run } from "../lib/idle/game";
 import { SEATS, castOf, firstTeam, skinOf } from "../lib/idle/cast";
 import { setPrefs, usePrefs } from "../lib/idle/prefs";
 import { short } from "../lib/idle/render";
@@ -135,7 +135,8 @@ export function Idle({ onOpenCard, studio, onStudio, onProfile }: { onOpenCard: 
   const smelted = Math.min(Math.floor((save.shards ?? 0) / FORGE.shards), Math.floor((save.iron ?? 0) / FORGE.iron));
   const openTree = (hero = picked.hero) => { setPicked((p) => ({ ...p, hero })); setOpen("tree"); };
   const begin = () => { setDrawer(null); game.start(); };
-  const travel = (hunt = false) => { setDrawer(null); setOpen(null); game.start(hunt); };
+  const travel = (mode: Mode) => { setDrawer(null); setOpen(null); game.start(mode); };
+  const fightAgain = () => { setDrawer(null); game.again(); };
   // no desktop o time abre numa tela grande; no celular ele já está embaixo do cenário
   const toTeam = () => { setShelf("all"); if (big) setDrawer(drawer === "team" ? null : "team"); else document.getElementById("idle-team")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
   // atalhos do teclado: as placas pelo número e Espaço para sair do Esconderijo
@@ -228,7 +229,7 @@ export function Idle({ onOpenCard, studio, onStudio, onProfile }: { onOpenCard: 
         </div>
         {camp && !view.home && !mini.win && (
           <div className={`flex xl:absolute xl:inset-y-0 xl:left-0 xl:z-10 xl:items-center xl:justify-center xl:p-4 ${aside ? "xl:right-156" : "xl:right-52"}`}>
-            <div className="w-full xl:flex xl:max-h-full xl:max-w-4xl"><RunReport view={view} skins={skins} names={names} points={free} heroes={heroes} onPoints={() => openTree()} onGear={() => { game.edit((s) => equipBest(s, heroes)); playSound("pop"); }} onHome={() => game.goHome()} onAgain={begin} /></div>
+            <div className="w-full xl:flex xl:max-h-full xl:max-w-4xl"><RunReport view={view} skins={skins} names={names} points={free} heroes={heroes} onPoints={() => openTree()} onGear={() => { game.edit((s) => equipBest(s, heroes)); playSound("pop"); }} onHome={() => game.goHome()} onAgain={fightAgain} /></div>
           </div>
         )}
         {view.victory && !mini.win && (

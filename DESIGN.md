@@ -196,6 +196,9 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-28: Cards Game, a noite do Maelstrom é um parque calmo em azuis próximos: só o eclipse, os lampiões e a água brilham. Porque o portal em néon tomava a tela e brigava com os heróis. Luz no chão é elipse lisa ou risco de reflexo, não pontinhos coloridos.
 - 2026-12-28: Cards Game, os telões da Times Square têm cor fechada e brilho baixo. A cena continua a mesma.
 - 2026-12-28: Cards Game, vencer um local com a pessoa olhando para a luta por 15 segundos numa tela de vitória, com o próximo local e o que o chefão deixou. Longe da tela, a run segue sem parar. A derrota mostra quem derrubou o time e quanto faltava para o chefão.
+- 2026-12-28: Cards Game, o modo infinito usa os dez cenários que já existem, 100 ondas e um chefão em cada, sempre desde a onda 1. O ranking da semana conta as ondas dele, porque a jornada agora tem fim. Na Jornada ele fica no topo, ao lado do chefão da semana, e o cartão é uma fatia de cada cenário.
+- 2026-12-28: Cards Game, a jornada acaba na onda 300 da noite do Maelstrom, com o Rei Oculto.
+- 2026-12-28: Cards Game, a cria grande do Adversário é um polvo velho do porto, com um olho âmbar, arpão quebrado e âncora. O brutamontes de dois braços e três olhos foi recusado.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.

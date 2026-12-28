@@ -15,11 +15,31 @@ Escrito em 2026-12-27. As cinco etapas foram construídas até 2026-12-28, só n
 | 7 | Avenida do Oracle | 300 | 660 a 805 | 41 a 116 h |
 | 8 | Docas | 300 | 745 a 870 | 75 a 187 h |
 | 9 | Cemitério | 300 | 815 a 930 | 105 a 252 h |
-| 10 | Central Park | infinitas | 870 em diante | 144 a 291 h |
+| 10 | Central Park | 300 | 870 a 1020 | 144 a 291 h |
 
 - **Chefão da semana:** curva de 800 a 930. Os dois Patronos abrem com o mesmo escudo (8%), então a semana não muda a dificuldade. Na simulação, quem já chegou ao último local (por volta de 215 h) vence quase sempre, em cerca de 1 minuto; às 170 h ninguém vence; joias e lendários, que a simulação não usa, adiantam isso.
 - **Estilhaços:** o desmanche ficou cinco vezes mais raro (Archon 1 em 50.000, Oracle 1 em 12.500, Ascendant 1 em 2.500). Em 200 h ele rende por volta de um estilhaço e meio, e os lendários que caem inteiros dão os outros. O certo vem do chefão da semana.
 - **Luta de chefão de local:** 15 a 40 segundos, com teto de dano por segundo para ele usar os golpes.
+
+### Modo infinito
+
+Os dez cenários numa run só, sempre da onda 1. A cada 100 ondas vem o chefão do lugar e, com ele vencido, o cenário seguinte; na onda 1.000 já apareceram os dez. Depois disso a volta recomeça, com a força ainda subindo, e a Arquimãe divide a vez com o Rei Oculto no décimo lugar. Abre com o primeiro local vencido. O ranking da semana conta a maior onda daqui.
+
+Medido com 3 times simulados, sem joias nem lendários:
+
+| Tempo de luta | Maior onda no infinito |
+| --- | --- |
+| 1 h | 160 a 244 |
+| 5 h | 251 a 500 |
+| 10 h | 343 a 500 |
+| 25 h | 500 a 700 |
+| 50 h | 625 a 878 |
+| 100 h | 796 a 994 |
+| 200 h | 873 a 1.100 |
+
+- Uma run vai de 40 a 60 minutos no começo e de 90 a 140 minutos com um time forte.
+- Rende de 2 a 4 vezes menos almas por hora que a jornada no fim do jogo: serve para recorde, não para juntar almas.
+- A Noite do Maelstrom, que era infinita, passou a ter 300 ondas e termina no Rei Oculto.
 
 O que segue é a proposta original.
 
@@ -96,7 +116,7 @@ As 9 famílias de hoje vêm todas do Deadlock. Cada local mistura a dele com mai
 | Troopers | cabeça de vela, bate de perto | cabeça de lâmpada, atira | médico com estandarte, cura os outros |
 | Enxame de ratos | rato que corre e morde | rato de cartola que rouba almas | flautista que fica atrás e manda os ratos; quando cai, os dois ratos dele continuam |
 | Gárgulas | estátua pequena que voa | de pedra até levar o primeiro golpe | de catedral, joga pedaços da fachada |
-| Crias do Adversário | polvinho de um olho que cospe | mergulhador possuído, puxa um herói com a lanterna | brutamontes de tentáculos, prende a linha da frente |
+| Crias do Adversário | polvinho de um olho que cospe | mergulhador possuído, puxa um herói com a lanterna | polvo velho do porto com uma âncora, prende a linha da frente |
 | Mortos da Lich | mão que sai do chão | esqueleto que levanta uma vez | coveiro com pá e lanterna |
 
 ### Regras

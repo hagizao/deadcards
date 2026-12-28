@@ -1,7 +1,7 @@
 import type { Stats } from "../types";
 import { activeSet, gearBonus, pick, rand, randInt, relicOf, rarityRank, rollBossLoot, rollItem, type BossRank, type Gear, type Item, type RelicKey, type Rng, type SetKey, depth, type BossKey } from "./items";
 import { BLOWS, BOSS_PLAN, CAPTAIN, FAMILIES, RARES, RETURNS, TIERS, camp, hostOf, isBig, isBlow, isRare, planOf, topTier, traitsOf, type Blow, type FamilyKey, type FoeSkill, type OldSkill, type Tier, type RareKey } from "./foes";
-import { ACTS_AT, BOSS_EVERY, PARK, PLACES, curveAt, type SceneKey } from "./places";
+import { ACTS_AT, BOSS_EVERY, ENDLESS, LAP, LEG, PARK, PLACES, curveAt, stageOf, type Place, type SceneKey } from "./places";
 import { addPerks, perksOf, rollCosmetic, skillWorth, type Look, type LookKey, type Perks } from "./cosmetics";
 import { CLOCK, COMBO, JEWEL_WORTH, LOW, REST, jewelsOf, type Jewel, type JewelKey, type What, type When, type Worn } from "./jewels";
 import { strength, waveXp } from "./level";
@@ -185,14 +185,23 @@ const DEEP = 40;
 const atkAt = (wave: number) => 0.009 * Math.pow(1.4, depth(wave));
 const soulsAt = (wave: number) => Math.pow(1.07, depth(wave));
 
-export const sceneOf = (sim: Sim): SceneKey => PLACES[sim.place].scene;
+/** A onda que conta para o cenário. No infinito, andando depois do chefão o time já está no lugar seguinte. */
+const nowAt = (sim: Sim) => (sim.place === ENDLESS && sim.phase === "walk" ? sim.wave + 1 : sim.wave);
+const stage = (sim: Sim): Place => stageOf(sim.place, nowAt(sim));
+export const sceneOf = (sim: Sim): SceneKey => stage(sim).scene;
 /** Ondas marcadas do local, em que vem o chefão dele. */
-const bigEvery = (place: number) => (PLACES[place].hunt ? PLACES[place].waves : BOSS_EVERY);
+export const bigEvery = (place: number) => (PLACES[place].hunt ? PLACES[place].waves : place === ENDLESS ? LEG : BOSS_EVERY);
 export const isBigWave = (place: number, wave: number) => wave > 0 && wave % bigEvery(place) === 0;
 /** O ato do cenário, de 0 a 2: avança a cada trecho e volta ao começo depois do chefão do local. */
-export const actOf = (sim: Sim) => { const every = bigEvery(sim.place), k = (Math.max(0, sim.wave - 1) % every) / every; return ACTS_AT.filter((at) => k >= at).length; };
+export const actOf = (sim: Sim) => { const every = bigEvery(sim.place), k = (Math.max(0, nowAt(sim) - 1) % every) / every; return ACTS_AT.filter((at) => k >= at).length; };
 /** O chefão do local que aparece nesta onda marcada. */
-const bigBoss = (place: number, wave: number): BossKey => (place === PARK ? RETURNS[(wave / BOSS_EVERY - 1) % RETURNS.length] : PLACES[place].boss);
+export function bigBoss(place: number, wave: number): BossKey {
+  // no último local os chefões vencidos voltam, um por vez, até o Rei
+  if (place === PARK && wave < PLACES[PARK].waves) return RETURNS[(wave / BOSS_EVERY - 1) % RETURNS.length];
+  const { boss } = stageOf(place, wave);
+  // os dois Patronos se revezam no fim de cada volta do infinito
+  return place === ENDLESS && boss === "king" && Math.ceil(wave / LAP) % 2 === 0 ? "mother" : boss;
+}
 /** De quem é a arena em cena: só na luta com o chefão do local e na caminhada até ela. */
 export const lairOf = (sim: Sim) => (omenNow(sim) && isBigWave(sim.place, sim.bossAt) ? bigBoss(sim.place, sim.bossAt) : undefined);
 /** Marca quem vem a seguir: um capitão entre 6 e 12 ondas à frente ou, se o chefão do local já está perto, ele. */
@@ -311,15 +320,17 @@ const longer = (curve: number) => Math.min(8, Math.exp(Math.max(0, curve - 200) 
 const DUEL = { drain: 0.005, burst: 0.05, hit: 0.24, /** Em décimos de segundo: passado isto ele se enfurece, para a luta sempre acabar. */ rage: 60 * TICKS_PER_SECOND };
 const rageOf = (sim: Sim, from: number) => 1 + Math.max(0, sim.fightTicks - from) / 60;
 const dueling = (u: Unit) => u.boss && bossRank(u) === "big";
+/** Força dos chefões do infinito: ficam a cem ondas um do outro e vêm sempre com todos os golpes. */
+const ENDLESS_MIGHT = 1.4;
 function spawnBoss(sim: Sim) {
-  const { scene, waves, hunt } = PLACES[sim.place], big = isBigWave(sim.place, sim.wave);
+  const { waves, hunt } = PLACES[sim.place], { scene } = stage(sim), big = isBigWave(sim.place, sim.wave), whole = sim.place === ENDLESS;
   let u: Unit;
   if (big || rand(sim.rng) < VISIT) {
     const n = sim.wave / BOSS_EVERY, last = sim.wave >= waves, kind = !big ? "troubadour" : bigBoss(sim.place, sim.wave), plan = BOSS_PLAN[kind];
     // a cada volta ele vem mais forte e sabe mais um golpe; no fim do local, vem inteiro
-    const might = !big ? 1 : last || sim.place === PARK ? 1.6 : 0.9 + (0.5 * n * BOSS_EVERY) / waves;
+    const might = !big ? 1 : last || sim.place === PARK ? 1.6 : whole ? ENDLESS_MIGHT : 0.9 + (0.5 * n * BOSS_EVERY) / waves;
     u = addFoe(sim, kind, { ...plan, hp: plan.hp * might * (big ? longer(sim.curve) : 1) }, 3, 0, true);
-    u.knows = !big || last || hunt || sim.place === PARK ? plan.moves.length : Math.min(plan.moves.length, n);
+    u.knows = !big || last || hunt || whole || sim.place === PARK ? plan.moves.length : Math.min(plan.moves.length, n);
     if (plan.shield) u.maxShield = u.shield = Math.round(u.maxHp * plan.shield);
   } else {
     const kind = hostOf(scene), tier = topTier(kind), f = traitsOf(kind, tier);
@@ -420,7 +431,7 @@ function kill(sim: Sim, u: Unit, swept = false) {
     }
     return;
   }
-  const base = u.boss ? (bossRank(u) === "big" ? (sim.wave >= PLACES[sim.place].waves ? 60 : 24) : 14) : isRare(u.kind) ? RARES[u.kind].souls : TIERS[u.tier].souls;
+  const base = u.boss ? (bossRank(u) === "big" ? (sim.wave >= PLACES[sim.place].waves || sim.place === ENDLESS ? 60 : 24) : 14) : isRare(u.kind) ? RARES[u.kind].souls : TIERS[u.tier].souls;
   // Specimen II estoura ao morrer, e o raro sempre deixa um item
   if (u.kind === "specimen" && u.tier === 2) {
     sim.events.push({ t: "burst", id: u.id });
@@ -428,7 +439,7 @@ function kill(sim: Sim, u: Unit, swept = false) {
   }
   // sem o flautista, os dois ratos dele avançam
   if (u.kind === "rat" && u.tier === 3 && !u.boss && !swept) for (const lane of [-1, 1]) { const r = addHaunt(sim, "rat", 1, 0); place(r, u.line, lane); r.x = u.x + lane * 7; }
-  if (isRare(u.kind)) dropItem(sim, rollItem(sim.rng, sim.curve, PLACES[sim.place].set));
+  if (isRare(u.kind)) dropItem(sim, rollItem(sim.rng, sim.curve, stage(sim).set));
   // sem o chefão, os ajudantes somem
   if (u.boss) for (const e of enemies(sim)) kill(sim, e, true);
   sim.events.push({ t: "souls", n: Math.max(1, Math.round(base * 1.69 * soulsAt(sim.curve) * (0.7 + 0.3 * sim.macro) * (1 + teamPerk(sim, "souls")) + (u.side === "enemy" ? (u.fed ?? 0) * 1.5 : 0))), id: u.id });
@@ -997,7 +1008,7 @@ export function step(sim: Sim): void {
   sim.events.push({ t: "clear" });
   const bossDown = sim.wave === sim.bossAt;
   sim.events.push({ t: "xp", n: waveXp(sim.fightTicks + WALK_TICKS, sim.curve, bossDown) * (1 + teamPerk(sim, "xp")) });
-  const { set, waves, hunt } = PLACES[sim.place];
+  const { waves, hunt } = PLACES[sim.place], { set } = stage(sim);
   if (bossDown) {
     const fell = sim.units.find((u) => u.side === "enemy" && u.boss);
     for (const item of rollBossLoot(sim.rng, fell ? bossRank(fell) : "captain", set, sim.curve)) dropItem(sim, item);
@@ -1005,8 +1016,8 @@ export function step(sim: Sim): void {
     if (sim.wave >= waves) {
       sim.events.push({ t: "cleared", place: sim.place });
       if (hunt) { sim.won = true; sim.phase = "dead"; return; }
-      // o fim do local é o começo do próximo, sem parar a run
-      if (!sim.stay) sim.place++;
+      // o fim do local é o começo do próximo, sem parar a run; depois do último não há outro
+      if (!sim.stay && sim.place < PARK) sim.place++;
       sim.wave = 0;
     }
     nextBoss(sim);

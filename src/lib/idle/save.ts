@@ -51,6 +51,8 @@ export type Save = {
   team: string[]; gear: Gear[]; bag: Item[]; souls: number; /** A maior onda da curva de dificuldade já alcançada: dá a força da loja, da forja e do baú. */ best: number; uid: number;
   /** Onde a jornada chegou (places.ts, `scoreOf`), o local escolhido para começar (sem ele, o mais longe) e se repete o local em vez de seguir viagem. */
   far?: number; at?: number; stay?: boolean;
+  /** A maior onda do infinito. */
+  endless?: number;
   /** O chefão desta semana. */
   hunt?: Hunt;
   /** Sementes ganhas em recomeços. */
@@ -124,8 +126,8 @@ export function parseSave(raw: string | null): Save {
     // save de antes do limite: o que passou de 99 fica em 99
     const cap = (i: Item) => (i.lvl > LVL_MAX ? { ...i, lvl: LVL_MAX } : i);
     // save de antes dos locais: a jornada continua de onde a força do recorde estava
-    const far = count(s.far) ?? (s.best > 0 ? scoreAt(s.best) : undefined), at = Number.isInteger(s.at) && s.at! >= 0 && s.at! <= spotOf(far ?? 0).place ? s.at : undefined;
-    const whole: Save = { ...s, far, at, stay: s.stay === true || undefined, flair: cleanFlair(s.flair), seeds: count(s.seeds) && Math.min(SEEDS_MAX, s.seeds!), ...cleanGoals({ ...s, far }), bag: s.bag.map(cap), vault: Array.isArray(s.vault) && s.vault.length ? s.vault.map(cap) : undefined, gear: s.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, cap(i)])) as Gear), iron: count(s.iron), shards: count(s.shards), deck: count(s.deck), pack, plan: tidyPlan(plan), outfit, rule, resets, jewels: jewels.length ? jewels : undefined, adorn: jewels.length ? adorn : undefined, shop, ...(s.cards && { cards: Object.fromEntries(cards) }), formation: fine ? f : undefined, ...(looks.length > 0 && { looks, worn }) };
+    const far = count(s.far) ?? (s.best > 0 ? scoreAt(s.best) : undefined), endless = count(s.endless), at = Number.isInteger(s.at) && s.at! >= 0 && s.at! <= spotOf(far ?? 0).place ? s.at : undefined;
+    const whole: Save = { ...s, far, at, endless, stay: s.stay === true || undefined, flair: cleanFlair(s.flair), seeds: count(s.seeds) && Math.min(SEEDS_MAX, s.seeds!), ...cleanGoals({ ...s, far, endless }), bag: s.bag.map(cap), vault: Array.isArray(s.vault) && s.vault.length ? s.vault.map(cap) : undefined, gear: s.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, cap(i)])) as Gear), iron: count(s.iron), shards: count(s.shards), deck: count(s.deck), pack, plan: tidyPlan(plan), outfit, rule, resets, jewels: jewels.length ? jewels : undefined, adorn: jewels.length ? adorn : undefined, shop, ...(s.cards && { cards: Object.fromEntries(cards) }), formation: fine ? f : undefined, ...(looks.length > 0 && { looks, worn }) };
     return { ...whole, front: cleanFront(whole) };
   } catch { return newSave(); }
 }
@@ -244,6 +246,8 @@ export const farPlace = (s: Save) => spotOf(s.far ?? 0).place;
 export const startPlace = (s: Save) => Math.min(s.at ?? PARK, farPlace(s));
 /** A caçada da semana abre com o último local. */
 export const huntOpen = (s: Save) => farPlace(s) >= PARK;
+/** O infinito abre com o primeiro local vencido: quem joga há pouco tempo também entra no ranking. */
+export const endlessOpen = (s: Save) => farPlace(s) >= 1;
 
 /** Sementes que este recomeço dá agora; 0 quando ainda não dá para recomeçar. */
 export const seedsNow = (s: Save, card: string) => Math.min(SEEDS_MAX - (s.seeds ?? 0), seedsFor(levelOf(trainedOf(s, card).xp)));

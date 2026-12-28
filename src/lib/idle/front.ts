@@ -3,7 +3,7 @@ import { FORGE } from "./forge";
 import { FLAIRS, LEGEND_BG, PLACE_BGS, flair, flairPrice, type Bg, type CardFx, type CardMount, type FlairId, type FlairKind, type PhotoFrame, type PlaceBg } from "./flair";
 import { MARKS, MARK_STEPS, markReached, markValue, type Mark } from "./goals";
 import { levelOf } from "./level";
-import { PARK, scoreOf, spotOf } from "./places";
+import { FINISHED, scoreOf, spotOf } from "./places";
 import type { Save } from "./save";
 
 /** O perfil que a pessoa monta no jogo: o que usa, os títulos que conquistou e as três conquistas em destaque. */
@@ -19,7 +19,7 @@ const level = (n: number) => (s: Save) => markValue(s, "level") >= n || MARK_STE
 /** Os títulos, todos de conquista: nenhum é vendido nem cai na luta. */
 const EARN = {
   sewer: beat(0), square: beat(1), station: beat(2), theater: beat(3), chinatown: beat(4), lot: beat(5), avenue: beat(6), docks: beat(7), cemetery: beat(8),
-  maelstrom: (s: Save) => (s.far ?? 0) >= scoreOf(PARK, 100), hunt: life("hunts", 1),
+  maelstrom: (s: Save) => (s.far ?? 0) >= FINISHED, hunt: life("hunts", 1),
   // recomeçar pede nível 50, então quem recomeçou já passou por ele
   veteran: (s: Save) => level(50)(s) || again(s), legend: level(100), reborn: again,
   kills: life("kills", 100_000), bosses: life("bosses", 500), chests: life("chests", 50), contracts: life("contracts", 100),
@@ -30,7 +30,7 @@ const EARN = {
   trio: (s: Save) => Object.values(s.cards ?? {}).filter((c) => (c.again ?? 0) > 0 || levelOf(c.xp) >= 50).length >= 3,
   garden: (s: Save) => (s.seeds ?? 0) >= 25, decor: (s: Save) => (s.flair?.length ?? 0) >= 12,
   golden: (s: Save) => [...s.bag, ...(s.vault ?? []), ...s.gear.flatMap((g) => Object.values(g))].some((i) => i?.rarity === "eternus"),
-  storm: (s: Save) => (s.far ?? 0) >= scoreOf(PARK, 250), abyss: (s: Save) => (s.far ?? 0) >= scoreOf(PARK, 500),
+  storm: (s: Save) => (s.endless ?? 0) >= 500, abyss: (s: Save) => (s.endless ?? 0) >= 1000,
 } as const;
 export type Title = keyof typeof EARN;
 export const TITLES = Object.keys(EARN) as Title[];

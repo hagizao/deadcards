@@ -3,7 +3,7 @@ import { LEGEND_BG } from "./flair";
 import { FORGE } from "./forge";
 import { jewel } from "./jewels";
 import { PRICE, SHARD_PRICE, dayOf, jewelPrice, stockOf } from "./shop";
-import { spotOf, topCurve, scoreOf } from "./places";
+import { ENDLESS, curveAt, topCurve } from "./places";
 import { LIFE, MARKS, MARK_STEPS, chestAt, chestItems, chestSouls, contractPay, contractsOf, hourly, markPay, markReached, weekOf } from "./goals";
 import { levelOf, seedsFor, xpAt, RESTART } from "./level";
 import { SEEDS_MAX, VAULT_MAX, newSave, packPaid, packRoom, PACK_MAX, parseSave, storedOf, type Save } from "./save";
@@ -34,13 +34,13 @@ export function cleanSave(raw: unknown): Save | null {
   // o que não é um save volta zerado: melhor recusar que apagar o progresso da conta
   if (!sent || typeof sent !== "object" || s.uid !== sent.uid || s.souls !== sent.souls || s.best !== sent.best || items(s).length !== items(sent as Save).length) return null;
   const whole = (n: number) => Number.isInteger(n) && n >= 0;
-  if (!whole(s.best) || s.best > topCurve(s.far ?? 0) || !whole(s.uid) || !(s.souls >= 0) || s.team.length > 3 || !s.team.every((id) => typeof id === "string" && id.length <= 80)) return null;
+  if (!whole(s.best) || s.best > Math.max(topCurve(s.far ?? 0), s.endless ? curveAt(ENDLESS, s.endless) : 0) || !whole(s.uid) || !(s.souls >= 0) || s.team.length > 3 || !s.team.every((id) => typeof id === "string" && id.length <= 80)) return null;
   const all = items(s);
   if (all.length > VAULT_MAX + packRoom(PACK_MAX) + 60 || new Set(all.map((i) => i.uid)).size !== all.length || !all.every((i) => whole(i.uid) && whole(i.lvl) && whole(i.wave) && i.uid < s.uid && i.wave <= Math.max(1, s.best) + 1)) return null;
   if (Object.keys(s.cards ?? {}).some((id) => id.length > 80)) return null;
   const slim = ({ uid, def, rarity, wave, lvl, lock }: Item): Item => ({ uid, def, rarity, wave, lvl, ...(lock && { lock: true }) });
   return {
-    team: s.team, souls: s.souls, best: s.best, ...(s.far && { far: s.far }), ...(s.at !== undefined && { at: s.at }), ...(s.stay && { stay: true }), ...(s.hunt && { hunt: s.hunt }), ...(s.seeds && { seeds: s.seeds }), uid: s.uid, bag: s.bag.map(slim), ...(s.vault && { vault: s.vault.map(slim) }), ...(s.iron && { iron: s.iron }), ...(s.shards && { shards: s.shards }), ...(s.deck && { deck: s.deck }), ...(s.cards && { cards: s.cards }),
+    team: s.team, souls: s.souls, best: s.best, ...(s.far && { far: s.far }), ...(s.at !== undefined && { at: s.at }), ...(s.stay && { stay: true }), ...(s.endless && { endless: s.endless }), ...(s.hunt && { hunt: s.hunt }), ...(s.seeds && { seeds: s.seeds }), uid: s.uid, bag: s.bag.map(slim), ...(s.vault && { vault: s.vault.map(slim) }), ...(s.iron && { iron: s.iron }), ...(s.shards && { shards: s.shards }), ...(s.deck && { deck: s.deck }), ...(s.cards && { cards: s.cards }),
     gear: s.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, slim(i)]))),
     ...(s.formation && { formation: { key: s.formation.key, ...(s.formation.order && { order: s.formation.order }) } }), ...(s.looks && { looks: [...new Set(s.looks)], worn: s.worn }),
     ...(s.flair && { flair: s.flair }), ...(s.front && { front: s.front }), ...(s.jewels && { jewels: s.jewels, adorn: s.adorn }), ...(s.shop && { shop: s.shop }), ...(s.plan && { plan: s.plan }), ...(s.outfit && { outfit: s.outfit }), ...(s.rule && { rule: s.rule }), ...(s.resets && { resets: s.resets }), pack: s.pack,
@@ -49,9 +49,9 @@ export function cleanSave(raw: unknown): Save | null {
 }
 
 /** Tetos por minuto de relógio, com boa folga sobre o time mais forte medido nas simulações. */
-/** Pontos que cabem no ranking de quem já abriu este local, sem contar o tempo desde a última gravação. */
-export const headStart = (s: Save) => scoreOf(spotOf(s.far ?? 0).place, 0);
 export const MAX = { xp: 3, souls: 4000, items: 6, looks: 1, waves: 30, iron: 40 };
+/** As almas por minuto crescem com o recorde: um time forte rende até umas cinco vezes a média da onda dele, e aqui cabe o triplo disso. */
+const soulsMax = (best: number) => Math.max(MAX.souls, (hourly(best) / 60) * 15);
 const LIFE_MAX = { kills: 200, bosses: 8, items: 8, chests: 1, contracts: 1, hunts: 0.05 };
 /** Tudo o que a pessoa juntou, em almas: as que tem, o que pôs nos itens, o que eles valem vendidos e o que pagou nas joias, nos resets e na mochila. */
 const wealth = (s: Save) => s.souls + packPaid(s) + items(s).reduce((n, i) => {
@@ -103,7 +103,7 @@ export function unfair(before: Save, next: Save, minutes: number, now = Date.now
   if (!testing && next.uid - old.uid > minutes * MAX.items + prize.items) return "items";
   if (LIFE.some((k) => (next.life?.[k] ?? 0) - (old.life?.[k] ?? 0) > minutes * LIFE_MAX[k] + 10)) return "life";
   if (MARKS.some((k) => (next.marks?.[k] ?? 0) > Math.min(MARK_STEPS[k].length, markReached(next, k)))) return "marks";
-  if (!testing && Math.max(next.best - old.best, (next.far ?? 0) - (old.far ?? 0)) > minutes * MAX.waves) return "best";
+  if (!testing && Math.max(next.best - old.best, (next.far ?? 0) - (old.far ?? 0), (next.endless ?? 0) - (old.endless ?? 0)) > minutes * MAX.waves) return "best";
   // a caçada da semana pede as cem ondas dela
   const won = !!next.hunt?.won && !(old.hunt?.won && old.hunt.id === next.hunt.id);
   if (won && !testing && (next.hunt!.id > weekOf(now) || next.hunt!.id < weekOf(now - minutes * 60_000) || (minutes * MAX.waves < 100 && !(old.hunt?.id === next.hunt!.id && old.hunt.best >= 50)))) return "hunt";
@@ -137,5 +137,5 @@ export function unfair(before: Save, next: Save, minutes: number, now = Date.now
     if (was ? was.def !== i.def || was.rarity !== i.rarity || was.wave !== i.wave || i.lvl < was.lvl : i.uid < old.uid) return "item";
     if (!Number.isFinite(itemPower(i)) || i.lvl > LVL_MAX) return "item";
   }
-  return !testing && wealth(next) - wealth(old) > minutes * MAX.souls + prize.souls + extra ? "souls" : null;
+  return !testing && wealth(next) - wealth(old) > minutes * soulsMax(next.best) + prize.souls + extra ? "souls" : null;
 }

@@ -5,7 +5,7 @@ import { FLAIR_TEXT } from "../src/lib/idle/flairText";
 import { FORGE } from "../src/lib/idle/forge";
 import { ALL_BGS, TITLES, addFlair, forgeBg, hasBg, hasTitle, pinMark, shownMarks, showcaseOf, titleRank, wearFront } from "../src/lib/idle/front";
 import { claimAll } from "../src/lib/idle/rewards";
-import { PARK, scoreOf } from "../src/lib/idle/places";
+import { FINISHED, PARK, scoreOf } from "../src/lib/idle/places";
 import { xpAt } from "../src/lib/idle/level";
 import { newSave, parseSave, startOver, type Save } from "../src/lib/idle/save";
 import { PRICE, SHARD_PRICE, stockOf } from "../src/lib/idle/shop";
@@ -71,7 +71,8 @@ describe("títulos e vitrine", () => {
     expect(hasTitle(far(0, 50), "rookie")).toBe(true); expect(hasTitle(far(0, 49), "rookie")).toBe(false);
     expect(hasTitle({ ...none, cards }, "trio")).toBe(true); expect(hasTitle({ ...none, cards: { a: cards.a, b: cards.b } }, "trio")).toBe(false);
     expect(hasTitle({ ...none, vault: [{ uid: 1, def: "rats:head", rarity: "eternus", wave: 9, lvl: 0 }] }, "golden")).toBe(true);
-    expect(hasTitle(far(PARK, 250), "storm")).toBe(true); expect(hasTitle(far(PARK, 250), "abyss")).toBe(false);
+    expect(hasTitle(far(PARK, 300), "maelstrom")).toBe(false); expect(hasTitle({ ...none, far: FINISHED }, "maelstrom")).toBe(true);
+    expect(hasTitle({ ...none, endless: 500 }, "storm")).toBe(true); expect(hasTitle({ ...none, endless: 999 }, "abyss")).toBe(false);
     expect([...new Set(TITLES.map(titleRank))].sort()).toEqual([0, 1, 2]);
   });
   it("mostra até três conquistas: com a quarta, a mais antiga sai", () => {

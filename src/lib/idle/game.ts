@@ -1,15 +1,15 @@
-import { TICKS_PER_SECOND, actOf, createSim, omenNow, refit, sceneOf, step, type HeroBuild, type SceneKey, type Sim, type SimEvent, type Tally } from "./engine";
+import { TICKS_PER_SECOND, actOf, bigEvery, createSim, omenNow, refit, sceneOf, step, type HeroBuild, type SceneKey, type Sim, type SimEvent, type Tally } from "./engine";
 import { cosmetic, lookPrice, type LookKey } from "./cosmetics";
 import { isBig, isRare, type FoeSkill, type RareKey, type Tier } from "./foes";
 import { UNVEILS, openPieces, unveiled, type Piece } from "./forge";
 import { itemPower, type Item } from "./items";
 import { flair, flairPrice, rollFlair, type FlairId } from "./flair";
 import { addFlair, hasFlair } from "./front";
-import { PARK, PLACES, scoreOf } from "./places";
+import { ENDLESS, PARK, PLACES, scoreOf } from "./places";
 import { levelOf, xpAt } from "./level";
 import { huntOf, huntPlace, nextGoal, weekOf, type Count, type Goal } from "./goals";
 import { claimAll, openChest, settle, tally, today, type Haul } from "./rewards";
-import { addLook, addLoot, addXp, applyPlan, buildOf, ruled, buy, learn, restock, trainedOf, loadRun, newSave, storeRun, storeSave, unlockAll, farPlace, huntOpen, startPlace, type Save } from "./save";
+import { addLook, addLoot, addXp, applyPlan, buildOf, ruled, buy, learn, restock, trainedOf, loadRun, newSave, storeRun, storeSave, unlockAll, endlessOpen, farPlace, huntOpen, startPlace, type Save } from "./save";
 
 /** Liga o motor ao progresso guardado: relógio, runs, itens que caem e o que a tela precisa saber. */
 
@@ -38,6 +38,8 @@ export type View = {
   away: AwayReport | null; paused: boolean; /** No Esconderijo, entre uma run e outra. */ home: boolean; /** O próximo alvo de onda desta run. */ goal: Goal;
 };
 
+/** Fora da jornada: a caçada da semana e o infinito. */
+export type Mode = "hunt" | "endless";
 const seed = () => (Math.random() * 2 ** 31) | 0;
 
 export class Game {
@@ -125,18 +127,20 @@ export class Game {
     this.run = newRun(this.sim.place);
   }
 
-  /** Começa no local escolhido ou, com `hunt`, a caçada da semana. */
-  start(hunt = false) {
-    if (this.paused || (hunt && !huntOpen(this.save))) return;
+  /** Começa no local escolhido, na caçada da semana ou no infinito, que é sempre da onda 1. */
+  start(mode?: Mode) {
+    if (this.paused || (mode === "hunt" && !huntOpen(this.save)) || (mode === "endless" && !endlessOpen(this.save))) return;
     this.save = settle(this.save, Date.now(), false);
     this.home = false;
-    this.sim = createSim(seed(), this.builds(), { place: hunt ? huntPlace(Date.now()) : startPlace(this.save) }, this.save.formation);
+    this.sim = createSim(seed(), this.builds(), { place: mode === "hunt" ? huntPlace(Date.now()) : mode === "endless" ? ENDLESS : startPlace(this.save) }, this.save.formation);
     this.sim.stay = this.save.stay;
     this.opened = this.victory = null;
-    this.run = { ...newRun(this.sim.place), from: this.levels(), far: this.save.far ?? 0, uid: this.save.uid };
+    this.run = { ...newRun(this.sim.place), from: this.levels(), far: (mode === "endless" ? this.save.endless : this.save.far) ?? 0, uid: this.save.uid };
     this.debt = 0;
     this.push();
   }
+  /** Luta de novo: quem caiu no infinito volta para ele. */
+  again() { this.start(this.run.place === ENDLESS ? "endless" : undefined); }
 
   /** Escolhe onde a próxima run começa. Sem número, no mais longe. */
   goTo(place?: number) {
@@ -250,7 +254,7 @@ export class Game {
   /** Botão de teste: abre os dez locais, com o recorde no começo do último. */
   devPlaces() { const far = Math.max(this.save.far ?? 0, scoreOf(PARK, 1)); this.save = { ...this.save, far, best: Math.max(this.save.best, PLACES[PARK].from) }; this.store(true); this.push(); }
   /** Botão de teste: pula para pouco antes do próximo chefão do local; vencido, segue para o seguinte. */
-  devSkip() { if (this.over()) return; this.victory = null; const every = PLACES[this.sim.place].hunt ? 100 : 50, to = (Math.floor(this.sim.wave / every) + 1) * every; this.sim.units = this.sim.units.filter((u) => u.side === "hero"); this.sim.wave = to - 1; this.sim.bossAt = to; this.sim.phase = "walk"; this.sim.timer = 20; this.push(); }
+  devSkip() { if (this.over()) return; this.victory = null; const every = bigEvery(this.sim.place), to = (Math.floor(this.sim.wave / every) + 1) * every; this.sim.units = this.sim.units.filter((u) => u.side === "hero"); this.sim.wave = to - 1; this.sim.bossAt = to; this.sim.phase = "walk"; this.sim.timer = 20; this.push(); }
   /** Botão de teste: libera todos os itens. */
   devUnlock() { this.save = unlockAll(this.save); this.store(true); this.push(); }
   closeAway() { this.away = null; this.push(); }
@@ -297,7 +301,7 @@ export class Game {
     this.victory = null;
     const old = this.away;
     this.away = {
-      seconds: total - left / TICKS_PER_SECOND + (old?.seconds ?? 0), items: items + (old?.items ?? 0), souls: this.save.souls - before.souls + (old?.souls ?? 0), best: Math.max(0, (this.save.far ?? 0) - (before.far ?? 0)) + (old?.best ?? 0),
+      seconds: total - left / TICKS_PER_SECOND + (old?.seconds ?? 0), items: items + (old?.items ?? 0), souls: this.save.souls - before.souls + (old?.souls ?? 0), best: Math.max(0, (this.save.far ?? 0) - (before.far ?? 0)) + Math.max(0, (this.save.endless ?? 0) - (before.endless ?? 0)) + (old?.best ?? 0),
       looks: [...(old?.looks ?? []), ...looks], levels: this.levels().reduce((a, b) => a + b, 0) - levels + (old?.levels ?? 0),
     };
     this.push();
@@ -355,7 +359,7 @@ export class Game {
       this.run.looks = [...(this.run.looks ?? []), { key: e.key, souls }];
       this.found = [...this.found, { id: ++this.drops, key: e.key, souls, until: this.clock + 9 }].slice(-2);
     }
-    const { place, wave, beaten, curve } = this.sim, { hunt } = PLACES[place], score = hunt || !wave ? 0 : scoreOf(place, wave);
+    const { place, wave, beaten, curve } = this.sim, { hunt, endless } = PLACES[place], score = hunt || endless || !wave ? 0 : scoreOf(place, wave);
     if (wave) { this.run.place = place; this.run.to = wave; }
     for (const e of events) {
       if (e.t !== "cleared") continue;
@@ -371,13 +375,14 @@ export class Game {
       } else if ((s.far ?? 0) < scoreOf(e.place + 1, 1)) {
         s = { ...s, far: scoreOf(e.place + 1, 1), at: undefined };
         this.run.record = true;
-        this.run.opened = e.place + 1;
-        this.opened = { place: e.place + 1, until: this.clock + 6 };
+        // depois do último não há outro para abrir
+        if (e.place < PARK) { this.run.opened = e.place + 1; this.opened = { place: e.place + 1, until: this.clock + 6 }; }
       }
     }
     if (hunt && wave && (wave > huntOf(s, Date.now()).best)) s = { ...s, hunt: { ...huntOf(s, Date.now()), best: wave } };
     if (score > (s.far ?? 0)) { s = { ...s, far: score }; this.run.record = true; }
-    if (score && curve > s.best) {
+    if (endless && wave > (s.endless ?? 0)) { s = { ...s, endless: wave }; this.run.record = true; }
+    if (wave && !hunt && curve > s.best) {
       const open = openPieces(s), first = s.best < UNVEILS[0] && curve >= UNVEILS[0] && !s.deck;
       s = { ...s, best: curve, ...(first && { deck: seed() + 1 }) };
       const pieces = unveiled(s).filter((p) => !open.has(p.id));
@@ -387,7 +392,7 @@ export class Game {
     for (const e of events) if (e.t === "clear") count("waves"); else if (e.t === "loot") count("items"); else if (e.t === "theft") { const n = Math.min(e.n, s.souls, this.run.souls); s = { ...s, souls: s.souls - n }; this.run.souls -= n; } else if (e.t === "ability" && ours.has(e.id)) count("specials"); else if (e.t === "die" && !ours.has(e.id)) count("kills");
     s = tally(s, did, Date.now());
     const week = weekOf(Date.now());
-    if (score > 0 && !this.over() && (s.week?.id !== week || score > s.week.best)) s = { ...s, week: { id: week, best: score } };
+    if (endless && wave && !this.over() && (s.week?.id !== week || wave > s.week.best)) s = { ...s, week: { id: week, best: wave } };
     this.run.bossDown = beaten;
     if (events.some((e) => e.t === "clear" || e.t === "wipe" || e.t === "cleared")) s = settle(s, Date.now(), true);
     // o time voltou: as trocas que a pessoa deixou preparadas acontecem agora

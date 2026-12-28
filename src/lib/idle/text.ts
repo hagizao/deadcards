@@ -124,5 +124,5 @@ export const IDLE = strings<Text>({
 export const bossName = (t: Text, kind: string) => (isBig(kind) ? t.bosses[kind] : t.captain(t.families[kind as FamilyKey]));
 /** Os locais com o número da jornada na frente. */
 export const placeNames = (t: Text) => Object.fromEntries(SCENES.map((k, i) => [k, `${i + 1}. ${t.scenes[k]}`])) as Record<SceneKey, string>;
-/** Onde a run parou: local e onda ou, na caçada, só a onda. */
-export const runSpot = (t: Text, run: { place: number; to: number }) => (PLACES[run.place].hunt ? t.wave(run.to) : t.spot(run.place + 1, run.to));
+/** Onde a run parou: local e onda ou, na caçada e no infinito, só a onda. */
+export const runSpot = (t: Text, run: { place: number; to: number }) => (PLACES[run.place].hunt || PLACES[run.place].endless ? t.wave(run.to) : t.spot(run.place + 1, run.to));

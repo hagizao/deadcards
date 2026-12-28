@@ -2,7 +2,7 @@ import { COSMETICS } from "./cosmetics";
 import { depth, pick, rand, type Rng } from "./items";
 import { JEWELS } from "./jewels";
 import { levelOf } from "./level";
-import { BOSS_EVERY, HUNTS, PARK, PLACES, scoreOf, spotOf, topCurve } from "./places";
+import { ENDLESS, HUNTS, LEG, PARK, PLACES, scoreOf, spotOf, topCurve } from "./places";
 import type { Save } from "./save";
 import { dayOf } from "./shop";
 
@@ -76,13 +76,17 @@ export function waiting(s: Save, now: number): number {
   return contractsOf(day).filter((c, i) => d && !d.paid.includes(i) && d.count[i] >= c.goal).length + MARKS.filter((k) => markReached(s, k) > (s.marks?.[k] ?? 0)).length;
 }
 
-/** O alvo da run: bater o recorde, se ele está neste local, ou chegar no chefão que fecha o local. `far` é o recorde de quando ela começou. */
+/** O alvo da run: bater o recorde, se ele está neste local, ou chegar no chefão que fecha o local. `far` é o recorde de quando ela começou: o da jornada ou, no infinito, a maior onda dele. */
 export type Goal = { kind: "record" | "boss"; left: number; at: number };
 export function nextGoal(far: number, place: number, wave: number): Goal {
+  if (place === ENDLESS) {
+    if (far > 1 && wave <= far) return { kind: "record", left: far + 1 - wave, at: far + 1 };
+    const at = Math.ceil(Math.max(1, wave) / LEG) * LEG;
+    return { kind: "boss", left: at - wave, at };
+  }
   const { waves, hunt } = PLACES[place], spot = spotOf(far);
-  if (!hunt && spot.place === place && spot.wave > 1 && wave <= spot.wave) return { kind: "record", left: spot.wave + 1 - wave, at: scoreOf(place, spot.wave + 1) };
-  const at = Number.isFinite(waves) ? waves : Math.ceil(Math.max(1, wave) / BOSS_EVERY) * BOSS_EVERY;
-  return { kind: "boss", left: at - wave, at };
+  if (!hunt && spot.place === place && spot.wave > 1 && spot.wave < waves && wave <= spot.wave) return { kind: "record", left: spot.wave + 1 - wave, at: scoreOf(place, spot.wave + 1) };
+  return { kind: "boss", left: waves - wave, at: waves };
 }
 
 // ---------- chefão da semana ----------
@@ -99,6 +103,7 @@ export const huntOf = (s: Save, now: number): Hunt => (s.hunt?.id === weekOf(now
 export const weekOf = (now: number) => Math.floor((dayOf(now) + 3) / 7);
 /** Quando a semana acaba. */
 export const weekEnd = (now: number) => ((weekOf(now) + 1) * 7 - 3) * 86_400_000 + 3 * 3_600_000;
+/** A maior onda do infinito nesta semana. */
 export type Week = { id: number; best: number };
 
 const whole = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0;
@@ -111,7 +116,7 @@ export function cleanGoals(s: Save): Pick<Save, "chest" | "daily" | "life" | "ma
     chest: c && Number.isFinite(c.min) && c.min >= 0 && Number.isFinite(c.at) && whole(c.n) ? { min: Math.min(CHEST_FULL, c.min), at: c.at, n: c.n } : undefined,
     daily: d && whole(d.day) && Array.isArray(d.count) && d.count.length === CONTRACTS && d.count.every(whole) && Array.isArray(d.paid) ? { day: d.day, count: [...d.count], paid: [...new Set(d.paid)].filter((i) => whole(i) && i < CONTRACTS) } : undefined,
     life: Object.keys(life).length ? life : undefined, marks: marks && Object.keys(marks).length ? marks : undefined,
-    week: w && whole(w.id) && whole(w.best) && w.best <= top ? { id: w.id, best: w.best } : undefined,
+    week: w && whole(w.id) && whole(w.best) && w.best <= (s.endless ?? 0) ? { id: w.id, best: w.best } : undefined,
     hunt: h && whole(h.id) && whole(h.best) && h.best <= PLACES[HUNTS[0]].waves && spotOf(top).place >= PARK ? { id: h.id, best: h.best, ...(h.won === true && { won: true }) } : undefined,
   };
 }

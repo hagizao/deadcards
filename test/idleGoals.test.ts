@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { cleanSave, unfair } from "../src/lib/idle/fair";
 import { CHEST_EACH, CHEST_FULL, CHEST_ITEMS, CONTRACTS, contractPay, contractsOf, markPay, nextGoal, waiting, weekEnd, weekOf } from "../src/lib/idle/goals";
 import type { Item } from "../src/lib/idle/items";
-import { PARK } from "../src/lib/idle/places";
+import { ENDLESS, PARK } from "../src/lib/idle/places";
 import { claimAll, claimContract, claimMark, openChest, settle, tally, today } from "../src/lib/idle/rewards";
 import { applyPlan, addLoot, buildCost, equip, newSave, planSwap, ruled, saveBuild, scrap, toggleLock, trainedOf, useBuild as applyBuild, type Save } from "../src/lib/idle/save";
 import { dayOf } from "../src/lib/idle/shop";
@@ -74,8 +74,10 @@ describe("contratos e conquistas", () => {
   it("a próxima meta é o recorde deste local e, passado ele, o chefão que o fecha", () => {
     expect(nextGoal(40, 0, 35)).toEqual({ kind: "record", left: 6, at: 41 });
     expect(nextGoal(40, 0, 41)).toEqual({ kind: "boss", left: 159, at: 200 });
-    // no último local, que não acaba, vale o próximo chefão de passagem
-    expect(nextGoal(0, PARK, 120)).toEqual({ kind: "boss", left: 30, at: 150 });
+    expect(nextGoal(0, PARK, 120)).toEqual({ kind: "boss", left: 180, at: 300 });
+    // no infinito valem o recorde dele e o próximo chefão de passagem
+    expect(nextGoal(140, ENDLESS, 120)).toEqual({ kind: "record", left: 21, at: 141 });
+    expect(nextGoal(140, ENDLESS, 160)).toEqual({ kind: "boss", left: 40, at: 200 });
   });
   it("a semana vira na segunda-feira à meia-noite de Brasília", () => {
     const monday = Date.UTC(2026, 11, 28, 3);

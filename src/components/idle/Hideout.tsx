@@ -73,7 +73,7 @@ function RankList({ rank, guest, rows }: { rank: Ranking | null; guest: boolean;
     <span className={`flex w-full items-center gap-2 px-1.5 ${mine ? "bg-px-soul/20 text-px-soul" : ""}`} style={{ height: RANK_ROW }}>
       <span className="min-w-6 text-right" style={{ color: MEDALS[place - 1] }}>{place.toLocaleString(locale)}</span>
       <span className="min-w-0 flex-1 truncate text-left">{name}</span>
-      <span className="text-px-gold">{spotLabel(wave)}</span>
+      <span className="text-px-gold">{wave.toLocaleString(locale)}</span>
     </span>
   );
   return (
