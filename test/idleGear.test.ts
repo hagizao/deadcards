@@ -33,6 +33,13 @@ describe("peça do herói sai quando a carta veste outra", () => {
 /** Quem não tem pé no chão para calçar bota: a Baba vai sentada no banco e a Vindicta flutua. */
 const BAREFOOT = ["Baba", "Vindicta"];
 describe("equipamento da mochila aparece no herói", () => {
+  it.each(ART_HEROES)("%s: a arma fica atrás de tudo o que é do herói e do cosmético", (hero) => {
+    for (const set of SET_KEYS) for (const back of [undefined, "katana"] as const) {
+      const without = strokes(hero, { back }), all = strokes(hero, { back, kit: { weapon: { set, rim: "#123456" } } });
+      // a arma é pintada primeiro e o resto do desenho vem depois, inteiro e na mesma ordem
+      expect(all.slice(-without.length), set).toEqual(without);
+    }
+  });
   it.each(ART_HEROES)("%s", (hero) => {
     const plain = new Set(strokes(hero, {}));
     const added = (wear: Dress) => strokes(hero, wear).filter((s) => !plain.has(s)).length;

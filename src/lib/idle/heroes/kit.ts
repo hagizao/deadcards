@@ -1,6 +1,6 @@
 import { mix, turned, type Brush, type Pt } from "../brush";
 import { dyer, paletteOf } from "../dye";
-import { covered, onBack, onChest, onFoot, onHead, onShoulder } from "./gear";
+import { covered, onBack, onChest, onFoot, onHead, onShoulder, onSling } from "./gear";
 
 /**
  * Peças comuns dos heróis em pixel: o corpo articulado, as armas e os efeitos dos golpes.
@@ -127,9 +127,11 @@ export function figure(b: Brush, rig: Rig, o: Pose) {
     b.ball(far[0], far[1], r.arm * 0.72, r.arm * 0.72, mix(r.hand, "#170d2b", 0.12)); r.farItem?.(b, far[0], far[1], p);
   };
   const worn = b.outfit?.wear, pack = worn?.back ? undefined : r.pack;
+  const spine = { x: p.x, sh: p.sh, hip: p.hip, w: r.w, sway: p.sway, flare: p.flare };
+  if (worn) onSling(b, worn, spine);
   on(true); if (!r.packOver) pack?.(b, p); r.back?.(b, p); if (r.packOver) pack?.(b, p); off();
   // por cima do cabelo, do rabo e do casaco: senão a peça some atrás de quem tem trança ou manto
-  if (worn) onBack(b, worn, { x: p.x, sh: p.sh, hip: p.hip, w: r.w, sway: p.sway, flare: p.flare });
+  if (worn) onBack(b, worn, spine);
   if (!forward) farArm();
   if (!r.noLegs) legs(b, r, p, o.phase ?? null, o.spread ?? 0, o.kick);
   b.poly([[-r.w + x, sh + 1], [-r.w * 0.5 + x, sh - 1], [r.w * 0.6 + x, sh - 1], [r.w + x, sh + 1], [r.hw + 1 + x * 0.7, hip + 2], [-r.hw - 1 + x * 0.7, hip + 2]], r.body);

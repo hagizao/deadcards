@@ -64,8 +64,12 @@ const BACKS: Record<Back, BackArt> = {
 };
 
 export function onBack(b: Brush, wear: Dress, o: Body) {
-  const ox = -o.w * 0.45 + o.x, oy = o.sh + 4, arm = wear.kit?.weapon;
-  if (wear.back) BACKS[wear.back](b, wear.backColor ?? base(wear.back), { ...o, ox, oy });
+  if (wear.back) BACKS[wear.back](b, wear.backColor ?? base(wear.back), { ...o, ...strap(o) });
+}
+const strap = (o: Body) => ({ ox: -o.w * 0.45 + o.x, oy: o.sh + 4 });
+/** A arma do equipamento. Vai antes de tudo: a mochila, o cabelo e o cosmético do herói ficam por cima dela. */
+export function onSling(b: Brush, wear: Dress, o: Body) {
+  const arm = wear.kit?.weapon, { ox, oy } = strap(o);
   if (arm) SLUNG[arm.set](b, arm.rim, ox, oy);
 }
 
