@@ -28,6 +28,8 @@ export class Sync {
   private refused = 0;
   private again = false;
   private stopped = false;
+  /** Sobe a cada `start`: a leitura de uma partida que já parou não pode decidir nem gravar pela nova. */
+  private turn = 0;
   private cloudRev: string | null = null;
   /** Conversa entre as abas deste navegador: a última aberta joga e as outras param, senão uma gravaria um progresso velho por cima do novo. */
   private tabs: BroadcastChannel | undefined;
@@ -41,6 +43,7 @@ export class Sync {
 
   start() {
     this.stopped = false;
+    this.turn++;
     this.game.onStore = (_, now) => this.plan(now ? SOON : EVERY);
     addEventListener("pagehide", this.leave);
     if (typeof BroadcastChannel !== "undefined") {
@@ -63,20 +66,21 @@ export class Sync {
 
   /** Busca o que a conta tem e decide quem fica. `take` é a pessoa pedindo para jogar aqui. */
   private async open(take = false) {
+    const turn = this.turn, late = () => this.stopped || this.taken || turn !== this.turn;
     let got: IdleGet;
     try {
       const res = await fetch(IDLE_PATH, { signal: AbortSignal.timeout(8000) });
       if (!res.ok) throw new Error(String(res.status));
       got = (await res.json()) as IdleGet;
     } catch {
-      if (this.stopped || this.taken) return;
+      if (late()) return;
       // sem servidor o jogo segue, guardado só aqui
       if (!take) this.game.pause(false);
       this.set(take ? "elsewhere" : "failed");
       if (!take) this.wait(RETRY, () => void this.open());
       return;
     }
-    if (this.stopped || this.taken) return;
+    if (late()) return;
     const { user, save, rev } = got, tag = readTag(), local = this.game.save;
     if (!user) { this.game.pause(false); this.set("guest"); return; }
     this.cloudRev = rev;

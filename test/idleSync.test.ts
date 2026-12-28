@@ -40,6 +40,13 @@ describe("Cards Game: jogo e conta", () => {
     expect(a.game.save.souls).toBe(0);
     a.sync.stop(); b.sync.stop();
   });
+  it("ligado, parado e ligado de novo antes de a conta responder, só a última partida grava", async () => {
+    cloud = { user: "u1", save: played(900), rev: "r1" };
+    const game = new Game(newSave()), sync = new Sync(game);
+    sync.start(); sync.stop(); sync.start(); await settle();
+    expect(sync.getState()).toBe("saved"); expect(xpOf(game)).toBe(900); expect(puts).toHaveLength(1);
+    sync.stop();
+  });
   it("visitante joga só no navegador", async () => {
     cloud.user = null;
     const { game, sync } = await open(played(50));
