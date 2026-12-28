@@ -67,7 +67,7 @@ export const SHOP_TEXT: Record<"pt" | "en" | "es", ShopText> = {
     jewel: { title: "Joyas", count: (n, of) => `Colección ${n}/${of}`, hint: "Los collares y anillos solo existen en la tienda. Cada uno tiene su habilidad, y solo un héroe usa cada pieza.", missing: "Todavía no te apareció en la tienda", wear: "Usar" },
     shop: {
       tab: "Tienda", title: "Tienda de Curiosidades", sign: ["Tienda de", "Curiosidades"], board: "Novedades en", resets: (l) => `Nuevos objetos en ${l}`, fresh: "El mostrador cambió: llegaron objetos nuevos.", buy: "Comprar", short: (s) => `Faltan ${s}`, bought: "Comprado", owned: "Ya es tuyo", full: "Inventario lleno", stock: "Hoy en el mostrador", souls: "Tus almas",
-      kinds: { jewel: { neck: "Collar", ring: "Anillo" }, look: "Cosmético", gear: "Equipo", flair: { bg: "Fondo del perfil", fx: "Efecto de la carta en el perfil", mount: "Marco de la carta en el perfil", frame: "Marco de la foto en el perfil" } }, wearLater: "Guardado. Podrás usarlo cuando el equipo vuelva al Escondite.", odds: "El mostrador cambia cada día a medianoche de Brasilia, igual para todos. Cuanto más rara la pieza, menos aparece.",
+      kinds: { jewel: { neck: "Collar", ring: "Anillo" }, look: "Cosmético", gear: "Equipamiento", flair: { bg: "Fondo del perfil", fx: "Efecto de la carta en el perfil", mount: "Marco de la carta en el perfil", frame: "Marco de la foto en el perfil" } }, wearLater: "Guardado. Podrás usarlo cuando el equipo vuelva al Escondite.", odds: "El mostrador cambia cada día a medianoche de Brasilia, igual para todos. Cuanto más rara la pieza, menos aparece.",
       lines: {
         hello: ["¡Acérquese! Todo aquí tiene historia. Algunas hasta son ciertas.", "No sé qué hace la mitad de esto. La otra mitad muerde.", "Mi hermano dice que vendo muy barato. Mi hermano no vende nada.", "Acepto almas. Solo almas. No fío, órdenes de mi mujer.", "Este carro se salió de la vía dos veces. La mercancía solo mejoró."],
         buy: ["¡Excelente gusto! Sin devoluciones, claro.", "¡Vendido! Mi hija irá a la escuela de arte.", "Lléveselo antes de que descubra qué hace."],
@@ -76,7 +76,7 @@ export const SHOP_TEXT: Record<"pt" | "en" | "es", ShopText> = {
         gone: ["Esa ya salió. Mañana hay cosas nuevas.", "Esa ya la tiene, y yo no hago pares."],
       },
     },
-    home: { title: "Escondite", start: "Empezar la run", record: (at) => `Récord: ${at}`, noRecord: "Primera run", team: "Equipo y mochila", go: "Ir al Escondite", again: "Luchar otra vez" },
+    home: { title: "Escondite", start: "Empezar la run", record: (at) => `Récord: ${at}`, noRecord: "Primera run", team: "Equipo y mochila", go: "Ir al Escondite", again: "Pelear otra vez" },
     dev: { title: "Prueba de la tienda", restock: "Cambiar los objetos", souls: "+1M almas", unlock: "Desbloquear todo", note: "Solo aparece en el servidor local." },
   },
 };

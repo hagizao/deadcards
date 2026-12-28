@@ -32,7 +32,7 @@ const S = strings({
   },
   es: {
     title: "Cambiar carta", out: "Sale", in: "Entra", pick: "Elige una carta", list: "Tu colección", search: "Buscar nombre o héroe", role: "Función", sort: "Orden", byLevel: "Nivel", byOvr: "OVR",
-    confirm: (n: string) => `Poner a ${n} en el equipo`, move: (n: string) => `Cambiar de lugar con ${n}`, inTeam: "En el equipo", lent: "Prestada", keep: "El equipo se queda en el puesto. El nivel va con la carta.",
+    confirm: (n: string) => `Poner a ${n} en el equipo`, move: (n: string) => `Cambiar de lugar con ${n}`, inTeam: "En el equipo", lent: "Prestada", keep: "El equipamiento se queda en el puesto. El nivel va con la carta.",
     leaves: (n: string) => `${n} no está en tu colección. Si sale del equipo, solo vuelve cuando canjees esa carta.`, loading: "Abriendo tu colección...", failed: "Ninguna carta con este filtro.",
     empty: "Tu colección todavía tiene pocas cartas. Mientras tanto, el equipo inicial queda prestado.", redeem: "Canjear cartas", guest: "Inicia sesión para jugar con las cartas de tu colección.", login: "Entrar", more: (n: number) => `Mostrar ${n} más`,
   },

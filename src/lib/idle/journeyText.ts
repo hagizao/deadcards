@@ -47,7 +47,7 @@ const EN: JourneyText = {
   spot: (p, w) => `Place ${p}, wave ${w}`, captain: (f) => `Captain: ${f}`,
   places: { square: "Times Square", park: "Central Park, Maelstrom Night" },
   map: {
-    title: "Journey", tab: "Journey", intro: "Beat the boss on the last wave to open the next place. The run keeps travelling on its own.", locked: "Beat the boss of the previous place", waves: (n) => `${n} waves`,
+    title: "Journey", tab: "Journey", intro: "Beat the boss on the last wave to open the next place. The run keeps traveling on its own.", locked: "Beat the boss of the previous place", waves: (n) => `${n} waves`,
     reached: (w, of) => (of ? `Wave ${w} of ${of}` : `Wave ${w}`), done: "Cleared", boss: "Boss", blows: "Blows", unseen: "Not seen yet", set: (n) => `Drops more: ${n}`, rare: (s) => `Oracle or better: ${s}`, stay: "Stay in this place after clearing it", stayHint: "When on, the run repeats the place instead of moving to the next.", opened: (n) => `New place: ${n}`, busy: "The team is fighting. You can pick a place when the run ends.", prev: "Previous place", following: "Next place", places: "Journey stages", extras: "Challenges", flip: "See the other challenge",
   },
   outcome: { won: (p) => `${p}: place cleared!`, fresh: "New place", finish: "You beat the whole journey", next: "Next stop", again: "Repeating this place", drops: "The boss dropped", go: "Move on now", soon: (s) => `The run moves on in ${s} s`, alone: "The run moves on by itself in a few seconds.", missing: (w, b) => `${w} short of the boss: ${b}`, facing: "Fell on the boss wave" },
