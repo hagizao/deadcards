@@ -30,7 +30,7 @@ export const BLOWS = {
   volley: { windup: 11, hit: "front", n: 0.5, times: 3, gap: 2, wait: 3 },
   banner: { windup: 14, hit: "front", n: 0, mend: 0.14 },
   steal: { windup: 9, hit: "front", n: 0.6, wait: 1, steal: true },
-  tumble: { windup: 13, hit: "two", n: 1.3, wait: 3, stun: 5 },
+  pipe: { windup: 14, hit: "two", n: 0.3, times: 4, gap: 2, wait: 6, stun: 4 },
   rubble: { windup: 14, hit: "two", n: 1.25, wait: 6, stun: 5 },
   lure: { windup: 13, hit: "back", n: 0.9, wait: 3, stun: 9, pull: 62 },
   grip: { windup: 13, hit: "front", n: 0.5, times: 3, gap: 4, wait: 2, stun: 13 },
@@ -124,11 +124,11 @@ export const FAMILIES = {
   crabbage: { tiers: [1, 2, 3], hp: 1.1, atk: 0.95, every: 14, range: 92, speed: 1.8, skill: "thorns" },
   // autômato de patrulha: vela na cabeça bate de perto, lampião atira, o do estandarte cura os outros
   trooper: { tiers: [1, 2, 3], hp: 0.95, atk: 1, every: 12, range: 20, melee: true, speed: 3, each: { 1: { skill: "flare" }, 2: { range: 118, melee: false, skill: "volley" }, 3: { range: 96, melee: false, skill: "banner" } } },
-  // rato que corre e morde, rato de cartola que rouba almas, bola de ratos que se divide
-  rat: { tiers: [1, 2, 3], hp: 0.85, atk: 0.95, every: 9, range: 17, melee: true, speed: 4.4, each: { 1: { skill: "gnaw" }, 2: { skill: "steal" }, 3: { skill: "tumble", speed: 3 } } },
+  // rato que corre e morde, rato de cartola que rouba almas, flautista que fica atrás e manda os ratos; quando ele cai, os dois que andam com ele continuam
+  rat: { tiers: [1, 2, 3], hp: 0.85, atk: 0.95, every: 9, range: 17, melee: true, speed: 4.4, each: { 1: { skill: "gnaw" }, 2: { skill: "steal" }, 3: { range: 98, melee: false, skill: "pipe", speed: 2.6 } } },
   // estátua: a pequena voa, a média é de pedra até quebrar a casca, a de catedral joga pedaços da fachada
   gargoyle: { tiers: [1, 2, 3], hp: 1.05, atk: 1, every: 13, range: 22, melee: true, speed: 2.6, each: { 1: { range: 108, melee: false, speed: 3.4 }, 2: { skill: "quake" }, 3: { range: 104, melee: false, skill: "rubble" } } },
-  // girino de dentes, peixe-lanterna que puxa, massa de tentáculos que segura a frente
+  // polvinho que cospe, mergulhador possuído que puxa com a lanterna, brutamontes de tentáculos que segura a frente
   spawn: { tiers: [1, 2, 3], hp: 1, atk: 0.95, every: 11, range: 19, melee: true, speed: 3, each: { 1: { skill: "spit" }, 2: { range: 112, melee: false, skill: "lure" }, 3: { skill: "grip" } } },
   // mão que sai da terra, esqueleto que levanta uma vez, coveiro com pá e lampião
   risen: { tiers: [1, 2, 3], hp: 0.9, atk: 1.05, every: 12, range: 19, melee: true, speed: 2.5, each: { 1: { skill: "clutch" }, 2: { skill: "bonethrow" }, 3: { range: 90, melee: false, skill: "grave" } } },

@@ -1,4 +1,5 @@
 import type { SceneKey } from "./places";
+import { EYE, eclipse, maelstrom, sheen, wet } from "./scenePark";
 import { GROUND, TILE, VIEW_H, box, bricks, disc, glow, mist, noise, placeArt, pool, stroke, taper, tower, type Layer, type Scene } from "./scenes";
 import { canvas, shade } from "./sprites";
 
@@ -33,6 +34,11 @@ export const many = (...all: Live[]): Live => (g, w, t, s) => { for (const f of 
 export const fog = (c: string, a = 0.22, y = GROUND - 12): Live => (g, w, t) => { g.fillStyle = c; for (let k = 0; k < 3; k++) for (let i = -1; i < 5; i++) { const x = (((i * 110 + t * (7 + k * 5) + k * 40) % (w + 220)) + w + 220) % (w + 220) - 110; g.globalAlpha = a * (0.6 + k * 0.2); for (let j = 0; j < 7; j++) g.fillRect(Math.round(x + j * j * 0.7), y + k * 13 + j - 3, Math.round(100 - Math.abs(j - 3) * 18), 1); } g.globalAlpha = 1; };
 
 // ---------- peças pintadas ----------
+
+/** Folhas secas que sobem girando para o céu. */
+const leaves = (n: number) => rise(n, (g, x, y, k, i) => { g.globalAlpha = Math.min(1, (1 - k) * 2) * 0.85; g.fillStyle = i % 3 ? "#8a6a68" : "#a88470"; const flat = Math.sin(k * 40 + i) > 0; g.fillRect(Math.round(x), Math.round(y), flat ? 3 : 1, flat ? 1 : 2); }, 0.09);
+/** Pedaço do parque solto no ar: grama, terra e, nos grandes, um poste ou uma árvore. */
+const islet = (g: G, x: number, y: number, r: number, full = false) => { for (let i = 0; i < r; i++) { const w = r * 2 * (1 - (i / r) ** 1.6) + noise(x + i) * 3; box(g, x - w / 2 + noise(i + x) * 2, y + i, w, 1, i < 3 ? "#565b84" : i % 4 === 1 ? "#3c4068" : "#34375e"); } disc(g, x, y, r, 2, "#4a6078"); box(g, x - r * 0.8, y - 2, r, 1, "#64809a"); if (full && r > 10) { stroke(g, x - 3, y, x - 4, y - 13, 2, "#1f2144"); disc(g, x - 4, y - 16, 8, 5, "#2c3058"); disc(g, x - 6, y - 18, 5, 3, "#3c4170"); box(g, x + 5, y - 7, 6, 6, "#686d8f"); box(g, x + 5, y - 7, 6, 1, "#8a90b0"); } };
 
 export const pine = (g: G, x: number, h: number, c: string, foot = GROUND) => { box(g, x - 2, foot - h * 0.3, 4, h * 0.3, shade(c, -0.4)); for (let k = 0; k < 5; k++) taper(g, x, Math.round(foot - h + k * h * 0.17), 1, h * (0.18 + k * 0.075), Math.round(h * 0.24), shade(c, k % 2 ? 0 : 0.1)); };
 export const shroom = (g: G, x: number, h: number, cap: string, foot = GROUND) => { const r = h * 0.62; box(g, x - h * 0.1, foot - h * 0.7, h * 0.2, h * 0.7, "#d8d0b0"); box(g, x + h * 0.02, foot - h * 0.7, h * 0.08, h * 0.7, "#a89a80"); disc(g, x, foot - h * 0.6, r, h * 0.42, cap, -1, 0.1); disc(g, x - r * 0.2, foot - h * 0.72, r * 0.6, h * 0.16, shade(cap, 0.3)); for (let i = 0; i < 4; i++) disc(g, x - r * 0.6 + i * r * 0.4, foot - h * 0.66 - (i % 2) * h * 0.14, 2, 2, "#fff8d0"); glow(g, x, foot - h * 0.55, h * 1.1, cap, 0.4); };
@@ -70,12 +76,12 @@ const ACTS: Record<SceneKey, [Act, Act]> = {
     { tint: "#1a2a5a", far: 0.42, near: 0.26, dust: "#8ac8ff",
       back: (g) => { mist(g, 0, 0, TILE, 60, "#3a4a78", 0.5, 0); for (const x of [30, 160, 290]) disc(g, x, 6, 70, 12, "#1c2444"); },
       mid: (g) => { for (const x of [150, 330]) { for (const d of [0, 34]) { stroke(g, x + d, GROUND, x + d + 5, GROUND - 16, 2, "#c8ccd8"); stroke(g, x + d + 10, GROUND, x + d + 5, GROUND - 16, 2, "#8a90a4"); } box(g, x, GROUND - 17, 44, 6, "#e8e4d8"); for (let i = 0; i < 6; i++) box(g, x + i * 8, GROUND - 17, 4, 6, "#e0503a"); } },
-      foot: (g) => { for (const [x, c] of [[40, "#ff5ab8"], [150, "#7ad0ff"], [260, "#ffb04a"]] as const) { disc(g, x, 164, 34, 5, "#141a30"); pool(g, x, 164, 32, 5, c, 0.9); } },
+      foot: (g) => { for (const [x, c] of [[40, "#7a68a0"], [150, "#6890b8"], [262, "#c89a68"]] as const) { disc(g, x, 165, 32, 4, "#232845"); wet(g, x, 40, c, 0.3, 162); } },
       live: many(rain("#a8c8ff"), storm("#8ab0ff", 7), (g, w, t, s) => along(w, s, 0.6, 352, (x) => { const on = Math.sin(t * 9) > 0; halo(g, x, GROUND - 18, 26, on ? "#ff3a3a" : "#3a6aff", 0.7); })) },
-    { tint: "#7a2a1e", far: 0.44, near: 0.24, dust: "#ffb04a",
-      back: (g) => { disc(g, 300, 28, 22, 22, "#ffcf7a"); disc(g, 300, 28, 19, 19, "#160a14"); glow(g, 300, 28, 70, "#ff8a3a", 0.6); for (const x of [70, 190]) for (let i = 0; i < 8; i++) disc(g, x + i * 5, 60 - i * 8, 12 + i * 2, 9, shade("#3a2430", i * 0.03)); },
-      mid: (g) => { for (const [x, c, m] of [[104, "#2a5a78", "#8fe8ff"], [236, "#8a4a1a", "#ffd23a"], [352, "#2a5a78", "#8fe8ff"]] as const) banner(g, x, 34, 20, 52, c, m); wreck(g, 40, 50, "#5a4a52"); wreck(g, 180, 64, "#6a5048"); wreck(g, 300, 44, "#5a4a52"); for (const x of [20, 160, 280]) crack(g, x, 60, 8, "#160c18"); },
-      foot: (g) => { for (const x of [70, 210, 330]) { disc(g, x, 162, 34, 6, "#1a1220"); disc(g, x, 163, 26, 4, "#0c0810"); pool(g, x, 160, 40, 10, "#ff6a2a", 0.5); } },
+    { tint: "#6a2e2c", far: 0.4, near: 0.24, dust: "#e0a868",
+      back: (g) => { glow(g, 300, 28, 64, "#d08050", 0.4); disc(g, 300, 28, 20, 20, "#e0b080"); disc(g, 300, 28, 18, 18, "#24141e"); for (const x of [70, 190]) for (let i = 0; i < 8; i++) disc(g, x + i * 5, 60 - i * 8, 12 + i * 2, 9, shade("#3a2430", i * 0.03)); },
+      mid: (g) => { for (const [x, c, m] of [[104, "#34506a", "#a0c0d0"], [236, "#7a4c30", "#d8b068"], [352, "#34506a", "#a0c0d0"]] as const) banner(g, x, 34, 20, 52, c, m); wreck(g, 40, 50, "#5a4a52"); wreck(g, 180, 64, "#6a5048"); wreck(g, 300, 44, "#5a4a52"); for (const x of [20, 160, 280]) crack(g, x, 60, 8, "#160c18"); },
+      foot: (g) => { for (const x of [70, 210, 330]) { disc(g, x, 162, 30, 5, "#241a28"); disc(g, x, 163, 23, 3, "#17111c"); sheen(g, x, 160, 44, 10, "#d87848", 0.07); } },
       live: many(flicker([[62, GROUND - 6], [210, GROUND - 10], [322, GROUND - 6]], 24), embers("#ff8a3a", 34)) },
   ],
   // estação: o túnel, com trem passando, e depois a plataforma que a água tomou
@@ -164,15 +170,17 @@ const ACTS: Record<SceneKey, [Act, Act]> = {
   ],
   // Central Park: fendas pelo chão, e depois o parque solto no vazio
   park: [
-    { tint: "#3a1a6a", far: 0.24, near: 0.14, dust: "#c79aff",
-      back: (g) => { for (const x of [60, 200, 330]) { crack(g, x, 6, 14, "#c79aff"); glow(g, x, 40, 50, "#a05aff", 0.5); } },
-      mid: (g) => { for (const [x, y, r] of [[60, 60, 13], [140, 40, 9], [250, 66, 15], [340, 46, 10]] as const) { disc(g, x, y, r, r * 0.45, "#6a5a8a", -1, 0.4); taper(g, x, Math.round(y), r * 1.9, 3, Math.round(r), "#4a3a68"); disc(g, x, y - 1, r * 0.9, r * 0.25, "#4a8a6a"); } },
-      foot: (g) => { for (const x of [40, 160, 280]) { crack(g, x, GROUND + 3, 7, "#e0c0ff"); pool(g, x, 160, 34, 11, "#a05aff", 0.7); } },
-      live: many(storm("#b98aff", 3.6), embers("#c79aff", 24)) },
-    { tint: "#1a0a3a", far: 0.62, near: 0.3, dust: "#7dffd0",
-      back: (g) => { for (let i = 0; i < 70; i++) box(g, noise(i) * TILE, noise(i * 3) * 130, noise(i * 7) > 0.8 ? 2 : 1, 1, i % 4 ? "#ffffff" : "#c79aff"); disc(g, 200, 50, 42, 42, "#7dffd0"); disc(g, 200, 50, 38, 38, "#07040f"); for (let k = 0; k < 40; k++) { const a = (k / 40) * 6.28; stroke(g, 200 + Math.cos(a) * 41, 50 + Math.sin(a) * 41, 200 + Math.cos(a) * (46 + noise(k) * 16), 50 + Math.sin(a) * (46 + noise(k) * 16), 1, "#a8ffe0"); } glow(g, 200, 50, 110, "#3fe0a8", 0.6); },
-      mid: (g) => { for (const [x, y, w] of [[50, 84, 60], [180, 104, 44], [290, 78, 66]] as const) { taper(g, x, y, w, 6, 24, "#3a2c54"); disc(g, x, y, w / 2, 4, "#4a7a68"); box(g, x - 8, y - 24, 3, 24, "#1a1428"); disc(g, x - 7, y - 26, 10, 7, "#2a5a50"); box(g, x + 10, y - 18, 10, 18, "#5a4a78"); box(g, x + 13, y - 14, 3, 4, "#7dffd0"); } },
-      live: many(embers("#7dffd0", 30), (g, w, t) => { halo(g, w * 0.52, 50, 70 + Math.sin(t * 1.4) * 8, "#3fe0a8", 0.35); }) },
+    { tint: "#2c2860", far: 0.16, near: 0.12, dust: "#c4bce8",
+      back: (g) => { maelstrom(g, 0.12, "#8a70b8", "#a8d4d0", ["#130f2e", "#2e2452", "#64507e"]); eclipse(g, 19, "#dce6ec", 0.5); },
+      mid: (g) => { for (const [x, y, k] of [[196, 58, 8], [346, 76, 6], [20, 66, 5]] as const) islet(g, x, y, k); },
+      foot: (g) => { for (const x of [60, 200, 330]) crack(g, x, GROUND + 4, 6, "#23264a"); },
+      live: many(storm("#a8a4e0", 8), leaves(20)) },
+    { tint: "#14284a", far: 0.3, near: 0.2, dust: "#b8d4e0",
+      back: (g) => { maelstrom(g, 0.17, "#5f86ac", "#b8e4dc", ["#0a0f26", "#1c2a4c", "#417082"]); for (let k = 0; k < 28; k++) { const a = (k / 28) * Math.PI * 2, r = 31 + noise(k) * 5; stroke(g, EYE.x + Math.cos(a) * 29, EYE.y + Math.sin(a) * 29, EYE.x + Math.cos(a) * r, EYE.y + Math.sin(a) * r, 1, "#a8bcd4"); } eclipse(g, 27, "#e4eef0", 0.55); },
+      // a água do lago sobe para o céu, e pedaços do parque vão junto
+      mid: (g) => { for (const x of [168, 172, 222, 262, 266, 338]) for (let y = 14; y < 122; y += y % 7 ? 2 : 5) { const k = (122 - y) / 108; g.globalAlpha = 0.3 * (1 - k); box(g, x + Math.sin(y * 0.13 + x) * 2, y, 1, 2, "#a8dcd8"); } g.globalAlpha = 1; for (const [x, y, k] of [[34, 74, 16], [206, 60, 13], [350, 84, 17], [130, 46, 8]] as const) islet(g, x, y, k, true); },
+      foot: (g) => { for (const x of [48, 168, 292]) { sheen(g, x + 6, 160, 34, 9, "#8fa8d0", 0.07); crack(g, x, GROUND + 3, 7, "#93a8cc"); } },
+      live: many(leaves(34), storm("#a8dcd8", 6)) },
   ],
 };
 

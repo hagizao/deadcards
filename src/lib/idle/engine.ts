@@ -426,7 +426,7 @@ function kill(sim: Sim, u: Unit, swept = false) {
     sim.events.push({ t: "burst", id: u.id });
     for (const h of heroes(sim)) if (Math.abs(h.x - u.x) < 44) (sim.burn ??= []).push({ at: sim.tick + 2, to: h.id, n: u.atk * 0.9 });
   }
-  // a bola de ratos se desfaz em dois
+  // sem o flautista, os dois ratos dele avançam
   if (u.kind === "rat" && u.tier === 3 && !u.boss && !swept) for (const lane of [-1, 1]) { const r = addHaunt(sim, "rat", 1, 0); place(r, u.line, lane); r.x = u.x + lane * 7; }
   if (isRare(u.kind)) dropItem(sim, rollItem(sim.rng, sim.curve, PLACES[sim.place].set));
   // sem o chefão, os ajudantes somem

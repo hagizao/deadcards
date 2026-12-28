@@ -11,6 +11,7 @@ type Look = {
 };
 const TAU = Math.PI * 2;
 const BAT = ["a...a", "aabaa", ".aaa.", "..a.."];
+const RAT = ["...bb...........", "...baaaaaaa.....", ".aaaaaaaaaaa...b", "aacaaaaaaaaaa.bb", "baaaaaaaaaaaabb.", "..aaaaaaaaaa....", "..a..a...a..a..."];
 const SKULL = [".www.", "wkwkw", "wwwww", ".w.w."];
 const HA = ["a.a.aaa", "aaa.a.a", "a.a.aaa", "a.a.a.a"];
 const JAR = [".aaaa.", ".aaaa.", "bccccb", "bcddcb", "bcddcb", "bbbbbb"];
@@ -29,7 +30,14 @@ export const BLOW_FX: Record<BlowKey, Look> = {
   volley: { c: "#ffc85a", run: (fx, { tip, to, wait, gap, times }) => { for (const t of to) for (let i = 0; i < times; i++) orb(fx, tip, { ...t, y: t.y - 4 + i * 4 }, { c: "#ffb03a", core: "#fff6c8", r: 2.4, time: 0.14, wait: Math.max(0, wait + i * gap - 0.14), boom: 6 }); } },
   banner: { c: "#7dffb0", run: (fx, { self }) => { ring(fx, self.x, self.ground, 80, "#7dffb0", 0.6); heal(fx, [self]); fx.paint(0.6, (g, k) => fx.glow(g, self.x, self.y - 20, 40, "#7dffb0", 0.7 * (1 - k))); } },
   steal: { c: "#8fffe0", run: (fx, { self, front }) => { for (let i = 0; i < 6; i++) orb(fx, front, self, { c: "#5ff0e0", core: "#ffffff", r: 1.8, time: 0.35, arc: 12 + i * 5, wait: i * 0.05, boom: 0 }); cut(fx, front.x, front.y, 18, 2.4, "#ffd0d0"); } },
-  tumble: { c: "#ff9a8a", area: 70, run: (fx, { to, wait }) => { for (const t of to) { when(fx, wait, () => { slam(fx, t.x, t.ground, 40, "#c8a89a"); }); for (let i = 0; i < 4; i++) cut(fx, t.x, t.y - 6 + i * 4, 15, 2.2 + i * 0.3, "#fff0e0", wait + i * 0.05); } } },
+  pipe: { c: "#ffd88a", run: (fx, { tip, self, to, wait, gap, times }) => {
+    // notas saem da flauta e uma fila de ratos corre até quem vai ser mordido
+    fx.paint(wait + 0.3, (g, k) => { for (let i = 0; i < 6; i++) { const q = (i / 6 + k * 1.4) % 1, x = tip.x - q * 34, y = tip.y - 34 - Math.sin(q * 5 + i) * 7, a = Math.min(1, (1 - q) * 3, (1 - k) * 4); dot(g, x, y, 2, 2, "#ffd88a", a); dot(g, x + 1, y - 4, 1, 4, "#ffd88a", a); dot(g, x + 2, y - 4, 2, 1, "#ffd88a", a); } });
+    for (const t of to) for (let i = 0; i < times; i++) {
+      later(fx, i * gap, wait, (g, k) => { const x = self.x - 8 + (t.x + 6 - self.x + 8) * k, y = self.ground + (t.ground - self.ground) * k - Math.abs(Math.sin(k * 16 + i)) * 4 + (i % 2) * 3; stamp(g, x, y - 4, RAT, { a: i % 2 ? "#6a5a58" : "#8a7670", b: "#d88a98", c: "#ff4a3a" }); });
+      when(fx, wait + i * gap, () => { boom(fx, t.x, t.ground - 7, 5, "#d8b8a0"); }); cut(fx, t.x, t.ground - 12 + (i % 2) * 5, 11, 2.2 + i * 0.4, "#fff0e0", wait + i * gap);
+    }
+  } },
   rubble: { c: "#c8c4e0", run: (fx, { tip, to, wait }) => { for (const t of to) orb(fx, tip, { ...t, y: t.ground - 6 }, { c: "#8a8aa0", r: 6, time: wait, arc: 46, boom: 13, draw: (g, x, y, k) => { oval(g, x, y, 7, 6, "#4a4860"); oval(g, x - 1, y - 1, 5, 4, "#8f8ca8"); dot(g, x - 3 + Math.sin(k * 20) * 2, y - 2, 3, 2, "#c8c4e0"); } }); when(fx, wait, () => fx.shake(0.3)); } },
   lure: { c: "#6ae8ff", run: (fx, { tip, front }) => { fx.paint(0.75, (g, k) => { const a = Math.min(1, (1 - k) * 4); for (let i = 0; i < 9; i++) { const q = (i / 9 + k * 1.6) % 1, x = front.x + (tip.x - front.x) * q, y = front.y + (tip.y - front.y) * q + Math.sin(q * 9 + k * 12) * 6; oval(g, x, y, 2, 2, i % 2 ? "#ffffff" : "#6ae8ff", a); } fx.glow(g, tip.x, tip.y, 34, "#6ae8ff", 0.9 * a); fx.glow(g, front.x, front.y, 22, "#6ae8ff", 0.5 * a); }); } },
   grip: { c: "#5fc8c0", area: 48, run: (fx, { self, front, times, gap }) => { const life = times * gap + 0.4; fx.paint(life, (g, k) => { const a = Math.min(1, k * 8, (1 - k) * 5); for (let j = 0; j < 3; j++) for (let i = 0; i < 12; i++) { const v = i / 12, x = self.x - 12 + (front.x - self.x + 12) * v * a, y = self.ground - 6 - j * 9 + Math.sin(v * 5 + k * 9 + j) * 4; dot(g, x - 2, y - 2, 6, 5, "#0a1420"); dot(g, x - 1, y - 1, 5, 3, "#2f6a7c"); } for (let i = 0; i < 3; i++) oval(g, front.x, front.y - 8 + i * 9, 13, 3, "#2f6a7c", a, 3); }); } },

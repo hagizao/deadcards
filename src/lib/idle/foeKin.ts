@@ -1,5 +1,6 @@
 import { mix, type Brush, type Pt } from "./brush";
 import { bend, claw, eye, type Foe } from "./foeArt";
+import { piper, spawnArt } from "./foeSpawn";
 import type { FamilyKey } from "./foes";
 
 /** As famílias que chegaram com a jornada: Troopers, ratos, gárgulas, crias do Adversário, mortos da Lich e os Troopers da noite do Maelstrom. */
@@ -38,11 +39,13 @@ const trooper = (w: Suit): Foe["draw"] => (b, { tier, pose, f, s, c, eye: e, wal
   }
 };
 
-/** Um rato: serve de corpo e também de pedaço da bola. */
+/** Um rato: o pequeno e os que andam com o flautista. */
 function rat(b: Brush, x: number, y: number, c: string, e: string, f: number, big = 1) {
   b.ball(x + 3 * big, y - 4 * big, 6 * big, 4 * big, c, true); b.ball(x - 5 * big, y - 5 * big, 3.6 * big, 3 * big, c, true); b.poly([[x - 7 * big, y - 7 * big], [x - 12 * big, y - 4 * big], [x - 7 * big, y - 2 * big]], c); b.box(x - 12 * big, y - 4 * big, 2, 2, "#ff9aa8"); b.ball(x - 3 * big, y - 9 * big, 2 * big, 2 * big, "#e08a98"); b.box(x - 7 * big, y - 6 * big, 2, 2, e); b.box(x - 10 * big, y - 2 * big, 1, 2, "#fffaf0");
   b.limb(x + 9 * big, y - 3 * big, x + 15 * big, y - 5 * big + wave(f, 0, 2), 1, 0.7, "#d88a98"); b.limb(x + 15 * big, y - 5 * big + wave(f, 0, 2), x + 19 * big, y - 9 * big + wave(f, 0.2, 2), 0.7, 0.4, "#d88a98");
 }
+
+const band = piper(rat);
 
 const PATROL: Suit = { metal: "#9a8468", coat: "#8a3f34", trim: "#e0b45c", light: "#ffe9a0", hot: "#ff9a2a", aid: "#2f8a5a" };
 const NIGHT: Suit = { metal: "#3a3446", coat: "#1f1a2c", trim: "#8a6ad8", light: "#c8a0ff", hot: "#b05aff", aid: "#6a3ab8" };
@@ -53,7 +56,7 @@ export const KIN_ART: Record<Extract<FamilyKey, "trooper" | "rat" | "gargoyle" |
 
   // ---------- ratos ----------
   rat: {
-    tall: 20, wide: 13, muzzle: [-13, -10], zoom: { 1: 1.15, 2: 1.2, 3: 1.3 }, shot: "#ffd05a", bits: "#6a5a5c",
+    tall: 20, talls: { 2: 41, 3: 62 }, wide: 13, muzzle: [-13, -10], zoom: { 1: 1.15, 2: 1.2, 3: 1.15 }, shot: "#ffd05a", bits: "#6a5a5c",
     draw: (b, { tier, pose, f, s, c, eye: e, walk }) => {
       const fur = "#7d6a68", y = Math.round(s * 0.6), x = pose === "hit" ? -5 : pose === "wind" ? 3 : 0;
       if (tier === 1) {
@@ -64,10 +67,7 @@ export const KIN_ART: Record<Extract<FamilyKey, "trooper" | "rat" | "gargoyle" |
         b.ball(8, -19 + y, 6, 7, "#6a5236", true); b.box(5, -27 + y, 6, 2, "#c8a860"); b.box(7, -20 + y, 3, 3, "#8fffe0"); b.ball(0 + x * 0.5, -15 + y, 7, 8, fur, true); b.poly([[-6 + x * 0.5, -20 + y], [5 + x * 0.5, -21 + y], [6, -10 + y], [-6, -9 + y]], "#5a2a3c"); b.box(-3 + x * 0.5, -17 + y, 1, 6, "#e8c060");
         const hy = -27 + y, hx = -2 + x; b.ball(hx, hy, 5, 4.6, fur, true); b.poly([[hx - 2, hy - 4], [hx - 11, hy + 1], [hx - 3, hy + 4]], fur); b.box(hx - 12, hy, 2, 2, "#ff9aa8"); b.ball(hx + 4, hy - 3, 2.8, 2.8, "#e08a98"); b.box(hx - 4, hy - 2, 2, 2, e); b.box(hx - 8, hy + 3, 2, 2, "#fffaf0"); for (const q of [-1, 1]) b.limb(hx - 10, hy + 1, hx - 14, hy + 1 + q * 2, 0.3, 0.3, "!#c8b8b0"); b.box(hx - 6, hy - 6, 12, 2, "#1f1a26"); b.box(hx - 4, hy - 14, 9, 9, "#1f1a26"); b.box(hx - 4, hy - 8, 9, 2, "#c8303a"); b.box(hx - 3, hy - 13, 1, 5, "#5a5068");
         const h: Pt = pose === "hit" ? [-18, -17] : pose === "wind" ? [-6, -24] : [-11, -15 + y + Math.round(c)]; bend(b, [-4 + x, -19 + y], [-9, -14 + y], h, 1.5, fur, true); claw(b, ...h, "#ffd0d0");
-      } else { // a bola: corpos, rabos e olhos para todo lado
-        const r = 13, turn = pose === "walk" ? f / 6 : pose === "hit" ? 0.4 : 0; b.ball(x, -15 + y, r, r, "#4a3c40", true); for (let i = 0; i < 7; i++) { const a = (i / 7 + turn) * TAU, px = Math.cos(a) * 11 + x, py = -15 + Math.sin(a) * 11 + y; b.limb(px, py, px + Math.cos(a) * 9 + wave(f, i * 0.2, 2), py + Math.sin(a) * 6, 0.9, 0.5, "#d88a98"); }
-        for (let i = 0; i < 6; i++) { const a = (i / 6 + 0.08 + turn) * TAU, px = Math.cos(a) * 9 + x, py = -15 + Math.sin(a) * 9 + y, col = i % 2 ? fur : "#8f7c74", d = Math.cos(a) > 0 ? 1 : -1; b.ball(px, py, 5.4, 4.6, col, true); b.poly([[px + d * 2, py - 2], [px + d * 9, py + 1], [px + d * 2, py + 3]], col); b.box(px + d * 8, py, 2, 2, "#ff9aa8"); b.box(px + d * 2, py - 2, 2, 2, e); b.ball(px - d * 2, py - 4, 1.8, 1.8, "#e08a98"); if (i % 2) b.box(px + d * 5, py + 3, 1, 2, "#fffaf0"); } b.ball(x - 1, -15 + y, 4.4, 4, "#8f7c74", true); eye(b, x - 2, -16 + y, 2, e);
-      }
+      } else band(b, { tier, pose, f, s, c, eye: e, walk });
     },
   },
 
@@ -88,25 +88,7 @@ export const KIN_ART: Record<Extract<FamilyKey, "trooper" | "rat" | "gargoyle" |
     },
   },
 
-  // ---------- crias do Adversário ----------
-  spawn: {
-    tall: 28, wide: 13, muzzle: [-15, -24], zoom: { 1: 0.95, 2: 1.15, 3: 1.35 }, shot: "#6ae8ff", bits: "#24485c",
-    draw: (b, { tier, pose, f, s, c, eye: e, walk }) => {
-      const skin = tier === 1 ? "#3a6a78" : tier === 2 ? "#2c5a70" : "#264458", belly = "#a8d0c0", y = Math.round(s), x = pose === "hit" ? -5 : pose === "wind" ? 3 : 0, o = pose === "hit" ? 5 : pose === "wind" || pose === "cast" ? 7 : 3;
-      if (tier === 1) { // girino de dentes
-        const t = wave(f, 0, 3); b.poly([[4, -14 + y], [15, -16 + y + t], [22, -22 + y + t * 1.4], [20, -10 + y + t], [13, -8 + y + t * 0.6], [4, -5 + y]], shadow(skin, 0.2)); for (const [px, d] of [[4, 1], [-4, -1]]) { bend(b, [px + x, -6 + y], [px + 3 + d * walk * 2, -4], [px + d * walk * 4, -1], 1.8, skin); b.box(px - 4 + d * walk * 4, -1, 6, 1, belly); }
-        b.ball(-1 + x, -13 + y, 11, 10, skin, true); b.ball(-5 + x, -9 + y, 7, 2 + o * 0.7, `!${INK}`); for (let i = 0; i < 5; i++) { b.poly([[-12 + i * 3 + x, -11 + y - o * 0.4], [-9 + i * 3 + x, -11 + y - o * 0.4], [-10 + i * 3 + x, -8 + y - o * 0.3]], "#f0f4e0", true); b.poly([[-11 + i * 3 + x, -7 + y + o * 0.5], [-8 + i * 3 + x, -7 + y + o * 0.5], [-10 + i * 3 + x, -10 + y + o * 0.5]], "#f0f4e0", true); } eye(b, -7 + x, -19 + y, 3, e); eye(b, 2 + x, -20 + y, 2, e); b.ball(6 + x, -16 + y, 2, 1.5, belly);
-      } else if (tier === 2) { // peixe-lanterna de pé
-        const t = wave(f, 0, 2); b.poly([[6, -16 + y], [17, -25 + y + t], [15, -14 + y + t], [18, -5 + y + t], [7, -9 + y]], shadow(skin, 0.15)); b.poly([[-2, -26 + y], [4, -36 + y], [8, -27 + y], [11, -31 + y], [11, -20 + y]], "#4a8a98"); for (const [px, d] of [[4, 1], [-3, -1]]) { b.limb(px, -6, px + d * walk * 3, -1, 1.8, 1.4, shadow(skin)); b.box(px - 5 + d * walk * 3, -1, 8, 1, belly); }
-        b.ball(0 + x, -17 + y, 12, 12, skin, true); b.ball(-5 + x, -11 + y, 9, 3 + o * 0.6, `!${INK}`); b.ball(-4 + x, -11 + y, 5, 1 + o * 0.4, "!#5a1c34"); for (let i = 0; i < 6; i++) { b.poly([[-14 + i * 3 + x, -13 + y - o * 0.5], [-11 + i * 3 + x, -13 + y - o * 0.5], [-13 + i * 3 + x, -7 + y - o * 0.4]], "#f0f4e0", true); b.poly([[-13 + i * 3 + x, -8 + y + o * 0.6], [-10 + i * 3 + x, -8 + y + o * 0.6], [-11 + i * 3 + x, -13 + y + o * 0.6]], "#d8e4d0", true); } eye(b, -5 + x, -22 + y, 3, e); b.box(3 + x, -20 + y, 4, 1, belly); b.box(4 + x, -17 + y, 4, 1, belly);
-        const lx = pose === "hit" ? -25 : -18, ly = -33 + y + Math.round(c * 1.5); b.limb(1 + x, -28 + y, -7, -41 + y, 0.9, 0.8, skin); b.limb(-7, -41 + y, lx, ly - 3, 0.8, 0.6, skin); b.ball(lx, ly, 4, 4, `!${mix("#6ae8ff", INK, 0.35)}`); b.ball(lx, ly, 2.8, 2.8, "!#6ae8ff"); b.ball(lx - 1, ly - 1, 1.4, 1.4, "!#ffffff");
-      } else { // massa de tentáculos
-        const arm = (bx: number, tx: number, ty: number, k: number, col: string) => { const mx = (bx + tx) / 2 + wave(f, k, 3), my = ty * 0.5 + wave(f, k + 0.3, 1.5), qx = tx + wave(f, k + 0.2, 2); b.limb(bx, -9 + y, mx, my, 4, 3, col, true); b.limb(mx, my, qx, ty, 3, 1.2, col, true); for (let i = 0; i < 3; i++) b.box(mx + ((qx - mx) * i) / 3 - 1, my + ((ty - my) * i) / 3, 2, 2, belly); };
-        arm(8, 20, -27, 0.1, shadow(skin, 0.3)); arm(2, 7, -38, 0.4, shadow(skin, 0.3)); arm(9, 21, -3, 0.7, shadow(skin, 0.2)); b.ball(0 + x, -14 + y, 14, 12, skin, true); b.ball(-3 + x, -10 + y, 9, 2 + o * 0.7, `!${INK}`); for (let i = 0; i < 6; i++) { const px = -11 + i * 3 + x; b.poly([[px, -12 + y - o * 0.4], [px + 3, -12 + y - o * 0.4], [px + 1, -7 + y - o * 0.4]], "#f0f4e0", true); if (i % 2) b.poly([[px, -8 + y + o * 0.6], [px + 3, -8 + y + o * 0.6], [px + 1, -11 + y + o * 0.6]], "#f0f4e0", true); } eye(b, -7 + x, -20 + y, 3, e); eye(b, 1 + x, -23 + y, 2, e); eye(b, 6 + x, -17 + y, 2, e);
-        if (pose === "hit") { arm(-8, -27, -16, 0.2, skin); arm(-6, -25, -8, 0.5, skin); } else if (pose === "wind" || pose === "cast") { arm(-8, -18, -40, 0.2, skin); arm(-10, -25, -27, 0.5, skin); } else { arm(-8, -19, -24, 0.2, skin); arm(-9, -21, -3, 0.5, skin); }
-      }
-    },
-  },
+  spawn: spawnArt,
 
   // ---------- mortos da Lich ----------
   risen: {

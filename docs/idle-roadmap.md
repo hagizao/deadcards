@@ -94,9 +94,9 @@ As 9 famílias de hoje vêm todas do Deadlock. Cada local mistura a dele com mai
 | Família | Pequeno | Médio | Grande |
 | --- | --- | --- | --- |
 | Troopers | cabeça de vela, bate de perto | cabeça de lâmpada, atira | médico com estandarte, cura os outros |
-| Enxame de ratos | rato que corre e morde | rato de cartola que rouba almas | bolo de ratos que se divide ao morrer |
+| Enxame de ratos | rato que corre e morde | rato de cartola que rouba almas | flautista que fica atrás e manda os ratos; quando cai, os dois ratos dele continuam |
 | Gárgulas | estátua pequena que voa | de pedra até levar o primeiro golpe | de catedral, joga pedaços da fachada |
-| Crias do Adversário | girino de dentes | peixe de lanterna, puxa um herói | massa de tentáculos, prende a linha da frente |
+| Crias do Adversário | polvinho de um olho que cospe | mergulhador possuído, puxa um herói com a lanterna | brutamontes de tentáculos, prende a linha da frente |
 | Mortos da Lich | mão que sai do chão | esqueleto que levanta uma vez | coveiro com pá e lanterna |
 
 ### Regras

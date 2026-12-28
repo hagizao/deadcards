@@ -20,6 +20,8 @@ export const TIER_EYE: Record<Tier, string> = { 1: "#3fe8d4", 2: "#ffe14a", 3: "
 export type Foe = {
   /** Altura até o topo e meia largura, no tier I (ou no menor que existe). */
   tall: number; wide: number;
+  /** Altura de um tier que é outro bicho, antes do aumento dele. */
+  talls?: Partial<Record<Tier, number>>;
   /** De onde sai o tiro, a partir dos pés. */
   muzzle: Pt;
   /** Não toca o chão: a sombra fica solta embaixo. */
@@ -324,7 +326,7 @@ export const foeZoom = (kind: string, tier: Tier) => artMap()[kind as FoeKind]?.
 const CAPTAIN_ZOOM = 1.3;
 /** Medidas já com o tamanho do tier; desconhecido (luta antiga) vira o ghoul. */
 export function foeArt(kind: string, tier: Tier, captain = false) {
-  const a = artMap()[kind as FoeKind] ?? OLD_ART.ghoul, z = (a.zoom?.[tier] ?? 1) * (captain ? CAPTAIN_ZOOM : 1), tall = kind === "pastdue" && tier === 2 ? 46 : kind === "crabbage" && tier > 1 ? 44 : a.tall;
+  const a = artMap()[kind as FoeKind] ?? OLD_ART.ghoul, z = (a.zoom?.[tier] ?? 1) * (captain ? CAPTAIN_ZOOM : 1), tall = kind === "pastdue" && tier === 2 ? 46 : kind === "crabbage" && tier > 1 ? 44 : (a.talls?.[tier] ?? a.tall);
   return { ...a, tall: Math.round(tall * z), wide: Math.round(a.wide * z), muzzle: [Math.round(a.muzzle[0] * z), Math.round(a.muzzle[1] * z)] as Pt };
 }
 export function drawFoe(b: Brush, kind: string, tier: Tier, pose: FoePose, f: number, captain = false) {
