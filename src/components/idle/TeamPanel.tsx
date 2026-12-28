@@ -15,7 +15,7 @@ import { IDLE } from "../../lib/idle/text";
 import { jewelIcon } from "../../lib/idle/jewelArt";
 import { JEWEL_SLOTS, jewel, type JewelSlot } from "../../lib/idle/jewels";
 import { LEGEND, legendsOn, lookTier, rankTier, rarityOf, slotFrame } from "../../lib/idle/view";
-import { STAT_NAMES } from "../../lib/statNames";
+import { STAT_ABBR, STAT_NAMES } from "../../lib/statNames";
 import { carry, holdStill, type Spot } from "./drag";
 import { Branch, IconTab } from "./DrawerTab";
 import { ItemIcon, PixelButton } from "./pixel";
@@ -46,7 +46,7 @@ export function TeamPanel({ game, heroes, skins, specials, view, picked, wide, o
 function HeroRow({ game, info, skin, special, view, hero, wide, picked, onPick, onSend, onTree }: { /** Uma peça foi arrastada para outro herói. */ onSend: (to: number, slot: Pick["slot"]) => void; game: Game; wide?: boolean; info: HeroInfo; skin: HeroSkin; special: boolean; view: View; hero: number; picked: Pick["slot"] | null; onPick: (s?: Pick["slot"]) => void; onTree: () => void }) {
   const t = useT(IDLE);
   const role = useLabel();
-  const names = useT(STAT_NAMES);
+  const names = useT(STAT_NAMES), abbr = useT(STAT_ABBR);
   const { name, position, stats } = info, gear = view.save.gear[hero], look = view.save.worn?.[hero], adorn = view.save.adorn?.[hero], state = view.heroes[hero], down = state?.dead && view.phase !== "dead";
   const { xp, tree } = trainedOf(view.save, info.id), level = levelOf(xp), free = pointsAt(level) - spent(tree), recruit = info.id.startsWith("recruit-");
   const set = activeSet(gear), whole = wide || !!picked;
@@ -127,7 +127,7 @@ function HeroRow({ game, info, skin, special, view, hero, wide, picked, onPick, 
         <dl className="grid grid-cols-3 gap-x-6" aria-label={t.cardStats} title={t.cardStats}>
           {STAT_KEYS.map((k) => (
             <div key={k} className={`flex items-baseline justify-between gap-1 ${FAVOR[position] === k ? "text-px-apple-dark" : ""}`} title={`${names[k]}: ${t.traits[k]}`}>
-              <dt className={FAVOR[position] === k ? "" : "text-px-paper-dim"}><abbr title={`${names[k]}: ${t.traits[k]}`} className="no-underline">{k}</abbr></dt>
+              <dt className={FAVOR[position] === k ? "" : "text-px-paper-dim"}><abbr title={`${names[k]}: ${t.traits[k]}`} className="no-underline">{abbr[k]}</abbr></dt>
               <dd>{stats[k]}</dd>
             </div>
           ))}

@@ -11,6 +11,7 @@ import { Range } from "../components/Range";
 import { POSITIONS, STAT_KEYS, calculateOVR, getPlayerOvr, teamOf, useLabel } from "../lib/cards";
 import { useData } from "../lib/data";
 import { strings, useLocale, useT } from "../lib/i18n";
+import { STAT_ABBR } from "../lib/statNames";
 import { MAX_FAVORITES, PROFILE_ART_PATH, PROFILE_CARD_PATH, PROFILE_NAME_MAX, profilePlayer, profileUrl, summarizeCollection, type ProfileCard, type ProfileCardState, type ProfileLook, type PublicProfile } from "../lib/profile";
 import { FRAME_PRESETS, getCardTier } from "../lib/rarity";
 import { useMyCards } from "../lib/myCards";
@@ -435,6 +436,7 @@ function ProfileEditor({ artist, onSaved, onCancel }: { artist: boolean; onSaved
   const locale = useLocale();
   const { me, heroNames } = useData();
   const label = useLabel();
+  const abbr = useT(STAT_ABBR);
   const [state, setState] = useState<ProfileCardState>();
   const [draft, setDraft] = useState<ProfileCard>();
   const [busy, setBusy] = useState(false);
@@ -533,7 +535,7 @@ function ProfileEditor({ artist, onSaved, onCancel }: { artist: boolean; onSaved
             </legend>
             <div className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
               {STAT_KEYS.map((k) => (
-                <Range key={k} label={k} value={card.stats[k]} min={1} max={99} onChange={(v) => update({ stats: { ...card.stats, [k]: v } })} />
+                <Range key={k} label={abbr[k]} value={card.stats[k]} min={1} max={99} onChange={(v) => update({ stats: { ...card.stats, [k]: v } })} />
               ))}
             </div>
           </fieldset>

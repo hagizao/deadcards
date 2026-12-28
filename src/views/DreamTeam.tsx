@@ -4,6 +4,7 @@ import { ShareLinkButton } from "../components/ShareCardButton";
 import { STAT_KEYS, getPlayerOvr, useLabel } from "../lib/cards";
 import { useData } from "../lib/data";
 import { strings, useT } from "../lib/i18n";
+import { STAT_ABBR } from "../lib/statNames";
 import { SQUAD_MAX, SQUAD_NAME_MAX, squadName, squadPath } from "../lib/route";
 import type { Player } from "../lib/types";
 import { field, pill } from "../lib/ui";
@@ -71,6 +72,7 @@ const emptySlots = () => Array<string>(SQUAD_MAX).fill("");
 export function DreamTeam({ squad, onEdit, onOpenCard }: { squad?: string; onEdit: () => void; onOpenCard: (id: string) => void }) {
   const t = useT(S);
   const label = useLabel();
+  const abbr = useT(STAT_ABBR);
   const { players } = useData();
   // link compartilhado: as cartas nas vagas, na ordem; carta que não existe mais aparece como vaga vazia
   const [slots, setSlots] = useState(() => [...(squad ? squad.split(".") : []), ...emptySlots()].slice(0, SQUAD_MAX));
@@ -131,7 +133,7 @@ export function DreamTeam({ squad, onEdit, onOpenCard }: { squad?: string; onEdi
           <dl className="flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label={t.averages}>
             {STAT_KEYS.map((k) => (
               <div key={k} className="flex gap-1.5">
-                <dt className="text-zinc-400">{k}</dt>
+                <dt className="text-zinc-400">{abbr[k]}</dt>
                 <dd className="font-bold text-white tabular-nums">{avg((p) => Number(p.stats[k]) || 0)}</dd>
               </div>
             ))}

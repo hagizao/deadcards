@@ -6,7 +6,7 @@ import { ALT_HERO_DROP } from "../../lib/cardKinds";
 import { strings, useT } from "../../lib/i18n";
 import { homeTitle } from "../../lib/ui";
 import { RARITY_TIERS, getRarity } from "../../lib/rarity";
-import { STAT_NAMES } from "../../lib/statNames";
+import { STAT_ABBR, STAT_NAMES } from "../../lib/statNames";
 import { motion } from "motion/react";
 import { cascade, enter } from "../../lib/motion";
 import { Card } from "../../components/Card";
@@ -117,7 +117,7 @@ const markAt = (part: Part, b: Box) => ({
 /** "Como ler uma carta": uma carta de verdade com números em cima e a explicação de cada parte ao lado. */
 export function CardGuide({ sample }: { sample: Player }) {
   const t = useT(S);
-  const statNames = useT(STAT_NAMES);
+  const statNames = useT(STAT_NAMES), abbr = useT(STAT_ABBR);
   const { settings } = useData();
   const rarities = rarityRanges(settings.tierConfig!);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -197,7 +197,7 @@ export function CardGuide({ sample }: { sample: Player }) {
                       <dl className="mt-1 grid gap-x-6 gap-y-2 sm:grid-cols-2">
                         {STAT_KEYS.map((k) => (
                           <div key={k} className="flex gap-2 text-sm">
-                            <dt className="w-9 shrink-0 font-mono font-bold text-zinc-100">{k}</dt>
+                            <dt className="w-9 shrink-0 font-mono font-bold text-zinc-100">{abbr[k]}</dt>
                             <dd className="min-w-0 text-zinc-400"><span className="font-semibold text-zinc-200">{statNames[k]}</span>: {t.stats[k]}</dd>
                           </div>
                         ))}

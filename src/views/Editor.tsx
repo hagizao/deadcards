@@ -2,6 +2,8 @@ import { AnimatePresence, motion, useAnimate } from "motion/react";
 import { Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { api, useData } from "../lib/data";
 import { DEFAULT_TIER_CONFIG, POSITIONS, REGIONS, STAT_KEYS, calculateOVR, cardVersions, getPlayerHistory, getPlayerOvr, isAltHero, isMainCard, isRetired, ALT_HERO_DROP } from "../lib/cards";
+import { useT } from "../lib/i18n";
+import { STAT_ABBR } from "../lib/statNames";
 import { asPlayedHero, playedStats } from "../lib/cardKinds";
 import { UniversalCollection } from "../components/UniversalCollection";
 import { FRAME_PRESETS, RARITY_TIERS, getCardTier, type Tier } from "../lib/rarity";
@@ -412,6 +414,7 @@ function CoverPicker({ layer, label, onCover }: { layer: AnimLayer; label: strin
 }
 
 function PlayerForm({ editId, onEditId, versionOf, onNewVersion }: { editId: string | null; onEditId: (id: string | null) => void; versionOf: string | null; onNewVersion: (mainId: string) => void }) {
+  const abbr = useT(STAT_ABBR);
   const { players, teams, heroNames, heroIcon, settings, reload } = useData();
   const existing = editId ? players.find((p) => p.id === editId) : undefined;
   const base = !existing && versionOf ? players.find((p) => p.id === versionOf) : undefined;
@@ -613,7 +616,7 @@ function PlayerForm({ editId, onEditId, versionOf, onNewVersion }: { editId: str
           <p className="text-xs text-amber-200">Carta de herói jogado: atributos e OVR ficam {ALT_HERO_DROP} abaixo da principal e acompanham quando ela muda. Para valores próprios, marque Carta especial.</p>
         )}
         <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-          {STAT_KEYS.map((k) => <Range key={k} label={k} value={d.stats[k]} min={1} max={99} disabled={isPlayed} onChange={(v) => setStat(k, v)} />)}
+          {STAT_KEYS.map((k) => <Range key={k} label={abbr[k]} value={d.stats[k]} min={1} max={99} disabled={isPlayed} onChange={(v) => setStat(k, v)} />)}
         </div>
 
         <div className="grid items-end gap-4 sm:grid-cols-3">
