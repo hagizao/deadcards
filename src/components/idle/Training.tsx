@@ -217,9 +217,9 @@ function Say({ speech, calm }: { speech: string; calm: boolean }) {
   }, [plain, calm]);
   // o espaço da frase inteira já fica reservado: a caixa não cresce enquanto ela é dita
   const parts = speech.split("*").map((text, i, all) => ({ text, strong: i % 2 === 1, from: all.slice(0, i).join("").length }));
-  return <><span className="sr-only">{plain}</span><span aria-hidden>{parts.map(({ text, strong, from }) => {
+  return <><span className="sr-only">{plain}</span><span aria-hidden>{parts.map(({ text, strong, from }, i) => {
     const cut = Math.max(0, Math.min(text.length, shown - from));
-    return <span key={from} className={strong ? "text-px-apple-dark underline decoration-px-apple decoration-2 underline-offset-4" : ""}>{text.slice(0, cut)}<span className="opacity-0">{text.slice(cut)}</span></span>;
+    return <span key={i} className={strong ? "text-px-apple-dark underline decoration-px-apple decoration-2 underline-offset-4" : ""}>{text.slice(0, cut)}<span className="opacity-0">{text.slice(cut)}</span></span>;
   })}</span></>;
 }
 
