@@ -44,6 +44,7 @@
   --text-pixel-hero: 42px;
   --text-pixel-hero--line-height: 46px;
   --text-shadow-pixel: 2px 2px 0 #0a1014, -2px 0 0 #0a1014, 2px 0 0 #0a1014, 0 -2px 0 #0a1014, 0 4px 0 #0a1014;
+  --drop-shadow-pixel: 0 2px 0 #0a1014;
   --color-px-ink: #0a1014;
   /* petróleo com latão; pixel-tan troca estas sete pelo couro da mochila */
   --color-px-panel: #17303a;

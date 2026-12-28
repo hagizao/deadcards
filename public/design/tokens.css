@@ -38,6 +38,7 @@
   --text-pixel-title: 28px;
   --text-pixel-hero: 42px;
   --text-shadow-pixel: 2px 2px 0 #0a1014, -2px 0 0 #0a1014, 2px 0 0 #0a1014, 0 -2px 0 #0a1014, 0 4px 0 #0a1014;
+  --drop-shadow-pixel: 0 2px 0 #0a1014;
   --color-px-ink: #0a1014;
   --color-px-panel: #17303a;
   --color-px-well: #0b191f;

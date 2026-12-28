@@ -118,16 +118,16 @@ export function Stage({ game, view, skins, names, levels, shares, aside, full, m
 
       {/* a mochila recolhe tudo sozinha; aberta, a luta segue atrás. A cada item que entra, ela dá um pulo */}
       {(!camp || mini) && (
-        <div style={{ bottom: `calc(${(1 - VIEW_H / whole) * 100}% + 0.5rem)` }} className="absolute left-2 flex flex-row-reverse items-end gap-1 sm:flex-col sm:items-start">
+        <div style={{ bottom: `calc(${(1 - VIEW_H / whole) * 100}% + 0.5rem)` }} className="absolute left-2 flex flex-col items-start font-pixel text-pixel text-dl-text text-shadow-pixel max-sm:flex-row-reverse max-sm:items-center max-sm:gap-4">
           {/* o que o desmanche rende, à vista durante a luta; a cada ganho o número dá um pulo */}
-          <dl className="flex items-center gap-3 bg-px-ink/75 px-2 py-1 font-pixel text-pixel text-dl-text max-sm:min-h-11">
+          <dl className="flex flex-col gap-1.5 max-sm:flex-row max-sm:gap-4">
             {([[t.ore.iron, save.iron ?? 0, Iron], [t.ore.shard, save.shards ?? 0, Shard]] as const).map(([name, n, Icon]) => (
-              <div key={name} title={`${name}: ${n.toLocaleString(locale)}. ${t.ore.from}`} className="flex items-center gap-1.5"><dt><Icon /><span className="sr-only">{name}</span></dt><dd key={n} className="transition-transform duration-300 motion-safe:starting:-translate-y-1.5">{n.toLocaleString(locale)}</dd></div>
+              <div key={name} title={`${name}: ${n.toLocaleString(locale)}. ${t.ore.from}`} className="grid grid-cols-[2.25rem_auto] items-center gap-2 max-sm:flex"><dt className="flex justify-center drop-shadow-pixel sm:[&>svg]:h-5.25"><Icon /><span className="sr-only">{name}</span></dt><dd key={n} className="transition-transform duration-300 motion-safe:starting:-translate-y-1.5">{n.toLocaleString(locale)}</dd></div>
             ))}
           </dl>
           <button type="button" aria-haspopup="dialog" aria-label={t.pack.open(save.bag.length, room)} title={t.pack.open(save.bag.length, room)} onClick={() => setPack(true)}
-            className="group flex min-h-11 cursor-pointer items-center gap-2 bg-px-ink/75 py-1 pr-3 pl-1.5 font-pixel text-pixel text-dl-text transition-[filter] hover:brightness-150 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90">
-            <span key={last} className="transition-transform duration-300 group-hover:-translate-y-0.5 motion-safe:starting:-translate-y-3 motion-safe:starting:scale-125"><Backpack /></span>
+            className="group grid min-h-11 cursor-pointer grid-cols-[2.25rem_auto] items-center gap-2 text-left transition-[filter] text-shadow-pixel hover:brightness-125 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90">
+            <span key={last} className="drop-shadow-pixel transition-transform duration-300 group-hover:-translate-y-0.5 motion-safe:starting:-translate-y-3 motion-safe:starting:scale-125"><Backpack /></span>
             <span className={save.bag.length >= room ? "text-amber-200" : ""}>{save.bag.length}/{room}</span>
           </button>
         </div>
