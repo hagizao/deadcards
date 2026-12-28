@@ -3,7 +3,7 @@ import { FORGE } from "./forge";
 import { FLAIRS, LEGEND_BG, PLACE_BGS, TROPHIES, flair, flairPrice, type Bg, type CardFx, type CardMount, type FlairId, type FlairKind, type PhotoFrame, type PlaceBg } from "./flair";
 import { MARKS, MARK_STEPS, markReached, markValue, type Mark } from "./goals";
 import { levelOf } from "./level";
-import { FINISHED, PLACES, scoreOf, spotOf } from "./places";
+import { FINISHED, PARK, PLACES, scoreOf, spotOf } from "./places";
 import type { Save } from "./save";
 
 /** O perfil que a pessoa monta no jogo: o que usa, os títulos que conquistou e as três conquistas em destaque. */
@@ -56,6 +56,11 @@ export const newTrophies = (old: Save, now: Save): FlairId[] => (old.far === now
 export const bossMount = (place: number): FlairId => [...TROPHIES].find(([id, at]) => id.startsWith("mount:") && ("hunt" in at ? at.hunt === place : "place" in at && at.wave > 50 && PLACES[at.place].boss === PLACES[place].boss))![0];
 export const hasBg = (s: Save, k: string) => (isPlace(k) ? spotOf(s.far ?? 0).place > PLACE_BGS.indexOf(k) : hasFlair(s, `bg:${k}`));
 
+/** No servidor de testes (`npm run dev`) toda peça de perfil pode ser usada, para avaliar o desenho. O save não muda, e em produção isto é sempre falso. */
+const TRYOUT = import.meta.env.MODE === "development";
+export const canWearBg = (s: Save, k: string) => (TRYOUT ? (ALL_BGS as string[]).includes(k) : hasBg(s, k));
+export const canWear = (s: Save, id: string) => (TRYOUT ? !!flair(id) : hasFlair(s, id));
+
 /** Cores prontas para os títulos do perfil. */
 export const INKS = ["#ffefd7", "#ffd278", "#f0a050", "#e8806c", "#f09ab4", "#c8a0e8", "#94a8f0", "#7cc8e8", "#7cd8b8", "#a8d878", "#d8d8e4", "#c8a47c"] as const;
 /** Clareia a cor até dar para ler sobre qualquer fundo do perfil, que fica atrás de um véu escuro. */
@@ -72,8 +77,8 @@ export function cleanFront(s: Save): Front | undefined {
   if (!f || typeof f !== "object") return undefined;
   const marks = Array.isArray(f.marks) ? [...new Set(f.marks)].filter((k) => MARKS.includes(k) && markReached(s, k) > 0).slice(0, FRONT_MARKS) : [];
   const out: Front = {
-    ...(typeof f.bg === "string" && hasBg(s, f.bg) && { bg: f.bg }), ...(typeof f.fx === "string" && hasFlair(s, `fx:${f.fx}`) && { fx: f.fx }), ...(typeof f.mount === "string" && hasFlair(s, `mount:${f.mount}`) && { mount: f.mount }),
-    ...(typeof f.frame === "string" && hasFlair(s, `frame:${f.frame}`) && { frame: f.frame }), ...(TITLES.includes(f.title!) && hasTitle(s, f.title!) && { title: f.title }), ...(marks.length > 0 && { marks }), ...(inkOf(f.ink) && { ink: inkOf(f.ink) }),
+    ...(typeof f.bg === "string" && canWearBg(s, f.bg) && { bg: f.bg }), ...(typeof f.fx === "string" && canWear(s, `fx:${f.fx}`) && { fx: f.fx }), ...(typeof f.mount === "string" && canWear(s, `mount:${f.mount}`) && { mount: f.mount }),
+    ...(typeof f.frame === "string" && canWear(s, `frame:${f.frame}`) && { frame: f.frame }), ...(TITLES.includes(f.title!) && hasTitle(s, f.title!) && { title: f.title }), ...(marks.length > 0 && { marks }), ...(inkOf(f.ink) && { ink: inkOf(f.ink) }),
   };
   return Object.keys(out).length ? out : undefined;
 }

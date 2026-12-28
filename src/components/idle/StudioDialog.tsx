@@ -4,7 +4,7 @@ import { FORGE } from "../../lib/idle/forge";
 import { FLAIRS, LEGEND_BG, PLACE_BGS, TROPHIES, type FlairId, type FlairKind } from "../../lib/idle/flair";
 import { drawPreview, flairIcon, placeIcon } from "../../lib/idle/flairArt";
 import type { StudioTab } from "../../lib/idle/flairText";
-import { FRONT_MARKS, INKS, TITLES, canForgeBg, forgeBg, hasBg, hasFlair, hasTitle, pinMark, shownMarks, wearFront, type AnyBg, type Front } from "../../lib/idle/front";
+import { FRONT_MARKS, INKS, TITLES, canForgeBg, canWear, canWearBg, forgeBg, hasTitle, pinMark, shownMarks, wearFront, type AnyBg, type Front } from "../../lib/idle/front";
 import type { Game, View } from "../../lib/idle/game";
 import { MARKS, markReached, markValue } from "../../lib/idle/goals";
 import { playSound } from "../../lib/idle/sound";
@@ -38,8 +38,8 @@ export function StudioDialog({ game, view, guest, onProfile, onClose }: { game: 
     return won.wave === waves ? s.boss(bossName(t, boss)) : s.chief(won.wave, t.scenes[scene]);
   }
   function piecesOf(k: FlairKind): Piece[] {
-    const made = FLAIRS.filter((f) => f.kind === k).map((f): Piece => ({ key: f.key, name: t.flair[f.id], icon: flairIcon(f.id), rank: f.rank, own: hasFlair(save, f.id), how: howTo(f.id), legend: f.id === LEGEND_BG }));
-    return k === "bg" ? [...PLACE_BGS.map((p): Piece => ({ key: p, name: t.scenes[p], icon: placeIcon(p), own: hasBg(save, p), how: s.place(t.scenes[p]) })), ...made] : made;
+    const made = FLAIRS.filter((f) => f.kind === k).map((f): Piece => ({ key: f.key, name: t.flair[f.id], icon: flairIcon(f.id), rank: f.rank, own: canWear(save, f.id), how: howTo(f.id), legend: f.id === LEGEND_BG }));
+    return k === "bg" ? [...PLACE_BGS.map((p): Piece => ({ key: p, name: t.scenes[p], icon: placeIcon(p), own: canWearBg(save, p), how: s.place(t.scenes[p]) })), ...made] : made;
   }
   const use = (k: FlairKind, p: Piece) => { setPicked(p.key); if (p.own) { game.tidy((x) => wearFront(x, k, p.key as Front[FlairKind])); playSound("pop"); } };
   return (
