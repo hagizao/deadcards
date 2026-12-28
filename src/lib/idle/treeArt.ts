@@ -2,20 +2,58 @@ import { mix } from "./brush";
 import { disc, noise } from "./scenes";
 import { canvas } from "./sprites";
 import { ARM_COLOR, ARM_KEYS, TREE, treeNode, type NodeKind, type TreeNode } from "./tree";
-import { PERK_ICONS, TALENT_ICONS } from "./treeIcons";
+import { INKS, NAMED_ICONS, SMALL_ICONS, TALENT_ICONS, type Ink } from "./treeIcons";
 
 /** Desenhos da árvore de habilidades: a madeira, a maçã no meio, os nós e os ícones. Tudo em pontos de 2 px do mapa. */
 type G = CanvasRenderingContext2D;
 export const DOT = 2;
 /** Do centro até a ponta do mapa, em px. */
-export const REACH = 930;
+export const REACH = 1116;
 export type Look = "on" | "ready" | "off";
-const INK = "#0a1014", CREAM = "#ffefd7";
-/** Tamanho de cada nó, em pontos, e quantas vezes o ícone dele aumenta. */
-const SIZE: Record<NodeKind, readonly [number, number]> = { small: [22, 1], root: [30, 1], mid: [28, 1], bridge: [32, 1], strong: [36, 2], big: [38, 2], final: [46, 2] };
+const INK = "#0a1014";
+/** Tamanho de cada nó e do ícone dele, em pontos. */
+const SIZE: Record<NodeKind, readonly [number, number]> = { small: [28, 18], root: [36, 22], mid: [32, 21], bridge: [42, 20], strong: [38, 25], big: [42, 28], final: [52, 32] };
 export const nodeSize = (kind: NodeKind) => SIZE[kind][0] * DOT;
 
-const iconOf = (n: TreeNode) => (n.talent ? TALENT_ICONS[n.talent] : PERK_ICONS[Object.keys(n.perks)[0] as keyof typeof PERK_ICONS]);
+/** As pequenas de mesmo efeito têm um desenho cada, na ordem em que aparecem no mapa. */
+const DRAWN = new Map<string, string>();
+{
+  const seen: Record<string, number> = {};
+  for (const n of TREE) {
+    const perk = Object.keys(n.perks)[0] as keyof typeof SMALL_ICONS, list = SMALL_ICONS[perk], nth = (seen[perk] ??= 0);
+    if (n.talent) DRAWN.set(n.id, TALENT_ICONS[n.talent]); else if (n.name) DRAWN.set(n.id, NAMED_ICONS[n.name]); else if (list) { DRAWN.set(n.id, list[nth % list.length]); seen[perk]++; }
+  }
+}
+export const iconOf = (id: string) => DRAWN.get(id)!;
+
+/** O ponto (x, y) está dentro da forma? Tudo na grade de 20. */
+function covers(op: string, v: number[], x: number, y: number): boolean {
+  const [a, b, c, d, e, f] = v;
+  switch (op) {
+    case "o": case "e": return ((x - a) / c) ** 2 + ((y - b) / d) ** 2 <= 1;
+    case "r": return x >= a && x < a + c && y >= b && y < b + d;
+    case "l": { const dx = c - a, dy = d - b, t = Math.max(0, Math.min(1, ((x - a) * dx + (y - b) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(x - a - dx * t, y - b - dy * t) <= e / 2; }
+    case "a": { const turn = (((Math.atan2(y - b, x - a) * 180) / Math.PI - e) % 360 + 360) % 360; return Math.abs(Math.hypot(x - a, y - b) - c) <= d / 2 && turn <= f - e; }
+    case "s": { const step = Math.PI / e, turn = Math.abs((((Math.atan2(y - b, x - a) - (f * Math.PI) / 180) % (step * 2)) + step * 3) % (step * 2) - step), k = Math.sin(step) * d, far = c - Math.cos(step) * d; return Math.hypot(x - a, y - b) * (Math.sin(turn) * far + Math.cos(turn) * k) <= c * k; }
+    case "h": { const u = (x - a) / c * 1.2, w = -(y - b) / c * 1.15 + 0.12; return (u * u + w * w - 1) ** 3 - u * u * w ** 3 <= 0; }
+    default: { let inside = false; for (let i = 0, j = v.length - 2; i < v.length; j = i, i += 2) if (v[i + 1] > y !== v[j + 1] > y && x < ((v[j] - v[i]) * (y - v[i + 1])) / (v[j + 1] - v[i + 1]) + v[i]) inside = !inside; return inside; }
+  }
+}
+/** Pinta um ícone em `size` por `size` pontos: luz na borda de cima, sombra na de baixo. Vazio é transparente. */
+export function paintIcon(spec: string, size: number): (string | undefined)[] {
+  const out: (string | undefined)[] = Array.from({ length: size * size }), unit = 20 / size;
+  for (const part of spec.split("|")) {
+    const [kind, ink, ...rest] = part.split(" "), op = kind.toLowerCase(), v = rest.join(",").split(",").map(Number);
+    const at = (i: number, j: number) => i >= 0 && j >= 0 && i < size && j < size && covers(op, v, (i + 0.5) * unit, (j + 0.5) * unit);
+    const [lit, mid, low] = INKS[ink as Ink] ?? [];
+    for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
+      if (!at(i, j)) { if (kind !== op && out[j * size + i] && (at(i - 1, j) || at(i + 1, j) || at(i, j - 1) || at(i, j + 1))) out[j * size + i] = mix(low, INK, 0.55); continue; }
+      const up = !at(i, j - 1) || !at(i - 1, j), down = !at(i, j + 1) || !at(i + 1, j);
+      out[j * size + i] = op === "e" ? undefined : up === down ? mid : up ? lit : low;
+    }
+  }
+  return out;
+}
 /** O ponto está dentro da forma do nó? `r` vai do centro à borda. */
 function inside(kind: NodeKind, x: number, y: number, r: number): boolean {
   const ax = Math.abs(x), ay = Math.abs(y);
@@ -26,11 +64,12 @@ function inside(kind: NodeKind, x: number, y: number, r: number): boolean {
   if (kind === "final") return (Math.max(ax, ay) <= r - 5 && ax + ay <= (r - 5) * 1.45) || ax + ay * 3 <= r + 1 || ay + ax * 3 <= r + 1 || (Math.abs(ax - ay) <= 2 && ax + ay <= r * 1.42);
   return Math.max(ax, ay) <= r && ax + ay <= r * 1.45;
 }
+const gray = (hex: string) => { const n = parseInt(hex.slice(1), 16), v = Math.round((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11); return `#${v.toString(16).padStart(2, "0").repeat(3)}`; };
 const urls = new Map<string, string>();
 export function nodeArt(n: TreeNode, look: Look): string {
-  const icon = iconOf(n), key = `${n.kind}|${n.arm}|${look}|${icon}`, hit = urls.get(key);
+  const key = `${n.id}|${look}`, hit = urls.get(key);
   if (hit) return hit;
-  const [size, zoom] = SIZE[n.kind], { c, g } = canvas(size, size), color = ARM_COLOR[n.arm], mid = (size - 1) / 2, r = size / 2 - 0.5;
+  const [size, wide] = SIZE[n.kind], { c, g } = canvas(size, size), color = ARM_COLOR[n.arm], mid = (size - 1) / 2, r = size / 2 - 0.5;
   const rim = look === "on" ? color : look === "ready" ? mix(color, "#d9a040", 0.25) : "#6b5160";
   const ring = n.kind === "final" || n.kind === "big" || n.kind === "strong" ? 3 : 2;
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
@@ -41,14 +80,12 @@ export function nodeArt(n: TreeNode, look: Look): string {
     g.fillStyle = !at(1) ? INK : !at(ring) ? (dy + dx * 0.4 < -size * 0.12 ? mix(rim, "#fff3cf", look === "off" ? 0.12 : 0.45) : dy > size * 0.24 ? mix(rim, INK, 0.35) : rim) : !at(ring + 1) ? mix(face, INK, 0.55) : face;
     g.fillRect(x, y, 1, 1);
   }
-  const dim = (hex: string) => (look === "off" ? mix(hex, "#5a4558", 0.5) : look === "ready" ? mix(hex, "#33203a", 0.08) : hex);
-  const inks: Record<string, string> = { "#": dim(color), o: dim(mix(color, "#fff3cf", 0.55)), d: dim(mix(color, "#170d2b", 0.5)), w: dim(CREAM) };
-  const rows = icon.split("/"), left = Math.round((size - rows[0].length * zoom) / 2), top = Math.round((size - rows.length * zoom) / 2);
-  for (const shadow of [true, false]) rows.forEach((row, y) => [...row].forEach((ch, x) => {
-    if (ch === ".") return;
-    g.fillStyle = shadow ? INK : inks[ch];
-    if (shadow) g.fillRect(left + x * zoom - 1, top + y * zoom - 1, zoom + 2, zoom + 2); else g.fillRect(left + x * zoom, top + y * zoom, zoom, zoom);
-  }));
+  // fechada fica quase sem cor; aberta, um pouco apagada; aprendida, inteira
+  const dim = (hex: string) => (look === "off" ? mix(mix(gray(hex), hex, 0.4), "#3a2b40", 0.3) : look === "ready" ? mix(hex, "#33203a", 0.12) : hex);
+  const icon = paintIcon(iconOf(n.id), wide), left = Math.round((size - wide) / 2);
+  const put = (i: number, color: string, grow: number) => { g.fillStyle = color; g.fillRect(left + (i % wide) - grow, left + Math.floor(i / wide) - grow, 1 + grow * 2, 1 + grow * 2); };
+  icon.forEach((hex, i) => hex && put(i, INK, 1));
+  icon.forEach((hex, i) => hex && put(i, dim(hex), 0));
   const url = c.toDataURL();
   urls.set(key, url);
   return url;
@@ -95,7 +132,7 @@ export function treeMap(learned: readonly string[]): HTMLCanvasElement {
   const at = (n: TreeNode): P => [mid + n.x / DOT, mid + n.y / DOT];
   ARM_KEYS.forEach((arm, a) => {
     const turn = ((-90 + a * 60) * Math.PI) / 180, lit = Math.min(1, TREE.filter((n) => n.arm === arm && has.has(n.id)).length / 14);
-    for (const [far, r] of [[160, 130], [290, 150]] as const) haze(g, mid + Math.cos(turn) * far, mid + Math.sin(turn) * far, r, mix(ARM_COLOR[arm], "#0a1014", 0.78 - lit * 0.18), 0.35 + lit * 0.4);
+    for (const [far, r] of [[190, 155], [350, 180]] as const) haze(g, mid + Math.cos(turn) * far, mid + Math.sin(turn) * far, r, mix(ARM_COLOR[arm], "#0a1014", 0.78 - lit * 0.18), 0.35 + lit * 0.4);
   });
 
   // cada ligação uma vez, da ponta para o tronco: o grosso fica por cima
