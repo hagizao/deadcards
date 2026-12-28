@@ -1,5 +1,6 @@
 import { mix, type Brush, type Pt } from "./brush";
 import { BOSS_ART } from "./foeBosses";
+import { PATRON_ART } from "./foePatrons";
 import { KIN_ART } from "./foeKin";
 import type { FamilyKey, RareKey, Tier } from "./foes";
 import type { BossKey } from "./items";
@@ -43,7 +44,7 @@ export function eye(b: Brush, x: number, y: number, r: number, c: string, lid = 
 export const bend = (b: Brush, p0: Pt, p1: Pt, p2: Pt, r: number, c: string, edge = false) => { b.limb(p0[0], p0[1], p1[0], p1[1], r, r * 0.85, c, edge); b.limb(p1[0], p1[1], p2[0], p2[1], r * 0.85, r * 0.7, c, edge); };
 export const claw = (b: Brush, x: number, y: number, c: string, dir = -1) => { for (let i = 0; i < 3; i++) b.box(x + dir * (i + 1), y + i - 1, 2, 1, c); };
 
-const OLD_ART: Record<Exclude<FoeKind, keyof typeof BOSS_ART | keyof typeof KIN_ART>, Foe> = {
+const OLD_ART: Record<Exclude<FoeKind, keyof typeof BOSS_ART | keyof typeof KIN_ART | keyof typeof PATRON_ART>, Foe> = {
   // ---------- saco de lixo de braços compridos ----------
   ghoul: {
     tall: 30, wide: 12, muzzle: [-10, -20], zoom: { 2: 1.25, 3: 1.6 }, shot: "#6ff0ff", bits: "#4b5138",
@@ -315,7 +316,9 @@ const OLD_ART: Record<Exclude<FoeKind, keyof typeof BOSS_ART | keyof typeof KIN_
 
 /** Todos os desenhos juntos; montado na primeira vez, porque os outros arquivos usam os traços deste. */
 let all: Record<FoeKind, Foe> | undefined;
-const artMap = () => (all ??= { ...OLD_ART, ...KIN_ART, ...BOSS_ART });
+const artMap = () => (all ??= { ...OLD_ART, ...KIN_ART, ...BOSS_ART, ...PATRON_ART });
+/** O desenho de cada um. Os Patronos mudam de forma quando se enfurecem. */
+export const lookOf = (kind: string, stage: number) => (stage === 2 && `${kind}2` in PATRON_ART ? `${kind}2` : kind);
 export const foeZoom = (kind: string, tier: Tier) => artMap()[kind as FoeKind]?.zoom?.[tier] ?? 1;
 /** O capitão é o grandão da família, maior e com o estandarte dele nas costas. */
 const CAPTAIN_ZOOM = 1.3;
