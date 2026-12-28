@@ -1,6 +1,6 @@
-import { FIELD, SCENES, charged, focus, hourOf, lineup, omenNow, sceneOf, type SceneKey, type Sim, type SimEvent, type Unit } from "./engine";
+import { FIELD, SCENES, actOf, charged, focus, lairOf, lineup, omenNow, sceneOf, type SceneKey, type Sim, type SimEvent, type Unit } from "./engine";
 import { artOf } from "./heroes";
-import { FOE_FRAMES, foeArt, type FoePose } from "./foeArt";
+import { FOE_FRAMES, foeArt, lookOf, type FoePose } from "./foeArt";
 import { claws, release, warn } from "./foeFx";
 import { isBig, isRare, planOf, type FoeSkill, type RareKey } from "./foes";
 import { drawAura, type Aura } from "./aura";
@@ -8,7 +8,10 @@ import { consolePanel, facts, HUD_H, notice, statsCorner, WIDE_H, waveCorner, wa
 import { pixelLabel } from "./pixelLabel";
 import { SPECIALS, type Form } from "./specials";
 import { boom, dot, later, line, oval, ring, smooth, type ArtPose, type Fx, type HeroArt, type Move, type Spot } from "./heroes/kit";
-import { GROUND, TILE, VIEW_H, sceneArt } from "./scenes";
+import { sceneArt } from "./sceneActs";
+import { GROUND, TILE, VIEW_H } from "./scenes";
+import type { BossKey } from "./items";
+import { lairArt } from "./sceneLairs";
 import { artSprite, canvas, crowSprite, foeSprite, heroSprite, pianoSprite, shade, urnSprite, type HeroLook, type Sprite } from "./sprites";
 import type { Dress } from "./wardrobe";
 import { ARM_COLOR, TREE, type Talent } from "./tree";
@@ -27,7 +30,7 @@ const ARC = Object.fromEntries(TREE.flatMap((n) => (n.talent ? [[n.talent, ARM_C
 type Act = { pose: "attack" | "attack2" | "special"; t: number; done: boolean; dx: number };
 /** Capitão: chefão que não tem desenho próprio, é o grandão da família. */
 const isCaptain = (u: Unit) => u.boss && !isBig(u.kind);
-const foeOf = (u: Unit) => foeArt(u.kind, u.tier, isCaptain(u));
+const foeOf = (u: Unit) => foeArt(lookOf(u.kind, u.stage), u.tier, isCaptain(u));
 /** Textos que aparecem dentro do palco. */
 export type StageText = { /** Nome do chefão ou do capitão. */ boss: (kind: string) => string; theft: (n: string) => string; skills: Record<FoeSkill, string>; exposed: string; cut: string; returned: string; level: (n: number) => string; omen: string; rares: Record<RareKey, string>; hud?: HudText };
 /** Queda de um herói: o corpo tomba e fica no chão, depois some e a alma acompanha o time até a hora de voltar. */
@@ -95,7 +98,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
   let parts: Particle[] = [], floats: Float[] = [], shots: Shot[] = [], paints: Painted[] = [];
   // de quem é o tiro que está sendo pintado: o especial corta os que ainda faltam sair
   let owner = 0;
-  let time = 0, scroll = 0, shake = 0, dark = 0, white = 0, entrance = 1.2, piano = 0, urn = 0, scene: SceneKey = SCENES[0], hour = 0, first = true, fade = 0;
+  let time = 0, scroll = 0, shake = 0, dark = 0, white = 0, entrance = 1.2, piano = 0, urn = 0, /** Faixas de cinema na entrada do chefão, e o calor da arena quando ele se enfurece. */ curtain = 0, heat = 0, scene: SceneKey = SCENES[0], act = 0, lair: BossKey | undefined, /** Quanto falta andar até a arena parar no lugar. */ ahead = 0, first = true, fade = 0;
   // vida do chefão que acabou de sair, para a barra escorrer atrás
   let ghost = 1, bossId = 0;
 
@@ -274,17 +277,19 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
         case "rare": break;
         case "piano": piano = 0.55; break;
         case "urn": urn = 1.1; break;
-        case "boss": shake = 0.5; break;
+        case "boss": shake = 0.5; if (lairOf(sim)) curtain = 1.7; break;
         case "enrage": white = 0.15; break;
         case "clear": case "loot": case "cosmetic": case "omen": case "wipe": break;
       }
     }
 
-    // cenário: troca num escurecer curto quando o local ou a hora mudam
-    const want = sceneOf(sim), late = hourOf(sim);
-    if (first) { scene = want; hour = late; first = false; }
-    if (want !== scene || late !== hour) { fade += dt * 2; if (fade >= 1) { scene = want; hour = late; } } else fade = Math.max(0, fade - dt * 1.5);
-    const art = sceneArt(scene, hour);
+    // cenário: troca num escurecer curto quando o local ou o ato mudam, e na porta da arena do chefão
+    const down = sim.phase === "dead", want = down ? scene : sceneOf(sim), late = down ? act : actOf(sim), den = down ? lair : lairOf(sim);
+    const move = () => { if (den && den !== lair) ahead = sim.phase === "walk" ? sim.timer * 10 : 0; scene = want; act = late; lair = den; };
+    if (first) { move(); first = false; }
+    if (want !== scene || late !== act || den !== lair) { fade += dt * (den ? 3.4 : 2); if (fade >= 1) move(); } else fade = Math.max(0, fade - dt * 1.5);
+    const art = (lair && lairArt(lair)) || sceneArt(scene, act), still = !!lair;
+    ahead = Math.max(0, ahead - dt * 100);
     if (sim.phase === "walk") scroll += dt * 100;
     shake = Math.max(0, shake - dt); white = Math.max(0, white - dt); entrance = Math.max(0, entrance - dt);
     dark += ((omenNow(sim) ? 1 : 0) - dark) * Math.min(1, dt * 2);
@@ -292,12 +297,18 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalAlpha = 1;
     g.clearRect(0, 0, vw, full);
-    const backdrop = () => { for (const l of art.layers) { const off = Math.floor(scroll * l.speed) % TILE; for (let x = -off; x < vw; x += TILE) g.drawImage(l.img, x, 0); } };
+    const backdrop = () => { for (const l of art.layers) { const off = still ? ((Math.round((TILE - vw) / 2 - ahead * l.speed) % TILE) + TILE) % TILE : Math.floor(scroll * l.speed) % TILE; for (let x = -off; x < vw; x += TILE) g.drawImage(l.img, x, 0); } if (art.live) { g.save(); if (still) g.translate(Math.round((vw - TILE) / 2 + ahead * 0.5), 0); art.live(g, still ? TILE : vw, opts.calm ? 1.3 : time, scroll); g.restore(); } };
     backdrop();
     // no tremor o fundo parado fica por baixo, para a beira não abrir
     if (shake > 0 && !opts.calm) { g.translate(Math.round((Math.random() - 0.5) * shake * 9), Math.round((Math.random() - 0.5) * shake * 7)); backdrop(); }
-    if (dark > 0.02) { g.fillStyle = `rgba(20,4,16,${dark * 0.42})`; g.fillRect(-8, -8, vw + 16, VIEW_H + 16); }
+    if (dark > 0.02) { g.fillStyle = `rgba(20,4,16,${dark * (still ? 0.12 : 0.3)})`; g.fillRect(-8, -8, vw + 16, VIEW_H + 16); }
 
+    // chefão enfurecido: a arena toda pulsa na cor dela, e sobem brasas
+    heat += ((still && sim.units.some((u) => u.boss && !u.dead && u.stage === 2) ? 1 : 0) - heat) * Math.min(1, dt * 3);
+    if (heat > 0.02) {
+      const a = heat * (opts.calm ? 0.3 : 0.26 + 0.12 * Math.sin(time * 5)); for (const x of [0, vw]) glow(g, x, GROUND, 150, art.glow, a); glow(g, vw / 2, 0, 170, art.glow, a * 0.7);
+      if (!opts.calm && Math.random() < dt * 26) add({ x: Math.random() * vw, y: GROUND + 24, vx: (Math.random() - 0.5) * 14, vy: -40 - Math.random() * 40, life: 1.8, max: 1.8, size: Math.random() < 0.3 ? 2 : 1, color: art.dust, add: true });
+    }
     paints = paints.filter((p) => (p.life -= dt) > 0);
     paintAll(g, true);
 
@@ -377,7 +388,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
         const foe = foeOf(u), bunny = u.form === "bunny", still = u.form === "stone" || u.form === "sleep", jump = bunny ? Math.abs(Math.sin(time * 9 + u.id)) * 6 : 0;
         const gap = u.x - front, pose: FoePose = swing ? "hit" : u.cast ? "cast" : u.moving ? "walk" : u.cd <= 3 && !u.stun && !u.dead && gap <= u.range + 6 ? "wind" : "idle";
         const pace = pose === "walk" ? 5 + u.speed * 2.4 : pose === "cast" ? 10 : u.boss && u.stage === 2 ? 9 : 5;
-        const spr = foeSprite(u.kind, u.tier, bunny || !u.boss || !u.dead ? pose : "idle", bunny ? (jump > 2 ? 1 : 0) : Math.floor(time * pace + u.id * 1.7) % FOE_FRAMES[pose], u.form, isCaptain(u));
+        const spr = foeSprite(bunny ? u.kind : lookOf(u.kind, u.stage), u.tier, bunny || !u.boss || !u.dead ? pose : "idle", bunny ? (jump > 2 ? 1 : 0) : Math.floor(time * pace + u.id * 1.7) % FOE_FRAMES[pose], u.form, isCaptain(u));
         // quem cai tomba para trás; o zumbi deita e levanta
         const lift = tossed(u), ex = x + lift.x, down = u.dead ? (1 - s.fade) * (u.boss ? 0.35 : 1.3) : s.rise ? (Math.PI / 2) * (1 - smooth(1 - s.rise / 0.9)) : 0;
         const tremble = u.cast && !opts.calm ? Math.round(Math.sin(time * 70) * (u.charge < 6 ? 1 : 0)) : 0, ey = y - lift.y + (u.dead && foe.floats ? (1 - s.fade) * 8 : 0);
@@ -487,6 +498,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalCompositeOperation = "source-atop";
     if (white > 0 && !opts.calm) { g.fillStyle = `rgba(255,246,224,${Math.min(0.55, white * 1.4)})`; g.fillRect(-8, -8, vw + 16, VIEW_H + 16); }
+    if (curtain > 0) { curtain -= dt; const h = Math.round(17 * smooth(Math.min(1, curtain * 3)) * smooth(Math.min(1, (1.7 - curtain) * 6))); g.fillStyle = "#07060b"; g.fillRect(-8, -8, vw + 16, h + 8); g.fillRect(-8, VIEW_H - h, vw + 16, h + 8); }
     if (fade > 0) { g.fillStyle = `rgba(6,5,10,${Math.min(1, fade)})`; g.fillRect(-8, -8, vw + 16, VIEW_H + 16); }
     if (sim.phase === "dead") { g.fillStyle = "rgba(10,6,14,0.62)"; g.fillRect(-8, -8, vw + 16, VIEW_H + 16); }
     g.globalCompositeOperation = "source-over";

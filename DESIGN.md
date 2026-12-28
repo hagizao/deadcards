@@ -186,6 +186,9 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-28: Cards Game, recomeço: a tela mostra primeiro o que se perde, depois o que fica e o que se ganha, e o botão em destaque é "Agora não". Porque não dá para desfazer.
 - 2026-12-28: Cards Game, peças de perfil em pixel art (fundo, efeito, moldura e título) ficam só no perfil. O fundo entra escurecido e desbota no fundo do site, para o texto continuar legível; o efeito fica em volta e atrás da carta, nunca em cima dela. Só o fundo do Maelstrom é lendário.
 - 2026-12-28: Cards Game, vitrine no perfil: o time parado no cenário do local mais longe, com o recorde e três conquistas ao lado. Quem nunca jogou não ganha vitrine vazia.
+- 2026-12-28: Cards Game, cenário em três atos: a cada trecho até o chefão o lugar muda de desenho (alagado, tomado, já na vizinhança dele), e não só de cor. Porque trocar a luz não dava sensação de caminho.
+- 2026-12-28: Cards Game, cada chefão de local tem arena própria, parada e composta para a luta, com entrada em faixas de cinema. Quando ele se enfurece a arena pulsa na cor dela e ele solta um golpe final só dele.
+- 2026-12-28: Cards Game, Walker, Lich e os dois Patronos redesenhados pela wiki do Deadlock. Os Patronos mudam de forma ao se enfurecer: a cabeça de tábuas do Rei e a cabeça de pedra rachada da Arquimãe.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.

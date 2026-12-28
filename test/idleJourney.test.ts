@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { createSim, step, type HeroBuild } from "../src/lib/idle/engine";
+import { actOf, createSim, lairOf, step, type HeroBuild } from "../src/lib/idle/engine";
+import { BOSS_PLAN, RETURNS } from "../src/lib/idle/foes";
+import { IDLE } from "../src/lib/idle/text";
 import { unfair } from "../src/lib/idle/fair";
 import { weekOf } from "../src/lib/idle/goals";
 import { RESTART, TOP_LEVEL, levelOf, seedsFor, xpAt } from "../src/lib/idle/level";
@@ -48,6 +50,33 @@ describe("jornada: locais", () => {
     const old: Save = { ...newSave(), far: 100, best: 100 };
     expect(unfair(old, { ...old, far: scoreOf(PARK, 1) }, 10, NOW)).toBe("best");
     expect(unfair(old, { ...old, far: 120 }, 10, NOW)).toBeNull();
+  });
+});
+
+describe("jornada: cenário e chefões", () => {
+  it("o cenário passa por três atos até cada chefão e recomeça depois dele", () => {
+    const act = (place: number, wave: number) => actOf(createSim(1, giant, { place, wave }));
+    expect([1, 18, 19, 36, 37, 50, 51].map((w) => act(1, w))).toEqual([0, 0, 1, 1, 2, 2, 0]);
+    expect([1, 37, 100].map((w) => act(HUNTS[0], w))).toEqual([0, 1, 2]);
+  });
+  it("a arena só abre para o chefão do local, e no parque segue a ordem dos que voltam", () => {
+    const lair = (place: number, wave: number, bossAt = wave + 1) => { const sim = createSim(1, giant, { place, wave }); sim.bossAt = bossAt; return lairOf(sim); };
+    expect(lair(1, 49)).toBe("walker"); expect(lair(1, 48, 50)).toBeUndefined(); expect(lair(1, 20)).toBeUndefined();
+    expect(lair(PARK, 99)).toBe(RETURNS[1]); expect(lair(HUNTS[1], 99)).toBe("mother"); expect(lair(HUNTS[1], 49)).toBeUndefined();
+  });
+  it("todo chefão de local solta o golpe final quando se enfurece, e nunca antes", () => {
+    for (const [place, p] of PLACES.entries()) {
+      const { last } = BOSS_PLAN[p.boss], sim = createSim(3, giant, { place, wave: (p.hunt ? 100 : 50) - 1 }), used: [string, number][] = [];
+      sim.bossAt = sim.wave + 1;
+      for (let i = 0; i < 1500 && !used.some(([k]) => k === last); i++) {
+        for (const u of sim.units) if (u.side === "hero") { u.hp = u.maxHp; u.ability = 99; } else if (u.boss && i > 500) u.hp = Math.min(u.hp, u.maxHp * 0.25); else if (u.boss) u.hp = u.maxHp;
+        step(sim);
+        for (const e of sim.events.splice(0)) if (e.t === "skill") { const u = sim.units.find((x) => x.id === e.id); if (u?.boss) used.push([e.skill, u.stage]); }
+        const b = sim.units.find((u) => u.boss); if (b) { b.hp = Math.max(b.hp, b.maxHp * 0.2); b.stun = 0; }
+      }
+      expect(used.filter(([k]) => k === last).map(([, s]) => s), p.boss).toEqual([2]);
+      for (const t of Object.values(IDLE)) expect(t.skills[last!]).toBeTruthy();
+    }
   });
 });
 

@@ -12,7 +12,7 @@ export const GROUND = 142;
 export const TILE = 384;
 type G = CanvasRenderingContext2D;
 export type Layer = { img: HTMLCanvasElement; speed: number };
-export type Scene = { layers: Layer[]; glow: string; dust: string };
+export type Scene = { layers: Layer[]; glow: string; dust: string; /** O que se mexe por cima das camadas. */ live?: (g: G, w: number, t: number, scroll: number) => void };
 
 /** Sorteio fixo: o mesmo desenho em toda visita. */
 export const noise = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
@@ -312,20 +312,5 @@ const ART: Partial<Record<SceneKey, () => Scene>> = {
     ],
   }),
 };
-/** As horas do lugar, na ordem em que passam: noite, madrugada com névoa azul e o céu clareando. `far` é o quanto pinta o fundo e `near`, o que está perto. */
-const HOUR_TINTS = [null, { c: "#1c4a8a", far: 0.42, near: 0.2, sky: "#8ac8ff" }, { c: "#ff7a4a", far: 0.38, near: 0.14, sky: "#ffd08a" }] as const;
-function atHour(s: Scene, hour: number): Scene {
-  const tint = HOUR_TINTS[hour % HOUR_TINTS.length];
-  if (!tint) return s;
-  return { ...s, dust: tint.sky, layers: s.layers.map(({ img, speed }) => {
-    const { c, g } = canvas(TILE, VIEW_H), k = tint.near + (tint.far - tint.near) * (1 - speed);
-    g.drawImage(img, 0, 0);
-    g.globalCompositeOperation = "source-atop"; g.globalAlpha = k; g.fillStyle = tint.c; g.fillRect(0, 0, TILE, VIEW_H); g.globalAlpha = 1;
-    // o horizonte acende em pontos, sem borrar
-    if (speed < 0.3) mist(g, 0, 70, TILE, GROUND - 70, tint.sky, 0, 0.3);
-    g.globalCompositeOperation = "source-over";
-    return { img: c, speed };
-  }) };
-}
-const made = new Map<string, Scene>();
-export const sceneArt = (k: SceneKey, hour = 0): Scene => { const id = `${k}${hour}`; let s = made.get(id); if (!s) made.set(id, (s = hour ? atHour(sceneArt(k), hour) : (ART[k] ?? NEW_SCENES[k])!())); return s; };
+/** O lugar como ele é, sem os atos do caminho. */
+export const placeArt = (k: SceneKey): Scene => (ART[k] ?? NEW_SCENES[k])!();

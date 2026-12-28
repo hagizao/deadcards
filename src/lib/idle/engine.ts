@@ -1,7 +1,7 @@
 import type { Stats } from "../types";
-import { activeSet, gearBonus, pick, rand, randInt, relicOf, rarityRank, rollBossLoot, rollItem, type BossRank, type Gear, type Item, type RelicKey, type Rng, type SetKey, depth } from "./items";
+import { activeSet, gearBonus, pick, rand, randInt, relicOf, rarityRank, rollBossLoot, rollItem, type BossRank, type Gear, type Item, type RelicKey, type Rng, type SetKey, depth, type BossKey } from "./items";
 import { BLOWS, BOSS_PLAN, CAPTAIN, FAMILIES, RARES, RETURNS, TIERS, camp, hostOf, isBig, isBlow, isRare, planOf, topTier, traitsOf, type Blow, type FamilyKey, type FoeSkill, type OldSkill, type Tier, type RareKey } from "./foes";
-import { BOSS_EVERY, HOURS, HOUR_EVERY, PARK, PLACES, curveAt, type SceneKey } from "./places";
+import { ACTS_AT, BOSS_EVERY, PARK, PLACES, curveAt, type SceneKey } from "./places";
 import { addPerks, perksOf, rollCosmetic, skillWorth, type Look, type LookKey, type Perks } from "./cosmetics";
 import { CLOCK, COMBO, JEWEL_WORTH, LOW, REST, jewelsOf, type Jewel, type JewelKey, type What, type When, type Worn } from "./jewels";
 import { strength, waveXp } from "./level";
@@ -186,11 +186,15 @@ const atkAt = (wave: number) => 0.009 * Math.pow(1.4, depth(wave));
 const soulsAt = (wave: number) => Math.pow(1.07, depth(wave));
 
 export const sceneOf = (sim: Sim): SceneKey => PLACES[sim.place].scene;
-/** Hora do cenário: muda a cada tantas ondas do local. */
-export const hourOf = (sim: Sim) => Math.floor(Math.max(0, sim.wave - 1) / HOUR_EVERY) % HOURS;
 /** Ondas marcadas do local, em que vem o chefão dele. */
 const bigEvery = (place: number) => (PLACES[place].hunt ? PLACES[place].waves : BOSS_EVERY);
 export const isBigWave = (place: number, wave: number) => wave > 0 && wave % bigEvery(place) === 0;
+/** O ato do cenário, de 0 a 2: avança a cada trecho e volta ao começo depois do chefão do local. */
+export const actOf = (sim: Sim) => { const every = bigEvery(sim.place), k = (Math.max(0, sim.wave - 1) % every) / every; return ACTS_AT.filter((at) => k >= at).length; };
+/** O chefão do local que aparece nesta onda marcada. */
+const bigBoss = (place: number, wave: number): BossKey => (place === PARK ? RETURNS[(wave / BOSS_EVERY - 1) % RETURNS.length] : PLACES[place].boss);
+/** De quem é a arena em cena: só na luta com o chefão do local e na caminhada até ela. */
+export const lairOf = (sim: Sim) => (omenNow(sim) && isBigWave(sim.place, sim.bossAt) ? bigBoss(sim.place, sim.bossAt) : undefined);
 /** Marca quem vem a seguir: um capitão entre 6 e 12 ondas à frente ou, se o chefão do local já está perto, ele. */
 export function nextBoss(sim: Sim) {
   const every = bigEvery(sim.place), mark = (Math.floor(sim.wave / every) + 1) * every, at = sim.wave + randInt(sim.rng, ...BOSS_GAP);
@@ -277,14 +281,15 @@ function addFoe(sim: Sim, kind: string, base: FoeBase, tier: Tier, i: number, bo
     ...blank, side: "enemy", kind, boss, tier, id: sim.nextId++, x: FIELD + 14 + i * 20, home: 0, row: boss ? 1 : (Math.round(i) * 2 + sim.wave) % 3,
     hp: maxHp, maxHp, atk: base.atk * atkAt(sim.curve), every: base.every, cd: randInt(sim.rng, 2, 8), range: base.range, melee: !!base.melee, speed: base.speed,
     // o tier I não tem golpe próprio
-    skill: tier > 1 || boss ? base.skill ?? "" : "", ability: boss ? 40 : randInt(sim.rng, 25, 70),
+    skill: base.skill ?? "", ability: boss ? 40 : randInt(sim.rng, 25, 70),
   };
   sim.units.push(u);
   return u;
 }
 function addHaunt(sim: Sim, kind: FamilyKey, tier: Tier, i: number) {
   const size = Math.max(FAMILIES[kind].tiers[0], tier) as Tier, f = traitsOf(kind, size), t = TIERS[size];
-  const u = addFoe(sim, kind, { ...f, hp: f.hp * t.hp, atk: f.atk * t.atk, speed: f.speed * t.speed }, size, i);
+  // o menor só tem golpe quando a família dá um só dele
+  const u = addFoe(sim, kind, { ...f, skill: size > 1 || f.each?.[1]?.skill ? f.skill : undefined, hp: f.hp * t.hp, atk: f.atk * t.atk, speed: f.speed * t.speed }, size, i);
   // a gárgula média chega dentro da casca de pedra
   if (kind === "gargoyle" && size === 2) u.shield = u.maxShield = Math.round(u.maxHp * 0.4);
   return u;
@@ -307,10 +312,10 @@ const DUEL = { drain: 0.005, burst: 0.05, hit: 0.24, /** Em décimos de segundo:
 const rageOf = (sim: Sim, from: number) => 1 + Math.max(0, sim.fightTicks - from) / 60;
 const dueling = (u: Unit) => u.boss && bossRank(u) === "big";
 function spawnBoss(sim: Sim) {
-  const { boss, scene, waves, hunt } = PLACES[sim.place], big = isBigWave(sim.place, sim.wave);
+  const { scene, waves, hunt } = PLACES[sim.place], big = isBigWave(sim.place, sim.wave);
   let u: Unit;
   if (big || rand(sim.rng) < VISIT) {
-    const n = sim.wave / BOSS_EVERY, last = sim.wave >= waves, kind = !big ? "troubadour" : sim.place === PARK ? RETURNS[(n - 1) % RETURNS.length] : boss, plan = BOSS_PLAN[kind];
+    const n = sim.wave / BOSS_EVERY, last = sim.wave >= waves, kind = !big ? "troubadour" : bigBoss(sim.place, sim.wave), plan = BOSS_PLAN[kind];
     // a cada volta ele vem mais forte e sabe mais um golpe; no fim do local, vem inteiro
     const might = !big ? 1 : last || sim.place === PARK ? 1.6 : 0.9 + (0.5 * n * BOSS_EVERY) / waves;
     u = addFoe(sim, kind, { ...plan, hp: plan.hp * might * (big ? longer(sim.curve) : 1) }, 3, 0, true);
@@ -840,6 +845,8 @@ function bossStage(sim: Sim, u: Unit) {
   } else if (u.stage === 1 && k <= plan.marks[1]) {
     u.stage = 2;
     u.every *= 0.75;
+    // o golpe final vem logo depois do rugido
+    if (plan.last) u.ability = Math.min(u.ability, 6);
     sim.events.push({ t: "stage", id: u.id });
   }
 }
@@ -887,8 +894,9 @@ function enemyTurn(sim: Sim, u: Unit, rage: number) {
     return;
   }
   if ((u.boss || u.skill) && u.x < FIELD - 12 && turn && dist <= Math.max(u.range + 10, 60) && --u.ability <= 0) {
-    const moves = u.boss ? planOf(u.kind).moves.slice(0, u.knows) : undefined;
-    u.cast = moves ? moves[u.hits++ % moves.length] : (u.skill as FoeSkill);
+    const plan = u.boss ? planOf(u.kind) : undefined, moves = plan?.moves.slice(0, u.knows) ?? [];
+    if (plan?.last && u.stage === 2) { if (!u.used) u.hits = moves.length; u.used = true; moves.push(plan.last); }
+    u.cast = plan ? moves[u.hits++ % moves.length] : (u.skill as FoeSkill);
     u.charge = u.chargeMax = isBlow(u.cast) ? BLOWS[u.cast].windup : WINDUP[u.cast];
     u.ability = u.boss ? (u.stage === 2 ? 28 : 45) : randInt(sim.rng, 80, 120);
     sim.events.push({ t: "windup", id: u.id, skill: u.cast, to: [] });

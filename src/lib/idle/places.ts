@@ -30,9 +30,8 @@ export const HUNTS = [10, 11] as const;
 const PARK_SPAN = 600;
 /** O chefão do local aparece a cada tantas ondas, com um golpe a mais por vez, e inteiro na última. */
 export const BOSS_EVERY = 50;
-/** O cenário muda de hora a cada tantas ondas. */
-export const HOUR_EVERY = 100;
-export const HOURS = 3;
+/** Em que parte do caminho até o próximo chefão o cenário muda: o lugar como ele é, algo errado no ar, e a vizinhança do chefão. */
+export const ACTS_AT = [0.36, 0.72] as const;
 
 /** A onda da curva de dificuldade: é ela que dá a força de inimigos, itens e almas. */
 export function curveAt(place: number, wave: number): number {

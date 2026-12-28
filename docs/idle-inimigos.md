@@ -45,6 +45,9 @@ Dez locais em ordem, em `places.ts`. Vencer o chefão da última onda abre o pr�
 
 - O chefão do local vem a cada 50 ondas, com um golpe a mais por vez, e completo na última.
 - Entre eles vêm capitães: um tier III da família do local, maior e com adereço.
+- Na fúria (perto de um terço da vida) ele solta o golpe final, `last` em `BOSS_PLAN`, e ele entra na roda de golpes. Vale em qualquer aparição.
+- A luta acontece na arena dele (`sceneLairs.ts`); capitão e Troubadour lutam no próprio cenário. Antes disso o cenário passa por três atos (`sceneActs.ts`, limites em `ACTS_AT`).
+- Walker, Lich e Patronos ficam em `foePatrons.ts`; a segunda forma é o desenho `king2` e `mother2`.
 - Há um teto de dano por segundo contra chefão de local, para a luta durar o bastante para ele usar os golpes.
 - **Chefão da semana:** Hidden King e Archmother, um por semana, na onda 100 de uma caçada à parte.
 - **O Troubadour** é visita: aparece de surpresa em qualquer local.

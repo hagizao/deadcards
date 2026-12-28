@@ -5,7 +5,7 @@ import { BACKS, FACES, HATS, cosmetic, type LookKey } from "../lib/idle/cosmetic
 import { artOf } from "../lib/idle/heroes";
 import type { ArtPose } from "../lib/idle/heroes/kit";
 import { glow } from "../lib/idle/render";
-import { sceneArt } from "../lib/idle/scenes";
+import { sceneArt } from "../lib/idle/sceneActs";
 import { artSprite, canvas, partsOf } from "../lib/idle/sprites";
 import { LOOK_NAMES as NAMES } from "../lib/idle/text";
 import { PARTS, type Part, type Wardrobe as Wear } from "../lib/idle/wardrobe";

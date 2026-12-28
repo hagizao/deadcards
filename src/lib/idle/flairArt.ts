@@ -3,7 +3,8 @@ import { SCENES, type SceneKey } from "./places";
 import { type Bg, type CardFx, type FlairId, type PhotoFrame, type PlaceBg, flair } from "./flair";
 import { drawAt, vortexNight } from "./flairNight";
 import { glow } from "./render";
-import { GROUND, TILE, VIEW_H, box, bricks, disc, floor, lamp, layer, mist, noise, sceneArt, stroke, taper, tower, type Layer } from "./scenes";
+import { sceneArt } from "./sceneActs";
+import { GROUND, TILE, VIEW_H, box, bricks, disc, floor, lamp, layer, mist, noise, stroke, taper, tower, type Layer } from "./scenes";
 import { tree } from "./scenesNew";
 import { iconOf, shade } from "./sprites";
 
