@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { cleanSave, unfair } from "../src/lib/idle/fair";
 import { CHEST_EACH, CHEST_FULL, CHEST_ITEMS, CONTRACTS, contractPay, contractsOf, markPay, nextGoal, waiting, weekEnd, weekOf } from "../src/lib/idle/goals";
 import type { Item } from "../src/lib/idle/items";
+import { PARK } from "../src/lib/idle/places";
 import { claimAll, claimContract, claimMark, openChest, settle, tally, today } from "../src/lib/idle/rewards";
 import { applyPlan, addLoot, buildCost, equip, newSave, planSwap, ruled, saveBuild, scrap, toggleLock, trainedOf, useBuild as applyBuild, type Save } from "../src/lib/idle/save";
 import { dayOf } from "../src/lib/idle/shop";
@@ -61,7 +62,7 @@ describe("contratos e conquistas", () => {
     expect(unfair(did, next, 0.1, NOON + DAY)).toBeNull();
   });
   it("conquista paga os degraus alcançados e o servidor recusa a que não foi", () => {
-    const s: Save = { ...newSave(), best: 26 }, got = claimMark(s, "wave");
+    const s: Save = { ...newSave(), best: 26, far: 26 }, got = claimMark(s, "wave");
     expect(got.marks?.wave).toBe(2);
     expect(got.souls).toBe(markPay("wave", 0) + markPay("wave", 1));
     expect(claimMark(got, "wave")).toBe(got);
@@ -70,10 +71,11 @@ describe("contratos e conquistas", () => {
     expect(unfair(s, { ...s, life: { kills: 1e6 } }, 1, NOON)).toBe("life");
     expect(waiting(claimAll(s, NOON), NOON)).toBe(0);
   });
-  it("a próxima meta é o recorde e, passado ele, a próxima conquista", () => {
-    expect(nextGoal(40, 35)).toEqual({ kind: "record", left: 6, at: 41 });
-    expect(nextGoal(40, 41)).toEqual({ kind: "mark", left: 9, at: 50 });
-    expect(nextGoal(0, 1000)).toBeNull();
+  it("a próxima meta é o recorde deste local e, passado ele, o chefão que o fecha", () => {
+    expect(nextGoal(40, 0, 35)).toEqual({ kind: "record", left: 6, at: 41 });
+    expect(nextGoal(40, 0, 41)).toEqual({ kind: "boss", left: 159, at: 200 });
+    // no último local, que não acaba, vale o próximo chefão de passagem
+    expect(nextGoal(0, PARK, 120)).toEqual({ kind: "boss", left: 30, at: 150 });
   });
   it("a semana vira na segunda-feira à meia-noite de Brasília", () => {
     const monday = Date.UTC(2026, 11, 28, 3);

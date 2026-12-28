@@ -10,7 +10,7 @@ export type ShopText = {
     kinds: { jewel: Record<JewelSlot, string>; look: string; gear: string }; wearLater: string; odds: string;
     lines: { hello: string[]; buy: string[]; poor: string[]; rare: string[]; gone: string[] };
   };
-  home: { title: string; start: string; record: (n: number) => string; noRecord: string; team: string; go: string; again: string };
+  home: { title: string; start: string; record: (at: string) => string; noRecord: string; team: string; go: string; again: string };
   dev: { title: string; restock: string; souls: string; unlock: string; note: string };
 };
 
@@ -33,7 +33,7 @@ export const SHOP_TEXT: Record<"pt" | "en" | "es", ShopText> = {
         gone: ["Já saiu. Amanhã tem coisa nova.", "Essa você já tem, e eu não faço par."],
       },
     },
-    home: { title: "Esconderijo", start: "Começar a run", record: (n) => `Recorde: onda ${n}`, noRecord: "Primeira run", team: "Time e mochila", go: "Ir para o Esconderijo", again: "Lutar de novo" },
+    home: { title: "Esconderijo", start: "Começar a run", record: (at) => `Recorde: ${at}`, noRecord: "Primeira run", team: "Time e mochila", go: "Ir para o Esconderijo", again: "Lutar de novo" },
     dev: { title: "Teste da loja", restock: "Trocar os itens", souls: "+1M almas", unlock: "Liberar todos os itens", note: "Só aparece no servidor local." },
   },
   en: {
@@ -54,7 +54,7 @@ export const SHOP_TEXT: Record<"pt" | "en" | "es", ShopText> = {
         gone: ["That one's gone. New things tomorrow.", "You already own that, and I don't do pairs."],
       },
     },
-    home: { title: "Hideout", start: "Start the run", record: (n) => `Best: wave ${n}`, noRecord: "First run", team: "Team and backpack", go: "Go to the Hideout", again: "Fight again" },
+    home: { title: "Hideout", start: "Start the run", record: (at) => `Best: ${at}`, noRecord: "First run", team: "Team and backpack", go: "Go to the Hideout", again: "Fight again" },
     dev: { title: "Shop testing", restock: "Swap the items", souls: "+1M souls", unlock: "Unlock every item", note: "Only shows on the local server." },
   },
   es: {
@@ -75,7 +75,7 @@ export const SHOP_TEXT: Record<"pt" | "en" | "es", ShopText> = {
         gone: ["Esa ya salió. Mañana hay cosas nuevas.", "Esa ya la tiene, y yo no hago pares."],
       },
     },
-    home: { title: "Escondite", start: "Empezar la run", record: (n) => `Récord: oleada ${n}`, noRecord: "Primera run", team: "Equipo y mochila", go: "Ir al Escondite", again: "Luchar otra vez" },
+    home: { title: "Escondite", start: "Empezar la run", record: (at) => `Récord: ${at}`, noRecord: "Primera run", team: "Equipo y mochila", go: "Ir al Escondite", again: "Luchar otra vez" },
     dev: { title: "Prueba de la tienda", restock: "Cambiar los objetos", souls: "+1M almas", unlock: "Desbloquear todo", note: "Solo aparece en el servidor local." },
   },
 };

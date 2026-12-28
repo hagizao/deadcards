@@ -1,4 +1,4 @@
-import type { SceneKey } from "./foes";
+import type { SceneKey } from "./places";
 import { drawConsole } from "./furnitureArt";
 import { levelColor } from "./level";
 import { fit, labelWidth, pixelLabel } from "./pixelLabel";
@@ -10,7 +10,7 @@ import { canvas, type Sprite } from "./sprites";
 type G = CanvasRenderingContext2D;
 export type HudText = { wave: (n: number) => string; scenes: Record<SceneKey, string>; best: string; souls: string; waves: (n: number) => string; /** Nível por extenso e curto, para o palco estreito. */ level: (n: number) => string; lv: (n: number) => string };
 /** O que muda fora da luta e o motor não sabe. */
-export type HudStats = { best: number; souls: number; names: string[]; /** Nível da carta de cada vaga. */ levels?: (number | undefined)[]; /** Quanto falta para o próximo nível de cada uma, de 0 a 1. */ shares?: (number | undefined)[]; /** Parte da largura coberta pela gaveta aberta, de 0 a 1. */ covered?: number; /** O alvo da run, já escrito. */ goal?: string };
+export type HudStats = { /** Recorde já escrito, "4-130". */ best: string; souls: number; names: string[]; /** Nível da carta de cada vaga. */ levels?: (number | undefined)[]; /** Quanto falta para o próximo nível de cada uma, de 0 a 1. */ shares?: (number | undefined)[]; /** Parte da largura coberta pela gaveta aberta, de 0 a 1. */ covered?: number; /** O alvo da run, já escrito. */ goal?: string };
 export type HudHero = { name: string; level?: number; share?: number; face: Sprite; tall: number; ring: string; hp: number; shield: number; charge: number; dead: boolean; back: number };
 
 /** Altura do painel de baixo: os três heróis e, sob eles, uma faixa com os números. */
@@ -93,7 +93,7 @@ export function consolePanel(g: G, vw: number, heroes: HudHero[], stats: HudStat
 
 /** Recorde e almas, um em cada metade: ícone, nome e valor. `y` é o meio da linha. */
 export function facts(g: G, vw: number, y: number, stats: HudStats, text: HudText, fmt: (n: number) => string) {
-  const list = [["best", text.best, String(stats.best), CREAM], ["souls", text.souls, fmt(stats.souls), "#8fffe0"]] as const, half = Math.floor((vw - 8) / 2);
+  const list = [["best", text.best, stats.best, CREAM], ["souls", text.souls, fmt(stats.souls), "#8fffe0"]] as const, half = Math.floor((vw - 8) / 2);
   list.forEach(([key, name, value, color], i) => {
     const x = 2 + i * (half + 2), right = x + 26 + labelWidth(name, "text");
     icon(g, key, x + 12, y);
@@ -105,7 +105,7 @@ export function facts(g: G, vw: number, y: number, stats: HudStats, text: HudTex
 /** Números no canto do palco largo. Contra o chefão (`wave`), a barra dele pede espaço: some o nome de cada um e entra a onda. */
 export function statsCorner(g: G, stats: HudStats, text: HudText, fmt: (n: number) => string, wave: number) {
   if (wave && stats.covered) return;
-  const facts = [["best", text.best, fmt(stats.best), CREAM], ["souls", text.souls, fmt(stats.souls), "#8fffe0"]] as const;
+  const facts = [["best", text.best, stats.best, CREAM], ["souls", text.souls, fmt(stats.souls), "#8fffe0"]] as const;
   facts.forEach(([key, name, value, color], i) => {
     const y = 11 + i * 14;
     icon(g, key, 11, y);

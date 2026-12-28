@@ -1,5 +1,5 @@
 import { currentUser } from "./auth";
-import { BORN, MAX, RANK_TOP, SAVE_MAX, cleanSave, unfair, type IdleGet, type IdlePut, type Ranking } from "./lib/idle/fair";
+import { BORN, MAX, RANK_TOP, SAVE_MAX, cleanSave, headStart, unfair, type IdleGet, type IdlePut, type Ranking } from "./lib/idle/fair";
 import { weekOf } from "./lib/idle/goals";
 import { newSave, parseSave } from "./lib/idle/save";
 import type { Env } from "./worker";
@@ -35,7 +35,7 @@ export async function idle(env: Env, request: Request): Promise<Response> {
   if ((row?.rev ?? null) !== base) return bad("o jogo foi salvo em outro lugar", 409, "stale");
   const start = !row || fresh === true;
   const minutes = (now - (start ? BORN : row.updated_at)) / 60_000;
-  const why = unfair(start ? newSave() : parseSave(row.save_json), save, minutes, now, import.meta.env.MODE === "development");
+  const before = start ? newSave() : parseSave(row.save_json), why = unfair(before, save, minutes, now, import.meta.env.MODE === "development");
   if (why) return bad("ganho maior que o tempo jogado", 422, why);
 
   // só grava se ninguém gravou desde a leitura
@@ -44,9 +44,9 @@ export async function idle(env: Env, request: Request): Promise<Response> {
     : await env.DB.prepare("INSERT INTO idle_saves (user_id, save_json, rev, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(user_id) DO NOTHING").bind(user.id, JSON.stringify(save), rev, now).run();
   if (!done.meta.changes) return bad("o jogo foi salvo em outro lugar", 409, "stale");
   const week = weekOf(now);
-  // a onda da semana entra no ranking aos poucos: nunca mais do que dá para subir desde a última gravação
+  // a semana entra no ranking aos poucos: nunca mais do que dá para subir desde a última gravação, contando do começo do local mais longe que já estava aberto
   if (save.week?.id === week && save.week.best > 0) await env.DB.prepare(`INSERT INTO idle_weeks (week, user_id, wave, at) VALUES (?1, ?2, MIN(?3, ?4), ?5)
-    ON CONFLICT(week, user_id) DO UPDATE SET wave = MIN(?3, wave + ?4), at = excluded.at WHERE ?3 > wave`).bind(week, user.id, save.week.best, Math.ceil(minutes * MAX.waves) + 1, now).run();
+    ON CONFLICT(week, user_id) DO UPDATE SET wave = MIN(?3, MAX(wave + ?4 - ?6, ?4)), at = excluded.at WHERE ?3 > wave`).bind(week, user.id, save.week.best, headStart(before) + Math.ceil(minutes * MAX.waves) + 1, now, headStart(before)).run();
   return json({ ok: true });
 }
 

@@ -1,4 +1,5 @@
-import { pick, rand, type Rng } from "./items";
+import { pick, rand, type BossKey, type Rng } from "./items";
+import type { SceneKey } from "./places";
 
 /**
  * Quem o time enfrenta: os Haunts da selva do Deadlock, nas famílias e nos tiers da wiki, e os raros.
@@ -6,11 +7,71 @@ import { pick, rand, type Rng } from "./items";
  */
 
 export type Tier = 1 | 2 | 3;
-export const SCENES = ["sewer", "station", "theater", "chinatown", "lot", "avenue", "cemetery", "docks"] as const;
-export type SceneKey = (typeof SCENES)[number];
+export { SCENES, type SceneKey } from "./places";
 
+/** Golpes antigos, com regra própria no motor, e os que saem da tabela BLOWS. */
+export type OldSkill = "sludge" | "laser" | "boom" | "books" | "rockets" | "mines" | "thorns" | "beam" | "slam" | "serenade" | "crows";
+/**
+ * Um golpe por números. `hit`: quem leva (a frente, a linha de trás, o mais ferido, dois, todos ou cada linha na sua vez).
+ * `n` é a força de cada batida, em golpes comuns; `times`, quantas; `gap`, os décimos entre elas; `wait`, até a primeira.
+ */
+/** Todas as famílias de inimigos comuns. */
+export const FAMILY_KEYS = ["ghoul", "underhand", "specimen", "stagehand", "pastdue", "lantern", "shroom", "barrel", "crabbage", "trooper", "rat", "gargoyle", "spawn", "risen", "rift"] as const;
+export type FamilyKey = (typeof FAMILY_KEYS)[number];
+export type Blow = {
+  windup: number; hit: "front" | "back" | "weak" | "two" | "all" | "lines"; n: number; times?: number; gap?: number; wait?: number;
+  /** Prende, corta a cura, enfraquece (em décimos), puxa para a frente. */
+  stun?: number; sore?: number; weak?: number; pull?: number;
+  /** Cura quem bateu ou o bando todo, em parte da vida. Rouba almas. Chama ajuda da família. */
+  drink?: number; mend?: number; steal?: boolean; call?: { kind: FamilyKey; tier: Tier; many: number };
+};
+export const BLOWS = {
+  // famílias
+  volley: { windup: 11, hit: "front", n: 0.5, times: 3, gap: 2, wait: 3 },
+  banner: { windup: 14, hit: "front", n: 0, mend: 0.14 },
+  steal: { windup: 9, hit: "front", n: 0.6, wait: 1, steal: true },
+  tumble: { windup: 13, hit: "two", n: 1.3, wait: 3, stun: 5 },
+  rubble: { windup: 14, hit: "two", n: 1.25, wait: 6, stun: 5 },
+  lure: { windup: 13, hit: "back", n: 0.9, wait: 3, stun: 9, pull: 62 },
+  grip: { windup: 13, hit: "front", n: 0.5, times: 3, gap: 4, wait: 2, stun: 13 },
+  grave: { windup: 14, hit: "front", n: 1.1, wait: 4, call: { kind: "risen", tier: 1, many: 1 } },
+  // Walker
+  heatray: { windup: 17, hit: "front", n: 0.55, times: 6, gap: 3, wait: 1 },
+  stomp: { windup: 15, hit: "all", n: 0.95, wait: 1, stun: 6 },
+  meteor: { windup: 18, hit: "all", n: 0.36, times: 4, gap: 4, wait: 5 },
+  // Jacaré Branco
+  tail: { windup: 13, hit: "all", n: 1.05, wait: 2 },
+  bite: { windup: 14, hit: "front", n: 0.62, times: 4, gap: 5, wait: 1, stun: 20 },
+  // George Frederick Cooke
+  headthrow: { windup: 14, hit: "all", n: 0.5, times: 2, gap: 9, wait: 4 },
+  lights: { windup: 16, hit: "all", n: 0.42, times: 3, gap: 5, wait: 5, stun: 6 },
+  // Dragão do Festival
+  swoop: { windup: 16, hit: "all", n: 0.3, times: 4, gap: 3, wait: 3 },
+  bell: { windup: 18, hit: "all", n: 0.5, wait: 3, stun: 14 },
+  // Diabo de Jersey
+  dive: { windup: 13, hit: "back", n: 2.1, wait: 4, stun: 6 },
+  scream: { windup: 15, hit: "all", n: 0.6, wait: 3, sore: 90 },
+  // Simon Pardoner
+  drain: { windup: 15, hit: "weak", n: 0.42, times: 5, gap: 3, wait: 1, drink: 0.05 },
+  bats: { windup: 14, hit: "all", n: 0.22, times: 5, gap: 3, wait: 3 },
+  // O Adversário
+  tentacles: { windup: 16, hit: "lines", n: 1.35, wait: 2, gap: 6 },
+  darkness: { windup: 17, hit: "all", n: 0.85, wait: 5, weak: 40 },
+  // A Lich
+  curse: { windup: 14, hit: "weak", n: 0.34, times: 7, gap: 5, wait: 3, sore: 60 },
+  raise: { windup: 16, hit: "front", n: 0, call: { kind: "risen", tier: 2, many: 2 } },
+  // Hidden King
+  gore: { windup: 16, hit: "two", n: 1.5, wait: 3, stun: 7 },
+  pyre: { windup: 18, hit: "all", n: 0.3, times: 5, gap: 4, wait: 3 },
+  court: { windup: 15, hit: "front", n: 0, call: { kind: "trooper", tier: 2, many: 2 } },
+  // Archmother
+  shards: { windup: 15, hit: "all", n: 0.34, times: 4, gap: 3, wait: 4 },
+  blueflame: { windup: 17, hit: "front", n: 0.5, times: 7, gap: 3, wait: 1 },
+  petrify: { windup: 18, hit: "all", n: 0.4, wait: 3, stun: 13 },
+} satisfies Record<string, Blow>;
 /** Golpe preparado, com aviso na tela. Parar o inimigo (sono, pedra, atordoar) cancela. */
-export type FoeSkill = "sludge" | "laser" | "boom" | "books" | "rockets" | "mines" | "thorns" | "beam" | "slam" | "serenade" | "crows";
+export type FoeSkill = OldSkill | keyof typeof BLOWS;
+export const isBlow = (k: FoeSkill): k is keyof typeof BLOWS => k in BLOWS;
 
 export type Family = {
   tiers: Tier[];
@@ -19,6 +80,8 @@ export type Family = {
   every: number; range: number; melee?: boolean; speed: number; skill?: FoeSkill;
   /** O tier II é bem diferente do I. */
   second?: { range: number; melee: boolean };
+  /** Alcance e golpe de cada tier, quando mudam. */
+  each?: Partial<Record<Tier, { range?: number; melee?: boolean; skill?: FoeSkill; speed?: number }>>;
 };
 
 export const FAMILIES = {
@@ -40,8 +103,19 @@ export const FAMILIES = {
   barrel: { tiers: [2, 3], hp: 1.25, atk: 1.1, every: 15, range: 23, melee: true, speed: 2.1, skill: "boom" },
   // planta de vaso; espeta quem chega perto
   crabbage: { tiers: [1, 2, 3], hp: 1.1, atk: 0.95, every: 14, range: 92, speed: 1.8, skill: "thorns" },
-} satisfies Record<string, Family>;
-export type FamilyKey = keyof typeof FAMILIES;
+  // autômato de patrulha: vela na cabeça bate de perto, lampião atira, o do estandarte cura os outros
+  trooper: { tiers: [1, 2, 3], hp: 0.95, atk: 1, every: 12, range: 20, melee: true, speed: 3, each: { 2: { range: 118, melee: false, skill: "volley" }, 3: { range: 96, melee: false, skill: "banner" } } },
+  // rato que corre e morde, rato de cartola que rouba almas, bola de ratos que se divide
+  rat: { tiers: [1, 2, 3], hp: 0.85, atk: 0.95, every: 9, range: 17, melee: true, speed: 4.4, each: { 2: { skill: "steal" }, 3: { skill: "tumble", speed: 3 } } },
+  // estátua: a pequena voa, a média é de pedra até quebrar a casca, a de catedral joga pedaços da fachada
+  gargoyle: { tiers: [1, 2, 3], hp: 1.05, atk: 1, every: 13, range: 22, melee: true, speed: 2.6, each: { 1: { range: 108, melee: false, speed: 3.4 }, 3: { range: 104, melee: false, skill: "rubble" } } },
+  // girino de dentes, peixe-lanterna que puxa, massa de tentáculos que segura a frente
+  spawn: { tiers: [1, 2, 3], hp: 1, atk: 0.95, every: 11, range: 19, melee: true, speed: 3, each: { 2: { range: 112, melee: false, skill: "lure" }, 3: { skill: "grip" } } },
+  // mão que sai da terra, esqueleto que levanta uma vez, coveiro com pá e lampião
+  risen: { tiers: [1, 2, 3], hp: 0.9, atk: 1.05, every: 12, range: 19, melee: true, speed: 2.5, each: { 3: { range: 90, melee: false, skill: "grave" } } },
+  // os Troopers da noite do Maelstrom: maiores e pretos
+  rift: { tiers: [1, 2, 3], hp: 1.05, atk: 1.05, every: 12, range: 20, melee: true, speed: 3, each: { 2: { range: 118, melee: false, skill: "volley" }, 3: { range: 96, melee: false, skill: "banner" } } },
+} satisfies Record<FamilyKey, Family>;
 
 /** Vida, dano, velocidade e almas de cada tier; as almas seguem a proporção do jogo (43, 85 e 189). */
 export const TIERS: Record<Tier, { hp: number; atk: number; speed: number; souls: number }> = {
@@ -58,17 +132,22 @@ export const RARES = {
 export type RareKey = keyof typeof RARES;
 export const isRare = (kind: string): kind is RareKey => kind in RARES;
 
-/** Famílias de cada lugar. */
+/** Famílias de cada lugar: a primeira é a dona da casa, e aparece bem mais. */
 const HOMES: Record<SceneKey, FamilyKey[]> = {
-  sewer: ["ghoul", "ghoul", "underhand", "specimen"],
-  theater: ["stagehand", "stagehand", "pastdue", "lantern", "underhand"],
-  lot: ["shroom", "barrel", "crabbage", "ghoul"],
-  station: ["pastdue", "ghoul", "underhand", "specimen"],
-  chinatown: ["lantern", "stagehand", "ghoul", "barrel"],
-  avenue: ["stagehand", "pastdue", "underhand", "barrel"],
-  cemetery: ["ghoul", "shroom", "crabbage", "lantern"],
-  docks: ["barrel", "underhand", "specimen", "crabbage"],
+  sewer: ["ghoul", "underhand", "specimen"],
+  square: ["trooper", "underhand", "pastdue"],
+  station: ["rat", "specimen", "pastdue"],
+  theater: ["stagehand", "pastdue", "lantern"],
+  chinatown: ["lantern", "stagehand", "barrel"],
+  lot: ["shroom", "crabbage", "barrel"],
+  avenue: ["gargoyle", "underhand", "stagehand"],
+  docks: ["spawn", "barrel", "specimen"],
+  cemetery: ["risen", "ghoul", "crabbage"],
+  park: ["rift", "gargoyle", "spawn", "risen", "rat"],
 };
+/** Quanto dos acampamentos é da dona da casa. */
+const HOST = 0.55;
+export const hostOf = (scene: SceneKey) => HOMES[scene][0];
 
 /** Tamanho do acampamento: no começo só pequenos; os médios chegam por volta da onda 7 e os grandes, da 24. */
 export function campSize(r: Rng, wave: number): Tier {
@@ -78,7 +157,7 @@ export function campSize(r: Rng, wave: number): Tier {
 
 /** Um acampamento: uma família só, como no jogo, com o tier mais alto igual ao tamanho dele. */
 export function camp(r: Rng, scene: SceneKey, wave: number): { kind: FamilyKey; tier: Tier }[] {
-  const size = campSize(r, wave), kind = pick(r, HOMES[scene].filter((k) => (FAMILIES[k].tiers as Tier[]).includes(size)));
+  const size = campSize(r, wave), fit = HOMES[scene].filter((k) => (FAMILIES[k].tiers as Tier[]).includes(size)), kind = fit[0] === hostOf(scene) && rand(r) < HOST ? fit[0] : pick(r, fit);
   const small = (FAMILIES[kind].tiers as Tier[]).includes(1), n = rand(r);
   const tiers: Tier[] = size === 1 ? (n < 0.5 ? [1, 1, 1] : [1, 1, 1, 1])
     : size === 2 ? (small && n < 0.55 ? [2, 1, 1] : [2, 2])
@@ -86,8 +165,29 @@ export function camp(r: Rng, scene: SceneKey, wave: number): { kind: FamilyKey; 
   return tiers.map((tier) => ({ kind, tier }));
 }
 
-/** O que o chefão faz, em ordem, e em que ponto da vida ele muda. */
-export const BOSS_PLAN: Record<"midboss" | "troubadour", { moves: FoeSkill[]; /** Chama ajudantes e depois se enfurece. */ marks: [number, number]; call: FamilyKey }> = {
-  midboss: { moves: ["beam", "slam"], marks: [0.65, 0.3], call: "ghoul" },
-  troubadour: { moves: ["serenade", "crows"], marks: [0.6, 0.3], call: "stagehand" },
+export type BossPlan = { hp: number; atk: number; every: number; range: number; melee?: boolean; speed: number; /** Parte da vida que vem de escudo; quebrado, ele fica exposto. */ shield?: number; moves: FoeSkill[]; /** Chama ajudantes e depois se enfurece. */ marks: [number, number]; call: FamilyKey };
+/** Os chefões. A cada aparição no local ele usa um golpe a mais da lista. */
+export const BOSS_PLAN: Record<BossKey, BossPlan> = {
+  midboss: { hp: 520, atk: 8, every: 17, range: 135, speed: 1.8, shield: 0.1, moves: ["beam", "slam"], marks: [0.65, 0.3], call: "ghoul" },
+  walker: { hp: 560, atk: 8, every: 19, range: 128, speed: 1.6, shield: 0.12, moves: ["stomp", "heatray", "meteor"], marks: [0.65, 0.3], call: "trooper" },
+  gator: { hp: 540, atk: 8.4, every: 14, range: 34, melee: true, speed: 3, moves: ["tail", "bite"], marks: [0.6, 0.35], call: "rat" },
+  cooke: { hp: 490, atk: 7.4, every: 13, range: 120, speed: 2, moves: ["headthrow", "lights"], marks: [0.6, 0.3], call: "stagehand" },
+  dragon: { hp: 520, atk: 7.6, every: 14, range: 126, speed: 2.4, moves: ["swoop", "bell"], marks: [0.65, 0.3], call: "lantern" },
+  jersey: { hp: 500, atk: 8, every: 12, range: 40, melee: true, speed: 3.4, moves: ["dive", "scream"], marks: [0.6, 0.3], call: "crabbage" },
+  pardoner: { hp: 500, atk: 7.6, every: 13, range: 118, speed: 2.2, moves: ["bats", "drain"], marks: [0.6, 0.3], call: "gargoyle" },
+  adversary: { hp: 560, atk: 7.8, every: 16, range: 132, speed: 1.6, shield: 0.1, moves: ["tentacles", "darkness"], marks: [0.65, 0.3], call: "spawn" },
+  lich: { hp: 530, atk: 7.6, every: 15, range: 126, speed: 1.8, shield: 0.12, moves: ["curse", "raise"], marks: [0.65, 0.3], call: "risen" },
+  king: { hp: 600, atk: 8.2, every: 15, range: 124, speed: 1.8, shield: 0.12, moves: ["gore", "pyre", "court"], marks: [0.65, 0.35], call: "trooper" },
+  mother: { hp: 600, atk: 8, every: 16, range: 130, speed: 1.7, shield: 0.15, moves: ["shards", "blueflame", "petrify"], marks: [0.65, 0.35], call: "rift" },
+  troubadour: { hp: 480, atk: 7, every: 11, range: 122, speed: 2.2, moves: ["serenade", "crows"], marks: [0.6, 0.3], call: "stagehand" },
 };
+export const isBig = (kind: string): kind is BossKey => kind in BOSS_PLAN;
+/** O capitão: um grandão da família do local. */
+export const CAPTAIN = { hp: 400, atk: 7.4 };
+export const topTier = (kind: FamilyKey) => Math.max(...FAMILIES[kind].tiers) as Tier;
+/** O que vale para um tier da família. */
+export const traitsOf = (kind: FamilyKey, tier: Tier): Family => { const f: Family = FAMILIES[kind]; return { ...f, ...(tier > 1 && f.second), ...f.each?.[tier] }; };
+/** De quem o capitão chama ajuda e o que ele solta. */
+export const planOf = (kind: string): Pick<BossPlan, "moves" | "marks" | "call"> => { if (isBig(kind)) return BOSS_PLAN[kind]; const k = kind as FamilyKey; return { moves: [traitsOf(k, topTier(k)).skill ?? "slam"], marks: [0.55, 0.25], call: k }; };
+/** Os que voltam um atrás do outro no último local. */
+export const RETURNS: readonly BossKey[] = ["midboss", "walker", "gator", "cooke", "dragon", "jersey", "pardoner", "adversary", "lich"];

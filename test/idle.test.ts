@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { SEATS, createSim, focus, vanguard, heroPower, heroUnit, sceneOf, step, type HeroBuild, type Sim, type SimEvent } from "../src/lib/idle/engine";
-import { FAMILIES, SCENES, camp } from "../src/lib/idle/foes";
+import { SEATS, createSim, focus, vanguard, heroPower, heroUnit, step, type HeroBuild, type Sim, type SimEvent } from "../src/lib/idle/engine";
+import { FAMILIES, camp } from "../src/lib/idle/foes";
 import { BAR, BEAT, FORM, readTune, SCORE, scoreOf, TUNES } from "../src/lib/idle/music";
 import { RUN_BAR, RUN_BEAT, RUN_FORM, RUN_TUNES } from "../src/lib/idle/runMusic";
 import { parsePrefs } from "../src/lib/idle/prefs";
@@ -10,7 +10,8 @@ import { ART_HEROES } from "../src/lib/idle/heroes";
 import { akin, dressed, dyer, paletteOf, redye } from "../src/lib/idle/dye";
 import { auraOf } from "../src/lib/idle/aura";
 import { BACKS, COSMETICS, FACES, HATS, LOOK_ODDS, WORTH, cosmetic, lookPrice, rollCosmetic, type LookKey, type Perk } from "../src/lib/idle/cosmetics";
-import { IDLE } from "../src/lib/idle/text";
+import { PLACES, SCENES } from "../src/lib/idle/places";
+import { IDLE, bossName } from "../src/lib/idle/text";
 import { cleanWardrobe } from "../src/lib/idle/wardrobe";
 import { FRAME_PRESETS } from "../src/lib/rarity";
 import { SPECIALS } from "../src/lib/idle/specials";
@@ -50,7 +51,7 @@ describe("jogo idle: luta", () => {
     expect(sim.phase).toBe("dead");
   });
 
-  it("o chefão vem entre 6 e 12 ondas depois do último, com sinal na onda anterior", () => {
+  it("o capitão vem entre 6 e 12 ondas depois do último, com sinal na onda anterior", () => {
     const gaps: number[] = [];
     for (let seed = 1; seed <= 60; seed++) gaps.push(createSim(seed, team(), { wave: 20, beaten: 2 }).bossAt - 20);
     expect(Math.min(...gaps)).toBe(6);
@@ -221,7 +222,7 @@ describe("jogo idle: itens", () => {
   it("chefão solta pelo menos Archon, do conjunto dele", () => {
     const r = { s: 5 };
     for (let i = 0; i < 200; i++) {
-      const loot = rollBossLoot(r, "midboss", 10);
+      const loot = rollBossLoot(r, "big", "rats", 10);
       expect(loot[0].def).toMatch(/^rats:/);
       for (const l of loot) expect(rarityRank(l.rarity)).toBeGreaterThanOrEqual(2);
     }
@@ -272,7 +273,7 @@ describe("jogo idle: itens", () => {
   it("equipar os melhores não perde nem duplica item e nunca piora o time", () => {
     const r = { s: 99 };
     let s: Save = { ...newSave(), pack: 4 };
-    for (let i = 0; i < 30; i++) s = addLoot(s, rollBossLoot(r, i % 2 ? "midboss" : "troubadour", 1 + (i % 9))[0]);
+    for (let i = 0; i < 30; i++) s = addLoot(s, rollBossLoot(r, i % 2 ? "big" : "visitor", i % 2 ? "rats" : "coven", 1 + (i % 9))[0]);
     s = addLoot(addLoot(s, item(0, "relic:goose")), item(0, "relic:goose", 8));
     const uids = (x: Save) => [...x.bag, ...x.gear.flatMap((g) => Object.values(g) as Item[])].map((i) => i.uid).sort((a, b) => a - b);
     const best = equipBest(s, team());
@@ -511,9 +512,12 @@ describe("jogo idle: relógio", () => {
     expect(parsePrefs('{"volume":"x"}').volume).toBe(5);
   });
 
-  it("cada chefão vencido leva a um lugar novo, e todos os lugares têm nome e inimigos", () => {
-    expect(new Set(SCENES.map((_, i) => sceneOf(i))).size).toBe(SCENES.length);
-    for (const s of SCENES) for (const wave of [1, 20, 90]) expect(camp({ s: wave }, s, wave).length).toBeGreaterThan(0);
+  it("todo local tem inimigos em qualquer onda, com nome nas três línguas", () => {
+    for (const k of SCENES) for (const wave of [1, 20, 90, 400]) expect(camp({ s: wave }, k, wave).length).toBeGreaterThan(0);
+    for (const t of [IDLE.pt, IDLE.en, IDLE.es]) {
+      for (const p of PLACES) { expect(t.scenes[p.scene]).toBeTruthy(); expect(t.bosses[p.boss]).toBeTruthy(); }
+      for (const k of Object.keys(FAMILIES)) expect(bossName(t, k)).toBeTruthy();
+    }
   });
 });
 

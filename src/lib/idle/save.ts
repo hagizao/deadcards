@@ -1,9 +1,10 @@
 import { FORMATIONS, heroPower, type Formation, type HeroBuild } from "./engine";
 import { COSMETICS, LOOK_SLOTS, cosmetic, rivalOf, seatOf, lookPrice, type Look, type LookKey, type LookSlot } from "./cosmetics";
 import { JEWELS, JEWEL_SLOTS, jewel, type JewelKey, type JewelSlot, type Worn } from "./jewels";
-import { levelOf, pointsAt } from "./level";
-import { cleanGoals, type Chest, type Daily, type Life, type Mark, type Week } from "./goals";
+import { levelOf, pointsAt, seedsFor } from "./level";
+import { cleanGoals, type Hunt, type Chest, type Daily, type Life, type Mark, type Week } from "./goals";
 import { dayOf, gearOf, jewelPrice, stockOf, type Offer } from "./shop";
+import { PARK, scoreAt, spotOf } from "./places";
 import { barrier, resetCost, treeNode, validTree } from "./tree";
 import { RARITY_KEYS } from "../rarityBands";
 import { IRON, LVL_MAX, RELICS, SELL, SET_KEYS, SLOTS, SMELT, gearPrice, itemPower, rand, rarityRank, relicOf, sellValue, setOf, shardChance, slotOf, smelt, upgradeCost, type Gear, type Item, type SetKey, type Slot, type Smelt } from "./items";
@@ -36,14 +37,22 @@ const KEY = "cardslock-idle-1";
 /** Builds que cada carta guarda. */
 export const BUILDS = 3;
 /** O que uma carta já viveu: experiência, em minutos de luta, o que aprendeu na árvore e as árvores guardadas. */
-export type Trained = { xp: number; tree: string[]; builds?: (string[] | null)[] };
+export type Trained = { xp: number; tree: string[]; builds?: (string[] | null)[]; /** Quantas vezes já recomeçou do nível 1. */ again?: number };
+/** Sementes da Macieira: teto da conta. Cada uma vale 1% de força para todas as cartas. */
+export const SEEDS_MAX = 50;
 /** Troca preparada para quando a run acabar: o item que cada vaga vai usar em cada lugar. */
 export type Plan = Partial<Record<Slot, number>>;
 /** Cosméticos e joias que cada vaga vai usar quando a run acabar. */
 export type Outfit = { worn: Look[]; adorn: Worn[] };
 export type Save = {
   /** Uma carta e um equipamento por vaga: trocar o herói não mexe no equipamento da vaga. */
-  team: string[]; gear: Gear[]; bag: Item[]; souls: number; best: number; uid: number;
+  team: string[]; gear: Gear[]; bag: Item[]; souls: number; /** A maior onda da curva de dificuldade já alcançada: dá a força da loja, da forja e do baú. */ best: number; uid: number;
+  /** Onde a jornada chegou (places.ts, `scoreOf`), o local escolhido para começar (sem ele, o mais longe) e se repete o local em vez de seguir viagem. */
+  far?: number; at?: number; stay?: boolean;
+  /** O chefão desta semana. */
+  hunt?: Hunt;
+  /** Sementes ganhas em recomeços. */
+  seeds?: number;
   /** O inventário: para onde vai o que sai da mochila. */
   vault?: Item[];
   /** Ferro Ixiano e Estilhaços do Maelstrom, os minérios da forja. */
@@ -96,7 +105,7 @@ export function parseSave(raw: string | null): Save {
     const cards = Object.entries(s.cards ?? {}).slice(0, CARDS_MAX).filter(([, c]) => Number.isFinite(c?.xp) && c.xp >= 0)
       .map(([id, c]) => {
         const points = pointsAt(levelOf(c.xp)), kept = (tree: unknown) => (validTree(tree, points) ? tree : null), builds = Array.isArray(c.builds) ? Array.from({ length: BUILDS }, (_, i) => kept(c.builds![i])) : [];
-        return [id, { xp: c.xp, tree: kept(c.tree) ?? [], ...(builds.some((b) => b?.length) && { builds }) }] as const;
+        return [id, { xp: c.xp, tree: kept(c.tree) ?? [], ...(Number.isInteger(c.again) && c.again! > 0 && { again: c.again }), ...(builds.some((b) => b?.length) && { builds }) }] as const;
       });
     const jewels = Array.isArray(s.jewels) ? [...new Set(s.jewels.filter((k) => jewel(k)))] : [];
     const jewelsOn = (list: unknown) => { const used = new Set<string>(); return s.gear.map((_, i): Worn => Object.fromEntries(JEWEL_SLOTS.map((k) => [k, (list as Worn[] | undefined)?.[i]?.[k]] as const).filter(([k, v]) => v && jewels.includes(v) && jewel(v)!.slot === k && !used.has(v) && used.add(v)))); };
@@ -110,7 +119,9 @@ export function parseSave(raw: string | null): Save {
     const count = (n: unknown) => (Number.isInteger(n) && (n as number) > 0 ? (n as number) : undefined);
     // save de antes do limite: o que passou de 99 fica em 99
     const cap = (i: Item) => (i.lvl > LVL_MAX ? { ...i, lvl: LVL_MAX } : i);
-    return { ...s, ...cleanGoals(s), bag: s.bag.map(cap), vault: Array.isArray(s.vault) && s.vault.length ? s.vault.map(cap) : undefined, gear: s.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, cap(i)])) as Gear), iron: count(s.iron), shards: count(s.shards), deck: count(s.deck), pack, plan: tidyPlan(plan), outfit, rule, resets, jewels: jewels.length ? jewels : undefined, adorn: jewels.length ? adorn : undefined, shop, ...(s.cards && { cards: Object.fromEntries(cards) }), formation: fine ? f : undefined, ...(looks.length > 0 && { looks, worn }) };
+    // save de antes dos locais: a jornada continua de onde a força do recorde estava
+    const far = count(s.far) ?? (s.best > 0 ? scoreAt(s.best) : undefined), at = Number.isInteger(s.at) && s.at! >= 0 && s.at! <= spotOf(far ?? 0).place ? s.at : undefined;
+    return { ...s, far, at, stay: s.stay === true || undefined, seeds: count(s.seeds) && Math.min(SEEDS_MAX, s.seeds!), ...cleanGoals({ ...s, far }), bag: s.bag.map(cap), vault: Array.isArray(s.vault) && s.vault.length ? s.vault.map(cap) : undefined, gear: s.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, cap(i)])) as Gear), iron: count(s.iron), shards: count(s.shards), deck: count(s.deck), pack, plan: tidyPlan(plan), outfit, rule, resets, jewels: jewels.length ? jewels : undefined, adorn: jewels.length ? adorn : undefined, shop, ...(s.cards && { cards: Object.fromEntries(cards) }), formation: fine ? f : undefined, ...(looks.length > 0 && { looks, worn }) };
   } catch { return newSave(); }
 }
 export const loadSave = () => { try { return parseSave(localStorage.getItem(KEY)); } catch { return newSave(); } };
@@ -219,10 +230,25 @@ export function dressed(gear: Gear, look: Look | undefined, best: number): Gear 
   return hat || back ? { ...gear, ...(hat && { head: hat }), ...(back && { weapon: back }) } : gear;
 }
 /** Uma vaga pronta para lutar: a carta com o equipamento, os cosméticos, o nível e a árvore dela. */
-export const buildOf = (s: Save, info: Omit<HeroBuild, "gear" | "look" | "jewels" | "level" | "tree">, i: number): HeroBuild => {
+export const buildOf = (s: Save, info: Omit<HeroBuild, "gear" | "look" | "jewels" | "level" | "tree" | "seeds">, i: number): HeroBuild => {
   const { xp, tree } = trainedOf(s, info.id);
-  return { ...info, gear: dressed(s.gear[i], s.worn?.[i], s.best), look: s.worn?.[i], jewels: s.adorn?.[i], level: levelOf(xp), tree };
+  return { ...info, gear: dressed(s.gear[i], s.worn?.[i], s.best), look: s.worn?.[i], jewels: s.adorn?.[i], level: levelOf(xp), tree, seeds: s.seeds };
 };
+/** O local mais longe já aberto, e onde a próxima run começa. */
+export const farPlace = (s: Save) => spotOf(s.far ?? 0).place;
+export const startPlace = (s: Save) => Math.min(s.at ?? PARK, farPlace(s));
+/** A caçada da semana abre com o último local. */
+export const huntOpen = (s: Save) => farPlace(s) >= PARK;
+
+/** Sementes que este recomeço dá agora; 0 quando ainda não dá para recomeçar. */
+export const seedsNow = (s: Save, card: string) => Math.min(SEEDS_MAX - (s.seeds ?? 0), seedsFor(levelOf(trainedOf(s, card).xp)));
+export const canRestart = (s: Save, card: string) => seedsFor(levelOf(trainedOf(s, card).xp)) > 0;
+/** A carta volta ao nível 1, com a árvore devolvida e as builds guardadas. Todo o resto fica. */
+export function startOver(s: Save, card: string): Save {
+  if (!canRestart(s, card)) return s;
+  const now = trainedOf(s, card), seeds = (s.seeds ?? 0) + seedsNow(s, card);
+  return { ...s, ...(seeds && { seeds }), cards: { ...s.cards, [card]: { ...now, xp: 0, tree: [], again: (now.again ?? 0) + 1 } } };
+}
 export function learn(s: Save, card: string, id: string): Save {
   const now = trainedOf(s, card), node = treeNode(id);
   if (!node || barrier(now.tree, node, pointsAt(levelOf(now.xp)))) return s;

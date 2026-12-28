@@ -2,6 +2,7 @@ import { COSMETICS } from "./cosmetics";
 import { depth, pick, rand, type Rng } from "./items";
 import { JEWELS } from "./jewels";
 import { levelOf } from "./level";
+import { BOSS_EVERY, HUNTS, PARK, PLACES, scoreOf, spotOf, topCurve } from "./places";
 import type { Save } from "./save";
 import { dayOf } from "./shop";
 
@@ -49,19 +50,19 @@ export type Daily = { day: number; count: number[]; paid: number[] };
 // ---------- conquistas ----------
 
 /** O que a pessoa já fez no jogo todo, para as conquistas. */
-export const LIFE = ["kills", "bosses", "items", "chests", "contracts"] as const;
+export const LIFE = ["kills", "bosses", "items", "chests", "contracts", "hunts"] as const;
 export type Life = Partial<Record<(typeof LIFE)[number], number>>;
 export const MARKS = ["wave", "level", "bosses", "kills", "items", "looks", "jewels", "chests", "contracts"] as const;
 export type Mark = (typeof MARKS)[number];
 export const MARK_STEPS: Record<Mark, readonly number[]> = {
-  wave: [10, 25, 50, 100, 150, 200, 300, 400, 500, 750, 1000], level: [5, 10, 25, 50, 75, 100], bosses: [5, 25, 100, 500, 2000], kills: [500, 5000, 25_000, 100_000, 500_000],
+  wave: [10, 25, 50, 100, 200, 400, 600, 800, 1000, 1300, 1600, 1900, 2200, 2500], level: [5, 10, 25, 50, 75, 100], bosses: [5, 25, 100, 500, 2000], kills: [500, 5000, 25_000, 100_000, 500_000],
   items: [50, 500, 2500, 10_000], looks: [1, 5, 15, 30, COSMETICS.length], jewels: [1, 5, 15, 30, JEWELS.length], chests: [1, 10, 50, 200], contracts: [3, 30, 100, 365],
 };
 const STEP_PAY = [500, 3000, 15_000, 60_000, 200_000, 500_000];
-/** Almas do degrau `i`. O da onda paga uma hora de luta de quem chega nela. */
-export const markPay = (key: Mark, i: number) => (key === "wave" ? Math.round(hourly(MARK_STEPS.wave[i])) : STEP_PAY[i]);
+/** Almas do degrau `i`. O da jornada paga uma hora de luta de quem chega nele. */
+export const markPay = (key: Mark, i: number) => (key === "wave" ? Math.round(hourly(topCurve(MARK_STEPS.wave[i]))) : STEP_PAY[i]);
 export function markValue(s: Save, key: Mark): number {
-  if (key === "wave") return s.best;
+  if (key === "wave") return s.far ?? 0;
   if (key === "level") return Math.max(1, ...Object.values(s.cards ?? {}).map((c) => levelOf(c.xp)));
   if (key === "looks" || key === "jewels") return s[key]?.length ?? 0;
   return s.life?.[key] ?? 0;
@@ -75,12 +76,22 @@ export function waiting(s: Save, now: number): number {
   return contractsOf(day).filter((c, i) => d && !d.paid.includes(i) && d.count[i] >= c.goal).length + MARKS.filter((k) => markReached(s, k) > (s.marks?.[k] ?? 0)).length;
 }
 
-/** O alvo da run: bater o recorde e, depois dele, a próxima conquista de onda. */
-export function nextGoal(best: number, wave: number): { kind: "record" | "mark"; left: number; at: number } | null {
-  if (best > 0 && wave <= best) return { kind: "record", left: best + 1 - wave, at: best + 1 };
-  const at = MARK_STEPS.wave.find((n) => n > wave);
-  return at ? { kind: "mark", left: at - wave, at } : null;
+/** O alvo da run: bater o recorde, se ele está neste local, ou chegar no chefão que fecha o local. `far` é o recorde de quando ela começou. */
+export type Goal = { kind: "record" | "boss"; left: number; at: number };
+export function nextGoal(far: number, place: number, wave: number): Goal {
+  const { waves, hunt } = PLACES[place], spot = spotOf(far);
+  if (!hunt && spot.place === place && spot.wave > 1 && wave <= spot.wave) return { kind: "record", left: spot.wave + 1 - wave, at: scoreOf(place, spot.wave + 1) };
+  const at = Number.isFinite(waves) ? waves : Math.ceil(Math.max(1, wave) / BOSS_EVERY) * BOSS_EVERY;
+  return { kind: "boss", left: at - wave, at };
 }
+
+// ---------- chefão da semana ----------
+
+/** `id`: a semana. `won`: já venceu nela. `best`: a maior onda da caçada. */
+export type Hunt = { id: number; won?: boolean; best: number };
+/** O local da caçada da semana: um chefão numa, o outro na seguinte. */
+export const huntPlace = (now: number) => HUNTS[weekOf(now) % 2];
+export const huntOf = (s: Save, now: number): Hunt => (s.hunt?.id === weekOf(now) ? s.hunt : { id: weekOf(now), best: 0 });
 
 // ---------- semana do ranking ----------
 
@@ -92,14 +103,15 @@ export type Week = { id: number; best: number };
 
 const whole = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0;
 /** Só o que serve de cada campo destes, vindo do navegador ou do banco. O que não serve some sozinho, sem levar o resto do progresso. */
-export function cleanGoals(s: Save): Pick<Save, "chest" | "daily" | "life" | "marks" | "week"> {
-  const { chest: c, daily: d, week: w } = s;
+export function cleanGoals(s: Save): Pick<Save, "chest" | "daily" | "life" | "marks" | "week" | "hunt"> {
+  const { chest: c, daily: d, week: w, hunt: h } = s, top = s.far ?? 0;
   const life = Object.fromEntries(LIFE.map((k) => [k, s.life?.[k]] as const).filter(([, n]) => whole(n))) as Life;
   const marks = Object.fromEntries(MARKS.map((k) => [k, s.marks?.[k]] as const).filter(([k, n]) => whole(n) && n > 0 && n <= MARK_STEPS[k].length)) as Save["marks"];
   return {
     chest: c && Number.isFinite(c.min) && c.min >= 0 && Number.isFinite(c.at) && whole(c.n) ? { min: Math.min(CHEST_FULL, c.min), at: c.at, n: c.n } : undefined,
     daily: d && whole(d.day) && Array.isArray(d.count) && d.count.length === CONTRACTS && d.count.every(whole) && Array.isArray(d.paid) ? { day: d.day, count: [...d.count], paid: [...new Set(d.paid)].filter((i) => whole(i) && i < CONTRACTS) } : undefined,
     life: Object.keys(life).length ? life : undefined, marks: marks && Object.keys(marks).length ? marks : undefined,
-    week: w && whole(w.id) && whole(w.best) && w.best <= s.best ? { id: w.id, best: w.best } : undefined,
+    week: w && whole(w.id) && whole(w.best) && w.best <= top ? { id: w.id, best: w.best } : undefined,
+    hunt: h && whole(h.id) && whole(h.best) && h.best <= PLACES[HUNTS[0]].waves && spotOf(top).place >= PARK ? { id: h.id, best: h.best, ...(h.won === true && { won: true }) } : undefined,
   };
 }

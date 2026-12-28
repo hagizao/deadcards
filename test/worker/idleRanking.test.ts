@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { login } from "../helpers/fixtures";
 import { IDLE_PATH, RANK_PATH, type Ranking } from "../../src/lib/idle/fair";
 import { weekOf } from "../../src/lib/idle/goals";
+import { scoreOf } from "../../src/lib/idle/places";
 import { newSave } from "../../src/lib/idle/save";
 
 const headers = (cookie?: string) => ({ ...(cookie ? { cookie } : {}), origin: "http://test", "content-type": "application/json" });
@@ -26,11 +27,21 @@ describe("Cards Game: ranking da semana", () => {
 
   it("onda que não cabe no tempo entra só até onde dá", async () => {
     const { userId, cookie } = await login("pulando");
-    await put(cookie, 300, null, "rev-00000001");
+    await put(cookie, 150, null, "rev-00000001");
     await env.DB.prepare("UPDATE idle_weeks SET wave = 10 WHERE user_id = ?").bind(userId).run();
     await env.DB.prepare("UPDATE idle_saves SET updated_at = ? WHERE user_id = ?").bind(Date.now() - 60_000, userId).run();
-    expect((await put(cookie, 300, "rev-00000001", "rev-00000002")).status).toBe(200);
+    expect((await put(cookie, 150, "rev-00000001", "rev-00000002")).status).toBe(200);
     expect(await wave(userId)).toBeLessThan(80);
+  });
+
+  it("quem já abriu um local mais longe pode começar a semana por ele", async () => {
+    const { userId, cookie } = await login("longe");
+    const at = scoreOf(2, 20), save = { ...newSave(), best: 300, far: at };
+    const send = (week: object | undefined, base: string | null, rev: string) => SELF.fetch(`http://test${IDLE_PATH}`, { method: "PUT", headers: headers(cookie), body: JSON.stringify({ save: { ...save, week }, base, rev }) });
+    expect((await send(undefined, null, "rev-00000001")).status).toBe(200);
+    await env.DB.prepare("UPDATE idle_saves SET updated_at = ? WHERE user_id = ?").bind(Date.now() - 60_000, userId).run();
+    expect((await send({ id: week(), best: at }, "rev-00000001", "rev-00000002")).status).toBe(200);
+    expect(await wave(userId)).toBe(at);
   });
 
   it("mostra os dez primeiros e a posição de quem ficou de fora, sem sobrenome", async () => {

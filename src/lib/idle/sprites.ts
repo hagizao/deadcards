@@ -1,6 +1,6 @@
 import { Brush } from "./brush";
-import { FOE_FRAMES, drawFoe, type FoePose } from "./foeArt";
-import type { Tier } from "./foes";
+import { FOE_FRAMES, drawFoe, foeArt, type FoePose } from "./foeArt";
+import { isBig, type Tier } from "./foes";
 import { artOf } from "./heroes";
 import type { ArtPose } from "./heroes/kit";
 import type { SetKey, Slot } from "./items";
@@ -210,14 +210,16 @@ export function partsOf(hero: string): Partial<Record<Part, string>> {
 
 const RABBIT = [["..w..w...", "..wp.wp..", "..wp.wp..", "..wwwww..", ".wwkwwkw.", ".wwwwnww.", "..wwwww..", ".wwwwwww.", "wwwwwwww.", "wwwwwwww.", ".ww..ww.."], [".........", "...ww.ww.", "..wpwwpw.", "..wwwww..", ".wwkwwkw.", ".wwwwnww.", "..wwwwww.", "wwwwwwwww", "wwwwwwww.", ".wwwwww..", "ww....ww."]], FUR: Record<string, string> = { w: "#f6f2fa", p: "#ff9ab8", k: "#c82a4a", n: "#ff9ab8" };
 /** Inimigo no quadro certo. `form` troca o desenho: pedra e sono param no mesmo quadro, coelho pula. */
-export function foeSprite(kind: string, tier: Tier, pose: FoePose, frame: number, form: Form | "" = ""): Sprite {
+export function foeSprite(kind: string, tier: Tier, pose: FoePose, frame: number, form: Form | "" = "", captain = false): Sprite {
   if (form === "bunny") {
     // olhando para o time, como todo inimigo
-    const s = kind === "midboss" || kind === "troubadour" ? 4 : 2, f = frame % 2;
+    const s = isBig(kind) ? 4 : 2, f = frame % 2;
     return bake(`bunny|${s}|${f}`, 9 * s + 4, 11 * s + 4, 4.5 * s + 2, 11 * s + 2, (p) => RABBIT[f].forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] !== ".") p(2 + (8 - i) * s, 2 + j * s, s, s, FUR[row[i]]); }));
   }
   const tone = form ? TONES[form] : undefined, at = tone ? "idle" : pose, f = tone ? 0 : frame % FOE_FRAMES[pose];
-  return bake(`foe|${kind}${tier}|${at}${f}|${form}`, 116, 104, 58, 94, (_, g) => drawFoe(new Brush(g, 58, 94), kind, tier, at, f), tone);
+  // chefão e capitão precisam de um papel maior
+  const big = captain || foeArt(kind, tier).tall > 56 || foeArt(kind, tier).wide > 24, W = big ? 216 : 116, H = big ? 150 : 104, x = W / 2, y = H - 12;
+  return bake(`foe|${kind}${tier}${captain ? "c" : ""}|${at}${f}|${form}`, W, H, x, y, (_, g) => drawFoe(new Brush(g, x, y), kind, tier, at, f, captain), tone);
 }
 
 export const crowSprite = (frame: number): Sprite => bake(`crow|${frame % 2}`, 16, 14, 8, 7, (p) => {

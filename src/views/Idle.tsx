@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Bag } from "../components/idle/Bag";
 import { AccountGate, AccountNote } from "../components/idle/Account";
-import { Anvil, Arrow, Backpack, Branch, Cart, ChestIcon, DrawerTab, Flag, Gear, IconTab, MiniIcon, Podium, Scroll, SignPost, Speaker } from "../components/idle/DrawerTab";
+import { Anvil, Arrow, Backpack, Branch, Cart, ChestIcon, DrawerTab, Flag, Gear, IconTab, MapIcon, MiniIcon, Podium, Scroll, SignPost, Speaker } from "../components/idle/DrawerTab";
 import { Purse } from "../components/idle/BulkDialog";
 import { ChestDialog } from "../components/idle/ChestDialog";
 import { ForgeDialog } from "../components/idle/ForgeDialog";
@@ -11,6 +11,7 @@ import { useNow } from "../components/idle/useNow";
 import { useRanking } from "../components/idle/useRanking";
 import { CHEST_ITEMS, chestAt, chestItems, waiting } from "../lib/idle/goals";
 import { FormationPanel, Marks } from "../components/idle/FormationPanel";
+import { JourneyDialog } from "../components/idle/JourneyDialog";
 import { HeroSheet } from "../components/idle/HeroSheet";
 import { Hideout, StartButton } from "../components/idle/Hideout";
 import { Mini } from "../components/idle/MiniWindow";
@@ -18,7 +19,7 @@ import { canMini, useMini } from "../components/idle/useMini";
 import { PixelButton } from "../components/idle/pixel";
 import { PixelDialog } from "../components/idle/PixelDialog";
 import { RunReport } from "../components/idle/RunReport";
-import { PieceToast, ShardToast } from "../components/idle/ShardToast";
+import { PieceToast, PlaceToast, ShardToast } from "../components/idle/ShardToast";
 import { Settings } from "../components/idle/Settings";
 import { ShopDialog } from "../components/idle/ShopDialog";
 import { Stage } from "../components/idle/Stage";
@@ -33,7 +34,7 @@ import { useMusic } from "../components/idle/useMusic";
 import { getPlayerOvr, isMainCard, isRetired } from "../lib/cards";
 import { useData } from "../lib/data";
 import { useLocale, useT } from "../lib/i18n";
-import { Game, quitCost, type HeroInfo } from "../lib/idle/game";
+import { Game, quitCost, type HeroInfo, type Run } from "../lib/idle/game";
 import { SLOTS, setOf } from "../lib/idle/items";
 import { setPrefs, usePrefs } from "../lib/idle/prefs";
 import { short, type HeroSkin } from "../lib/idle/render";
@@ -45,7 +46,7 @@ import { seatIn } from "../lib/idle/swap";
 import { Sync } from "../lib/idle/sync";
 import { spent } from "../lib/idle/tree";
 import { shade } from "../lib/idle/sprites";
-import { IDLE } from "../lib/idle/text";
+import { IDLE, runSpot } from "../lib/idle/text";
 import { rarityOf, shelfOf, type Filter } from "../lib/idle/view";
 import { useMyCards } from "../lib/myCards";
 import type { Player } from "../lib/types";
@@ -82,7 +83,8 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
   useEffect(() => { sync.start(); return () => sync.stop(); }, [sync]);
   const cloud = useSyncExternalStore(sync.subscribe, sync.getState);
   const mini = useMini(t.title);
-  useFallAlert(game, t.alert);
+  const fellAt = useCallback((run: Run) => runSpot(t, run), [t]);
+  useFallAlert(game, t.alert, fellAt);
   const prefs = usePrefs(), loud = (prefs.sound && prefs.volume > 0) || (prefs.music && prefs.musicVolume > 0) || (prefs.runMusic && prefs.runVolume > 0);
   const view = useSyncExternalStore(game.subscribe, game.getView);
   useMusic(view.phase === "dead" ? "menu" : "run", !!mini.win);
@@ -96,7 +98,7 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
   // recolhido, sobra só a seta; com a gaveta aberta as abas voltam, porque são elas que a fecham
   const aside = drawer === "formation", big = useMedia("(min-width: 80rem)"), broad = useMedia("(min-width: 48rem)");
   const folded = prefs.folded && !drawer;
-  const [open, setOpen] = useState<"settings" | "giveUp" | "tree" | "shop" | "forge" | "goals" | "chest" | "rank" | null>(null);
+  const [open, setOpen] = useState<"settings" | "giveUp" | "tree" | "shop" | "forge" | "goals" | "chest" | "rank" | "map" | null>(null);
   const [training, setTraining] = useState(false);
 
   const [sheet, setSheet] = useState<number | null>(null);
@@ -166,6 +168,7 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
   const smelted = Math.min(Math.floor((save.shards ?? 0) / FORGE.shards), Math.floor((save.iron ?? 0) / FORGE.iron));
   const openTree = (hero = picked.hero) => { setPicked((p) => ({ ...p, hero })); setOpen("tree"); };
   const begin = () => { setDrawer(null); game.start(); };
+  const travel = (hunt = false) => { setDrawer(null); setOpen(null); game.start(hunt); };
   // no desktop o time abre numa tela grande; no celular ele já está embaixo do cenário
   const toTeam = () => { setShelf("all"); if (big) setDrawer(drawer === "team" ? null : "team"); else document.getElementById("idle-team")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
   const team = useMemo(() => SEATS.map((_, i) => cards[i]?.id ?? ""), [cards]);
@@ -219,7 +222,8 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
         <AccountGate state={cloud} sync={sync} />
         <div className="flex flex-wrap gap-4 pixel-tan xl:hidden">
           {view.home && !mini.win && <StartButton className="w-full" label={t.home.start} onClick={begin} />}
-          <div className="grid w-full grid-cols-2 gap-4 max-md:*:last:col-span-2 md:grid-cols-5">
+          <div className="grid w-full grid-cols-2 gap-4 md:grid-cols-6">
+            <Tile icon={<MapIcon />} label={t.map.tab} onClick={() => setOpen("map")} />
             <Tile icon={<Branch big />} label={t.tree.title} note={free > 0 ? t.tree.points(free) : undefined} onClick={() => openTree()} />
             <Tile icon={<ChestIcon big />} label={t.chest.short} note={`${chest}/${CHEST_ITEMS}`} on={chest > 0} onClick={() => setOpen("chest")} />
             <Tile icon={<Scroll />} label={t.goals.tab} note={prizes > 0 ? t.goals.ready(prizes) : undefined} onClick={() => setOpen("goals")} />
@@ -238,6 +242,7 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
         <div className={`absolute top-4 z-20 hidden items-start gap-4 xl:flex ${aside ? "right-126" : "right-4"}`}>
           <IconTab label={folded ? t.menu.unfold : t.menu.fold} expanded={!folded} onClick={() => { setPrefs({ folded: !folded }); setDrawer(null); }}><Arrow left={folded} /></IconTab>
           <SignPost pair={!view.home} className={folded ? "hidden" : "flex"}>
+          <DrawerTab kind="map" label={t.map.tab} open={open === "map"} onClick={() => setOpen("map")}><MapIcon /></DrawerTab>
           <DrawerTab kind="team" label={t.team} open={drawer === "team"} onClick={toTeam}><Backpack /></DrawerTab>
           <DrawerTab kind="formation" label={t.formation} open={drawer === "formation"} onClick={() => setDrawer(drawer === "formation" ? null : "formation")}><Marks shape={save.formation?.key ?? "1-1-1"} /></DrawerTab>
           <DrawerTab kind="tree" label={t.tree.title} open={open === "tree"} badge={free} onClick={() => openTree()}><Branch big /></DrawerTab>
@@ -265,6 +270,8 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
       {open === "forge" && <ForgeDialog game={game} view={view} onClose={() => setOpen(null)} />}
       <ShardToast lucky={view.lucky} shards={save.shards ?? 0} />
       <PieceToast fresh={view.fresh} />
+      <PlaceToast opened={view.opened} />
+      {open === "map" && <JourneyDialog game={game} view={view} onStart={travel} onClose={() => setOpen(null)} />}
       {open === "goals" && <GoalsDialog game={game} view={view} onClose={() => setOpen(null)} />}
       {open === "chest" && <ChestDialog game={game} view={view} onClose={() => setOpen(null)} />}
       {open === "rank" && <RankingDialog rank={rank} guest={guest} onClose={() => setOpen(null)} />}

@@ -19,16 +19,16 @@ export const SET_KEYS = ["baxter", "rats", "coven"] as const;
 export type SetKey = (typeof SET_KEYS)[number];
 /** Peças do mesmo conjunto que ativam o bônus. */
 export const SET_PIECES = 3;
-export const BOSSES = ["midboss", "troubadour"] as const;
+/** Um chefão por local, os dois da semana e o Troubadour, que visita qualquer lugar. */
+export const BOSSES = ["midboss", "walker", "gator", "cooke", "dragon", "jersey", "pardoner", "adversary", "lich", "king", "mother", "troubadour"] as const;
 export type BossKey = (typeof BOSSES)[number];
 export const RELICS = ["cheatDeath", "luckyShot", "echoShard", "piano", "sacrifice", "goose", "rejuvenator", "crowFeather"] as const;
 export type RelicKey = (typeof RELICS)[number];
-/** Relíquias que só o chefão solta. */
-export const BOSS_DROP: Record<BossKey, { set: SetKey; relic: RelicKey }> = {
-  midboss: { set: "rats", relic: "rejuvenator" },
-  troubadour: { set: "baxter", relic: "crowFeather" },
-};
-const COMMON_RELICS = RELICS.filter((r) => !Object.values(BOSS_DROP).some((b) => b.relic === r));
+/** Quem fecha um trecho do local (`big`), o capitão que aparece entre eles e o visitante. */
+export type BossRank = "big" | "captain" | "visitor";
+/** Relíquias que só o chefão solta, e a chance de cada uma. O capitão solta das comuns. */
+const BOSS_RELIC: Record<Exclude<BossRank, "captain">, [RelicKey, number]> = { big: ["rejuvenator", 0.35], visitor: ["crowFeather", 0.6] };
+export const COMMON_RELICS = RELICS.filter((r) => !Object.values(BOSS_RELIC).some(([relic]) => relic === r));
 
 /** `def`: "baxter:head" para peça de conjunto, "relic:piano" para relíquia. `wave`: onda em que caiu, que dá a força. */
 export type Item = { uid: number; def: string; rarity: RarityKey; wave: number; lvl: number; /** Trancado: nunca é desmanchado. */ lock?: true };
@@ -53,17 +53,19 @@ export function rollRarity(r: Rng, minRank = 0): RarityKey {
 
 const drop = (def: string, rarity: RarityKey, wave: number): Omit<Item, "uid"> => ({ def, rarity, wave, lvl: 0 });
 
-/** Item comum: 1 em 6 é relíquia, o resto é peça de conjunto. */
-export function rollItem(r: Rng, wave: number): Omit<Item, "uid"> {
-  const def = rand(r) < 1 / 6 ? `relic:${pick(r, COMMON_RELICS)}` : `${pick(r, SET_KEYS)}:${pick(r, SLOTS.slice(0, 4))}`;
+/** Quanto das peças de conjunto sai do conjunto do local. */
+const HOME_SET = 0.5;
+/** Item comum: 1 em 6 é relíquia, o resto é peça de conjunto, metade delas do conjunto do local. */
+export function rollItem(r: Rng, wave: number, set?: SetKey): Omit<Item, "uid"> {
+  const def = rand(r) < 1 / 6 ? `relic:${pick(r, COMMON_RELICS)}` : `${set && rand(r) < HOME_SET ? set : pick(r, SET_KEYS)}:${pick(r, SLOTS.slice(0, 4))}`;
   return drop(def, rollRarity(r), wave);
 }
 
-/** O chefão sempre solta uma peça do conjunto dele, de Archon para cima, e às vezes a relíquia exclusiva. */
-export function rollBossLoot(r: Rng, boss: BossKey, wave: number): Omit<Item, "uid">[] {
-  const { set, relic } = BOSS_DROP[boss];
+/** O chefão sempre solta uma peça do conjunto do local, de Archon para cima, e às vezes uma relíquia. */
+export function rollBossLoot(r: Rng, boss: BossRank, set: SetKey, wave: number): Omit<Item, "uid">[] {
+  const [relic, odds] = boss === "captain" ? [pick(r, COMMON_RELICS), 0.4] as const : BOSS_RELIC[boss];
   const loot = [drop(`${set}:${pick(r, SLOTS.slice(0, 4))}`, rollRarity(r, 2), wave)];
-  if (rand(r) < 0.4) loot.push(drop(`relic:${relic}`, rollRarity(r, 2), wave));
+  if (rand(r) < odds) loot.push(drop(`relic:${relic}`, rollRarity(r, 2), wave));
   return loot;
 }
 

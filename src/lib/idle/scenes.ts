@@ -1,4 +1,5 @@
-import type { SceneKey } from "./foes";
+import type { SceneKey } from "./places";
+import { NEW_SCENES } from "./scenesNew";
 import { canvas, shade } from "./sprites";
 
 /**
@@ -28,21 +29,21 @@ export function disc(g: G, cx: number, cy: number, rx: number, ry: number, c: st
 }
 /** Trapézio em pé: telhado, torre, cone de luz. */
 export function taper(g: G, cx: number, y: number, top: number, bottom: number, h: number, c: string) { g.fillStyle = c; for (let i = 0; i < h; i++) { const w = Math.round(top + ((bottom - top) * i) / Math.max(1, h - 1)); if (w > 0) g.fillRect(Math.round(cx - w / 2), y + i, w, 1); } }
-function stroke(g: G, x0: number, y0: number, x1: number, y1: number, w: number, c: string) { const n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1)); g.fillStyle = c; for (let i = 0; i <= n; i++) g.fillRect(Math.round(x0 + ((x1 - x0) * i) / n - w / 2), Math.round(y0 + ((y1 - y0) * i) / n - w / 2), w, w); }
+export function stroke(g: G, x0: number, y0: number, x1: number, y1: number, w: number, c: string) { const n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1)); g.fillStyle = c; for (let i = 0; i <= n; i++) g.fillRect(Math.round(x0 + ((x1 - x0) * i) / n - w / 2), Math.round(y0 + ((y1 - y0) * i) / n - w / 2), w, w); }
 /** Degradê em pontos: some de `a` para `b` ao longo da altura. */
 export function mist(g: G, x: number, y: number, w: number, h: number, c: string, a: number, b: number) { g.fillStyle = c; for (let j = 0; j < h; j++) { const k = a + ((b - a) * j) / h; for (let i = 0; i < w; i++) if (bayer(x + i, y + j) < k) g.fillRect(x + i, y + j, 1, 1); } }
 /** Facho de luz em pontos, abrindo para baixo. */
 export function beam(g: G, cx: number, y: number, top: number, bottom: number, h: number, c: string, a: number, b = 0) { g.fillStyle = c; for (let j = 0; j < h; j++) { const k = j / h, w = top + (bottom - top) * k, x0 = Math.round(cx - w / 2); for (let i = 0; i < w; i++) if (bayer(x0 + i, y + j) < a + (b - a) * k) g.fillRect(x0 + i, y + j, 1, 1); } }
 /** Luz deitada no chão: uma elipse que se desfaz para a borda. */
 export function pool(g: G, cx: number, cy: number, rx: number, ry: number, c: string, a: number) { g.fillStyle = c; for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) { const d = (x / rx) ** 2 + (y / ry) ** 2; if (d < 1 && bayer(cx + x, cy + y) < a * (1 - d)) g.fillRect(cx + x, cy + y, 1, 1); } }
-function glow(g: G, x: number, y: number, r: number, color: string, a: number) {
+export function glow(g: G, x: number, y: number, r: number, color: string, a: number) {
   const grad = g.createRadialGradient(x, y, 0, x, y, r);
   grad.addColorStop(0, color + Math.round(a * 255).toString(16).padStart(2, "0"));
   grad.addColorStop(1, color + "00");
   // só ilumina o que já está pintado: luz sobre o vazio viraria um quadrado cinza fora do palco
   g.globalCompositeOperation = "source-atop"; g.fillStyle = grad; g.fillRect(x - r, y - r, r * 2, r * 2); g.globalCompositeOperation = "source-over";
 }
-function bricks(g: G, x: number, y: number, w: number, h: number, base: string) {
+export function bricks(g: G, x: number, y: number, w: number, h: number, base: string) {
   box(g, x, y, w, h, shade(base, -0.35));
   for (let r = 0; r * 6 < h; r++) for (let c = -1; c * 12 < w; c++) {
     const bx = x + c * 12 + (r % 2) * 6, n = noise(r * 57 + c * 13 + x), x0 = Math.max(x, bx), x1 = Math.min(x + w, bx + 11);
@@ -58,12 +59,12 @@ export function tower(g: G, x: number, w: number, h: number, wall: string, lit: 
   if (o.cap) { box(g, x + w * 0.18, top - 8, w * 0.64, 8, wall); box(g, x + w * 0.32, top - 15, w * 0.36, 7, wall); taper(g, x + w / 2, top - 30, 1, w * 0.26, 15, shade(wall, 0.08)); box(g, x + w / 2 - 0.5, top - 38, 1, 9, shade(wall, 0.2)); }
   for (let r = 0; r * 8 < h - 12; r++) for (let c = 0; c * 6 < w - 7; c++) { const n = noise(seed * 31 + r * 17 + c * 7); box(g, x + 4 + c * 6, top + 6 + r * 8, 3, 4, n < on ? (n < on * 0.35 ? shade(lit, 0.35) : lit) : shade(wall, -0.32)); }
 }
-function floor(g: G, base: string, line: string, marks = 70) {
+export function floor(g: G, base: string, line: string, marks = 70) {
   for (let y = GROUND; y < VIEW_H; y++) box(g, 0, y, TILE, 1, shade(base, -((y - GROUND) / (VIEW_H - GROUND)) * 0.5));
   box(g, 0, GROUND, TILE, 1, shade(base, 0.28));
   for (let i = 0; i < marks; i++) box(g, noise(i + 3) * TILE, GROUND + 3 + noise(i * 3 + 1) * 34, 2 + noise(i * 7) * 7, 1, line);
 }
-function lamp(g: G, x: number, h: number, metal: string, light: string) {
+export function lamp(g: G, x: number, h: number, metal: string, light: string) {
   const y = GROUND - h;
   box(g, x - 1, y, 3, h, metal); box(g, x - 1, y, 1, h, shade(metal, 0.3)); box(g, x - 4, GROUND - 5, 9, 5, metal); box(g, x - 3, GROUND - 9, 7, 4, metal);
   box(g, x - 4, y - 12, 9, 12, metal); box(g, x - 3, y - 11, 7, 10, light); box(g, x - 1, y - 9, 3, 6, "#ffffff"); box(g, x - 5, y - 14, 11, 2, metal); box(g, x - 1, y - 17, 3, 3, metal);
@@ -72,7 +73,7 @@ function lamp(g: G, x: number, h: number, metal: string, light: string) {
 function candle(g: G, x: number, y: number, h: number) { box(g, x, y - h, 2, h, "#e8dcc0"); box(g, x, y - h - 3, 2, 3, "#ffb03a"); box(g, x, y - h - 2, 1, 2, "#fff4c0"); glow(g, x + 1, y - h - 2, 16, "#ffb03a", 0.5); }
 
 /** Uma camada que emenda: o desenho sai também um campo para cada lado. */
-function layer(speed: number, draw: (g: G) => void): Layer {
+export function layer(speed: number, draw: (g: G) => void): Layer {
   const { c, g } = canvas(TILE, VIEW_H);
   for (const dx of [-TILE, TILE, 0]) { g.save(); g.translate(dx, 0); draw(g); g.restore(); }
   return { img: c, speed };
@@ -80,7 +81,7 @@ function layer(speed: number, draw: (g: G) => void): Layer {
 
 // ---------- lugares ----------
 
-const ART: Record<SceneKey, () => Scene> = {
+const ART: Partial<Record<SceneKey, () => Scene>> = {
   // esgoto embaixo da Broadway: arcos de tijolo, cano jorrando e água verde
   sewer: () => ({
     glow: "#3fe0a0", dust: "#7dffcf",
@@ -311,5 +312,20 @@ const ART: Record<SceneKey, () => Scene> = {
     ],
   }),
 };
-const made = new Map<SceneKey, Scene>();
-export const sceneArt = (k: SceneKey): Scene => { let s = made.get(k); if (!s) made.set(k, (s = ART[k]())); return s; };
+/** As horas do lugar, na ordem em que passam: noite, madrugada com névoa azul e o céu clareando. `far` é o quanto pinta o fundo e `near`, o que está perto. */
+const HOUR_TINTS = [null, { c: "#1c4a8a", far: 0.42, near: 0.2, sky: "#8ac8ff" }, { c: "#ff7a4a", far: 0.38, near: 0.14, sky: "#ffd08a" }] as const;
+function atHour(s: Scene, hour: number): Scene {
+  const tint = HOUR_TINTS[hour % HOUR_TINTS.length];
+  if (!tint) return s;
+  return { ...s, dust: tint.sky, layers: s.layers.map(({ img, speed }) => {
+    const { c, g } = canvas(TILE, VIEW_H), k = tint.near + (tint.far - tint.near) * (1 - speed);
+    g.drawImage(img, 0, 0);
+    g.globalCompositeOperation = "source-atop"; g.globalAlpha = k; g.fillStyle = tint.c; g.fillRect(0, 0, TILE, VIEW_H); g.globalAlpha = 1;
+    // o horizonte acende em pontos, sem borrar
+    if (speed < 0.3) mist(g, 0, 70, TILE, GROUND - 70, tint.sky, 0, 0.3);
+    g.globalCompositeOperation = "source-over";
+    return { img: c, speed };
+  }) };
+}
+const made = new Map<string, Scene>();
+export const sceneArt = (k: SceneKey, hour = 0): Scene => { const id = `${k}${hour}`; let s = made.get(id); if (!s) made.set(id, (s = hour ? atHour(sceneArt(k), hour) : (ART[k] ?? NEW_SCENES[k])!())); return s; };

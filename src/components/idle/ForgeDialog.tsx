@@ -7,6 +7,7 @@ import type { Game, View } from "../../lib/idle/game";
 import { SHARD_ODDS, relicOf, setOf, type Item } from "../../lib/idle/items";
 import { jewelIcon } from "../../lib/idle/jewelArt";
 import { jewel } from "../../lib/idle/jewels";
+import { scoreAt, spotOf } from "../../lib/idle/places";
 import { copiesOf, type Save } from "../../lib/idle/save";
 import { playSound } from "../../lib/idle/sound";
 import { lookIcon } from "../../lib/idle/sprites";
@@ -36,6 +37,8 @@ export function ForgeDialog({ game, view, onClose }: { game: Game; view: View; o
   const shards = save.shards ?? 0, iron = save.iron ?? 0, hot = shards >= FORGE.shards && iron >= FORGE.iron;
   const draw = useCallback((g: CanvasRenderingContext2D, box: SceneBox, time: number, calm: boolean) => drawForge(g, box.w, box.h, calm ? 1 : time, Math.min(FORGE.shards, shards), hot), [shards, hot]);
   const make = () => { if (!open || why) return; game.tidy((s) => forge(s, open.id)); playSound("cosmetic"); setDone(open.id); };
+  // as peças abrem por força alcançada; na tela, o lugar da jornada onde isso acontece
+  const at = (curve: number) => { const spot = spotOf(scoreAt(curve)); return t.spot(spot.place + 1, spot.wave); };
   const odds = (rank: number) => SHARD_ODDS[rank].toLocaleString(locale);
   return (
     <WoodDialog wide title={f.title} aside={<Purse view={view} />} onClose={onClose}>
@@ -49,7 +52,7 @@ export function ForgeDialog({ game, view, onClose }: { game: Game; view: View; o
       </div>
       <div className="flex flex-col gap-2">
         <h3 className="flex items-center gap-3 text-px-gold">{next !== null && <Lock className="h-5 fill-px-gold" />}{f.open(known.size, UNVEILS.length)}</h3>
-        <p className="text-pretty">{next === null ? f.all : f.next(next, next - save.best)}</p>
+        <p className="text-pretty">{next === null ? f.all : f.next(at(next))}</p>
         {next !== null && <p className="text-pretty text-px-dim">{f.why}</p>}
         {import.meta.env.DEV && <div className="flex border-2 border-dashed border-px-apple-light p-3"><PixelButton pressed={sealed} onClick={() => setSealed(!sealed)}>{f.test}</PixelButton></div>}
       </div>

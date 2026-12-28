@@ -1,8 +1,9 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useT } from "../../lib/i18n";
 import { FORGE } from "../../lib/idle/forge";
 import type { View } from "../../lib/idle/game";
 import { playSound } from "../../lib/idle/sound";
+import { PLACES } from "../../lib/idle/places";
 import { IDLE } from "../../lib/idle/text";
 import { LEGEND, slotFrame } from "../../lib/idle/view";
 import { PieceIcon, PieceName } from "./ForgeDialog";
@@ -28,6 +29,13 @@ function Toast({ n, children }: { n: number; children: ReactNode }) {
 export function ShardToast({ lucky, shards }: { /** Quantas vezes já saiu um. Comprar ou carregar o save da conta não conta. */ lucky: number; shards: number }) {
   const f = useT(IDLE).forge;
   return <Toast n={lucky}><p className="flex items-center gap-4"><Shard big /><span className="flex flex-col"><span className="text-px-gold">{f.found(shards)}</span>{shards >= FORGE.shards && <span>{f.ready}</span>}</span></p></Toast>;
+}
+
+/** O chefão do local caiu e o próximo abriu. O número do local sobe a cada um, então serve de contador. */
+export function PlaceToast({ opened }: { opened: number | null }) {
+  const t = useT(IDLE), last = useRef(0), [at, setAt] = useState(0);
+  useEffect(() => { if (opened !== null && opened !== last.current) { last.current = opened; setAt(opened); } }, [opened]);
+  return <Toast n={at}><p className="text-px-gold">{t.map.opened(t.scenes[PLACES[at].scene])}</p></Toast>;
 }
 
 /** O recorde abriu peças na forja. */

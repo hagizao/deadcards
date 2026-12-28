@@ -11,7 +11,7 @@ export type ForgeText = {
   forge: {
     tab: string; title: string; hint: string; groups: Record<ForgeGroup, string>; make: string; owned: string; full: string; need: string; pick: string; how: string; howText: (odds: { archon: string; oracle: string; ascendant: string }) => string; made: string;
     found: (n: number) => string; ready: string; /** Selo das peças de raridade máxima. */ legend: string; shopShard: string;
-    /** Peças que o recorde vai abrindo. */ open: (n: number, of: number) => string; next: (wave: number, left: number) => string; all: string; closed: string; why: string; fresh: (n: number) => string; test: string;
+    /** Peças que o recorde vai abrindo. */ open: (n: number, of: number) => string; next: (at: string) => string; all: string; closed: string; why: string; fresh: (n: number) => string; test: string;
   };
 };
 
@@ -27,7 +27,7 @@ export const FORGE_TEXT: Record<"pt" | "en" | "es", ForgeText> = {
       tab: "Forja", title: "Forja Ixiana", hint: "Escolha a peça lendária e junte o minério.", groups: { gear: "Armas e roupas", relic: "Relíquias", jewel: "Joias", look: "Cosméticos" }, make: "Forjar", owned: "Já é sua", full: "Inventário cheio", need: "Precisa de", pick: "Escolha uma peça para ver o que ela faz.", how: "De onde vem o minério",
       howText: (o) => `Todo item desmanchado dá Ferro Ixiano, e os mais raros dão mais. O Estilhaço do Maelstrom sai de 1 em ${o.archon} Archon, 1 em ${o.oracle} Oracle e 1 em ${o.ascendant} Ascendant, e as melhorias do item aumentam essa chance. Um lendário sempre dá um. Às vezes ele também aparece na loja.`,
       made: "Forjado! Já está guardado com você.", found: (n) => `Você achou um Estilhaço do Maelstrom! ${n > 3 ? `Agora são ${n}` : `${n} de 3`}.`, ready: "Dá para forjar uma peça lendária.", legend: "Item lendário", shopShard: "Três deles viram, na forja, a peça lendária que você escolher.",
-      open: (n, of) => `${n} de ${of} peças lendárias abertas`, next: (w, l) => `Chegue à onda ${w} para abrir a próxima. ${l === 1 ? "Falta 1 onda" : `Faltam ${l} ondas`} a partir do seu recorde.`, all: "Todas as peças estão abertas.", closed: "Peça fechada", why: "As peças abrem conforme o seu recorde de onda sobe, em uma ordem sorteada para você.", fresh: (n) => (n === 1 ? "Peça lendária nova na forja" : "Peças lendárias novas na forja"), test: "Testar com as peças fechadas",
+      open: (n, of) => `${n} de ${of} peças lendárias abertas`, next: (at) => `A próxima abre em: ${at}.`, all: "Todas as peças estão abertas.", closed: "Peça fechada", why: "As peças abrem conforme você avança na jornada, em uma ordem sorteada para você.", fresh: (n) => (n === 1 ? "Peça lendária nova na forja" : "Peças lendárias novas na forja"), test: "Testar com as peças fechadas",
     },
   },
   en: {
@@ -41,7 +41,7 @@ export const FORGE_TEXT: Record<"pt" | "en" | "es", ForgeText> = {
       tab: "Forge", title: "Ixian Forge", hint: "Choose the legendary piece and gather the ore.", groups: { gear: "Weapons and gear", relic: "Relics", jewel: "Jewelry", look: "Cosmetics" }, make: "Forge", owned: "Already yours", full: "Inventory full", need: "Needs", pick: "Choose a piece to see what it does.", how: "Where ore comes from",
       howText: (o) => `Every scrapped item gives Ixian Iron, and rarer ones give more. A Maelstrom Shard comes from 1 in ${o.archon} Archon, 1 in ${o.oracle} Oracle and 1 in ${o.ascendant} Ascendant items, and upgrades raise that chance. A legendary always gives one. Sometimes it also shows up in the shop.`,
       made: "Forged! It is stored with you.", found: (n) => `You found a Maelstrom Shard! ${n > 3 ? `You have ${n} now` : `${n} of 3`}.`, ready: "You can forge a legendary piece.", legend: "Legendary item", shopShard: "Three of them become the legendary piece of your choice at the forge.",
-      open: (n, of) => `${n} of ${of} legendary pieces revealed`, next: (w, l) => `Reach wave ${w} to reveal the next one. ${l === 1 ? "1 wave" : `${l} waves`} past your record.`, all: "Every piece is revealed.", closed: "Sealed piece", why: "Pieces are revealed as your wave record goes up, in an order drawn just for you.", fresh: (n) => (n === 1 ? "New legendary piece in the forge" : "New legendary pieces in the forge"), test: "Test with the pieces sealed",
+      open: (n, of) => `${n} of ${of} legendary pieces revealed`, next: (at) => `The next one opens at: ${at}.`, all: "Every piece is revealed.", closed: "Sealed piece", why: "Pieces open as you travel further in the journey, in an order drawn for you.", fresh: (n) => (n === 1 ? "New legendary piece in the forge" : "New legendary pieces in the forge"), test: "Test with the pieces sealed",
     },
   },
   es: {
@@ -55,7 +55,7 @@ export const FORGE_TEXT: Record<"pt" | "en" | "es", ForgeText> = {
       tab: "Forja", title: "Forja ixiana", hint: "Elige la pieza legendaria y junta el mineral.", groups: { gear: "Armas y ropa", relic: "Reliquias", jewel: "Joyas", look: "Cosméticos" }, make: "Forjar", owned: "Ya es tuya", full: "Inventario lleno", need: "Necesita", pick: "Elige una pieza para ver qué hace.", how: "De dónde sale el mineral",
       howText: (o) => `Todo objeto desarmado da Hierro ixiano, y los más raros dan más. La Esquirla del Maelstrom sale de 1 de cada ${o.archon} Archon, 1 de cada ${o.oracle} Oracle y 1 de cada ${o.ascendant} Ascendant, y las mejoras del objeto suben esa probabilidad. Un legendario siempre da una. A veces también aparece en la tienda.`,
       made: "¡Forjado! Ya está guardado contigo.", found: (n) => `¡Encontraste una Esquirla del Maelstrom! ${n > 3 ? `Ahora son ${n}` : `${n} de 3`}.`, ready: "Puedes forjar una pieza legendaria.", legend: "Objeto legendario", shopShard: "Tres de ellas se vuelven, en la forja, la pieza legendaria que elijas.",
-      open: (n, of) => `${n} de ${of} piezas legendarias abiertas`, next: (w, l) => `Llega a la oleada ${w} para abrir la siguiente. ${l === 1 ? "Falta 1 oleada" : `Faltan ${l} oleadas`} para tu récord.`, all: "Todas las piezas están abiertas.", closed: "Pieza cerrada", why: "Las piezas se abren a medida que sube tu récord de oleada, en un orden sorteado para ti.", fresh: (n) => (n === 1 ? "Nueva pieza legendaria en la forja" : "Nuevas piezas legendarias en la forja"), test: "Probar con las piezas cerradas",
+      open: (n, of) => `${n} de ${of} piezas legendarias abiertas`, next: (at) => `La siguiente se abre en: ${at}.`, all: "Todas las piezas están abiertas.", closed: "Pieza cerrada", why: "Las piezas se abren a medida que avanzas en el viaje, en un orden sorteado para ti.", fresh: (n) => (n === 1 ? "Nueva pieza legendaria en la forja" : "Nuevas piezas legendarias en la forja"), test: "Probar con las piezas cerradas",
     },
   },
 };

@@ -1,5 +1,6 @@
 import { useLocale, useT } from "../../lib/i18n";
 import { levelOf } from "../../lib/idle/level";
+import { spotLabel } from "../../lib/idle/places";
 import type { Save } from "../../lib/idle/save";
 import type { Sync, SyncState } from "../../lib/idle/sync";
 import { IDLE } from "../../lib/idle/text";
@@ -26,7 +27,7 @@ export function AccountNote({ state }: { state: SyncState }) {
 export function AccountGate({ state, sync }: { state: SyncState; sync: Sync }) {
   const t = useT(IDLE).account, locale = useLocale();
   if (state !== "elsewhere" && typeof state !== "object") return null;
-  const facts = (s: Save) => t.facts(s.best, Math.max(1, ...Object.values(s.cards ?? {}).map((c) => levelOf(c.xp))), s.souls.toLocaleString(locale));
+  const facts = (s: Save) => t.facts(spotLabel(s.far ?? 0), Math.max(1, ...Object.values(s.cards ?? {}).map((c) => levelOf(c.xp))), s.souls.toLocaleString(locale));
   return (
     <div role="alertdialog" aria-label={state === "elsewhere" ? t.elsewhere : t.which} className="absolute inset-x-0 top-0 z-30 flex min-h-120 items-center justify-center bg-px-ink/85 p-4 xl:bottom-0">
       <div className="pixel-panel flex w-full max-w-160 flex-col gap-5 p-5 font-pixel text-pixel text-dl-text">

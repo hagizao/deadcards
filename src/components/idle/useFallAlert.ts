@@ -1,5 +1,5 @@
-import { useEffect, useSyncExternalStore } from "react";
-import type { Game } from "../../lib/idle/game";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import type { Game, Run } from "../../lib/idle/game";
 import { getPrefs } from "../../lib/idle/prefs";
 import { playSound } from "../../lib/idle/sound";
 import { short } from "../../lib/idle/render";
@@ -27,7 +27,9 @@ export const askNotify = () => { if (canNotify()) void Notification.requestPermi
  * O time caiu com a pessoa em outra janela: muda o título e o ícone da aba e manda uma notificação, uma vez por queda.
  * O som é o da própria queda. Voltar para a aba, ou mandar o time de novo, desfaz tudo.
  */
-export function useFallAlert(game: Game, t: GrowthText["alert"]) {
+export function useFallAlert(game: Game, t: GrowthText["alert"], at: (run: Run) => string) {
+  const where = useRef(at);
+  useEffect(() => { where.current = at; }, [at]);
   useEffect(() => {
     let link = document.querySelector<HTMLLinkElement>("link[rel=icon]");
     const made = !link, before = link?.href ?? "data:,";
@@ -48,7 +50,7 @@ export function useFallAlert(game: Game, t: GrowthText["alert"]) {
       icon.href = appleIcon(true);
       if (canNotify() && Notification.permission === "granted") {
         try {
-          note = new Notification(t.fell, { body: t.body(run.to, short(run.souls)), icon: appleIcon(false), tag: "cardslock-idle" });
+          note = new Notification(t.fell, { body: t.body(where.current(run), short(run.souls)), icon: appleIcon(false), tag: "cardslock-idle" });
           note.onclick = () => { window.focus(); note?.close(); };
         } catch { /* navegador que só notifica por service worker: ficam o título e o ícone */ }
       }

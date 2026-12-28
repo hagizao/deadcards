@@ -1,6 +1,7 @@
 import type { Stats } from "../types";
-import { BOSSES, activeSet, gearBonus, pick, rand, randInt, relicOf, rarityRank, rollBossLoot, rollItem, type BossKey, type Gear, type Item, type RelicKey, type Rng, type SetKey, depth } from "./items";
-import { BOSS_PLAN, FAMILIES, RARES, SCENES, TIERS, camp, isRare, type Family, type FamilyKey, type FoeSkill, type SceneKey, type Tier, type RareKey } from "./foes";
+import { activeSet, gearBonus, pick, rand, randInt, relicOf, rarityRank, rollBossLoot, rollItem, type BossRank, type Gear, type Item, type RelicKey, type Rng, type SetKey, depth } from "./items";
+import { BLOWS, BOSS_PLAN, CAPTAIN, FAMILIES, RARES, RETURNS, TIERS, camp, hostOf, isBig, isBlow, isRare, planOf, topTier, traitsOf, type Blow, type FamilyKey, type FoeSkill, type OldSkill, type Tier, type RareKey } from "./foes";
+import { BOSS_EVERY, HOURS, HOUR_EVERY, PARK, PLACES, curveAt, type SceneKey } from "./places";
 import { addPerks, perksOf, rollCosmetic, skillWorth, type Look, type LookKey, type Perks } from "./cosmetics";
 import { CLOCK, COMBO, JEWEL_WORTH, LOW, REST, jewelsOf, type Jewel, type JewelKey, type What, type When, type Worn } from "./jewels";
 import { strength, waveXp } from "./level";
@@ -16,8 +17,8 @@ export const TICKS_PER_SECOND = 10;
 /** Largura do campo; a tela converte para os pixels dela. */
 export const FIELD = 320;
 
-export type HeroBuild = { id: string; name: string; position: string; stats: Stats; gear: Gear; /** Cosméticos vestidos: mudam o boneco e dão um poder pequeno. */ look?: Look; /** Colar e anel. */ jewels?: Worn; /** Nível da carta e o que ela aprendeu na árvore. */ level?: number; tree?: string[]; /** Herói do Deadlock da carta: decide o que o especial faz. */ hero?: string };
-export { SCENES, type SceneKey } from "./foes";
+export type HeroBuild = { id: string; name: string; position: string; stats: Stats; gear: Gear; /** Cosméticos vestidos: mudam o boneco e dão um poder pequeno. */ look?: Look; /** Colar e anel. */ jewels?: Worn; /** Nível da carta e o que ela aprendeu na árvore. */ level?: number; tree?: string[]; /** Sementes de recomeço da conta. */ seeds?: number; /** Herói do Deadlock da carta: decide o que o especial faz. */ hero?: string };
+export { SCENES, type SceneKey } from "./places";
 
 export type Unit = {
   id: number; side: "hero" | "enemy"; kind: string; boss: boolean;
@@ -61,6 +62,8 @@ export type Unit = {
   /** Só inimigos: marcas da Exposição, cada uma aumenta o dano que ele leva. */
   marks?: number;
   /** Só inimigos. */
+  /** Só chefões: quantos golpes da lista ele já usa. */
+  knows?: number;
   tier: Tier; /** Golpe da família ou do chefão. */ skill: FoeSkill | "";
   /** Golpe sendo preparado: quanto falta e quanto dura o preparo. */
   cast: FoeSkill | ""; charge: number; chargeMax: number;
@@ -80,7 +83,12 @@ export type SimEvent =
   | { t: "rare"; id: number; kind: RareKey }
   | { t: "crows"; from: number; to: number }
   | { t: "piano" | "urn" | "omen" | "clear" | "wipe" | "enrage" }
-  | { t: "boss"; boss: BossKey }
+  /** Chefão, capitão ou visitante: o tipo de quem entrou. */
+  | { t: "boss"; boss: string }
+  /** O chefão final caiu: o próximo local abriu, ou a caçada da semana foi vencida. */
+  | { t: "cleared"; place: number }
+  /** O rato de cartola levou almas da run. */
+  | { t: "theft"; id: number; n: number }
   | { t: "loot"; item: Omit<Item, "uid"> }
   | { t: "cosmetic"; key: LookKey }
   /** Golpe de uma habilidade que salta de um para outro. */
@@ -95,7 +103,13 @@ export type Tally = { dealt: number; healed: number; taken: number; kills: numbe
 
 export type Phase = "walk" | "fight" | "dead";
 export type Sim = {
-  rng: Rng; tick: number; wave: number; startWave: number; bossAt: number; beaten: number;
+  rng: Rng; tick: number;
+  /** Local da jornada, onda dentro dele, a onda da curva de dificuldade e quantas ondas a run já começou. */
+  place: number; wave: number; curve: number; entered: number;
+  /** Onda do próximo chefão ou capitão, e quantos já caíram nesta run. */
+  bossAt: number; beaten: number;
+  /** Vencido o local, repete em vez de seguir viagem. */
+  stay?: boolean; /** Venceu o chefão da semana. */ won?: boolean;
   phase: Phase; timer: number; fightTicks: number; units: Unit[]; events: SimEvent[]; nextId: number; urn: number; macro: number;
   /** Sorte dos cosméticos, separada da luta: ter ou não ter cosmético no jogo não muda nenhum golpe. */
   luck?: Rng;
@@ -109,7 +123,6 @@ export type Sim = {
   burn?: { at: number; to: number; n: number }[];
   /** Fogo do Queima-Espírito que ainda vai arder. */
   embers?: { at: number; from: number; to: number; n: number }[];
-  /** Última onda vencida cujo chefão caiu: a próxima run começa depois dela. */
 };
 
 export const BOSS_GAP = [6, 12] as const;
@@ -170,8 +183,17 @@ const DEEP = 40;
 const atkAt = (wave: number) => 0.009 * Math.pow(1.4, depth(wave));
 const soulsAt = (wave: number) => Math.pow(1.07, depth(wave));
 
-export const sceneOf = (beaten: number): SceneKey => SCENES[beaten % SCENES.length];
-export const bossOf = (beaten: number): BossKey => BOSSES[beaten % BOSSES.length];
+export const sceneOf = (sim: Sim): SceneKey => PLACES[sim.place].scene;
+/** Hora do cenário: muda a cada tantas ondas do local. */
+export const hourOf = (sim: Sim) => Math.floor(Math.max(0, sim.wave - 1) / HOUR_EVERY) % HOURS;
+/** Ondas marcadas do local, em que vem o chefão dele. */
+const bigEvery = (place: number) => (PLACES[place].hunt ? PLACES[place].waves : BOSS_EVERY);
+export const isBigWave = (place: number, wave: number) => wave > 0 && wave % bigEvery(place) === 0;
+/** Marca quem vem a seguir: um capitão entre 6 e 12 ondas à frente ou, se o chefão do local já está perto, ele. */
+export function nextBoss(sim: Sim) {
+  const every = bigEvery(sim.place), mark = (Math.floor(sim.wave / every) + 1) * every, at = sim.wave + randInt(sim.rng, ...BOSS_GAP);
+  sim.bossAt = at > mark - 4 ? mark : at;
+}
 
 const blank = { line: 0, lane: 0, flip: 0, falls: 0, back: 0, shield: 0, maxShield: 0, crit: 0, dodge: 0, taken: 1, ability: 0, stun: 0, immortal: 0, hidden: 0, moving: false, dead: false, splash: false, boss: false, slot: -1, role: "", pool: 0, set: null, relic: null, relicRank: 0, hits: 0, relicCd: 0, used: false, stack: 0, hero: "", fury: 0, weak: 0, form: "" as const, formFor: 0, magic: 0, care: 0, tempo: 1, aim: 0, sore: 0, tier: 1 as Tier, skill: "" as const, cast: "" as const, charge: 0, chargeMax: 0, stage: 0, open: 0 };
 
@@ -184,7 +206,7 @@ export function heroUnit(b: HeroBuild): Omit<Unit, "id" | "home" | "x" | "row"> 
   const role = ROLES[b.position] ?? ROLES.Flex;
   // o expoente separa as cartas: 95 e 75 no mesmo atributo jogam bem diferente, ainda mais na vaga que o cobra
   const s = (k: keyof Stats, e: number) => Math.pow(Math.max(20, Number(b.stats[k]) || 0) / MEDIAN, e + (FAVOR[b.position] === k ? 1 : 0));
-  const gear = gearBonus(b.gear), perks = addPerks(perksOf(b.look), treePerks(b.tree)), talents = talentsOf(b.tree), jewels = jewelsOf(b.jewels), level = strength(b.level ?? 1), up = (k: keyof Perks) => 1 + (perks[k] ?? 0), apt = (arm: Arm) => 1 + mastery(b.tree, arm);
+  const gear = gearBonus(b.gear), perks = addPerks(perksOf(b.look), treePerks(b.tree)), talents = talentsOf(b.tree), jewels = jewelsOf(b.jewels), level = strength(b.level ?? 1, b.seeds), up = (k: keyof Perks) => 1 + (perks[k] ?? 0), apt = (arm: Arm) => 1 + mastery(b.tree, arm);
   // o preço dos poderes finais
   const pay = (k: Talent, cut: number) => (talents.includes(k) ? 1 - cut : 1), late = pay("interest", 0.1) * level;
   const maxHp = Math.round((79 * s("CON", 2) + gear.hp) * role.hp * up("hp") * apt("CON") * level * pay("glass", 0.25) * pay("shadow", 0.05) * pay("rite", 0.05) * pay("ghost", 0.05));
@@ -208,12 +230,12 @@ export function heroPower(b: HeroBuild): number {
   return Math.round(Math.sqrt(dps * (u.maxHp / u.taken)) * (u.set ? 1.15 : 1) * (u.relic ? 1.08 : 1) * skillWorth(u.perks ?? {}) * (1 + ((u.talents ?? []).reduce((n, k) => n + TALENT_WORTH[k], 0) + (u.jewels ?? []).reduce((n, j) => n + JEWEL_WORTH[j.rank], 0)) / 100));
 }
 
-export function createSim(seed: number, team: HeroBuild[], start: { wave: number; beaten: number } = { wave: 0, beaten: 0 }, formation: Formation = { key: "1-1-1" }): Sim {
+export function createSim(seed: number, team: HeroBuild[], start: { place?: number; wave?: number } = {}, formation: Formation = { key: "1-1-1" }): Sim {
   const sim: Sim = {
-    rng: { s: seed | 0 }, tick: 0, wave: start.wave, startWave: start.wave + 1, bossAt: 0, beaten: start.beaten, phase: "walk", timer: WALK_TICKS, fightTicks: 0,
+    rng: { s: seed | 0 }, tick: 0, place: start.place ?? 0, wave: start.wave ?? 0, curve: curveAt(start.place ?? 0, start.wave ?? 0), entered: 0, bossAt: 0, beaten: 0, phase: "walk", timer: WALK_TICKS, fightTicks: 0,
     units: [], events: [], nextId: 1, urn: 0, macro: 0,
   };
-  sim.bossAt = sim.wave + randInt(sim.rng, ...BOSS_GAP);
+  nextBoss(sim);
   // o lugar vem da formação; a vaga da pessoa (slot) não muda
   orderOf(team, formation).forEach((slot, i) => {
     const { x, ...seat } = SEATS[formation.key][i] ?? SEATS["1-1-1"][2];
@@ -239,7 +261,7 @@ const has = (u: Unit | undefined, k: Talent) => !!u?.talents?.includes(k);
 const keeper = (sim: Sim, k: Talent) => heroes(sim).find((h) => has(h, k));
 /** Refaz o bônus de força que cresce na run: abates, chefões e juros. */
 function grow(sim: Sim, u: Unit) {
-  const rent = has(u, "interest") ? Math.min(0.6, Math.floor((sim.wave - sim.startWave) / 10) * 0.03) : 0;
+  const rent = has(u, "interest") ? Math.min(0.6, Math.floor((sim.entered - 1) / 10) * 0.03) : 0;
   u.boon = (has(u, "glass") ? (u.fed ?? 0) * 0.01 : 0) + (has(u, "trophies") ? Math.min(20, sim.beaten) * 0.01 : 0) + rent;
 }
 
@@ -248,10 +270,10 @@ const enemies = (sim: Sim) => sim.units.filter((u) => u.side === "enemy" && !u.d
 
 type FoeBase = { hp: number; atk: number; every: number; range: number; melee?: boolean; speed: number; skill?: FoeSkill };
 function addFoe(sim: Sim, kind: string, base: FoeBase, tier: Tier, i: number, boss = false): Unit {
-  const maxHp = Math.round(base.hp * hpAt(sim.wave));
+  const maxHp = Math.round(base.hp * hpAt(sim.curve));
   const u: Unit = {
     ...blank, side: "enemy", kind, boss, tier, id: sim.nextId++, x: FIELD + 14 + i * 20, home: 0, row: boss ? 1 : (Math.round(i) * 2 + sim.wave) % 3,
-    hp: maxHp, maxHp, atk: base.atk * atkAt(sim.wave), every: base.every, cd: randInt(sim.rng, 2, 8), range: base.range, melee: !!base.melee, speed: base.speed,
+    hp: maxHp, maxHp, atk: base.atk * atkAt(sim.curve), every: base.every, cd: randInt(sim.rng, 2, 8), range: base.range, melee: !!base.melee, speed: base.speed,
     // o tier I não tem golpe próprio
     skill: tier > 1 || boss ? base.skill ?? "" : "", ability: boss ? 40 : randInt(sim.rng, 25, 70),
   };
@@ -259,8 +281,11 @@ function addFoe(sim: Sim, kind: string, base: FoeBase, tier: Tier, i: number, bo
   return u;
 }
 function addHaunt(sim: Sim, kind: FamilyKey, tier: Tier, i: number) {
-  const f: Family = FAMILIES[kind], t = TIERS[tier];
-  return addFoe(sim, kind, { ...f, ...(tier > 1 && f.second), hp: f.hp * t.hp, atk: f.atk * t.atk, speed: f.speed * t.speed }, tier, i);
+  const size = Math.max(FAMILIES[kind].tiers[0], tier) as Tier, f = traitsOf(kind, size), t = TIERS[size];
+  const u = addFoe(sim, kind, { ...f, hp: f.hp * t.hp, atk: f.atk * t.atk, speed: f.speed * t.speed }, size, i);
+  // a gárgula média chega dentro da casca de pedra
+  if (kind === "gargoyle" && size === 2) u.shield = u.maxShield = Math.round(u.maxHp * 0.4);
+  return u;
 }
 
 /** Como cada acampamento vem, da frente para trás: em fila, dupla na frente, dupla atrás... */
@@ -271,25 +296,41 @@ const RARE_LINE = 90;
 const PACK_LINES = 5;
 const place = (u: Unit, line: number, lane: number) => { u.line = line; u.lane = lane; if (lane) { u.row = lane < 0 ? 0 : 2; u.x += lane * 4; } else u.row = 1; };
 
+/** Chance de o Troubadour aparecer no lugar do capitão. */
+const VISIT = 0.12;
+function spawnBoss(sim: Sim) {
+  const { boss, scene, waves, hunt } = PLACES[sim.place], big = isBigWave(sim.place, sim.wave);
+  let u: Unit;
+  if (big || rand(sim.rng) < VISIT) {
+    const n = sim.wave / BOSS_EVERY, last = sim.wave >= waves, kind = !big ? "troubadour" : sim.place === PARK ? RETURNS[(n - 1) % RETURNS.length] : boss, plan = BOSS_PLAN[kind];
+    // a cada volta ele vem mais forte e sabe mais um golpe; no fim do local, vem inteiro
+    const might = !big ? 1 : last || sim.place === PARK ? 1.6 : 0.9 + (0.5 * n * BOSS_EVERY) / waves;
+    u = addFoe(sim, kind, { ...plan, hp: plan.hp * might }, 3, 0, true);
+    u.knows = !big || last || hunt || sim.place === PARK ? plan.moves.length : Math.min(plan.moves.length, n);
+    if (plan.shield) u.maxShield = u.shield = Math.round(u.maxHp * plan.shield);
+  } else {
+    const kind = hostOf(scene), tier = topTier(kind), f = traitsOf(kind, tier);
+    u = addFoe(sim, kind, { ...f, hp: CAPTAIN.hp * f.hp, atk: CAPTAIN.atk * f.atk }, tier, 0, true);
+    u.knows = 1;
+  }
+  sim.events.push({ t: "boss", boss: u.kind });
+}
+/** O que o chefão é: decide o que ele solta e quanto vale. */
+export const bossRank = (u: Unit): BossRank => (!isBig(u.kind) ? "captain" : u.kind === "troubadour" ? "visitor" : "big");
+
 function spawnWave(sim: Sim) {
   sim.units = sim.units.filter((u) => u.side === "hero");
   sim.burn = [];
   sim.camp = undefined;
-  if (sim.wave === sim.bossAt) {
-    const boss = bossOf(sim.beaten);
-    const u = addFoe(sim, boss, boss === "midboss" ? { hp: 520, atk: 8, every: 17, range: 135, speed: 1.8 } : { hp: 480, atk: 7, every: 11, range: 122, speed: 2.2 }, 3, 0, true);
-    if (boss === "midboss") u.maxShield = u.shield = Math.round(u.maxHp * 0.1);
-    sim.events.push({ t: "boss", boss });
-    return;
-  }
+  if (sim.wave === sim.bossAt) { spawnBoss(sim); return; }
   // cada onda são três acampamentos, um atrás do outro, cada um com a sua formação
-  const scene = sceneOf(sim.beaten);
+  const scene = sceneOf(sim);
   for (let pack = 0; pack < 3; pack++) {
-    const mob = camp(sim.rng, scene, sim.wave), rows = pick(sim.rng, LAYOUTS[mob.length]);
+    const mob = camp(sim.rng, scene, sim.curve), rows = pick(sim.rng, LAYOUTS[mob.length]);
     // quando a frente é uma dupla, o maior fica atrás
     if (rows[0] > 1) mob.reverse();
     // o grupo anda no passo do mais lento, para chegar arrumado
-    const pace = Math.min(...mob.map((c) => FAMILIES[c.kind].speed * TIERS[c.tier].speed));
+    const pace = Math.min(...mob.map((c) => traitsOf(c.kind, c.tier).speed * TIERS[c.tier].speed));
     let n = 0;
     rows.forEach((many, r) => { for (let j = 0; j < many; j++) {
       const c = mob[n++], u = addHaunt(sim, c.kind, c.tier, pack * PACK_GAP + r * 1.3);
@@ -299,7 +340,7 @@ function spawnWave(sim: Sim) {
   }
   for (const kind of ["werewolf", "zombie"] as const) {
     const r = RARES[kind];
-    if (sim.wave < r.from || rand(sim.rng) >= r.chance) continue;
+    if (sim.curve < r.from || rand(sim.rng) >= r.chance) continue;
     const u = addFoe(sim, kind, { ...r, hp: r.hp * TIERS[2].hp, atk: r.atk * TIERS[2].atk }, 2, PACK_GAP);
     place(u, RARE_LINE, 0);
     sim.events.push({ t: "rare", id: u.id, kind });
@@ -336,9 +377,10 @@ function heal(sim: Sim, u: Unit, n: number, by?: Unit, quiet = false) {
   if (!quiet && u.hp - before >= 1) sim.events.push({ t: "heal", to: u.id, n: Math.round(u.hp - before) });
 }
 
-function kill(sim: Sim, u: Unit) {
-  // o zumbi cai e levanta uma vez
-  if (u.kind === "zombie" && !u.used) {
+/** `swept`: some com o chefão, sem levantar nem se dividir. */
+function kill(sim: Sim, u: Unit, swept = false) {
+  // o zumbi e o esqueleto caem e levantam uma vez
+  if (!swept && !u.used && (u.kind === "zombie" || (u.kind === "risen" && u.tier === 2))) {
     u.used = true;
     u.hp = Math.round(u.maxHp * 0.45);
     u.stun = 14;
@@ -348,7 +390,7 @@ function kill(sim: Sim, u: Unit) {
   u.dead = true;
   u.hp = 0;
   if (u.side === "hero") u.back = RETURN_WAVES + u.falls++;
-  if (has(u, "ghost") && sim.wave >= (u.ghostAt ?? 0)) { u.ghostAt = sim.wave + 3; u.wakes = sim.tick + 40; }
+  if (has(u, "ghost") && sim.entered >= (u.ghostAt ?? 0)) { u.ghostAt = sim.entered + 3; u.wakes = sim.tick + 40; }
   sim.events.push({ t: "die", id: u.id });
   if (u.side === "hero") {
     // Rejuvenator: a relíquia volta com o primeiro que cair, inclusive quem a carrega
@@ -365,16 +407,18 @@ function kill(sim: Sim, u: Unit) {
     }
     return;
   }
-  const base = u.boss ? 14 : isRare(u.kind) ? RARES[u.kind].souls : TIERS[u.tier].souls;
+  const base = u.boss ? (bossRank(u) === "big" ? (sim.wave >= PLACES[sim.place].waves ? 60 : 24) : 14) : isRare(u.kind) ? RARES[u.kind].souls : TIERS[u.tier].souls;
   // Specimen II estoura ao morrer, e o raro sempre deixa um item
   if (u.kind === "specimen" && u.tier === 2) {
     sim.events.push({ t: "burst", id: u.id });
     for (const h of heroes(sim)) if (Math.abs(h.x - u.x) < 44) (sim.burn ??= []).push({ at: sim.tick + 2, to: h.id, n: u.atk * 0.9 });
   }
-  if (isRare(u.kind)) dropItem(sim, rollItem(sim.rng, sim.wave));
+  // a bola de ratos se desfaz em dois
+  if (u.kind === "rat" && u.tier === 3 && !u.boss && !swept) for (const lane of [-1, 1]) { const r = addHaunt(sim, "rat", 1, 0); place(r, u.line, lane); r.x = u.x + lane * 7; }
+  if (isRare(u.kind)) dropItem(sim, rollItem(sim.rng, sim.curve, PLACES[sim.place].set));
   // sem o chefão, os ajudantes somem
-  if (u.boss) for (const e of enemies(sim)) kill(sim, e);
-  sim.events.push({ t: "souls", n: Math.max(1, Math.round(base * 1.69 * soulsAt(sim.wave) * (0.7 + 0.3 * sim.macro) * (1 + teamPerk(sim, "souls")))), id: u.id });
+  if (u.boss) for (const e of enemies(sim)) kill(sim, e, true);
+  sim.events.push({ t: "souls", n: Math.max(1, Math.round(base * 1.69 * soulsAt(sim.curve) * (0.7 + 0.3 * sim.macro) * (1 + teamPerk(sim, "souls")) + (u.side === "enemy" ? (u.fed ?? 0) * 1.5 : 0))), id: u.id });
   const witch = heroes(sim).find((h) => h.set === "coven");
   if (witch && ++sim.urn >= URN_SIZE) {
     sim.urn = 0;
@@ -432,9 +476,9 @@ function lose(sim: Sim, u: Unit, n: number, crit: boolean, by?: Unit) {
   u.hp -= n - shielded;
   if (u.hp > 0) return;
   // Último Rito: quem está de pé segura o companheiro que ia cair
-  const priest = u.side === "hero" ? heroes(sim).find((h) => h !== u && has(h, "rite") && sim.wave >= (h.riteAt ?? 0)) : undefined;
+  const priest = u.side === "hero" ? heroes(sim).find((h) => h !== u && has(h, "rite") && sim.entered >= (h.riteAt ?? 0)) : undefined;
   if (priest) {
-    priest.riteAt = sim.wave + 3;
+    priest.riteAt = sim.entered + 3;
     u.hp = Math.round(u.maxHp * 0.6);
     u.immortal = 15;
     sim.events.push({ t: "arc", from: priest.id, to: u.id, talent: "rite" }, { t: "revive", id: u.id });
@@ -460,7 +504,7 @@ function lose(sim: Sim, u: Unit, n: number, crit: boolean, by?: Unit) {
 }
 
 /** Força do golpe com os bônus que mudam durante a run. */
-export const power = (u: Unit) => u.atk * (1 + (u.boon ?? 0)) * (1 + u.stack * (u.relic === "sacrifice" ? 0.04 + 0.01 * u.relicRank : u.relic === "goose" ? 0.02 + 0.006 * u.relicRank : 0));
+export const power = (u: Unit) => u.atk * (u.side === "hero" && u.weak > 0 ? 0.65 : 1) * (1 + (u.boon ?? 0)) * (1 + u.stack * (u.relic === "sacrifice" ? 0.04 + 0.01 * u.relicRank : u.relic === "goose" ? 0.02 + 0.006 * u.relicRank : 0));
 
 function strike(sim: Sim, u: Unit, target: Unit, mult = 1, close = u.melee, sure = false) {
   let dmg = power(u) * mult * (0.9 + rand(sim.rng) * 0.2);
@@ -614,7 +658,7 @@ const DO: Record<What, (sim: Sim, u: Unit, n: number, at?: Unit) => void> = {
   // no começo da onda ninguém entrou na tela ainda: marca todos
   mark: (sim, u, n, at) => { const to = at && mark(sim, u, at); for (const e of to ? [to] : enemies(sim)) e.marks = Math.max(e.marks ?? 0, Math.min(6, (e.marks ?? 0) + n / 0.04)); },
   // menos de uma alma vira a chance de achar uma
-  souls: (sim, u, n) => { const got = Math.floor(2 * soulsAt(sim.wave) * n + rand(sim.rng)); if (got) sim.events.push({ t: "souls", n: got, id: u.id }); },
+  souls: (sim, u, n) => { const got = Math.floor(2 * soulsAt(sim.curve) * n + rand(sim.rng)); if (got) sim.events.push({ t: "souls", n: got, id: u.id }); },
 };
 
 /** O que a árvore acrescenta quando o especial sai. */
@@ -624,7 +668,7 @@ function afterSpecial(sim: Sim, u: Unit) {
   if (has(u, "exposure")) for (const e of foes) e.marks = Math.min(6, (e.marks ?? 0) + 1);
   if (has(u, "spiritBurn")) for (const e of foes) for (let i = 1; i <= 3; i++) (sim.embers ??= []).push({ at: sim.tick + i * 10, from: u.id, to: e.id, n: spell(u) * 0.15 });
   if (has(u, "nova")) for (const h of heroes(sim)) heal(sim, h, mend(u, h) * 0.08, u);
-  if (has(u, "kevlar") && u.vestAt !== sim.wave) { u.vestAt = sim.wave;
+  if (has(u, "kevlar") && u.vestAt !== sim.entered) { u.vestAt = sim.entered;
     const got = Math.max(0, Math.round(u.maxHp * 0.12) - u.shield);
     u.shield += got; u.maxShield = Math.max(u.maxShield, u.shield);
     credit(sim, u, "healed", got);
@@ -701,7 +745,7 @@ function heroTurn(sim: Sim, u: Unit) {
 /** Quanto tempo o chefão fica exposto depois que o escudo quebra. */
 const OPEN_TICKS = 40;
 /** Preparo de cada golpe, em décimos: é o aviso para quem assiste e a chance de interromper. */
-const WINDUP: Record<FoeSkill, number> = { sludge: 10, laser: 13, boom: 40, books: 14, rockets: 12, mines: 12, thorns: 12, beam: 16, slam: 15, serenade: 16, crows: 10 };
+const WINDUP: Record<OldSkill, number> = { sludge: 10, laser: 13, boom: 40, books: 14, rockets: 12, mines: 12, thorns: 12, beam: 16, slam: 15, serenade: 16, crows: 10 };
 
 /** Corta o golpe que estava sendo preparado. */
 function stagger(sim: Sim, u: Unit) {
@@ -712,11 +756,41 @@ function stagger(sim: Sim, u: Unit) {
   sim.events.push({ t: "interrupt", id: u.id });
 }
 
+/** Quantos ajudantes chamados cabem ao mesmo tempo. */
+const CALLED = { boss: 4, camp: 10 };
+/** Golpe da tabela BLOWS. Devolve quem levou. */
+function blow(sim: Sim, u: Unit, b: Blow, alive: Unit[], later: (h: Unit, wait: number, n: number) => void) {
+  const front = vanguard(u, alive), byLine = [...alive].sort((a, z) => a.line - z.line), hurtMost = alive.reduce((a, h) => (h.hp / h.maxHp < a.hp / a.maxHp ? h : a));
+  const at = { front: [front], back: [byLine.at(-1)!], weak: [hurtMost], two: byLine.slice(0, 2), all: byLine, lines: byLine }[b.hit];
+  for (const h of at) {
+    if (b.n) for (let i = 0; i < (b.times ?? 1); i++) later(h, (b.wait ?? 0) + i * (b.gap ?? 0) + (b.hit === "lines" ? h.line * (b.gap ?? 0) : 0), b.n);
+    if (b.stun) h.stun = Math.max(h.stun, b.stun);
+    if (b.sore) h.sore = Math.max(h.sore, b.sore);
+    if (b.weak) h.weak = Math.max(h.weak, b.weak);
+    if (b.pull) h.x = Math.max(h.x, Math.min(u.x - 24, h.x + b.pull));
+  }
+  if (b.drink) heal(sim, u, u.maxHp * b.drink);
+  if (b.mend) for (const e of enemies(sim)) heal(sim, e, e.maxHp * b.mend * (e.boss ? 0.3 : 1));
+  if (b.steal && !u.fed) { u.fed = Math.max(1, Math.round(6 * soulsAt(sim.curve))); sim.events.push({ t: "theft", id: u.id, n: u.fed }); }
+  if (b.call) for (let i = 0; i < b.call.many && enemies(sim).filter((e) => !e.boss).length < (u.boss ? CALLED.boss : CALLED.camp); i++) {
+    const c = addHaunt(sim, b.call.kind, b.call.tier, 0);
+    place(c, u.boss ? 1 : u.line, i % 2 ? 1 : -1);
+    c.x = u.x - 18 - i * 12;
+    c.stun = 8;
+  }
+  return at;
+}
+
 /** Solta o golpe preparado. `n` é a força, em golpes comuns do inimigo. */
 function unleash(sim: Sim, u: Unit, alive: Unit[], rage: number) {
   const skill = u.cast as FoeSkill, big = u.tier === 3, front = vanguard(u, alive), burn = (sim.burn ??= []);
   u.cast = "";
   const base = u.atk * rage, hit: Unit[] = [], later = (h: Unit, wait: number, n: number) => { if (!hit.includes(h)) hit.push(h); burn.push({ at: sim.tick + wait, to: h.id, n: base * n }); };
+  if (isBlow(skill)) {
+    const at = blow(sim, u, BLOWS[skill], alive, later);
+    sim.events.push({ t: "skill", id: u.id, skill, to: at.map((h) => h.id) });
+    return;
+  }
   switch (skill) {
     // poça: fere aos poucos; a do tier III pega o time todo
     case "sludge": for (const h of big ? alive : [front]) for (let i = 0; i < 4; i++) later(h, 5 + i * 4, big ? 0.3 : 0.45); break;
@@ -747,11 +821,11 @@ function landBurn(sim: Sim) {
 
 /** Chefão: muda em dois pontos da vida. No primeiro chama ajuda; no segundo ruge e acelera. */
 function bossStage(sim: Sim, u: Unit) {
-  const plan = BOSS_PLAN[u.kind as BossKey], k = u.hp / u.maxHp;
+  const plan = planOf(u.kind), k = u.hp / u.maxHp;
   if (u.stage === 0 && k <= plan.marks[0]) {
     u.stage = 1;
     sim.events.push({ t: "stage", id: u.id });
-    for (const lane of [-1, 1]) place(addHaunt(sim, plan.call, sim.wave > 40 ? 2 : 1, 0), 1, lane);
+    for (const lane of [-1, 1]) place(addHaunt(sim, plan.call, sim.curve > 40 ? 2 : 1, 0), 1, lane);
   } else if (u.stage === 1 && k <= plan.marks[1]) {
     u.stage = 2;
     u.every *= 0.75;
@@ -801,9 +875,9 @@ function enemyTurn(sim: Sim, u: Unit, rage: number) {
     return;
   }
   if ((u.boss || u.skill) && u.x < FIELD - 12 && turn && dist <= Math.max(u.range + 10, 60) && --u.ability <= 0) {
-    const moves = u.boss ? BOSS_PLAN[u.kind as BossKey].moves : undefined;
+    const moves = u.boss ? planOf(u.kind).moves.slice(0, u.knows) : undefined;
     u.cast = moves ? moves[u.hits++ % moves.length] : (u.skill as FoeSkill);
-    u.charge = u.chargeMax = WINDUP[u.cast];
+    u.charge = u.chargeMax = isBlow(u.cast) ? BLOWS[u.cast].windup : WINDUP[u.cast];
     u.ability = u.boss ? (u.stage === 2 ? 28 : 45) : randInt(sim.rng, 80, 120);
     sim.events.push({ t: "windup", id: u.id, skill: u.cast, to: [] });
     return;
@@ -845,6 +919,8 @@ export function step(sim: Sim): void {
     for (const h of heroes(sim)) { h.x += Math.max(-HERO_PACE - 3, Math.min(HERO_PACE + 3, h.home - h.x)); h.moving = true; }
     if (--sim.timer > 0) return;
     sim.wave++;
+    sim.entered++;
+    sim.curve = curveAt(sim.place, sim.wave);
     sim.phase = "fight";
     sim.fightTicks = 0;
     spawnWave(sim);
@@ -900,17 +976,26 @@ export function step(sim: Sim): void {
   sim.burn = [];
   sim.events.push({ t: "clear" });
   const bossDown = sim.wave === sim.bossAt;
-  sim.events.push({ t: "xp", n: waveXp(sim.fightTicks + WALK_TICKS, sim.wave, bossDown) * (1 + teamPerk(sim, "xp")) });
+  sim.events.push({ t: "xp", n: waveXp(sim.fightTicks + WALK_TICKS, sim.curve, bossDown) * (1 + teamPerk(sim, "xp")) });
+  const { set, waves, hunt } = PLACES[sim.place];
   if (bossDown) {
-    for (const item of rollBossLoot(sim.rng, bossOf(sim.beaten), sim.wave)) dropItem(sim, item);
+    const fell = sim.units.find((u) => u.side === "enemy" && u.boss);
+    for (const item of rollBossLoot(sim.rng, fell ? bossRank(fell) : "captain", set, sim.curve)) dropItem(sim, item);
     sim.beaten++;
-    sim.bossAt = sim.wave + randInt(sim.rng, ...BOSS_GAP);
+    if (sim.wave >= waves) {
+      sim.events.push({ t: "cleared", place: sim.place });
+      if (hunt) { sim.won = true; sim.phase = "dead"; return; }
+      // o fim do local é o começo do próximo, sem parar a run
+      if (!sim.stay) sim.place++;
+      sim.wave = 0;
+    }
+    nextBoss(sim);
     for (const h of heroes(sim)) heal(sim, h, h.maxHp * 0.5);
   } else {
     // a primeira onda vencida sempre solta algo: nenhuma run termina de mãos vazias
     // esse item garantido não sorteia cosmético, senão bastaria desistir e recomeçar sem parar
     const lucky = rand(sim.rng) < 0.161;
-    if (lucky || sim.wave === sim.startWave) dropItem(sim, rollItem(sim.rng, sim.wave), lucky);
+    if (lucky || sim.entered === 1) dropItem(sim, rollItem(sim.rng, sim.curve, set), lucky);
     for (const h of heroes(sim)) heal(sim, h, h.maxHp * 0.4);
   }
   // o sinal vem na onda anterior ao chefão, sem dizer o número

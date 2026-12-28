@@ -1,10 +1,9 @@
-import { FIELD, SCENES, charged, focus, lineup, omenNow, sceneOf, type SceneKey, type Sim, type SimEvent, type Unit } from "./engine";
+import { FIELD, SCENES, charged, focus, hourOf, lineup, omenNow, sceneOf, type SceneKey, type Sim, type SimEvent, type Unit } from "./engine";
 import { artOf } from "./heroes";
 import { FOE_FRAMES, foeArt, type FoePose } from "./foeArt";
 import { claws, release, warn } from "./foeFx";
-import { BOSS_PLAN, isRare, type FoeSkill, type RareKey } from "./foes";
+import { isBig, isRare, planOf, type FoeSkill, type RareKey } from "./foes";
 import { drawAura, type Aura } from "./aura";
-import type { BossKey } from "./items";
 import { consolePanel, facts, HUD_H, notice, statsCorner, WIDE_H, waveCorner, wavePlate, type HudHero, type HudStats, type HudText } from "./hud";
 import { pixelLabel } from "./pixelLabel";
 import { SPECIALS, type Form } from "./specials";
@@ -26,8 +25,11 @@ type Shot = { x0: number; y0: number; x1: number; y1: number; life: number; max:
 const ARC = Object.fromEntries(TREE.flatMap((n) => (n.talent ? [[n.talent, ARM_COLOR[n.arm]]] : []))) as Record<Talent, string>;
 /** Golpe em andamento de um herói desenhado. O movimento começa antes do acerto e o motor diz a hora certa. */
 type Act = { pose: "attack" | "attack2" | "special"; t: number; done: boolean; dx: number };
+/** Capitão: chefão que não tem desenho próprio, é o grandão da família. */
+const isCaptain = (u: Unit) => u.boss && !isBig(u.kind);
+const foeOf = (u: Unit) => foeArt(u.kind, u.tier, isCaptain(u));
 /** Textos que aparecem dentro do palco. */
-export type StageText = { bosses: Record<BossKey, string>; skills: Record<FoeSkill, string>; exposed: string; cut: string; returned: string; level: (n: number) => string; omen: string; rares: Record<RareKey, string>; hud?: HudText };
+export type StageText = { /** Nome do chefão ou do capitão. */ boss: (kind: string) => string; theft: (n: string) => string; skills: Record<FoeSkill, string>; exposed: string; cut: string; returned: string; level: (n: number) => string; omen: string; rares: Record<RareKey, string>; hud?: HudText };
 /** Queda de um herói: o corpo tomba e fica no chão, depois some e a alma acompanha o time até a hora de voltar. */
 type Fall = { t: number; x: number; y: number; /** Quanto o golpe joga para trás, sem sair do palco. */ back?: number; soul: number; sx: number; sy: number };
 type Seen = { fall?: Fall;  x: number; /** Zumbi levantando. */ rise?: number; hurt: number; swing: number; fade: number; hop: number; act?: Act; toss?: { x: number; y: number; t: number; time: number } };
@@ -93,7 +95,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
   let parts: Particle[] = [], floats: Float[] = [], shots: Shot[] = [], paints: Painted[] = [];
   // de quem é o tiro que está sendo pintado: o especial corta os que ainda faltam sair
   let owner = 0;
-  let time = 0, scroll = 0, shake = 0, dark = 0, white = 0, entrance = 1.2, piano = 0, urn = 0, scene: SceneKey = SCENES[0], fade = 0;
+  let time = 0, scroll = 0, shake = 0, dark = 0, white = 0, entrance = 1.2, piano = 0, urn = 0, scene: SceneKey = SCENES[0], hour = 0, first = true, fade = 0;
   // vida do chefão que acabou de sair, para a barra escorrer atrás
   let ghost = 1, bossId = 0;
 
@@ -134,7 +136,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
     const find = (id: number) => sim.units.find((u) => u.id === id);
     const artFor = (u?: Unit): HeroArt | undefined => (u?.side === "hero" ? artOf(skins[u.slot]?.hero) : undefined);
     const moveOf = (art: HeroArt, a: Act): Move => (a.pose === "special" ? art.special : a.pose === "attack2" ? art.near : art.attack);
-    const top = (u: Unit) => ROW_Y[u.row] - (artFor(u) ? artFor(u)!.tall - 14 : u.side === "enemy" ? foeArt(u.kind, u.tier).tall * 0.75 : 22);
+    const top = (u: Unit) => ROW_Y[u.row] - (artFor(u) ? artFor(u)!.tall - 14 : u.side === "enemy" ? foeOf(u).tall * 0.75 : 22);
     // quem luta de perto e é largo recua o corpo, para não entrar em cima do inimigo
     const px = (u: Unit) => sx(seen.get(u.id)?.x ?? u.x) - (u.melee && artFor(u) ? artFor(u)!.wide - 3 : 0);
     /** Inimigo erguido por um golpe: sobe devagar, fica no alto e despenca no fim. */
@@ -142,13 +144,13 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
     /** O lugar do peito de alguém agora, contando o salto do especial. */
     const spot = (u: Unit): Spot => {
       const a = seen.get(u.id)?.act, art = artFor(u), lift = tossed(u), off = art && a?.pose === "special" ? art.travel?.(a.t, a.dx) : undefined, up = off?.y ?? 0;
-      return { id: u.id, x: px(u) + (off?.x ?? 0) + lift.x, y: ROW_Y[u.row] - up - lift.y - (art ? art.tall * 0.5 : u.side === "enemy" ? foeArt(u.kind, u.tier).tall * 0.5 : 18), ground: ROW_Y[u.row], form: u.form };
+      return { id: u.id, x: px(u) + (off?.x ?? 0) + lift.x, y: ROW_Y[u.row] - up - lift.y - (art ? art.tall * 0.5 : u.side === "enemy" ? foeOf(u).tall * 0.5 : 18), ground: ROW_Y[u.row], form: u.form };
     };
     const inSight = () => sim.units.filter((e) => e.side === "enemy" && !e.dead && !e.hidden && e.x < FIELD - 4);
     /** Quem leva o golpe forte, pela mesma regra do motor. */
     const mark = (u: Unit) => focus(u, inSight());
     /** De onde sai o golpe de um inimigo: olho, boca ou arma. */
-    const tipOf = (u: Unit): Spot => { const a = foeArt(u.kind, u.tier), me = spot(u); return { ...me, x: me.x + a.muzzle[0], y: ROW_Y[u.row] + a.muzzle[1] - tossed(u).y }; };
+    const tipOf = (u: Unit): Spot => { const a = foeOf(u), me = spot(u); return { ...me, x: me.x + a.muzzle[0], y: ROW_Y[u.row] + a.muzzle[1] - tossed(u).y }; };
     const startAct = (u: Unit, s: Seen, art: HeroArt, pose: Act["pose"], t = 0) => {
       const m = mark(u);
       s.act = { pose, t, done: false, dx: m ? Math.max(10, Math.min(px(m) - (m.boss ? 34 : 16) - art.wide * 0.6, vw - 46) - px(u)) : 40 };
@@ -221,7 +223,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
         }
         case "heal": { const b = find(e.to); if (b) { floats.push({ x: px(b), y: top(b) - 14, text: `+${short(e.n)}`, color: "#7dffb0", life: 0.9, big: false }); for (let i = 0; i < 4; i++) add({ x: px(b) - 8 + Math.random() * 16, y: ROW_Y[b.row] - 4, vy: -26, life: 0.7, max: 0.7, color: "#7dffb0", add: true }); } break; }
         case "ward": { const b = find(e.to); if (b) floats.push({ x: px(b), y: top(b) - 14, text: `+${short(e.n)}`, color: "#8fd8ff", life: 0.9, big: false }); break; }
-        case "die": if (u && s) { if (u.side === "hero") { const from = spot(u); s.fall = { t: 0, x: from.x, y: Math.max(0, from.ground - (artFor(u)?.tall ?? 36) * 0.5 - from.y), soul: 0, sx: from.x, sy: 0 }; shake = Math.max(shake, 0.22); burst(px(u), top(u) + 12, "#ffffff", 10, 80); } s.fade = 1; burst(px(u), top(u) + 8, u.side === "hero" ? "#ff7d6b" : foeArt(u.kind, u.tier).bits, u.boss ? 70 : 10 + u.tier * 4, u.boss ? 95 : 55); if (u.side === "enemy") burst(px(u), top(u) + 8, sceneArt(scene).glow, 6, 40, { add: true, g: 0 }); if (u.boss) { shake = 0.7; white = 0.35; } } break;
+        case "die": if (u && s) { if (u.side === "hero") { const from = spot(u); s.fall = { t: 0, x: from.x, y: Math.max(0, from.ground - (artFor(u)?.tall ?? 36) * 0.5 - from.y), soul: 0, sx: from.x, sy: 0 }; shake = Math.max(shake, 0.22); burst(px(u), top(u) + 12, "#ffffff", 10, 80); } s.fade = 1; burst(px(u), top(u) + 8, u.side === "hero" ? "#ff7d6b" : foeOf(u).bits, u.boss ? 70 : 10 + u.tier * 4, u.boss ? 95 : 55); if (u.side === "enemy") burst(px(u), top(u) + 8, sceneArt(scene).glow, 6, 40, { add: true, g: 0 }); if (u.boss) { shake = 0.7; white = 0.35; } } break;
         case "souls": if (u) for (let i = 0; i < (u.boss ? 16 : 4); i++) add({ x: px(u) + Math.random() * 10 - 5, y: top(u) + 8, vx: -20 - Math.random() * 40, vy: -40 - Math.random() * 25, life: 0.9, max: 0.9, size: 2, color: "#5ff0e0", add: true }); break;
         case "ability":
           if (!u || !s) break;
@@ -267,6 +269,8 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
         case "rise": if (s) s.rise = 1.4; break;
         case "exposed": if (u) { shake = Math.max(shake, 0.4); burst(px(u), top(u) + 10, "#c7a6ff", 50, 130, { g: 120 }); ring(fx, px(u), ROW_Y[u.row], 80, "#e6d0ff", 0.5); floats.push({ x: px(u), y: top(u) - 4, text: opts.text.exposed, color: "#e6d0ff", life: 1.2, big: true, word: true }); } break;
         case "stage": if (u) { shake = 0.7; white = Math.max(white, 0.12); const id = u.id; for (let i = 0; i < 4; i++) later(fx, i * 0.14, 0.5, (q, k) => { const n = find(id); if (n) oval(q, px(n), top(n) + 14, 20 + k * 110, 12 + k * 60, "#ff6a5c", (1 - k) * 0.8, 2); }); } break;
+        case "theft": if (u) { floats.push({ x: px(u), y: top(u) - 14, text: opts.text.theft(short(e.n)), color: "#8fffe0", life: 1.2, big: true, word: true }); burst(px(u), top(u) + 6, "#5ff0e0", 12, 50, { add: true }); } break;
+        case "cleared": white = Math.max(white, 0.35); shake = Math.max(shake, 0.5); for (let i = 0; i < 5; i++) later(fx, i * 0.18, 0.7, (q, k) => oval(q, vw * (0.15 + i * 0.18), 60, 6 + k * 70, 4 + k * 40, i % 2 ? "#ffd86b" : "#fff6d8", 1 - k, 2)); break;
         case "rare": break;
         case "piano": piano = 0.55; break;
         case "urn": urn = 1.1; break;
@@ -276,10 +280,11 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
       }
     }
 
-    // cenário: troca num escurecer curto quando o chefão cai
-    const want = sceneOf(sim.beaten);
-    if (want !== scene) { fade += dt * 2; if (fade >= 1) scene = want; } else fade = Math.max(0, fade - dt * 1.5);
-    const art = sceneArt(scene);
+    // cenário: troca num escurecer curto quando o local ou a hora mudam
+    const want = sceneOf(sim), late = hourOf(sim);
+    if (first) { scene = want; hour = late; first = false; }
+    if (want !== scene || late !== hour) { fade += dt * 2; if (fade >= 1) { scene = want; hour = late; } } else fade = Math.max(0, fade - dt * 1.5);
+    const art = sceneArt(scene, hour);
     if (sim.phase === "walk") scroll += dt * 100;
     shake = Math.max(0, shake - dt); white = Math.max(0, white - dt); entrance = Math.max(0, entrance - dt);
     dark += ((omenNow(sim) ? 1 : 0) - dark) * Math.min(1, dt * 2);
@@ -350,7 +355,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
       const x = px(u), y = ROW_Y[u.row], hop = s.hop > 0 ? Math.sin((s.hop / 0.3) * Math.PI) * 9 : 0;
       if (u.side === "enemy" && s.fade <= 0) continue;
       const art = artFor(u), now = art && !u.dead ? artFrame(u, s, art) : undefined;
-      const wide = art ? art.wide : u.side === "enemy" ? foeArt(u.kind, u.tier).wide : 10;
+      const wide = art ? art.wide : u.side === "enemy" ? foeOf(u).wide : 10;
       if (u.side === "hero" && u.dead) { /* a queda desenha a própria sombra */ }
       else if (art && now) {
         const ex = Math.round(x + now.x), k = Math.max(0.35, 1 - now.y / 160), w = Math.round(wide * k);
@@ -369,10 +374,10 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
 
       if (u.side === "enemy") {
         // o coelho anda aos pulos; pedra e sono seguram o corpo parado
-        const foe = foeArt(u.kind, u.tier), bunny = u.form === "bunny", still = u.form === "stone" || u.form === "sleep", jump = bunny ? Math.abs(Math.sin(time * 9 + u.id)) * 6 : 0;
+        const foe = foeOf(u), bunny = u.form === "bunny", still = u.form === "stone" || u.form === "sleep", jump = bunny ? Math.abs(Math.sin(time * 9 + u.id)) * 6 : 0;
         const gap = u.x - front, pose: FoePose = swing ? "hit" : u.cast ? "cast" : u.moving ? "walk" : u.cd <= 3 && !u.stun && !u.dead && gap <= u.range + 6 ? "wind" : "idle";
         const pace = pose === "walk" ? 5 + u.speed * 2.4 : pose === "cast" ? 10 : u.boss && u.stage === 2 ? 9 : 5;
-        const spr = foeSprite(u.kind, u.tier, bunny || !(u.kind in BOSS_PLAN) || !u.dead ? pose : "idle", bunny ? (jump > 2 ? 1 : 0) : Math.floor(time * pace + u.id * 1.7) % FOE_FRAMES[pose], u.form);
+        const spr = foeSprite(u.kind, u.tier, bunny || !u.boss || !u.dead ? pose : "idle", bunny ? (jump > 2 ? 1 : 0) : Math.floor(time * pace + u.id * 1.7) % FOE_FRAMES[pose], u.form, isCaptain(u));
         // quem cai tomba para trás; o zumbi deita e levanta
         const lift = tossed(u), ex = x + lift.x, down = u.dead ? (1 - s.fade) * (u.boss ? 0.35 : 1.3) : s.rise ? (Math.PI / 2) * (1 - smooth(1 - s.rise / 0.9)) : 0;
         const tremble = u.cast && !opts.calm ? Math.round(Math.sin(time * 70) * (u.charge < 6 ? 1 : 0)) : 0, ey = y - lift.y + (u.dead && foe.floats ? (1 - s.fade) * 8 : 0);
@@ -561,12 +566,12 @@ function bar(g: CanvasRenderingContext2D, cx: number, y: number, w: number, k: n
 
 /** Barra do chefão em pixels: moldura de latão com o olho dele, vida que escorre, marcas de mudança, escudo e o golpe que vem. */
 function bossBar(g: CanvasRenderingContext2D, vw: number, u: Unit, ghost: number, time: number, text: StageText, fade: number) {
-  const key = u.kind as BossKey, w = Math.min(224, vw - 44), x = Math.round((vw - w) / 2) + 6, y = 24, k = Math.max(0, u.hp / u.maxHp), rage = u.stage === 2, iris = key === "midboss" ? "#c77dff" : "#ff6a4a";
+  const w = Math.min(224, vw - 44), x = Math.round((vw - w) / 2) + 6, y = 24, k = Math.max(0, u.hp / u.maxHp), rage = u.stage === 2, iris = foeOf(u).shot;
   g.globalCompositeOperation = "source-atop";
   g.fillStyle = `rgba(8,6,12,${0.5 * fade})`; g.fillRect(0, 0, vw, 40);
   const band = g.createLinearGradient(0, 40, 0, 52); band.addColorStop(0, `rgba(8,6,12,${0.5 * fade})`); band.addColorStop(1, "rgba(8,6,12,0)"); g.fillStyle = band; g.fillRect(0, 40, vw, 12);
   g.globalCompositeOperation = "source-over";
-  pixelLabel(g, text.bosses[key].toUpperCase(), x + w / 2, 12, "display", "#ffefd7", fade);
+  pixelLabel(g, text.boss(u.kind).toUpperCase(), x + w / 2, 12, "display", "#ffefd7", fade);
   const box = (bx: number, by: number, bw: number, bh: number, c: string) => dot(g, bx, by, bw, bh, c, fade);
   // moldura
   box(x - 2, y - 2, w + 4, 13, "#0e0c14"); box(x - 1, y - 1, w + 2, 11, "#b07a30"); box(x - 1, y - 1, w + 2, 1, "#ffe6a8"); box(x - 1, y + 9, w + 2, 1, "#5a3a1c"); box(x, y, w, 9, "#1c0f16");
@@ -575,7 +580,7 @@ function bossBar(g: CanvasRenderingContext2D, vw: number, u: Unit, ghost: number
   if (full > 0) { box(x, y, full, 9, hot ? "#f0503c" : "#d0313c"); box(x, y, full, 2, hot ? "#ffb08a" : "#f4776c"); box(x, y + 6, full, 3, hot ? "#b82a30" : "#8f1c30"); box(x + full - 1, y, 1, 9, "#ffe0d0"); }
   for (let i = 1; i < 10; i++) box(x + Math.round((w * i) / 10), y + 6, 1, 3, "#0e0c14");
   // pontos em que a luta muda
-  BOSS_PLAN[key].marks.forEach((m, i) => { const mx = x + Math.round(w * m), past = u.stage > i; box(mx, y, 1, 9, "#0e0c14"); box(mx - 2, y - 4, 5, 1, "#0e0c14"); box(mx - 2, y - 3, 5, 2, past ? "#6a5238" : "#ffe6a8"); box(mx - 1, y - 1, 3, 1, past ? "#6a5238" : "#ffe6a8"); });
+  planOf(u.kind).marks.forEach((m, i) => { const mx = x + Math.round(w * m), past = u.stage > i; box(mx, y, 1, 9, "#0e0c14"); box(mx - 2, y - 4, 5, 1, "#0e0c14"); box(mx - 2, y - 3, 5, 2, past ? "#6a5238" : "#ffe6a8"); box(mx - 1, y - 1, 3, 1, past ? "#6a5238" : "#ffe6a8"); });
   // ponta direita e medalhão com o olho
   box(x + w + 1, y + 1, 3, 7, "#0e0c14"); box(x + w + 1, y + 2, 2, 5, "#c89a4e"); box(x + w + 3, y + 3, 3, 3, "#0e0c14"); box(x + w + 3, y + 4, 2, 1, "#ffe6a8");
   const mx = x - 8, my = y + 4; oval(g, mx, my, 11, 11, "#0e0c14", fade); oval(g, mx, my, 10, 10, "#b07a30", fade); oval(g, mx - 0.5, my - 0.5, 9, 9, "#dfb15e", fade); oval(g, mx, my, 7.5, 7.5, "#150d1c", fade);

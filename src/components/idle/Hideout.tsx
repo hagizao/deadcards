@@ -4,6 +4,7 @@ import type { Ranking } from "../../lib/idle/fair";
 import type { HeroInfo, View } from "../../lib/idle/game";
 import { CHEST_ITEMS, chestAt, chestItems } from "../../lib/idle/goals";
 import { MEDALS, RANK_FOOT, RANK_HEAD, RANK_ROW, BASE, STAKE, boardAt, chestAtSpot, drawHideout, signSizes, spots, startAt, type Spot } from "../../lib/idle/hideoutArt";
+import { spotLabel } from "../../lib/idle/places";
 import type { HeroSkin } from "../../lib/idle/render";
 import { nextStock } from "../../lib/idle/shop";
 import { IDLE } from "../../lib/idle/text";
@@ -46,8 +47,8 @@ export function Hideout({ view, skins, heroes, free, aside, folded, full, rank, 
 
       <header className="pointer-events-none absolute top-4 left-4 flex flex-col gap-1 font-pixel text-pixel text-shadow-pixel">
         <h2 className="font-pixel-display text-pixel-title text-dl-text">{t.home.title}</h2>
-        <p className="flex flex-wrap items-center gap-x-4"><span className="flex items-center gap-2 text-px-soul"><Soul />{save.souls.toLocaleString(locale)}</span>{/* com a gaveta aberta, o letreiro da loja vem para baixo destas linhas */}{!aside && <span className="text-px-gold">{save.best ? t.home.record(save.best) : t.home.noRecord}</span>}</p>
-        {!aside && save.best > 0 && view.goal && <p className="max-sm:hidden">{t.goal.mark(t.waves(view.goal.left), String(view.goal.at))}</p>}
+        <p className="flex flex-wrap items-center gap-x-4"><span className="flex items-center gap-2 text-px-soul"><Soul />{save.souls.toLocaleString(locale)}</span>{/* com a gaveta aberta, o letreiro da loja vem para baixo destas linhas */}{!aside && <span className="text-px-gold">{save.far ? t.home.record(spotLabel(save.far)) : t.home.noRecord}</span>}</p>
+        {!aside && !!save.far && view.goal && <p className="max-sm:hidden">{t.goal[view.goal.kind](t.waves(view.goal.left))}</p>}
       </header>
 
       {at && <>
@@ -72,7 +73,7 @@ function RankList({ rank, guest, rows }: { rank: Ranking | null; guest: boolean;
     <span className={`flex w-full items-center gap-2 px-1.5 ${mine ? "bg-px-soul/20 text-px-soul" : ""}`} style={{ height: RANK_ROW }}>
       <span className="min-w-6 text-right" style={{ color: MEDALS[place - 1] }}>{place.toLocaleString(locale)}</span>
       <span className="min-w-0 flex-1 truncate text-left">{name}</span>
-      <span className="text-px-gold">{wave.toLocaleString(locale)}</span>
+      <span className="text-px-gold">{spotLabel(wave)}</span>
     </span>
   );
   return (

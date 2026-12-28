@@ -1,19 +1,22 @@
 import { mix, type Brush, type Pt } from "./brush";
+import { BOSS_ART } from "./foeBosses";
+import { KIN_ART } from "./foeKin";
 import type { FamilyKey, RareKey, Tier } from "./foes";
+import type { BossKey } from "./items";
 
 /**
  * Desenho dos inimigos, por código, a partir dos Haunts da wiki. Todos olham para a esquerda e o ponto (0, 0) fica entre os pés.
  * A cor do olho diz o tier, como no jogo: verde-água I, amarelo II, vermelho III.
  */
 
-export type FoeKind = FamilyKey | RareKey | "midboss" | "troubadour";
+export type FoeKind = FamilyKey | RareKey | BossKey;
 /** `wind` puxa o golpe, `hit` acerta e `cast` prepara o golpe especial. */
 export type FoePose = "idle" | "walk" | "wind" | "hit" | "cast";
 export const FOE_FRAMES: Record<FoePose, number> = { idle: 6, walk: 6, wind: 1, hit: 1, cast: 4 };
 
 export const TIER_EYE: Record<Tier, string> = { 1: "#3fe8d4", 2: "#ffe14a", 3: "#ff4a3a" };
 
-type Foe = {
+export type Foe = {
   /** Altura até o topo e meia largura, no tier I (ou no menor que existe). */
   tall: number; wide: number;
   /** De onde sai o tiro, a partir dos pés. */
@@ -28,7 +31,7 @@ type Foe = {
   draw: (b: Brush, o: { tier: Tier; pose: FoePose; f: number; s: number; c: number; eye: string; walk: number }) => void;
 };
 
-function eye(b: Brush, x: number, y: number, r: number, c: string, lid = 0) {
+export function eye(b: Brush, x: number, y: number, r: number, c: string, lid = 0) {
   b.ball(x, y, r + 1, r + 1, "!#100d18");
   b.ball(x, y, r, r, `!${mix(c, "#0c0a14", 0.35)}`);
   b.ball(x - 0.5, y - 0.5, Math.max(1, r - 1), Math.max(1, r - 1), `!${c}`);
@@ -37,10 +40,10 @@ function eye(b: Brush, x: number, y: number, r: number, c: string, lid = 0) {
   if (lid) b.box(x - r - 1, y - r - 1, r * 2 + 3, lid, "#100d18");
 }
 /** Braço ou perna em duas partes, com a mão ou o pé na ponta. */
-const bend = (b: Brush, p0: Pt, p1: Pt, p2: Pt, r: number, c: string, edge = false) => { b.limb(p0[0], p0[1], p1[0], p1[1], r, r * 0.85, c, edge); b.limb(p1[0], p1[1], p2[0], p2[1], r * 0.85, r * 0.7, c, edge); };
-const claw = (b: Brush, x: number, y: number, c: string, dir = -1) => { for (let i = 0; i < 3; i++) b.box(x + dir * (i + 1), y + i - 1, 2, 1, c); };
+export const bend = (b: Brush, p0: Pt, p1: Pt, p2: Pt, r: number, c: string, edge = false) => { b.limb(p0[0], p0[1], p1[0], p1[1], r, r * 0.85, c, edge); b.limb(p1[0], p1[1], p2[0], p2[1], r * 0.85, r * 0.7, c, edge); };
+export const claw = (b: Brush, x: number, y: number, c: string, dir = -1) => { for (let i = 0; i < 3; i++) b.box(x + dir * (i + 1), y + i - 1, 2, 1, c); };
 
-export const FOE_ART: Record<FoeKind, Foe> = {
+const OLD_ART: Record<Exclude<FoeKind, keyof typeof BOSS_ART | keyof typeof KIN_ART>, Foe> = {
   // ---------- saco de lixo de braços compridos ----------
   ghoul: {
     tall: 30, wide: 12, muzzle: [-10, -20], zoom: { 2: 1.25, 3: 1.6 }, shot: "#6ff0ff", bits: "#4b5138",
@@ -310,14 +313,25 @@ export const FOE_ART: Record<FoeKind, Foe> = {
   },
 };
 
-export const foeZoom = (kind: string, tier: Tier) => FOE_ART[kind as FoeKind]?.zoom?.[tier] ?? 1;
+/** Todos os desenhos juntos; montado na primeira vez, porque os outros arquivos usam os traços deste. */
+let all: Record<FoeKind, Foe> | undefined;
+const artMap = () => (all ??= { ...OLD_ART, ...KIN_ART, ...BOSS_ART });
+export const foeZoom = (kind: string, tier: Tier) => artMap()[kind as FoeKind]?.zoom?.[tier] ?? 1;
+/** O capitão é o grandão da família, maior e com o estandarte dele nas costas. */
+const CAPTAIN_ZOOM = 1.3;
 /** Medidas já com o tamanho do tier; desconhecido (luta antiga) vira o ghoul. */
-export function foeArt(kind: string, tier: Tier) {
-  const a = FOE_ART[kind as FoeKind] ?? FOE_ART.ghoul, z = a.zoom?.[tier] ?? 1, tall = kind === "pastdue" && tier === 2 ? 46 : kind === "crabbage" && tier > 1 ? 44 : a.tall;
+export function foeArt(kind: string, tier: Tier, captain = false) {
+  const a = artMap()[kind as FoeKind] ?? OLD_ART.ghoul, z = (a.zoom?.[tier] ?? 1) * (captain ? CAPTAIN_ZOOM : 1), tall = kind === "pastdue" && tier === 2 ? 46 : kind === "crabbage" && tier > 1 ? 44 : a.tall;
   return { ...a, tall: Math.round(tall * z), wide: Math.round(a.wide * z), muzzle: [Math.round(a.muzzle[0] * z), Math.round(a.muzzle[1] * z)] as Pt };
 }
-export function drawFoe(b: Brush, kind: string, tier: Tier, pose: FoePose, f: number) {
-  const a = FOE_ART[kind as FoeKind] ?? FOE_ART.ghoul, turn = (f / 6) * Math.PI * 2, s = pose === "wind" || pose === "hit" ? 0 : Math.sin(turn), c = pose === "wind" || pose === "hit" ? 0 : Math.cos(turn);
-  b.zoom = a.zoom?.[tier] ?? 1;
+export function drawFoe(b: Brush, kind: string, tier: Tier, pose: FoePose, f: number, captain = false) {
+  const a = artMap()[kind as FoeKind] ?? OLD_ART.ghoul, turn = (f / 6) * Math.PI * 2, s = pose === "wind" || pose === "hit" ? 0 : Math.sin(turn), c = pose === "wind" || pose === "hit" ? 0 : Math.cos(turn);
+  b.zoom = (a.zoom?.[tier] ?? 1) * (captain ? CAPTAIN_ZOOM : 1);
+  if (captain) {
+    // haste, pano vermelho rasgado e a caveira de latão
+    const x = Math.min(13, a.wide * 0.8), top = -a.tall - 9, w = Math.round(s * 1.5), y = a.floats ? Math.round(s * 2) - 6 : 0;
+    b.limb(x - 3, -12 + y, x + 3, top + y, 0.9, 0.8, "#6b4426", true); b.box(x, top - 2 + y, 6, 2, "#e8bd5c"); b.ball(x + 3, top - 3 + y, 1.8, 1.8, "#e8bd5c");
+    b.poly([[x + 3, top + 1 + y], [x + 12, top + 2 + y + w], [x + 21, top + y - w], [x + 18, top + 7 + y - w], [x + 21, top + 14 + y - w], [x + 12, top + 15 + y + w], [x + 3, top + 14 + y]], "#a8202c"); b.ball(x + 10, top + 7 + y + w * 0.5, 3, 2.6, "!#ffe6a8"); b.box(x + 8, top + 7 + y, 1, 1, "#4a1018"); b.box(x + 11, top + 7 + y, 1, 1, "#4a1018"); b.box(x + 9, top + 10 + y, 3, 1, "#ffe6a8");
+  }
   a.draw(b, { tier, pose, f, s, c, eye: TIER_EYE[tier], walk: pose === "walk" ? s : 0 });
 }

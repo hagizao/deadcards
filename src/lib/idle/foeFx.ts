@@ -1,4 +1,5 @@
-import type { FoeSkill } from "./foes";
+import { BLOW_FX, areaOf, playBlow } from "./blowFx";
+import { isBlow, type FoeSkill } from "./foes";
 import { boom, cut, dot, later, line, orb, oval, ray, repeat, ring, slam, stamp, type Fx, type Spot } from "./heroes/kit";
 
 /** Golpes dos inimigos: o aviso enquanto preparam e o efeito quando sai. As regras ficam em `engine.ts`. */
@@ -9,12 +10,12 @@ const AREA: Partial<Record<FoeSkill, number>> = { boom: 74, thorns: 52, slam: 12
 
 /** Aviso no chão ou no corpo; `tip` é de onde o golpe sai. */
 export function warn(fx: Fx, skill: FoeSkill, life: number, self: () => Spot, tip: () => Spot, big: boolean) {
-  const r = AREA[skill];
+  const r = isBlow(skill) ? areaOf(skill, fx.width) : AREA[skill];
   if (r) {
     const reach = big && skill === "boom" ? r * 1.5 : r;
     fx.paint(life, (g, k) => { const s = self(), blink = 0.35 + 0.3 * Math.abs(Math.sin(k * k * 26)); oval(g, s.x - reach * 0.35, s.ground, reach, 9, "#ff3a2e", 0.14 + 0.12 * k); oval(g, s.x - reach * 0.35, s.ground, reach, 9, "#ff6a4a", blink, 1); oval(g, s.x - reach * 0.35, s.ground, reach * k, 9 * k, "#ffb08a", 0.7, 1); }, "under");
   }
-  const c = skill === "beam" ? VIOLET : skill === "sludge" || skill === "mines" || skill === "thorns" ? TOXIC : skill === "laser" ? BLUE : FIRE;
+  const c = isBlow(skill) ? BLOW_FX[skill].c : skill === "beam" ? VIOLET : skill === "sludge" || skill === "mines" || skill === "thorns" ? TOXIC : skill === "laser" ? BLUE : FIRE;
   // luz que junta na ponta
   fx.paint(life, (g, k) => { const t = tip(); fx.glow(g, t.x, t.y, 8 + k * (skill === "beam" ? 34 : 16), c, 0.35 + k * 0.5); for (let i = 0; i < 6; i++) { const a = i * 1.05 + k * 5, d = (1 - ((k * 3 + i / 6) % 1)) * 20; dot(g, t.x + Math.cos(a) * d, t.y + Math.sin(a) * d, 1, 1, c, 0.9); } });
   if (skill === "books") fx.paint(life, (g, k) => { const s = self(); for (let i = 0; i < 6; i++) { const a = i * 1.047 + k * 5; book(g, s.x + Math.cos(a) * 24, s.y + Math.sin(a) * 9, i); } });
@@ -25,6 +26,7 @@ const NOTE = ["..nn", "..n.n", "..n..", "nnn..", "nnn.."];
 
 /** O golpe em si. `to` são os heróis atingidos. */
 export function release(fx: Fx, skill: FoeSkill, tip: Spot, self: Spot, to: Spot[], big: boolean) {
+  if (isBlow(skill)) { playBlow(fx, skill, tip, self, to); return; }
   const front = to[0] ?? { ...self, x: self.x - 80 };
   switch (skill) {
     case "sludge":

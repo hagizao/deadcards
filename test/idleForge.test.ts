@@ -99,7 +99,7 @@ describe("forja", () => {
   });
   it("cosmético lendário repetido também dá um estilhaço", () => { const k = FORGEABLE.look[0].id as never; expect(addLook(addLook(newSave(), k), k).shards).toBe(1); });
   it("o servidor aceita o que as regras dão e recusa minério e peça de graça", () => {
-    const old: Save = { ...rich, uid: 400, souls: 0, bag: [item(1, "rats:head", 5, 80), item(2, "rats:head", 4, 80)] };
+    const old = cleanSave({ ...rich, uid: 400, souls: 0, bag: [item(1, "rats:head", 5, 80), item(2, "rats:head", 4, 80)] })!;
     const ok = (next: Save) => unfair(old, cleanSave(next)!, 0.2, NOW);
     expect(ok(scrap(old, [1, 2]))).toBeNull(); expect(ok(forge(old, FORGEABLE.jewel[0].id))).toBeNull(); expect(ok(forge(old, "rats:weapon"))).toBeNull(); expect(ok(stash(old))).toBeNull();
     expect(ok({ ...old, shards: 12 })).toBe("shards"); expect(ok({ ...old, iron: 90_000 })).toBe("iron"); expect(ok({ ...old, jewels: [FORGEABLE.jewel[0].id as never, FORGEABLE.jewel[1].id as never] })).toBe("shards");

@@ -1,5 +1,5 @@
 import { COSMETICS, type LookKey } from "./cosmetics";
-import { RELICS, SET_KEYS, SLOTS, BOSS_DROP, gearPrice, pick, rand, type Item, type Rng } from "./items";
+import { SET_KEYS, SLOTS, COMMON_RELICS, gearPrice, pick, rand, type Item, type Rng } from "./items";
 import { JEWELS, jewel, type JewelKey, type JewelSlot } from "./jewels";
 import { RARITY_KEYS } from "../rarityBands";
 
@@ -31,7 +31,6 @@ function rollRank(r: Rng) {
   const rank = SHOP_ODDS.findIndex((o) => (x -= o) < 0);
   return rank < 0 ? 0 : rank;
 }
-const RELICS_SOLD = RELICS.filter((r) => !Object.values(BOSS_DROP).some((b) => b.relic === r));
 
 /** O que está à venda no dia. O preço do equipamento é o da onda 1; `shelf` acerta para a onda da pessoa. `salt` só muda no botão de teste: dá outro estoque para o mesmo dia. */
 export function stockOf(day: number, salt = 0): Offer[] {
@@ -44,7 +43,7 @@ export function stockOf(day: number, salt = 0): Offer[] {
   const look = () => { const { key, rank } = fresh(COSMETICS); return { kind: "look" as const, key, rank, price: PRICE[rank] }; };
   const gear = () => {
     const rank = Math.max(1, Math.min(4, rollRank(r)));
-    return { kind: "gear" as const, def: rand(r) < 0.3 ? `relic:${pick(r, RELICS_SOLD)}` : `${pick(r, SET_KEYS)}:${pick(r, SLOTS.slice(0, 4))}`, rank, price: gearPrice(rank, 1) };
+    return { kind: "gear" as const, def: rand(r) < 0.3 ? `relic:${pick(r, COMMON_RELICS)}` : `${pick(r, SET_KEYS)}:${pick(r, SLOTS.slice(0, 4))}`, rank, price: gearPrice(rank, 1) };
   };
   return [gem("neck"), gem("ring"), look(), gear()].map((o, i) => ({ id: `${day}.${salt}.${i}`, ...(o.rank === 5 ? { kind: "shard" as const, rank: 5, price: SHARD_PRICE } : o) }));
 }

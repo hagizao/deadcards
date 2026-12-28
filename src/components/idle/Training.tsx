@@ -10,7 +10,7 @@ import { createRenderer, short, type HeroSkin } from "../../lib/idle/render";
 import { HUD_H, TEAM_H, WIDE_H } from "../../lib/idle/hud";
 import { VIEW_H } from "../../lib/idle/scenes";
 import { playSound, soundOf } from "../../lib/idle/sound";
-import { IDLE } from "../../lib/idle/text";
+import { IDLE, bossName } from "../../lib/idle/text";
 import { drawDesk, drawNight } from "../../lib/idle/trainingArt";
 import { TRAINING } from "../../lib/idle/trainingText";
 import type { Arm } from "../../lib/idle/tree";
@@ -209,7 +209,7 @@ function Fight({ heroes, skins, names, calm, part, doomed = false, onDrop = stil
     const el = ref.current;
     if (!el) return;
     const hud = panel ? { wave: idle.wave, scenes: idle.scenes, best: idle.best, souls: idle.souls, waves: idle.waves, level: idle.level.name, lv: idle.sheet.short } : undefined;
-    const renderer = createRenderer(el, { calm, text: { hud, bosses: idle.bosses, skills: idle.skills, exposed: idle.exposed, cut: idle.cut, returned: idle.returned, level: idle.level.up, omen: idle.omen, rares: idle.rares } });
+    const renderer = createRenderer(el, { calm, text: { hud, boss: (kind: string) => bossName(idle, kind), theft: (n: string) => n, skills: idle.skills, exposed: idle.exposed, cut: idle.cut, returned: idle.returned, level: idle.level.up, omen: idle.omen, rares: idle.rares } });
     const sim = createSim(7, heroes.map((h) => ({ ...h, gear: {} })));
     sim.bossAt = 99;
     let raf = 0, last = performance.now(), debt = 0, ticks = 0, doom = 0, ended = 0, dropped = panel;
@@ -237,7 +237,7 @@ function Fight({ heroes, skins, names, calm, part, doomed = false, onDrop = stil
       }
       const events = sim.events.splice(0), mine = (id: number) => sim.units.some((u) => u.id === id && u.side === "hero");
       for (const e of events) { const key = soundOf(e, mine); if (key) playSound(key); if (e.t === "loot" && !dropped) { dropped = true; onDrop(); } }
-      renderer.frame(sim, events, dt, live.current.skins, { best: 0, souls: 0, names: live.current.names, levels: panel ? [12, 12, 12] : [], shares: [0.65, 0.4, 0.8] });
+      renderer.frame(sim, events, dt, live.current.skins, { best: "1-1", souls: 0, names: live.current.names, levels: panel ? [12, 12, 12] : [], shares: [0.65, 0.4, 0.8] });
       if (sim.phase === "dead" && !ended) ended = now;
       if (ended && now - ended > 1600) { cancelAnimationFrame(raf); onFall(); }
     };

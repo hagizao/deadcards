@@ -2,13 +2,14 @@ import { useLocale, useT } from "../../lib/i18n";
 import type { Tally } from "../../lib/idle/engine";
 import type { View } from "../../lib/idle/game";
 import { heroFace, short, type HeroSkin } from "../../lib/idle/render";
-import { IDLE } from "../../lib/idle/text";
+import { PLACES } from "../../lib/idle/places";
+import { IDLE, bossName, runSpot } from "../../lib/idle/text";
 import { cosmetic } from "../../lib/idle/cosmetics";
 import { lookIcon } from "../../lib/idle/sprites";
 import { lookTier, rarityOf, slotFrame } from "../../lib/idle/view";
 import { usePrefs } from "../../lib/idle/prefs";
 import { askNotify, useNotifyPermission } from "./useFallAlert";
-import { ItemIcon, ItemName, PixelButton, Soul } from "./pixel";
+import { ItemIcon, ItemName, PixelButton, Shard, Soul } from "./pixel";
 
 const COLUMNS = [["dealt", "bg-px-apple"], ["healed", "bg-emerald-500"], ["taken", "bg-px-rim"]] as const;
 const clock = (s: number) => { const m = Math.floor(s / 60), h = Math.floor(m / 60); return h ? `${h}h ${String(m % 60).padStart(2, "0")}min` : m ? `${m}min ${String(Math.floor(s % 60)).padStart(2, "0")}s` : `${Math.floor(s)}s`; };
@@ -19,7 +20,7 @@ const Crown = () => <svg viewBox="0 0 9 7" aria-hidden className="h-3.5 w-4.5 sh
 export function RunReport({ view, skins, names, onHome, onAgain }: { view: View; skins: HeroSkin[]; names: string[]; onHome: () => void; onAgain: () => void }) {
   const t = useT(IDLE), r = t.report;
   const locale = useLocale();
-  const { run, seconds } = view, finds = run.finds ?? [];
+  const { run, seconds } = view, finds = run.finds ?? [], at = runSpot(t, run);
   const tally = names.map((_, i): Tally => view.tally[i] ?? { dealt: 0, healed: 0, taken: 0, kills: 0 });
   const most = { dealt: Math.max(...tally.map((h) => h.dealt)), healed: Math.max(...tally.map((h) => h.healed)), taken: Math.max(...tally.map((h) => h.taken)) };
   const facts = [
@@ -33,8 +34,8 @@ export function RunReport({ view, skins, names, onHome, onAgain }: { view: View;
   return (
     <section aria-label={r.title} className="pixel-panel flex w-full flex-col gap-4 p-4 font-pixel text-pixel sm:p-5">
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <h2 className="font-pixel-display text-pixel-title text-balance text-dl-text">{run.quit ? t.quit(run.to) : t.fell(run.to)}</h2>
-        {(run.record || run.bossDown > 0) && <p className="text-px-gold">{run.record ? t.record : t.bossDown}</p>}
+        <h2 className="font-pixel-display text-pixel-title text-balance text-dl-text">{run.won ? t.hunt.victory(bossName(t, PLACES[run.place].boss)) : run.quit ? t.quit(at) : t.fell(at)}</h2>
+        {run.shard ? <p className="flex items-center gap-3 text-px-gold"><Shard />{t.hunt.shard}</p> : run.opened !== undefined ? <p className="text-px-gold">{t.map.opened(t.scenes[PLACES[run.opened].scene])}</p> : (run.record || run.bossDown > 0) && <p className="text-px-gold">{run.record ? t.record : t.bossDown}</p>}
       </header>
 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">

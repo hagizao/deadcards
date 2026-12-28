@@ -8,7 +8,8 @@ import { createRenderer, short, type HeroSkin } from "../../lib/idle/render";
 import { usePrefs } from "../../lib/idle/prefs";
 import { VIEW_H } from "../../lib/idle/scenes";
 import { playSound, soundOf } from "../../lib/idle/sound";
-import { IDLE } from "../../lib/idle/text";
+import { spotLabel } from "../../lib/idle/places";
+import { IDLE, bossName, placeNames, runSpot } from "../../lib/idle/text";
 import { lookTier, rarityOf, slotFrame } from "../../lib/idle/view";
 import { cosmetic } from "../../lib/idle/cosmetics";
 import { lookIcon } from "../../lib/idle/sprites";
@@ -25,7 +26,7 @@ export function Stage({ game, view, skins, names, levels, shares, aside, full, m
   const t = useT(IDLE);
   const less = usePrefs().calm, calm = !!useReducedMotion() || less;
   const ref = useRef<HTMLCanvasElement>(null);
-  const { goal: aim } = view, goal = aim && t.goal[aim.kind](t.waves(aim.left), String(aim.at));
+  const { goal: aim } = view, goal = aim && t.goal[aim.kind](t.waves(aim.left));
   const live = useRef({ skins, names, levels, shares, aside, goal });
   useEffect(() => { live.current = { skins, names, levels, shares, aside, goal }; }, [skins, names, levels, shares, aside, goal]);
 
@@ -34,7 +35,7 @@ export function Stage({ game, view, skins, names, levels, shares, aside, full, m
     if (!el) return;
     // na janelinha, os quadros, o relógio e a visibilidade são os dela: a página pode estar escondida atrás
     const doc = el.ownerDocument, win = doc.defaultView!;
-    const renderer = createRenderer(el, { calm, mini, text: { bosses: t.bosses, skills: t.skills, exposed: t.exposed, cut: t.cut, returned: t.returned, level: t.level.up, omen: t.omen, rares: t.rares, hud: { wave: t.wave, scenes: t.scenes, best: t.best, souls: t.souls, waves: t.waves, level: t.level.name, lv: t.sheet.short } } });
+    const renderer = createRenderer(el, { calm, mini, text: { boss: (kind: string) => bossName(t, kind), theft: (n: string) => `-${n} ${t.souls.toLocaleLowerCase()}`, skills: t.skills, exposed: t.exposed, cut: t.cut, returned: t.returned, level: t.level.up, omen: t.omen, rares: t.rares, hud: { wave: t.wave, scenes: placeNames(t), best: t.best, souls: t.souls, waves: t.waves, level: t.level.name, lv: t.sheet.short } } });
     let raf = 0, last = win.performance.now(), sim = game.getSim();
     const loop = (now: number) => {
       // o horário do primeiro quadro pode ser um pouco antes do início: nunca anda para trás
@@ -46,8 +47,8 @@ export function Stage({ game, view, skins, names, levels, shares, aside, full, m
       if (sim !== game.getSim()) { sim = game.getSim(); renderer.reset(); }
       const heroes = sim.units;
       for (const e of events) { const key = soundOf(e, (id) => heroes.some((u) => u.id === id && u.side === "hero")); if (key) playSound(key); }
-      const { best, souls } = game.save;
-      renderer.frame(sim, events, dt, live.current.skins, { best, souls, names: live.current.names, levels: live.current.levels, shares: live.current.shares, goal: live.current.goal ?? undefined, covered: live.current.aside && win.matchMedia("(min-width: 80rem)").matches ? 496 / el.clientWidth : 0 });
+      const { far, souls } = game.save;
+      renderer.frame(sim, events, dt, live.current.skins, { best: spotLabel(far ?? 0), souls, names: live.current.names, levels: live.current.levels, shares: live.current.shares, goal: live.current.goal ?? undefined, covered: live.current.aside && win.matchMedia("(min-width: 80rem)").matches ? 496 / el.clientWidth : 0 });
       raf = win.requestAnimationFrame(loop);
     };
     raf = win.requestAnimationFrame(loop);
@@ -76,17 +77,17 @@ export function Stage({ game, view, skins, names, levels, shares, aside, full, m
   }, []);
   const whole = VIEW_H + (wide ? WIDE_H : HUD_H);
 
-  const locale = useLocale(), { boss, save, run } = view, camp = view.phase === "dead", [pack, setPack] = useState(false), room = bagRoom(save), last = view.loot.at(-1)?.uid;
+  const locale = useLocale(), { boss, save, run } = view, camp = view.phase === "dead", at = runSpot(t, run), [pack, setPack] = useState(false), room = bagRoom(save), last = view.loot.at(-1)?.uid;
   return (
     <section data-stage={mini ? undefined : ""} aria-label={t.field} className={mini ? "relative size-full" : `pixel-panel relative aspect-225/253 w-full sm:aspect-320/253 xl:aspect-auto xl:max-h-none ${full ? "max-h-[calc(100dvh-6.5rem)] xl:h-[calc(100dvh-1rem)]" : "max-h-[max(20rem,calc(100dvh-9rem))] xl:h-[clamp(36.75rem,calc(100dvh-12.5rem),46rem)]"}`} style={{ "--px-frame": "var(--color-px-gold)" } as React.CSSProperties}>
       <canvas ref={ref} role="img" aria-label={t.field} className="absolute inset-0 size-full" />
 
       <dl className="sr-only">
         <dt>{t.wave(view.wave)}</dt><dd>{t.scenes[view.scene]}</dd>
-        <dt>{t.best}</dt><dd>{save.best}</dd>
+        <dt>{t.best}</dt><dd>{spotLabel(save.far ?? 0)}</dd>
         <dt>{t.souls}</dt><dd>{save.souls}{goal && !camp && `. ${goal}`}</dd>
         {names.map((name, i) => levels[i] && <Fragment key={i}><dt>{name}</dt><dd>{t.level.name(levels[i])}, {Math.floor((shares[i] ?? 0) * 100)}%</dd></Fragment>)}
-        {boss && <><dt>{t.bosses[boss.key]}</dt><dd>{Math.round((boss.hp / boss.maxHp) * 100)}%{boss.maxShield > 0 && `, ${t.shield} ${Math.round((boss.shield / boss.maxShield) * 100)}%`}</dd></>}
+        {boss && <><dt>{bossName(t, boss.key)}</dt><dd>{Math.round((boss.hp / boss.maxHp) * 100)}%{boss.maxShield > 0 && `, ${t.shield} ${Math.round((boss.shield / boss.maxShield) * 100)}%`}</dd></>}
       </dl>
       <p role="status" className="sr-only">{camp ? "" : view.omen && !boss ? t.omen : view.rare && !boss ? t.rares[view.rare] : ""}</p>
 
@@ -137,7 +138,7 @@ export function Stage({ game, view, skins, names, levels, shares, aside, full, m
       {/* no celular o palco é baixo: aqui fica só o aviso, e o resumo vem logo embaixo */}
       {camp && (
         <div className="absolute inset-x-0 top-0 flex h-[71%] flex-col items-center justify-center gap-4 px-4 text-center xl:hidden">
-          <p className="font-pixel-display text-pixel-title text-balance text-dl-text text-shadow-pixel sm:text-pixel-hero">{view.home ? t.home.title : run.quit ? t.quit(run.to) : t.fell(run.to)}</p>
+          <p className="font-pixel-display text-pixel-title text-balance text-dl-text text-shadow-pixel sm:text-pixel-hero">{view.home ? t.home.title : run.quit ? t.quit(at) : t.fell(at)}</p>
           <PixelButton gold className="px-5" onClick={() => (mini ? game.start() : game.goHome())}>{!mini ? t.home.go : view.home ? t.home.start : t.home.again}</PixelButton>
         </div>
       )}

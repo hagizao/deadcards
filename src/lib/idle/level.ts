@@ -22,8 +22,11 @@ export function levelShare(xp: number): number {
   const l = levelOf(xp);
   return l >= TOP_LEVEL ? 1 : Math.max(0, Math.min(1, (xp - xpAt(l)) / levelCost(l + 1)));
 }
-/** Força do nível: multiplica dano, vida, cura e especial. */
-export const strength = (level: number) => 1 + 0.005 * (Math.min(level, TOP_LEVEL) - 1);
+/** Força do nível: multiplica dano, vida, cura e especial. Cada semente da conta soma 1%. */
+export const strength = (level: number, seeds = 0) => (1 + 0.005 * (Math.min(level, TOP_LEVEL) - 1)) * (1 + seeds / 100);
+/** Recomeço: do nível 50 em diante rende 1 semente; no 100, 5. */
+export const RESTART = { from: 50, seeds: 1, top: 5 } as const;
+export const seedsFor = (level: number) => (level >= TOP_LEVEL ? RESTART.top : level >= RESTART.from ? RESTART.seeds : 0);
 /** Pontos de habilidade já ganhos: um por nível e um a mais a cada dez. */
 export const pointsAt = (level: number) => level - 1 + Math.floor(level / 10);
 /** Experiência de uma onda vencida. Conta o tempo de luta, e não a onda: time forte vai mais longe, mas não fura o relógio. A onda do chefão vale o dobro. */

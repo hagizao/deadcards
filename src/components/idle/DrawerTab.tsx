@@ -63,6 +63,13 @@ export const Anvil = () => (
   </svg>
 );
 
+/** Mapa dobrado com o caminho e o alfinete: a jornada. */
+export const MapIcon = () => (
+  <svg viewBox="0 0 12 12" aria-hidden className="size-9 shrink-0" shapeRendering="crispEdges">
+    <path className="fill-px-ink" d="M0 1h4v1h4V1h4v10H8v1H4v-1H0z" /><path className="fill-px-paper" d="M1 2h3v8H1zM8 2h3v8H8z" /><path className="fill-px-paper-dim" d="M4 3h4v8H4z" /><path className="fill-[#5f9a78]" d="M1 2h2v2H1zM9 7h2v3H9z" /><path className="fill-px-apple-dark" d="M2 8h1v1H2zM4 8h1v1H4zM5 6h1v1H5zM7 6h1v1H7z" /><path className="fill-px-apple" d="M8 2h3v3h-1v1H9V5H8z" /><path className="fill-px-gold" d="M9 3h1v1H9z" />
+  </svg>
+);
+
 /** Papel com selo: os contratos do dia. */
 export const Scroll = () => (
   <svg viewBox="0 0 12 12" aria-hidden className="size-9 shrink-0" shapeRendering="crispEdges">
