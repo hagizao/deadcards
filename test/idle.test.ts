@@ -14,7 +14,7 @@ import { IDLE } from "../src/lib/idle/text";
 import { cleanWardrobe } from "../src/lib/idle/wardrobe";
 import { FRAME_PRESETS } from "../src/lib/rarity";
 import { SPECIALS } from "../src/lib/idle/specials";
-import { levelCost, levelOf, pointsAt, strength, waveXp, xpAt } from "../src/lib/idle/level";
+import { TOP_LEVEL, levelCost, levelOf, levelShare, pointsAt, strength, waveXp, xpAt } from "../src/lib/idle/level";
 import { ARM_KEYS, ARM_WORTH, BIGS, FINALS, PER, TALENT_WORTH, TREE, TREE_COST, barrier, mastery, resetPrice, spent, talentsOf, treeNode, treePerks, validTree, type TreeNode } from "../src/lib/idle/tree";
 import { iconOf, nodeSize, paintIcon } from "../src/lib/idle/treeArt";
 import { INKS } from "../src/lib/idle/treeIcons";
@@ -617,16 +617,13 @@ describe("jogo idle: cosméticos", () => {
 });
 
 describe("jogo idle: níveis", () => {
-  it("segue a tabela combinada: 33 min no 2, 8 h no 10, uns seis meses de trabalho no 100, e nunca acaba", () => {
+  it("segue a tabela combinada: 3 h no 10, 12 no 25, 42 no 50, 99 no 80 e 150 no 100, que é o último", () => {
     const hours = (l: number) => xpAt(l) / 60;
-    expect(xpAt(2)).toBe(33);
-    expect(hours(5)).toBeCloseTo(2.7, 0);
-    expect(hours(10)).toBeCloseTo(8, 0);
-    expect(hours(100)).toBeGreaterThan(950); expect(hours(100)).toBeLessThan(1100);
-    expect(hours(101) - hours(100)).toBe(2);
-    for (let l = 1; l <= 1200; l++) { expect(levelOf(xpAt(l))).toBe(l); if (l > 1) { expect(levelOf(xpAt(l) - 0.01)).toBe(l - 1); expect(levelCost(l)).toBeGreaterThanOrEqual(l <= 100 ? levelCost(l - 1) : 120); } }
-    expect([pointsAt(1), pointsAt(2), pointsAt(10), pointsAt(100), pointsAt(200)]).toEqual([0, 1, 10, 109, 119]);
-    expect(strength(1)).toBe(1); expect(strength(100)).toBeCloseTo(1.495); expect(strength(200)).toBeCloseTo(1.595);
+    expect([10, 25, 50, 80, 100].map((l) => Math.round(hours(l)))).toEqual([3, 12, 42, 99, 150]);
+    for (let l = 2; l <= TOP_LEVEL; l++) { expect(levelOf(xpAt(l))).toBe(l); expect(levelOf(xpAt(l) - 0.01)).toBe(l - 1); expect(levelCost(l)).toBeGreaterThanOrEqual(levelCost(l - 1)); }
+    expect([levelOf(1e9), levelShare(1e9)]).toEqual([TOP_LEVEL, 1]);
+    expect([pointsAt(1), pointsAt(2), pointsAt(10), pointsAt(80), pointsAt(100)]).toEqual([0, 1, 10, 87, 109]);
+    expect(strength(1)).toBe(1); expect(strength(100)).toBeCloseTo(1.495);
   });
   it("um minuto de luta vale perto de um de experiência, e time forte não fura o relógio", () => {
     expect(waveXp(600, 1, false)).toBeCloseTo(0.9, 1);

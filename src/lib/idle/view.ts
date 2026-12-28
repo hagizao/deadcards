@@ -25,3 +25,7 @@ export const nameOnPaper = (c: string): CSSProperties => (c === LEGEND ? { color
 const INKED = [[-2, 0], [2, 0], [0, -2], [0, 2], [-2, -2], [2, -2], [-2, 2], [2, 2], [0, 4]].map(([x, y]) => `${x}px ${y}px 0 var(--color-px-paper-ink)`).join();
 /** Quantas peças lendárias a vaga veste, somando equipamento, joias e cosméticos. */
 export const legendsOn = (s: Save, hero: number) => [...Object.values(s.gear[hero] ?? {}).map((i) => i?.rarity === "eternus"), ...Object.values(s.adorn?.[hero] ?? {}).map((k) => jewel(k)?.rank === 5), ...Object.values(s.worn?.[hero] ?? {}).map((k) => cosmetic(k ?? "")?.rank === 5)].filter(Boolean).length;
+
+/** Os filtros do inventário, na ordem da tela. */
+export const SHELVES = ["all", "weapon", "head", "chest", "boots", "relic", "jewel", "look"] as const;
+export type Shelf = (typeof SHELVES)[number];

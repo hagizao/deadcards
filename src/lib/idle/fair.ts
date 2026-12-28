@@ -80,8 +80,8 @@ export function unfair(before: Save, next: Save, minutes: number, now = Date.now
   // recomeçar do zero volta a contagem de itens: compara com o começo
   const old = next.uid < before.uid ? newSave() : before, had = new Map(items(old).map((i) => [i.uid, i]));
   let xp = 0;
-  for (const [id, c] of Object.entries(next.cards ?? {})) { const more = c.xp - (old.cards?.[id]?.xp ?? 0); if (more > minutes * MAX.xp) return "xp"; xp += Math.max(0, more); }
-  if (xp > minutes * MAX.xp * 3) return "xp";
+  for (const [id, c] of Object.entries(next.cards ?? {})) { const more = c.xp - (old.cards?.[id]?.xp ?? 0); if (!testing && more > minutes * MAX.xp) return "xp"; xp += Math.max(0, more); }
+  if (!testing && xp > minutes * MAX.xp * 3) return "xp";
   const prize = prizes(old, next, now);
   if (!testing && next.uid - old.uid > minutes * MAX.items + prize.items) return "items";
   if (LIFE.some((k) => (next.life?.[k] ?? 0) - (old.life?.[k] ?? 0) > minutes * LIFE_MAX[k] + 10)) return "life";
@@ -89,7 +89,7 @@ export function unfair(before: Save, next: Save, minutes: number, now = Date.now
   if (next.best - old.best > minutes * MAX.waves) return "best";
   // habilidade só sai da árvore com um reset pago, menos a de carta que ainda estava nos níveis de graça
   const undone = Object.entries(old.cards ?? {}).filter(([id, c]) => levelOf(c.xp) > 10 && c.tree.some((n) => !next.cards?.[id]?.tree.includes(n))).length;
-  if (undone > (next.resets ?? 0) - (old.resets ?? 0) || (next.resets ?? 0) < (old.resets ?? 0)) return "resets";
+  if (!testing && undone > (next.resets ?? 0) - (old.resets ?? 0) || (next.resets ?? 0) < (old.resets ?? 0)) return "resets";
   const looks = (next.looks ?? []).filter((k) => !old.looks?.includes(k)).length;
   if (!testing && looks > minutes * MAX.looks) return "looks";
   // joia comum só vem da loja: tem que ter estado à venda em algum dia desde a última gravação (um dia de folga para relógio torto). A lendária só vem da forja

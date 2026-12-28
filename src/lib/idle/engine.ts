@@ -113,7 +113,7 @@ export type Sim = {
 };
 
 export const BOSS_GAP = [6, 12] as const;
-const WALK_TICKS = 10;
+const WALK_TICKS = 20;
 /** Passo de quem corre para o lugar: o herói entre um alvo e outro, e o acampamento que ainda não chegou na briga. */
 const HERO_PACE = 7, RUSH = { away: 16, near: 1.8, stop: 70 };
 const ROLE_ORDER = ["Frontline", "Flex", "OffCarry", "Carry", "Suporte"];
@@ -374,7 +374,7 @@ function kill(sim: Sim, u: Unit) {
   if (isRare(u.kind)) dropItem(sim, rollItem(sim.rng, sim.wave));
   // sem o chefão, os ajudantes somem
   if (u.boss) for (const e of enemies(sim)) kill(sim, e);
-  sim.events.push({ t: "souls", n: Math.max(1, Math.round(base * 1.65 * soulsAt(sim.wave) * (0.7 + 0.3 * sim.macro) * (1 + teamPerk(sim, "souls")))), id: u.id });
+  sim.events.push({ t: "souls", n: Math.max(1, Math.round(base * 1.69 * soulsAt(sim.wave) * (0.7 + 0.3 * sim.macro) * (1 + teamPerk(sim, "souls")))), id: u.id });
   const witch = heroes(sim).find((h) => h.set === "coven");
   if (witch && ++sim.urn >= URN_SIZE) {
     sim.urn = 0;
@@ -909,7 +909,7 @@ export function step(sim: Sim): void {
   } else {
     // a primeira onda vencida sempre solta algo: nenhuma run termina de mãos vazias
     // esse item garantido não sorteia cosmético, senão bastaria desistir e recomeçar sem parar
-    const lucky = rand(sim.rng) < 0.155;
+    const lucky = rand(sim.rng) < 0.161;
     if (lucky || sim.wave === sim.startWave) dropItem(sim, rollItem(sim.rng, sim.wave), lucky);
     for (const h of heroes(sim)) heal(sim, h, h.maxHp * 0.4);
   }

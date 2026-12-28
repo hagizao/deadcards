@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useT } from "../../lib/i18n";
 import type { Game, HeroInfo, View } from "../../lib/idle/game";
 import { drawAstral, drawBeam, drawFrame, drawLeather, onPaper } from "../../lib/idle/furnitureArt";
-import { levelColor, levelOf, levelShare, pointsAt, xpAt } from "../../lib/idle/level";
+import { TOP_LEVEL, levelColor, levelOf, levelShare, pointsAt, xpAt } from "../../lib/idle/level";
 import { heroFace, type HeroSkin } from "../../lib/idle/render";
 import { BUILDS, buildCost, forget, saveBuild, trainedOf, useBuild as applyBuild, type Trained } from "../../lib/idle/save";
 import { playSound } from "../../lib/idle/sound";
@@ -67,6 +67,8 @@ export function TreeDialog({ game, view, heroes, skins, hero, onHero, onClose }:
               <LevelBar xp={xp} />
               <LevelLeft xp={xp} />
               <p className={free > 0 ? "text-px-gold" : "text-px-dim"}>{free > 0 ? t.tree.free(free) : t.tree.none}</p>
+              {/* só no servidor local, para montar uma árvore inteira na hora */}
+              {import.meta.env.DEV && camp && <PixelButton onClick={() => game.devLevel()}>{t.test.level}</PixelButton>}
               <Reset key={info.id} game={game} card={info.id} own={trainedOf(view.save, info.id)} camp={camp} souls={view.save.souls} paid={view.save.resets ?? 0} />
             </div>
 
@@ -171,7 +173,7 @@ function Builds({ game, card, own, camp, souls, paid }: Bill) {
 export function LevelBar({ xp, thin }: { xp: number; thin?: boolean }) {
   const t = useT(IDLE), level = levelOf(xp), share = levelShare(xp);
   return (
-    <span className={`block w-full bg-px-ink ring-1 ring-px-rim ${thin ? "h-1.5" : "h-3"}`} role="progressbar" aria-label={t.level.name(level + 1)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(share * 100)}>
+    <span className={`block w-full bg-px-ink ring-1 ring-px-rim ${thin ? "h-1.5" : "h-3"}`} role="progressbar" aria-label={t.level.name(Math.min(TOP_LEVEL, level + 1))} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(share * 100)}>
       <span className="block h-full origin-left" style={{ backgroundColor: levelColor(level), transform: `scaleX(${share})` }} />
     </span>
   );
@@ -180,6 +182,7 @@ export function LevelBar({ xp, thin }: { xp: number; thin?: boolean }) {
 /** O que falta para o próximo nível, por extenso. */
 export function LevelLeft({ xp }: { xp: number }) {
   const t = useT(IDLE);
+  if (levelOf(xp) >= TOP_LEVEL) return <span className="block text-px-gold">{t.level.top}</span>;
   return <span className="block text-px-dim">{t.level.next(countdown((xpAt(levelOf(xp) + 1) - xp) * 60_000))}</span>;
 }
 

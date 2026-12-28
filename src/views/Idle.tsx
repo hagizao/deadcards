@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Bag } from "../components/idle/Bag";
-import { Closet } from "../components/idle/Closet";
+import { Bag, type Filter } from "../components/idle/Bag";
 import { AccountGate, AccountNote } from "../components/idle/Account";
 import { Anvil, Arrow, Backpack, Branch, Cart, ChestIcon, DrawerTab, Flag, Gear, IconTab, MiniIcon, Podium, Scroll, SignPost, Speaker } from "../components/idle/DrawerTab";
 import { Purse } from "../components/idle/BulkDialog";
@@ -14,7 +13,6 @@ import { CHEST_ITEMS, chestAt, chestItems, waiting } from "../lib/idle/goals";
 import { FormationPanel, Marks } from "../components/idle/FormationPanel";
 import { HeroSheet } from "../components/idle/HeroSheet";
 import { Hideout, StartButton } from "../components/idle/Hideout";
-import { JewelBox } from "../components/idle/JewelBox";
 import { Mini } from "../components/idle/MiniWindow";
 import { canMini, useMini } from "../components/idle/useMini";
 import { PixelButton } from "../components/idle/pixel";
@@ -38,8 +36,6 @@ import { useLocale, useT } from "../lib/i18n";
 import { Game, quitCost, type HeroInfo } from "../lib/idle/game";
 import { SLOTS, setOf } from "../lib/idle/items";
 import { setPrefs, usePrefs } from "../lib/idle/prefs";
-import { isLookSlot } from "../lib/idle/cosmetics";
-import { isJewelSlot } from "../lib/idle/jewels";
 import { short, type HeroSkin } from "../lib/idle/render";
 import { auraOf } from "../lib/idle/aura";
 import { levelOf, levelShare, pointsAt } from "../lib/idle/level";
@@ -93,7 +89,7 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
   const { save } = view;
   const [picked, setPicked] = useState<Pick>({ hero: 0, slot: "weapon" });
   // a grade mostra tudo até a pessoa tocar num espaço do herói; aí, só o que serve nele
-  const [all, setAll] = useState(true);
+  const [shelf, setShelf] = useState<Filter>("all");
   const [swapping, setSwapping] = useState<number | null>(null);
 
   const [drawer, setDrawer] = useState<"team" | "formation" | null>(null);
@@ -171,7 +167,7 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
   const openTree = (hero = picked.hero) => { setPicked((p) => ({ ...p, hero })); setOpen("tree"); };
   const begin = () => { setDrawer(null); game.start(); };
   // no desktop o time abre numa tela grande; no celular ele já está embaixo do cenário
-  const toTeam = () => { setAll(true); if (big) setDrawer(drawer === "team" ? null : "team"); else document.getElementById("idle-team")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
+  const toTeam = () => { setShelf("all"); if (big) setDrawer(drawer === "team" ? null : "team"); else document.getElementById("idle-team")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
   const team = useMemo(() => SEATS.map((_, i) => cards[i]?.id ?? ""), [cards]);
 
   // o resumo de quem voltou: em tela cheia ele fica por cima do palco, senão ninguém veria
@@ -182,12 +178,10 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
     </div>
   );
 
-  // os três heróis com os itens embaixo de cada um e, depois deles, a mochila ou o guarda-roupa do lugar escolhido
+  // os três heróis com os itens embaixo de cada um e, depois deles, tudo o que a pessoa tem
   const kit = (wide: boolean) => <>
-    <TeamPanel game={game} wide={wide} heroes={heroes} skins={skins} specials={cards.map((c) => !!c?.special)} view={view} picked={picked} onPick={(p) => { setPicked(p); setAll(false); }} onTree={openTree} />
-    {isLookSlot(picked.slot) ? <Closet key={`${picked.hero}${picked.slot}`} wide={wide} onHero={(hero) => setPicked((p) => ({ ...p, hero }))} game={game} view={view} heroes={heroes} hero={picked.hero} slot={picked.slot} />
-      : isJewelSlot(picked.slot) ? <JewelBox key={`${picked.hero}${picked.slot}`} wide={wide} onHero={(hero) => setPicked((p) => ({ ...p, hero }))} game={game} view={view} heroes={heroes} hero={picked.hero} slot={picked.slot} onShop={() => setOpen("shop")} />
-      : <Bag key={String(wide)} wide={wide} game={game} view={view} heroes={heroes} picked={{ ...picked, slot: picked.slot }} all={all} onAll={setAll} onPick={setPicked} />}
+    <TeamPanel game={game} wide={wide} heroes={heroes} skins={skins} specials={cards.map((c) => !!c?.special)} view={view} picked={picked} onPick={(p) => { setPicked(p); setShelf(p.slot); }} onTree={openTree} />
+    <Bag key={String(wide)} wide={wide} game={game} view={view} heroes={heroes} picked={picked} shelf={shelf} onShelf={setShelf} onPick={setPicked} onShop={() => setOpen("shop")} />
   </>;
 
   return (
@@ -264,7 +258,7 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
       </div>
 
       {drawer === "team" && <WoodDialog wide title={t.team} aside={<Purse view={view} />} onClose={() => setDrawer(null)}>{kit(true)}</WoodDialog>}
-      {open === "settings" && <Settings full={!!full} onFull={full ? leaveFull : goFull} onReset={() => game.restart()} onTraining={() => setTraining(true)} onClose={() => setOpen(null)} />}
+      {open === "settings" && <Settings game={game} full={!!full} onFull={full ? leaveFull : goFull} onReset={() => game.restart()} onTraining={() => setTraining(true)} onClose={() => setOpen(null)} />}
       {(fresh || training) && <Training heroes={heroes} skins={skins} names={names} home={view.home && !mini.win} onStart={begin} onClose={() => { setPrefs({ taught: true }); setTraining(false); }} />}
       {open === "tree" && <TreeDialog game={game} view={view} heroes={heroes} skins={skins} hero={picked.hero} onHero={(hero) => setPicked((p) => ({ ...p, hero }))} onClose={() => setOpen(null)} />}
       {open === "shop" && <ShopDialog game={game} view={view} onClose={() => setOpen(null)} />}

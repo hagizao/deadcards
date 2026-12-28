@@ -54,7 +54,7 @@ export type Life = Partial<Record<(typeof LIFE)[number], number>>;
 export const MARKS = ["wave", "level", "bosses", "kills", "items", "looks", "jewels", "chests", "contracts"] as const;
 export type Mark = (typeof MARKS)[number];
 export const MARK_STEPS: Record<Mark, readonly number[]> = {
-  wave: [10, 25, 50, 100, 150, 200, 300, 400, 500, 750, 1000], level: [5, 10, 25, 50, 100, 200], bosses: [5, 25, 100, 500, 2000], kills: [500, 5000, 25_000, 100_000, 500_000],
+  wave: [10, 25, 50, 100, 150, 200, 300, 400, 500, 750, 1000], level: [5, 10, 25, 50, 75, 100], bosses: [5, 25, 100, 500, 2000], kills: [500, 5000, 25_000, 100_000, 500_000],
   items: [50, 500, 2500, 10_000], looks: [1, 5, 15, 30, COSMETICS.length], jewels: [1, 5, 15, 30, JEWELS.length], chests: [1, 10, 50, 200], contracts: [3, 30, 100, 365],
 };
 const STEP_PAY = [500, 3000, 15_000, 60_000, 200_000, 500_000];

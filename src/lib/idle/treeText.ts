@@ -5,7 +5,7 @@ import type { Arm, Barrier, NamedKey, NodeKind, Talent } from "./tree";
 export type GrowthText = {
   small: Record<Perk, string>; named: Record<NamedKey, string>; arms: Record<Arm, string>; kinds: Record<NodeKind, string>;
   talents: Record<Talent, readonly [name: string, what: string, price?: string]>;
-  level: { name: (n: number) => string; up: (n: number) => string; next: (min: string) => string; ups: (from: number, to: number) => string; away: (n: number) => string };
+  level: { top: string; name: (n: number) => string; up: (n: number) => string; next: (min: string) => string; ups: (from: number, to: number) => string; away: (n: number) => string };
   tree: {
     title: string; open: string; points: (n: number) => string; free: (n: number) => string; none: string; learn: (cost: string) => string; cost: (n: number) => string; learned: string; price: string; pick: string;
     blocked: Record<Exclude<Barrier, null | "owned">, string>; missing: (n: number) => string; reset: string; resetFree: string; resetFor: (souls: string) => string; poor: (missing: string) => string; resetLocked: string; resetAsk: (points: number) => string; /** O que vem depois: o preço sobe para todas as cartas. */ resetNext: (souls: string) => string; resetSafe: string; swapAsk: string; cancel: string;
@@ -48,7 +48,7 @@ export const GROWTH_TEXT: Record<"pt" | "en" | "es", GrowthText> = {
       omnicharge: ["Carga Extra", "A cada 4 especiais, o próximo carrega em metade do tempo."], trophies: ["Coleção de Troféus", "Cada chefão vencido na run dá +1% de dano e de cura, até 20%."],
       spiritBurn: ["Queima-Espírito", "O especial deixa os inimigos queimando por 3 segundos."], exposure: ["Exposição", "Cada especial marca os inimigos: eles levam 4% mais dano por marca, até 6 marcas."],
     },
-    level: { name: (n) => `Nível ${n}`, up: (n) => `Nível ${n}!`, next: (m) => `Faltam ${m} de luta`, ups: (a, b) => `Subiu do ${a} para o ${b}`, away: (n) => `${n} ${n === 1 ? "nível novo" : "níveis novos"}.` },
+    level: { top: "Nível máximo", name: (n) => `Nível ${n}`, up: (n) => `Nível ${n}!`, next: (m) => `Faltam ${m} de luta`, ups: (a, b) => `Subiu do ${a} para o ${b}`, away: (n) => `${n} ${n === 1 ? "nível novo" : "níveis novos"}.` },
     tree: {
       title: "Habilidades", open: "Ver habilidades", points: (n) => `${n} ${n === 1 ? "ponto" : "pontos"}`, free: (n) => `${n} ${n === 1 ? "ponto para gastar" : "pontos para gastar"}`, none: "Suba de nível para ganhar pontos", learn: (c) => `Aprender por ${c}`, cost: (n) => `Custa ${n} ${n === 1 ? "ponto" : "pontos"}`, learned: "Aprendida", price: "Preço", pick: "Escolha uma habilidade no mapa.",
       blocked: { rival: "Só cabe um poder final por braço. O outro já foi escolhido.", far: "Aprenda antes uma habilidade ligada a esta.", gate: "Gaste 15 pontos neste braço para abrir.", points: "Faltam pontos." }, missing: (n) => `${n === 1 ? "Falta" : "Faltam"} ${n} ${n === 1 ? "ponto" : "pontos"}.`,
@@ -90,7 +90,7 @@ export const GROWTH_TEXT: Record<"pt" | "en" | "es", GrowthText> = {
       omnicharge: ["Extra Charge", "After every 4 specials, the next one charges in half the time."], trophies: ["Trophy Collection", "Each boss beaten in the run gives +1% damage and healing, up to 20%."],
       spiritBurn: ["Spirit Burn", "The special leaves enemies burning for 3 seconds."], exposure: ["Exposure", "Each special marks enemies: they take 4% more damage per mark, up to 6 marks."],
     },
-    level: { name: (n) => `Level ${n}`, up: (n) => `Level ${n}!`, next: (m) => `${m} of fighting to go`, ups: (a, b) => `Went from ${a} to ${b}`, away: (n) => `${n} new ${n === 1 ? "level" : "levels"}.` },
+    level: { top: "Top level", name: (n) => `Level ${n}`, up: (n) => `Level ${n}!`, next: (m) => `${m} of fighting to go`, ups: (a, b) => `Went from ${a} to ${b}`, away: (n) => `${n} new ${n === 1 ? "level" : "levels"}.` },
     tree: {
       title: "Skills", open: "See skills", points: (n) => `${n} ${n === 1 ? "point" : "points"}`, free: (n) => `${n} ${n === 1 ? "point to spend" : "points to spend"}`, none: "Level up to earn points", learn: (c) => `Learn for ${c}`, cost: (n) => `Costs ${n} ${n === 1 ? "point" : "points"}`, learned: "Learned", price: "Price", pick: "Pick a skill on the map.",
       blocked: { rival: "Only one final power per arm. The other one is taken.", far: "Learn a skill connected to this one first.", gate: "Spend 15 points on this arm to unlock.", points: "Not enough points." }, missing: (n) => `${n} more ${n === 1 ? "point" : "points"} needed.`,
@@ -132,7 +132,7 @@ export const GROWTH_TEXT: Record<"pt" | "en" | "es", GrowthText> = {
       omnicharge: ["Carga Extra", "Cada 4 especiales, el siguiente carga en la mitad del tiempo."], trophies: ["Colección de Trofeos", "Cada jefe vencido en la run da +1% de daño y curación, hasta 20%."],
       spiritBurn: ["Quemaespíritu", "El especial deja a los enemigos ardiendo 3 segundos."], exposure: ["Exposición", "Cada especial marca a los enemigos: reciben 4% más daño por marca, hasta 6 marcas."],
     },
-    level: { name: (n) => `Nivel ${n}`, up: (n) => `¡Nivel ${n}!`, next: (m) => `Faltan ${m} de lucha`, ups: (a, b) => `Subió del ${a} al ${b}`, away: (n) => `${n} ${n === 1 ? "nivel nuevo" : "niveles nuevos"}.` },
+    level: { top: "Nivel máximo", name: (n) => `Nivel ${n}`, up: (n) => `¡Nivel ${n}!`, next: (m) => `Faltan ${m} de lucha`, ups: (a, b) => `Subió del ${a} al ${b}`, away: (n) => `${n} ${n === 1 ? "nivel nuevo" : "niveles nuevos"}.` },
     tree: {
       title: "Habilidades", open: "Ver habilidades", points: (n) => `${n} ${n === 1 ? "punto" : "puntos"}`, free: (n) => `${n} ${n === 1 ? "punto para gastar" : "puntos para gastar"}`, none: "Sube de nivel para ganar puntos", learn: (c) => `Aprender por ${c}`, cost: (n) => `Cuesta ${n} ${n === 1 ? "punto" : "puntos"}`, learned: "Aprendida", price: "Precio", pick: "Elige una habilidad en el mapa.",
       blocked: { rival: "Solo cabe un poder final por brazo. El otro ya fue elegido.", far: "Aprende antes una habilidad conectada a esta.", gate: "Gasta 15 puntos en este brazo para abrirlo.", points: "Faltan puntos." }, missing: (n) => `${n === 1 ? "Falta" : "Faltan"} ${n} ${n === 1 ? "punto" : "puntos"}.`,

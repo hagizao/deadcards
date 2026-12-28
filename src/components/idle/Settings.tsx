@@ -6,6 +6,8 @@ import { IDLE } from "../../lib/idle/text";
 import { TRAINING } from "../../lib/idle/trainingText";
 import { pixelBtn, PixelButton } from "./pixel";
 import { PixelDialog } from "./PixelDialog";
+import { TestPanel } from "./TestPanel";
+import type { Game } from "../../lib/idle/game";
 import { canMini } from "./useMini";
 import { askNotify, useNotifyPermission } from "./useFallAlert";
 
@@ -31,7 +33,7 @@ function Volume({ label, value, disabled, onChange }: { label: string; value: nu
 }
 
 /** Ajustes do jogo: tela cheia, sons, música, efeitos e recomeçar. */
-export function Settings({ full, onFull, onReset, onTraining, onClose }: { full: boolean; onFull: () => void; onReset: () => void; /** Abre o treino da primeira visita de novo. */ onTraining: () => void; onClose: () => void }) {
+export function Settings({ game, full, onFull, onReset, onTraining, onClose }: { game: Game; full: boolean; onFull: () => void; onReset: () => void; /** Abre o treino da primeira visita de novo. */ onTraining: () => void; onClose: () => void }) {
   const t = useT(IDLE), s = t.settings, { again } = useT(TRAINING);
   const { sound, volume, music, musicVolume, runMusic, runVolume, calm, alert } = usePrefs(), allowed = useNotifyPermission();
   return (
@@ -40,6 +42,7 @@ export function Settings({ full, onFull, onReset, onTraining, onClose }: { full:
         <div className="flex flex-col gap-5">
           <h2 className="font-pixel-display text-pixel-title">{s.title}</h2>
           {/* a janela fecha antes: com ela aberta, o jogo em tela cheia ficaria travado atrás */}
+          {import.meta.env.DEV && <TestPanel game={game} />}
           <PixelButton onClick={() => { close(); onFull(); }}>{full ? s.leaveFull : s.full}</PixelButton>
           <PixelButton onClick={() => { close(); onTraining(); }}>{again}</PixelButton>
           <Switch label={s.sound} on={sound} text={sound ? s.on : s.off} onChange={(on) => { setPrefs({ sound: on }); playSound("coin"); }} />

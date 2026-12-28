@@ -3,7 +3,7 @@ import { cosmetic, lookPrice, type LookKey } from "./cosmetics";
 import { isRare, type RareKey } from "./foes";
 import { UNVEILS, openPieces, unveiled, type Piece } from "./forge";
 import { itemPower, type BossKey, type Item } from "./items";
-import { levelOf } from "./level";
+import { levelOf, xpAt } from "./level";
 import { nextGoal, weekOf, type Count } from "./goals";
 import { claimAll, openChest, settle, tally, today, type Haul } from "./rewards";
 import { addLook, addLoot, addXp, applyPlan, buildOf, ruled, buy, learn, restock, trainedOf, loadRun, newSave, storeRun, storeSave, unlockAll, type Save } from "./save";
@@ -200,6 +200,8 @@ export class Game {
   }
   /** Botão de teste: troca o estoque da loja, e `souls` enche o bolso. */
   devShop(souls = 0) { this.save = restock({ ...this.save, souls: this.save.souls + souls }, Date.now()); this.store(true); this.push(); }
+  /** Botão de teste: as três cartas no nível 80, com os 87 pontos para gastar. */
+  devLevel() { this.save = { ...this.save, cards: { ...this.save.cards, ...Object.fromEntries(this.infos.filter((h) => !h.id.startsWith("recruit-")).map((h) => [h.id, { ...trainedOf(this.save, h.id), xp: xpAt(80), tree: [] }])) } }; refit(this.sim, this.builds()); this.store(true); this.push(); }
   /** Botão de teste: libera todos os itens. */
   devUnlock() { this.save = unlockAll(this.save); this.store(true); this.push(); }
   closeAway() { this.away = null; this.push(); }
