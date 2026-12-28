@@ -1,6 +1,6 @@
 # Cards Game: roadmap
 
-Escrito em 2026-12-27. As cinco etapas foram construídas até 2026-12-28, só no servidor local. Falta ele jogar e aprovar.
+Escrito em 2026-12-27. As cinco etapas e a versão 1.0 foram construídas até 2026-12-28.
 
 ## Como ficou
 
@@ -39,6 +39,26 @@ Medido com 6 times simulados, 4 tentativas cada, sem joias, lendários nem recom
 A chance de um item comum ser de Oracle para cima cresce 6% por local: 9,5% no primeiro, 10% no segundo, 11,5% no quinto e 13,9% no décimo. No infinito vai de 14,4% a 17,4%, subindo a cada cenário. Vale também para o que os chefões soltam.
 
 - A Noite do Maelstrom, que era infinita, passou a ter 300 ondas e termina no Rei Oculto.
+
+### Versão 1.0
+
+- **Jornada:** toda run começa escolhendo o local. "Lutar de novo", no resumo, repete o que já estava escolhido, e a miniatura não pergunta.
+- **Recomeço:** de graça no nível 99. Antes disso, a partir do 50, custa muitas almas.
+- **Baú de aventura:** oito níveis pagos com almas, cada um com mais chance de item raro.
+- **Perfil:** fundo em tela cheia no lugar do fundo do site, cenários novos, uma moldura por chefão (só o chefão dá, nunca a loja) e cor dos textos.
+- **Treino:** nove passos num palco com cortina, em que a pessoa mexe em cada coisa.
+- **Resgate diário do site:** faltar um dia não zera mais a contagem.
+
+### Trapaça
+
+O navegador é quem luta, então o servidor confere cada gravação (`src/lib/idle/fair.ts`):
+
+- Cada tipo de ganho tem um saldo guardado na conta, que só o tempo recarrega. Gravar muitas vezes não rende nada.
+- Recorde novo pede time com força e horas de luta para ele.
+- Progresso trazido do navegador para a conta vale no máximo 36 horas de relógio.
+- O baú conta os minutos pelo relógio do servidor, e o ranking sobe aos poucos.
+
+Os tetos têm folga de propósito. Pouco mais de mil horas simuladas de jogo limpo, com três times de cartas 99 e um de cartas 60, passaram sem nenhuma recusa. O que sobra: quem forja um save com cuidado ainda ganha até o teto, perto do ritmo do time mais forte. Fechar isso pediria rodar a luta no servidor.
 
 O que segue é a proposta original.
 
