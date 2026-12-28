@@ -134,8 +134,9 @@ export function Idle({ onOpenCard, studio, onStudio, onProfile }: { onOpenCard: 
   // quantas peças lendárias já dá para forjar
   const smelted = Math.min(Math.floor((save.shards ?? 0) / FORGE.shards), Math.floor((save.iron ?? 0) / FORGE.iron));
   const openTree = (hero = picked.hero) => { setPicked((p) => ({ ...p, hero })); setOpen("tree"); };
-  const begin = () => { setDrawer(null); game.start(); };
-  const travel = (mode: Mode) => { setDrawer(null); setOpen(null); game.start(mode); };
+  /** Toda run sai pela Jornada: a pessoa escolhe para onde vai. */
+  const begin = () => { setDrawer(null); setOpen("map"); };
+  const travel = (to: number | Mode) => { setDrawer(null); setOpen(null); if (typeof to === "number") game.goTo(to); game.start(typeof to === "number" ? undefined : to); };
   const fightAgain = () => { setDrawer(null); game.again(); };
   // no desktop o time abre numa tela grande; no celular ele já está embaixo do cenário
   const toTeam = () => { setShelf("all"); if (big) setDrawer(drawer === "team" ? null : "team"); else document.getElementById("idle-team")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
@@ -210,7 +211,7 @@ export function Idle({ onOpenCard, studio, onStudio, onProfile }: { onOpenCard: 
             </Mini>
           </>
         ) : view.home ? <Hideout view={view} skins={skins} heroes={heroes} free={free} aside={aside} folded={folded} full={!!full} onStart={begin} onTree={() => openTree()} onTeam={toTeam} onShop={() => setOpen("shop")} rank={rank.data} guest={guest} onChest={() => setOpen("chest")} onRank={() => setOpen("rank")} />
-          : <Stage game={game} view={view} skins={skins} names={names} levels={levels} shares={shares} aside={aside} full={!!full} onHero={setSheet} />}
+          : <Stage game={game} view={view} skins={skins} names={names} levels={levels} shares={shares} aside={aside} menu={big && !folded && !aside && !camp && !view.victory} full={!!full} onHero={setSheet} />}
         <AccountGate state={cloud} sync={sync} />
         <div className="flex flex-wrap gap-4 pixel-tan xl:hidden">
           {view.home && !mini.win && <StartButton className="w-full" label={t.home.start} onClick={begin} />}

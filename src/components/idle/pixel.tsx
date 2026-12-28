@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useLocale, useT } from "../../lib/i18n";
 import type { Cosmetic, Perk, Perks as PerkSet } from "../../lib/idle/cosmetics";
 import { short } from "../../lib/idle/render";
@@ -9,10 +9,13 @@ import { rarityOf } from "../../lib/idle/view";
 
 /** Peças em pixel da página do jogo idle. O texto fica sempre nos tamanhos text-pixel*, em que a fonte cai inteira na tela. */
 
-type BtnProps = { onClick: () => void; children: ReactNode; gold?: boolean; disabled?: boolean; pressed?: boolean; label?: string; className?: string };
-export function PixelButton({ onClick, children, gold, disabled, pressed, label, className = "" }: BtnProps) {
+type BtnProps = { onClick: () => void; children: ReactNode; gold?: boolean; disabled?: boolean; pressed?: boolean; label?: string; /** Explica o botão no balão. */ title?: string; /** Já nasce com o foco: Enter e Espaço valem na hora. */ focus?: boolean; className?: string };
+export function PixelButton({ onClick, children, gold, disabled, pressed, label, title, focus, className = "" }: BtnProps) {
+  const ref = useRef<HTMLButtonElement>(null);
+  // a janela que abre depois dele procura o atributo; na que já está aberta, basta o foco
+  useEffect(() => { ref.current?.toggleAttribute("autofocus", !!focus); if (focus) ref.current?.focus({ preventScroll: true }); }, [focus]);
   return (
-    <button type="button" onClick={onClick} disabled={disabled} aria-pressed={pressed} aria-label={label} className={`${pixelBtn} ${gold || pressed ? "pixel-btn-gold text-px-ink" : "text-dl-text"} ${className}`}>{children}</button>
+    <button ref={ref} type="button" onClick={onClick} disabled={disabled} title={title} aria-pressed={pressed} aria-label={label} className={`${pixelBtn} ${gold || pressed ? "pixel-btn-gold text-px-ink" : "text-dl-text"} ${className}`}>{children}</button>
   );
 }
 export const pixelBtn = "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 pixel-btn px-3 pb-1 font-pixel text-pixel transition-[filter] hover:brightness-125 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 disabled:cursor-not-allowed disabled:hover:brightness-100";

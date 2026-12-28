@@ -1,107 +1,151 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocale, useT } from "../../lib/i18n";
 import type { Game, Mode, View } from "../../lib/idle/game";
 import { BOSS_PLAN } from "../../lib/idle/foes";
 import { huntOf, huntPlace, weekEnd } from "../../lib/idle/goals";
 import { ENDLESS, FINISHED, LAP, PARK, PLACES, luckAt, spotLabel, spotOf } from "../../lib/idle/places";
 import { rareShare } from "../../lib/idle/items";
+import { usePrefs } from "../../lib/idle/prefs";
 import { endlessOpen, farPlace, huntOpen, startPlace } from "../../lib/idle/save";
 import { drawPostcard, POSTCARD } from "../../lib/idle/postcard";
+import { playSound } from "../../lib/idle/sound";
 import { IDLE } from "../../lib/idle/text";
+import { Arrow } from "./DrawerTab";
 import { Lock } from "./ItemCell";
 import { PixelButton, Shard } from "./pixel";
 import { countdown, useNow } from "./useNow";
 import { WoodDialog } from "./WoodDialog";
 
-const DAY = 86_400_000;
+const DAY = 86_400_000, STAGES = PLACES.slice(0, PARK + 1);
 /** A chance de item bom do local, "10,1%". */
 const useRare = () => { const locale = useLocale(); return (luck: number) => rareShare(luck).toLocaleString(locale, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }); };
+/** Para que lado o cartão novo entra: 1 vem da direita. */
+type Turn = 1 | -1;
+/** Num passo que dá a volta, ou no mesmo lugar, não faz nada além de trocar. */
+const wrap = (n: number, of: number) => (n + of) % of;
 
-/** O mapa da jornada: os dez locais em ordem, onde a próxima run começa e, em cima, o infinito e o chefão da semana. */
-export function JourneyDialog({ game, view, onStart, onClose }: { game: Game; view: View; /** Sai para o infinito ou para a caçada da semana. */ onStart: (mode: Mode) => void; onClose: () => void }) {
-  const t = useT(IDLE), m = t.map, { save } = view, far = farPlace(save), from = startPlace(save), rare = useRare(), camp = view.phase === "dead", here = camp ? from : view.place;
+/** Por onde toda run começa: as fases de um lado, uma por vez, e do outro o chefão da semana e o infinito. */
+export function JourneyDialog({ game, view, onStart, onClose }: { game: Game; view: View; /** Sai para uma fase, para o infinito ou para a caçada da semana. */ onStart: (to: number | Mode) => void; onClose: () => void }) {
+  const t = useT(IDLE), m = t.map, camp = view.phase === "dead";
   return (
-    <WoodDialog wide title={m.title} aside={<span className="text-px-gold">{t.best}: {spotLabel(save.far ?? 0)}</span>} onClose={onClose}>
-      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
-        <p className="max-w-3xl text-pretty">{camp ? m.intro : m.busy}</p>
-        <div className="flex max-w-xl flex-col items-start gap-1">
-          <PixelButton pressed={!!save.stay} onClick={() => game.settleHere(!save.stay)}><Tick on={!!save.stay} />{m.stay}</PixelButton>
-          <p className="text-pretty text-px-dim">{m.stayHint}</p>
-        </div>
+    <WoodDialog wide title={m.title} aside={<span className="text-px-gold">{t.best}: {spotLabel(view.save.far ?? 0)}</span>} onClose={onClose}>
+      {(!camp || !farPlace(view.save)) && <p className="text-pretty">{camp ? m.intro : m.busy}</p>}
+      <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-2">
+        <Stages game={game} view={view} camp={camp} onStart={onStart} />
+        <Extras view={view} camp={camp} onStart={onStart} />
       </div>
-      <div className="grid shrink-0 gap-4 lg:grid-cols-2">
-        <Endless view={view} camp={camp} onStart={() => onStart("endless")} />
-        <Hunt view={view} camp={camp} onStart={() => onStart("hunt")} />
-      </div>
-      <ol className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-4">
-        {PLACES.slice(0, PARK + 1).map((p, i) => {
-          const open = i <= far, done = i < far || (save.far ?? 0) >= FINISHED, at = i === far ? spotOf(save.far ?? 0).wave : p.waves, on = i === here;
-          return (
-            <li key={p.scene} className="flex flex-col pixel-slot" aria-current={on || undefined} style={{ "--px-edge": on ? "var(--color-px-gold)" : undefined } as React.CSSProperties}>
-              <Postcard place={i} open={open} seen={done} />
-              <div className="flex flex-1 flex-col gap-1 p-3">
-                <h3 className={open ? "text-px-gold" : "text-px-dim"}>{i + 1}. {t.scenes[p.scene]}</h3>
-                <p className={open ? "" : "text-px-dim"}>{!open ? m.waves(p.waves) : done ? m.done : m.reached(Math.max(1, at), p.waves)}</p>
-                <p className="text-px-dim">{m.boss}: {done || i === far ? t.bosses[p.boss] : m.unseen}</p>
-                {done && <p className="text-pretty text-px-dim">{m.blows}: {[...BOSS_PLAN[p.boss].moves, ...(BOSS_PLAN[p.boss].last ? [BOSS_PLAN[p.boss].last!] : [])].map((k) => t.skills[k]).join(", ")}</p>}
-                <p className="text-px-dim">{m.set(t.sets[p.set])}</p>
-                <p className="text-px-gold">{m.rare(rare(luckAt(i, 1)))}</p>
-                <div className="mt-auto flex pt-2">
-                  {!open ? <p className="flex min-h-11 items-center gap-3 text-pretty text-px-dim"><Lock className="h-4 fill-px-dim" />{m.locked}</p>
-                    : on ? <p className="flex min-h-11 items-center text-px-gold">{camp ? m.here : t.field}</p>
-                    : <PixelButton disabled={!camp} label={`${m.start}: ${t.scenes[p.scene]}`} onClick={() => game.goTo(i)}>{m.start}</PixelButton>}
-                </div>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
     </WoodDialog>
   );
 }
 
-/** O infinito: os dez cenários numa run só, com o recorde dele. */
-function Endless({ view, camp, onStart }: { view: View; camp: boolean; onStart: () => void }) {
-  const t = useT(IDLE), e = t.endless, rare = useRare(), open = endlessOpen(view.save), best = view.save.endless ?? 0;
+/** As dez fases. As setas do teclado também passam de uma para a outra. */
+function Stages({ game, view, camp, onStart }: { game: Game; view: View; camp: boolean; onStart: (to: number) => void }) {
+  const t = useT(IDLE), m = t.map, { save } = view, far = farPlace(save), rare = useRare();
+  const [{ at, turn }, setAt] = useState<{ at: number; turn: Turn }>(() => ({ at: camp || view.place > PARK ? startPlace(save) : view.place, turn: 1 }));
+  const go = (to: number, way: Turn) => { if (to !== at) { setAt({ at: to, turn: way }); playSound("flip"); } };
+  const p = STAGES[at], open = at <= far, done = at < far || (save.far ?? 0) >= FINISHED, wave = done ? p.waves : open ? Math.max(1, spotOf(save.far ?? 0).wave) : 0;
+  const plan = BOSS_PLAN[p.boss];
   return (
-    <section aria-label={e.title} className="grid pixel-slot sm:max-lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_1fr]" style={{ "--px-edge": open ? "var(--color-px-gold)" : undefined } as React.CSSProperties}>
-      <Postcard place={ENDLESS} open={open} seen={open} wide />
-      <div className="flex flex-col gap-2 p-4">
-        <h3 className="flex flex-wrap items-baseline justify-between gap-x-6"><span className="font-pixel-display text-pixel-title text-px-gold">{e.title}</span>{open && <span className={best ? "text-dl-text" : "text-px-dim"}>{best ? e.best(best) : e.none}</span>}</h3>
+    <Side main label={m.places} edge={open ? "var(--color-px-gold)" : undefined} onTurn={(way) => go(wrap(at + way, STAGES.length), way)} prev={m.prev} next={m.following}
+      picture={<Postcard key={at} place={at} open={open} seen={done} turn={turn} />}
+      title={<><span className="text-dl-text">{at + 1}.</span> {t.scenes[p.scene]}</>} note={done ? m.done : open ? m.reached(wave, p.waves) : m.waves(p.waves)} share={wave / p.waves}>
+      <ol className="grid grid-cols-5 gap-1.5 sm:grid-cols-10">
+        {STAGES.map((s, i) => (
+          <li key={s.scene} className="flex">
+            <button type="button" aria-current={i === at || undefined} aria-label={`${i + 1}. ${t.scenes[s.scene]}${i > far ? `, ${m.locked}` : ""}`} onClick={() => go(i, i > at ? 1 : -1)}
+              className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center transition-[filter] hover:brightness-150 focus-visible:outline-4 focus-visible:outline-zinc-100 active:brightness-90 ${i === at ? "pixel-btn pixel-btn-gold text-px-ink" : i > far ? "text-px-dim pixel-slot" : "text-px-gold pixel-slot"}`}>
+              {i > far ? <Lock className={`h-4 ${i === at ? "fill-px-ink" : "fill-px-dim"}`} /> : i + 1}
+            </button>
+          </li>
+        ))}
+      </ol>
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
+        <dt className="text-px-dim">{m.boss}</dt><dd>{open ? t.bosses[p.boss] : m.unseen}</dd>
+        {done && <><dt className="text-px-dim">{m.blows}</dt><dd className="text-pretty">{[...plan.moves, ...(plan.last ? [plan.last] : [])].map((k) => t.skills[k]).join(", ")}</dd></>}
+      </dl>
+      <p className="flex flex-wrap gap-x-6"><span className="text-px-gold">{m.rare(rare(luckAt(at, 1)))}</span><span className="text-px-dim">{m.set(t.sets[p.set])}</span></p>
+      <div className="flex flex-wrap gap-3 pt-1">
+        <PixelButton className="flex-1 whitespace-nowrap max-sm:whitespace-normal" pressed={!!save.stay} title={m.stayHint} onClick={() => game.settleHere(!save.stay)}><Tick on={!!save.stay} />{m.stay}</PixelButton>
+        {open ? <PixelButton key={at} gold focus={camp} className="min-h-14 flex-1 px-6 whitespace-nowrap" disabled={!camp} onClick={() => onStart(at)}>{t.home.start}</PixelButton>
+          : <p className="flex min-h-14 flex-1 items-center gap-3 text-pretty text-px-dim"><Lock className="h-4 fill-px-dim" />{m.locked}</p>}
+      </div>
+    </Side>
+  );
+}
+
+/** Chefão da semana e modo infinito, um por vez. */
+function Extras({ view, camp, onStart }: { view: View; camp: boolean; onStart: (mode: Mode) => void }) {
+  const t = useT(IDLE), h = t.hunt, e = t.endless, rare = useRare(), now = useNow(), { save } = view;
+  const [{ at, turn }, setAt] = useState<{ at: "hunt" | "endless"; turn: Turn }>(() => ({ at: view.place === ENDLESS && !camp ? "endless" : "hunt", turn: 1 }));
+  const flip = (way: Turn) => { setAt({ at: at === "hunt" ? "endless" : "hunt", turn: way }); playSound("flip"); };
+  const hunting = at === "hunt", open = hunting ? huntOpen(save) : endlessOpen(save), place = hunting ? huntPlace(now) : ENDLESS, mine = huntOf(save, now), left = weekEnd(now) - now, best = save.endless ?? 0;
+  return (
+    <Side label={t.map.extras} edge={open ? "var(--color-px-soul)" : undefined} onTurn={flip} prev={t.map.flip} next={t.map.flip}
+      picture={<Postcard key={at} place={place} open={open} seen={open} turn={turn} />}
+      title={hunting ? t.bosses[PLACES[place].boss] : e.title} note={hunting ? h.title : best ? e.best(best) : open ? e.none : ""}>
+      <ol aria-hidden className="flex justify-center gap-3">{(["hunt", "endless"] as const).map((k) => <li key={k} className={`h-2 w-10 ${k === at ? "bg-px-soul" : "bg-px-rim"}`} />)}</ol>
+      {hunting ? <>
+        <p className="text-pretty">{h.text}</p>
+        <p className="flex flex-wrap items-center gap-3"><Shard /><span className={mine.won ? "text-px-dim" : "text-px-gold"}>{mine.won ? h.won : `${h.prize}: ${t.ore.shard}`}</span></p>
+        <p className="text-pretty text-px-dim">{h.again}{mine.best > 0 && ` ${h.best(mine.best)}.`} {h.ends(left > DAY ? `${Math.floor(left / DAY)}d ${Math.floor((left % DAY) / 3_600_000)}h` : countdown(left))}.</p>
+      </> : <>
         <p className="text-pretty">{e.text}</p>
         <p className="text-px-gold">{t.map.rare(`${rare(luckAt(ENDLESS, 1))} – ${rare(luckAt(ENDLESS, LAP * 2))}`)}</p>
         <p className="text-pretty text-px-dim">{e.rank}</p>
-        <div className="mt-auto flex pt-1">{open ? <PixelButton gold disabled={!camp} onClick={onStart}>{e.go}</PixelButton> : <p className="flex min-h-11 items-center gap-3 text-pretty text-px-dim"><Lock className="h-4 fill-px-dim" />{e.closed}</p>}</div>
+      </>}
+      <div className="mt-auto flex pt-1">
+        {open ? <PixelButton gold className="min-h-14 flex-1 px-6" disabled={!camp} onClick={() => onStart(at)}>{hunting ? h.go : e.go}</PixelButton>
+          : <p className="flex min-h-14 items-center gap-3 text-pretty text-px-dim"><Lock className="h-4 fill-px-dim" />{hunting ? h.closed : e.closed}</p>}
       </div>
-    </section>
+    </Side>
   );
 }
 
-/** O chefão da semana: fechado até o último local, e com o prêmio à vista desde o começo. */
-function Hunt({ view, camp, onStart }: { view: View; camp: boolean; onStart: () => void }) {
-  const t = useT(IDLE), h = t.hunt, now = useNow(), open = huntOpen(view.save), place = huntPlace(now), mine = huntOf(view.save, now), left = weekEnd(now) - now;
-  return (
-    <section aria-label={h.title} className="grid pixel-slot sm:max-lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_1fr]" style={{ "--px-edge": open ? "var(--color-px-soul)" : undefined } as React.CSSProperties}>
-      <Postcard place={place} open={open} seen={open} wide />
-      <div className="flex flex-col gap-2 p-4">
-        <h3 className="flex flex-wrap items-baseline justify-between gap-x-6"><span className="font-pixel-display text-pixel-title text-px-soul">{t.bosses[PLACES[place].boss]}</span><span className="text-px-dim">{h.title}. {h.ends(left > DAY ? `${Math.floor(left / DAY)}d ${Math.floor((left % DAY) / 3_600_000)}h` : countdown(left))}</span></h3>
-        <p className="text-pretty">{h.text}</p>
-        <p className="flex flex-wrap items-center gap-3"><Shard /><span className={mine.won ? "text-px-dim" : "text-px-gold"}>{mine.won ? h.won : `${h.prize}: ${t.ore.shard}`}</span></p>
-        <p className="text-pretty text-px-dim">{h.again}{mine.best > 0 && ` ${h.best(mine.best)}.`}</p>
-        <div className="mt-auto flex pt-1">{open ? <PixelButton gold disabled={!camp} onClick={onStart}>{h.go}</PixelButton> : <p className="flex min-h-11 items-center gap-3 text-pretty text-px-dim"><Lock className="h-4 fill-px-dim" />{h.closed}</p>}</div>
-      </div>
-    </section>
-  );
-}
-
-const Tick = ({ on }: { on: boolean }) => <span aria-hidden className={`flex size-5 shrink-0 items-center justify-center border-2 ${on ? "border-px-gold bg-px-gold" : "border-px-dim"}`}>{on && <svg viewBox="0 0 7 7" className="size-3.5 fill-px-ink" shapeRendering="crispEdges"><path d="M0 3h1v1h1v1h1V4h1V3h1V2h1V1h1v2H6v1H5v1H4v1H3v1H2V6H1V5H0z" /></svg>}</span>;
-
-/** Vista do local, com o chefão. Desenha uma vez, um pouco depois da tela abrir, para ela não travar. */
-function Postcard({ place, open, seen, wide }: { place: number; open: boolean; seen: boolean; wide?: boolean }) {
-  const ref = useRef<HTMLCanvasElement>(null), { w, h } = wide ? POSTCARD.wide : POSTCARD.small;
+/** Metade da tela: a vista do lugar com o nome por cima, as setas dos lados e o que ele tem embaixo. */
+function Side({ label, main = false, edge, picture, title, note, share, prev, next, onTurn, children }: { label: string; /** Responde às setas do teclado mesmo sem foco. */ main?: boolean; edge?: string; picture: ReactNode; title: ReactNode; note: string; /** Quanto da fase já foi vencido, de 0 a 1. */ share?: number; prev: string; next: string; onTurn: (way: Turn) => void; children: ReactNode }) {
+  const ref = useRef<HTMLElement>(null), turnTo = useRef(onTurn);
+  useEffect(() => { turnTo.current = onTurn; });
+  // as setas do teclado passam as fases, ou o outro lado quando o foco está nele
   useEffect(() => {
-    const timer = setTimeout(() => { const g = ref.current?.getContext("2d"); if (g) drawPostcard(g, w, h, place, { open, seen }); }, 30 + (place % 10) * 25);
-    return () => clearTimeout(timer);
-  }, [place, open, seen, w, h]);
-  return <canvas ref={ref} width={w} height={h} aria-hidden className={`block w-full bg-px-ink object-cover pixelated ${wide ? "object-top max-sm:max-h-44 lg:max-h-44" : "max-sm:max-h-52"}`} style={{ aspectRatio: `${w} / ${h}` }} />;
+    const onKey = (e: KeyboardEvent) => {
+      const way = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0, on = document.activeElement?.closest("[data-side]");
+      if (way && (on ? on === ref.current : main)) { e.preventDefault(); turnTo.current(way); }
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [main]);
+  const side = "absolute top-3 z-10 flex size-14 sm:top-1/2 sm:-translate-y-1/2 cursor-pointer items-center justify-center pixel-btn transition-[filter] hover:brightness-150 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90";
+  return (
+    <section ref={ref} data-side aria-label={label} className="flex min-w-0 flex-col pixel-slot lg:min-h-0" style={{ "--px-edge": edge } as React.CSSProperties}>
+      <div className="relative h-52 shrink-0 overflow-hidden bg-px-ink sm:h-64 lg:h-auto lg:min-h-40 lg:flex-1 lg:shrink">
+        {picture}
+        <button type="button" aria-label={prev} title={prev} onClick={() => onTurn(-1)} className={`${side} left-3`}><Arrow left /></button>
+        <button type="button" aria-label={next} title={next} onClick={() => onTurn(1)} className={`${side} right-3`}><Arrow /></button>
+        <div aria-live="polite" className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-1 bg-linear-to-t from-px-ink via-px-ink/80 to-transparent px-4 pt-12 pb-3 text-shadow-pixel">
+          <h3 className="font-pixel-display text-pixel-title text-balance text-px-gold">{title}</h3>
+          <p className="min-h-lh">{note}</p>
+          {share !== undefined && <span aria-hidden className="h-2 w-full bg-px-rim"><span className="block h-full origin-left bg-px-gold transition-transform duration-200 motion-reduce:transition-none" style={{ transform: `scaleX(${share})` }} /></span>}
+        </div>
+      </div>
+      <div className="flex flex-col gap-3 p-4 lg:shrink-0">{children}</div>
+    </section>
+  );
+}
+
+const Tick = ({ on }: { on: boolean }) => <span aria-hidden className={`flex size-5 shrink-0 items-center justify-center border-2 ${on ? "border-px-ink bg-px-ink" : "border-px-dim"}`}>{on && <svg viewBox="0 0 7 7" className="size-3.5 fill-px-gold" shapeRendering="crispEdges"><path d="M0 3h1v1h1v1h1V4h1V3h1V2h1V1h1v2H6v1H5v1H4v1H3v1H2V6H1V5H0z" /></svg>}</span>;
+
+/** Vista do local, com o chefão respirando. Entra deslizando pelo lado da seta. */
+function Postcard({ place, open, seen, turn }: { place: number; open: boolean; seen: boolean; turn: Turn }) {
+  const ref = useRef<HTMLCanvasElement>(null), { w, h } = POSTCARD.wide, { calm } = usePrefs();
+  useEffect(() => {
+    const g = ref.current?.getContext("2d");
+    if (!g) return;
+    let step = 0;
+    const paint = () => drawPostcard(g, w, h, place, { open, seen, step: step++ });
+    paint();
+    if (calm || !seen || place === ENDLESS) return;
+    const timer = setInterval(paint, 260);
+    return () => clearInterval(timer);
+  }, [place, open, seen, calm, w, h]);
+  return <canvas ref={ref} width={w} height={h} aria-hidden className={`absolute inset-0 size-full object-cover object-bottom transition-[translate,opacity] duration-200 ease-out pixelated motion-reduce:transition-none starting:opacity-0 ${turn > 0 ? "starting:translate-x-12" : "starting:-translate-x-12"}`} />;
 }

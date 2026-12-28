@@ -10,7 +10,7 @@ import { canvas, type Sprite } from "./sprites";
 type G = CanvasRenderingContext2D;
 export type HudText = { wave: (n: number) => string; scenes: Record<SceneKey, string>; best: string; souls: string; waves: (n: number) => string; /** Nível por extenso e curto, para o palco estreito. */ level: (n: number) => string; lv: (n: number) => string };
 /** O que muda fora da luta e o motor não sabe. */
-export type HudStats = { /** Recorde já escrito, "4-130". */ best: string; souls: number; names: string[]; /** Nível da carta de cada vaga. */ levels?: (number | undefined)[]; /** Quanto falta para o próximo nível de cada uma, de 0 a 1. */ shares?: (number | undefined)[]; /** Parte da largura coberta pela gaveta aberta, de 0 a 1. */ covered?: number; /** O alvo da run, já escrito. */ goal?: string };
+export type HudStats = { /** Recorde já escrito, "4-130". */ best: string; souls: number; names: string[]; /** Nível da carta de cada vaga. */ levels?: (number | undefined)[]; /** Quanto falta para o próximo nível de cada uma, de 0 a 1. */ shares?: (number | undefined)[]; /** Parte da largura coberta pela gaveta aberta, de 0 a 1. */ covered?: number; /** Parte da largura embaixo do menu aberto, à direita: a luta e as plaquinhas dos heróis cabem no que sobra. */ menu?: number; /** O alvo da run, já escrito. */ goal?: string };
 export type HudHero = { name: string; level?: number; share?: number; face: Sprite; tall: number; ring: string; hp: number; shield: number; charge: number; dead: boolean; back: number };
 
 /** Altura do painel de baixo: os três heróis e, sob eles, uma faixa com os números. */
@@ -65,13 +65,13 @@ export function waveCorner(g: G, vw: number, wave: number) {
 /** A madeira do painel fica pronta: só é refeita quando muda a largura, o time ou quem está de pé. */
 let wood: { key: string; c: HTMLCanvasElement } | undefined;
 function backing(vw: number, h: number, each: number, heroes: HudHero[], tall: boolean) {
-  const key = [vw, h, ...heroes.map((u) => u.ring + u.dead)].join();
+  const key = [vw, h, each, ...heroes.map((u) => u.ring + u.dead)].join();
   if (wood?.key !== key) { const { c, g } = canvas(vw, h); drawConsole(g, vw, h, tall ? TEAM_H : h, heroes.map((u, i) => ({ x: 2 + i * (each + 2), w: each, tint: u.dead ? "#4a4644" : u.ring }))); wood = { key, c }; }
   return wood.c;
 }
 
-export function consolePanel(g: G, vw: number, heroes: HudHero[], stats: HudStats | null, text: HudText, fmt: (n: number) => string, time: number, /** Quem chama escreve os números, em outra escala. */ bare = false) {
-  const top = VIEW_H + 3, each = Math.floor((vw - 8) / 3);
+export function consolePanel(g: G, vw: number, heroes: HudHero[], stats: HudStats | null, text: HudText, fmt: (n: number) => string, time: number, /** Quem chama escreve os números, em outra escala. */ bare = false, /** Largura livre do menu. */ clear = vw) {
+  const top = VIEW_H + 3, each = Math.floor((clear - 8) / 3);
   // no palco estreito o nível tem linha própria, senão ele cortaria o nome
   const tall = !!stats, row = tall ? 11 : 0, pad = tall ? 0 : 2;
   g.drawImage(backing(vw, tall ? HUD_H : WIDE_H, each, heroes, tall), 0, VIEW_H);
@@ -84,7 +84,7 @@ export function consolePanel(g: G, vw: number, heroes: HudHero[], stats: HudStat
     g.drawImage(h.face.img, h.face.fx - 8, Math.max(0, h.face.fy - h.tall - 2), 17, 22, fx, py, 17, 22);
     g.restore();
     const bx = x + 24 + pad, bw = each - 28 - pad * 2;
-    const full = h.level ? text.level(h.level) : "", level = !tall || labelWidth(full, "text") <= bw ? full : text.lv(h.level!), lw = level ? labelWidth(level, "text") : 0;
+    const full = h.level ? text.level(h.level) : "", level = !full || labelWidth(full, "text") + (tall ? 0 : labelWidth(h.name, "text") + 6) <= bw ? full : text.lv(h.level!), lw = level ? labelWidth(level, "text") : 0;
     pixelLabel(g, fit(h.name, "text", tall || !level ? bw : bw - lw - 6), bx, top + 8, "text", dim ? "#cdb8aa" : CREAM, 1, "left");
     if (level && !(tall && dim)) pixelLabel(g, level, tall ? bx : bx + bw - lw, tall ? top + 19 : top + 8, "text", dim ? "#cdb8aa" : levelColor(h.level!), 1, "left");
     // vida, carga e nível empilhados, com o contorno em comum; o do nível é o mais fino e segue com quem caiu, que também ganha experiência

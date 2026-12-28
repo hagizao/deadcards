@@ -5,12 +5,12 @@ import { lairArt } from "./sceneLairs";
 import { foeSprite } from "./sprites";
 
 /** Tamanho da vista de cada local no mapa da jornada, em pixels do jogo. */
-export const POSTCARD = { small: { w: 180, h: 116 }, wide: { w: 260, h: 124 } };
+export const POSTCARD = { small: { w: 180, h: 116 }, wide: { w: 260, h: 150 } };
 /** Trecho do cenário que aparece em cada um, para mostrar o que ele tem de próprio. */
 const VIEW_AT: Partial<Record<string, number>> = { square: 118, park: 96, avenue: 84 };
 
 /** Uma vista parada do local, com o chefão à direita: escuro onde a pessoa ainda não chegou, e só a sombra dele até vencer. */
-export function drawPostcard(g: CanvasRenderingContext2D, w: number, h: number, place: number, { open, seen }: { open: boolean; seen: boolean }) {
+export function drawPostcard(g: CanvasRenderingContext2D, w: number, h: number, place: number, { open, seen, step = 1 }: { open: boolean; seen: boolean; /** Quadro da respiração do chefão. */ step?: number }) {
   const { scene, boss, hunt } = PLACES[place], art = (hunt && lairArt(boss)) || sceneArt(scene), from = VIEW_AT[scene] ?? 60, top = GROUND + 24 - h;
   g.imageSmoothingEnabled = false;
   g.clearRect(0, 0, w, h);
@@ -26,7 +26,7 @@ export function drawPostcard(g: CanvasRenderingContext2D, w: number, h: number, 
     return;
   }
   for (const { img } of art.layers) for (const x of [-from, TILE - from]) g.drawImage(img, x, -top);
-  const s = foeSprite(boss, 3, "idle", 1), x = Math.round(w * 0.68), y = h - 11;
+  const s = foeSprite(boss, 3, "idle", step), x = Math.round(w * 0.68), y = h - 11;
   g.fillStyle = "rgba(0,0,0,0.4)"; g.fillRect(x - 30, y - 1, 60, 3);
   if (seen) g.drawImage(s.img, x - s.fx, y - s.fy);
   else {

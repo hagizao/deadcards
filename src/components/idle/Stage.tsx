@@ -18,17 +18,20 @@ import { Backpack } from "./DrawerTab";
 import { PackDialog } from "./PackDialog";
 import { Iron, ItemIcon, ItemName, PixelButton, Shard } from "./pixel";
 
+/** Largura das placas do menu, com o respiro delas. */
+const MENU = 144;
+
 /**
  * O palco, numa moldura de pixel. Onda, vida, carga do especial, almas e recorde são desenhados
  * nele, em pixels (lib/idle/hud.ts); aqui ficam a versão para leitor de tela e o acampamento, que tem botão.
  */
-export function Stage({ game, view, skins, names, levels, shares, aside, full, mini, onHero }: { game: Game; view: View; skins: HeroSkin[]; names: string[]; aside: boolean; /** Nível da carta de cada vaga; recruta não tem. */ levels: (number | undefined)[]; /** Quanto da barra de nível já encheu, de 0 a 1. */ shares: (number | undefined)[]; /** Em tela cheia, o palco toma a altura toda. */ full: boolean; /** Na janelinha por cima dos outros programas: toma ela inteira, com os números maiores. */ mini?: boolean; /** Clicou num herói da barra: abre a ficha da vaga dele. */ onHero?: (slot: number) => void }) {
+export function Stage({ game, view, skins, names, levels, shares, aside, menu = false, full, mini, onHero }: { game: Game; view: View; skins: HeroSkin[]; names: string[]; aside: boolean; /** Placas do menu abertas por cima do palco, à direita. */ menu?: boolean; /** Nível da carta de cada vaga; recruta não tem. */ levels: (number | undefined)[]; /** Quanto da barra de nível já encheu, de 0 a 1. */ shares: (number | undefined)[]; /** Em tela cheia, o palco toma a altura toda. */ full: boolean; /** Na janelinha por cima dos outros programas: toma ela inteira, com os números maiores. */ mini?: boolean; /** Clicou num herói da barra: abre a ficha da vaga dele. */ onHero?: (slot: number) => void }) {
   const t = useT(IDLE);
   const less = usePrefs().calm, calm = !!useReducedMotion() || less;
   const ref = useRef<HTMLCanvasElement>(null);
   const { goal: aim } = view, goal = aim && t.goal[aim.kind](t.waves(aim.left));
-  const live = useRef({ skins, names, levels, shares, aside, goal });
-  useEffect(() => { live.current = { skins, names, levels, shares, aside, goal }; }, [skins, names, levels, shares, aside, goal]);
+  const live = useRef({ skins, names, levels, shares, aside, menu, goal });
+  useEffect(() => { live.current = { skins, names, levels, shares, aside, menu, goal }; }, [skins, names, levels, shares, aside, menu, goal]);
 
   useEffect(() => {
     const el = ref.current;
@@ -48,7 +51,7 @@ export function Stage({ game, view, skins, names, levels, shares, aside, full, m
       const heroes = sim.units;
       for (const e of events) { const key = soundOf(e, (id) => heroes.some((u) => u.id === id && u.side === "hero")); if (key) playSound(key); }
       const { far, endless, souls } = game.save;
-      renderer.frame(sim, events, dt, live.current.skins, { best: sim.place === ENDLESS ? String(endless ?? 0) : spotLabel(far ?? 0), souls, names: live.current.names, levels: live.current.levels, shares: live.current.shares, goal: live.current.goal ?? undefined, covered: live.current.aside && win.matchMedia("(min-width: 80rem)").matches ? 496 / el.clientWidth : 0 });
+      renderer.frame(sim, events, dt, live.current.skins, { best: sim.place === ENDLESS ? String(endless ?? 0) : spotLabel(far ?? 0), souls, names: live.current.names, levels: live.current.levels, shares: live.current.shares, goal: live.current.goal ?? undefined, covered: live.current.aside && win.matchMedia("(min-width: 80rem)").matches ? 496 / el.clientWidth : 0, menu: live.current.menu && win.matchMedia("(min-width: 80rem)").matches ? MENU / el.clientWidth : 0 });
       raf = win.requestAnimationFrame(loop);
     };
     raf = win.requestAnimationFrame(loop);
@@ -92,7 +95,7 @@ export function Stage({ game, view, skins, names, levels, shares, aside, full, m
       <p role="status" className="sr-only">{camp ? "" : view.omen && !boss ? t.omen : view.rare && !boss ? t.rares[view.rare] : ""}</p>
 
       {onHero && !(camp && wide) && (
-        <div className="absolute inset-x-1 grid grid-cols-3 gap-1" style={{ top: `${(VIEW_H / whole) * 100}%`, height: `${((wide ? WIDE_H : TEAM_H) / whole) * 100}%` }}>
+        <div className={`absolute left-1 grid grid-cols-3 gap-1 ${menu ? "right-37" : "right-1"}`} style={{ top: `${(VIEW_H / whole) * 100}%`, height: `${((wide ? WIDE_H : TEAM_H) / whole) * 100}%` }}>
           {lineup(game.getSim()).map((u) => (
             <button key={u.slot} type="button" aria-haspopup="dialog" aria-label={t.sheet.open(names[u.slot] ?? "")} title={t.sheet.open(names[u.slot] ?? "")} onClick={() => onHero(u.slot)}
               className="cursor-pointer transition-colors hover:bg-px-gold/15 focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-zinc-100 active:bg-px-gold/30" />

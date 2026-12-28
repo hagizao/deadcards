@@ -86,6 +86,8 @@ function sign(g: G, words: Sign) {
   words.forEach((w, i) => pixelLabel(g, w, cx, y - 130 + i * 12, labelWidth(w, "display") > 118 ? "text" : "display", i ? "#ffb347" : "#ffd98a"));
 }
 
+/** Quanto a seta de neon fica para fora do vagão. */
+const ARROW = -15;
 /** O carrinho inteiro. `x` é a esquerda da caixa do desenho e `y`, o chão. `look` é para onde ele olha: -1, 0 ou 1. */
 export function stall(g: G, x: number, y: number, t: number, words: Sign, o: { calm: boolean; talk?: boolean; look?: number; /** De 0 a 1: as lâmpadas do letreiro acendem todas e a luz cresce. */ heat?: number }) {
   const W = STALL.w + 26, H = STALL.h;
@@ -97,7 +99,7 @@ export function stall(g: G, x: number, y: number, t: number, words: Sign, o: { c
   box(g, lx - sway, ly - 11, 1, 6, "#2a1c18"); box(g, lx - 2, ly - 6, 5, 4, "#e8dcc0"); disc(g, lx, ly, 2, 3, "#fff6d0"); glow(g, lx, ly, 34, "#ffd27a", 0.42 + heat * 0.2);
   dealer(g, ...at(90, -48), beat, !!o.talk, o.look ?? 0);
   // neon: a seta aponta para o balcão, e falha de vez em quando
-  const flick = !o.calm && noise(Math.floor(t * 9)) > 0.955 ? 0.35 : 1, [ax, ay] = at(-20, -92);
+  const flick = !o.calm && noise(Math.floor(t * 9)) > 0.955 ? 0.35 : 1, [ax, ay] = at(ARROW, -92);
   g.drawImage(kept("arrow", 40, 50, arrow), ax - 2, ay - 2);
   // apagada, ela mostra só o vidro
   if (flick < 1) { g.globalAlpha = 0.6; g.drawImage(kept("arrow-off", 40, 50, (s) => arrow(s, true)), ax - 2, ay - 2); }
@@ -211,13 +213,15 @@ export function boardAt(s: ReturnType<typeof spots>, dot: number) {
   if (rows < 3) return null;
   const put = (from: number, to: number, top: number) => { const w = Math.min(to - from, Math.round(320 / dot)), y = Math.min(Math.ceil(top / dot), low - h); return w * dot < 200 ? null : { x: Math.round((from + to - w) / 2), y, w, h, rows }; };
   const free = Math.ceil(38 / dot) + h < s.floor - 96;
-  const high = put(Math.max(s.tree + (free ? 20 : 47), Math.ceil(TITLE.w / dot)), s.shop + (free ? 10 : -4), 38);
+  // o placar termina antes da seta de neon, com um respiro
+  const side = s.shop + 20 + ARROW - 8, high = put(Math.max(s.tree + (free ? 20 : 47), Math.ceil(TITLE.w / dot)), free ? s.shop + 10 : side, 38);
   if (high && free) {
     // abaixo do título ele pode ir para a esquerda até a borda da copa; se não couber tão baixo, fica ao lado do título
     const under = Math.ceil(TITLE.h / dot);
-    return under <= low - h ? { ...high, x: Math.min(s.tree + CANOPY - TUCK, s.shop + 10 - high.w), y: under } : high;
+    const left = s.tree + CANOPY - TUCK, w = Math.min(high.w, side - left);
+    return under <= low - h && w * dot >= 200 ? { ...high, x: left, w, y: under } : high;
   }
-  return high ?? put(s.tree + 47, s.shop - 4, TITLE.h);
+  return high ?? put(s.tree + 47, side, TITLE.h);
 }
 /** Placar da semana num andaime: tábua escura com moldura de latão. Os nomes vêm por cima, na tela. */
 function rankBoard(g: G, { x, y, w, h }: NonNullable<ReturnType<typeof boardAt>>, floor: number, dot: number, lit: boolean) {

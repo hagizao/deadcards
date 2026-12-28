@@ -93,7 +93,7 @@ export type Renderer = { frame: (sim: Sim, events: SimEvent[], dt: number, skins
 const MAX_W = 440;
 export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; text: StageText; /** Janelinha: onda, lugar, recorde e almas maiores, para ler de longe. */ mini?: boolean }): Renderer {
   let small = canvas(FIELD, VIEW_H);
-  let shown = 0, pop = 0;
+  let shown = 0, pop = 0, menu = 0;
   const seen = new Map<number, Seen>();
   let parts: Particle[] = [], floats: Float[] = [], shots: Shot[] = [], paints: Painted[] = [];
   // de quem é o tiro que está sendo pintado: o especial corta os que ainda faltam sair
@@ -131,9 +131,11 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
     // na janelinha o dobro, no mínimo: é o que deixa a letra maior cair em pontos inteiros
     const k = Math.max(opts.mini ? 2 : 1, Math.ceil((box.width * devicePixelRatio) / vw));
     if (out.width !== vw * k) { out.width = vw * k; out.height = full * k; }
-    const g = small.g, spare = Math.max(0, vw - FIELD) * 0.4;
+    // com o menu aberto a luta desliza para o lado livre, sem pular
+    menu += ((stats?.menu ?? 0) - menu) * (opts.calm || !shown ? 1 : Math.min(1, dt * 9));
+    const g = small.g, room = vw * (1 - menu * 1.15), spare = Math.max(0, room - FIELD) * 0.4;
     // palco largo: a luta guarda as distâncias no meio, e a sobra vira caminho para entrar dos dois lados
-    const sx = (x: number) => (!spare ? (x * vw) / FIELD : x < 0 ? x : x < 30 ? x * (1 + spare / 30) : x < 180 ? x + spare : 180 + spare + ((x - 180) * (vw - 180 - spare)) / (FIELD - 180));
+    const sx = (x: number) => (!spare ? (x * room) / FIELD : x < 0 ? x : x < 30 ? x * (1 + spare / 30) : x < 180 ? x + spare : 180 + spare + ((x - 180) * (room - 180 - spare)) / (FIELD - 180));
     time += dt;
 
     const find = (id: number) => sim.units.find((u) => u.id === id);
@@ -504,13 +506,13 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
     g.globalCompositeOperation = "source-over";
 
     // com a gaveta aberta, o que fica no alto se centra na parte do palco que sobra
-    const clear = Math.round(vw * (1 - (stats?.covered ?? 0)));
+    const clear = Math.round(vw * (1 - Math.max(menu, stats?.covered ?? 0)));
     const chief = sim.phase === "fight" ? sim.units.find((u) => u.boss && (!u.dead || (seen.get(u.id)?.fade ?? 0) > 0.05)) : undefined;
     if (chief) {
       const k = Math.max(0, chief.hp / chief.maxHp);
       if (bossId !== chief.id) { bossId = chief.id; ghost = 1; }
       ghost = k > ghost ? k : Math.max(k, ghost - dt * 0.22);
-      bossBar(g, clear < vw ? clear - 42 : vw, chief, ghost, time, opts.text, seen.get(chief.id)?.fade ?? 1);
+      bossBar(g, stats?.covered ? clear - 42 : clear, chief, ghost, time, opts.text, seen.get(chief.id)?.fade ?? 1);
     }
     if (hud && stats) {
       const wave = Math.max(1, sim.wave + (sim.phase === "walk" ? 1 : 0));
@@ -527,7 +529,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
         return { name: stats.names[u.slot] ?? "", level: stats.levels?.[u.slot], share: stats.shares?.[u.slot], face: art && skin?.hero ? artSprite(skin.hero, "idle", 0, skin.wear) : heroSprite(skin.look, "idle", 0), tall: art?.tall ?? 30, ring: skin.ring, hp: u.hp / u.maxHp, shield: u.shield / u.maxHp, charge: charged(u), dead: u.dead, back: u.back };
       });
       // no palco largo o resumo da run cobre a faixa dos heróis: ela fica vazia
-      consolePanel(g, vw, wide && sim.phase === "dead" ? [] : team, wide ? null : stats, hud, whole, time, opts.mini);
+      consolePanel(g, vw, wide && sim.phase === "dead" ? [] : team, wide ? null : stats, hud, whole, time, opts.mini, Math.round(vw * (1 - (stats.menu ?? 0))));
     }
 
     const og = out.getContext("2d")!;

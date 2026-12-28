@@ -43,6 +43,8 @@ const SOUNDS = {
   cut: { gap: 0.2, play: (o) => tune(o, [880, 1175], 0.05, 0.07) },
   piano: { gap: 0.5, play: (o) => { for (const n of [131, 165, 185, 233]) beep(o, n, n, 0.7, 0.07, "triangle", 0.25); hiss(o, 300, 0.4, 0.6, 0.25); } },
   boss: { gap: 1, play: (o) => { tune(o, [110, 104, 98, 73], 0.2, 0.15, "sawtooth"); hiss(o, 140, 0.9, 0.6); } },
+  // cartão que desliza e encaixa: a troca de local na Jornada
+  flip: { gap: 0.08, play: (o) => { hiss(o, 1500, 0.07, 0.24); hiss(o, 2600, 0.05, 0.16, 0.05); tune(o, [392, 587], 0.05, 0.05, "triangle"); } },
   wipe: { gap: 1, play: (o) => tune(o, [392, 349, 311, 196], 0.17, 0.1) },
 } satisfies Record<string, Sound>;
 export type SoundKey = keyof typeof SOUNDS;
