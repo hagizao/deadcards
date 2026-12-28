@@ -24,7 +24,7 @@ export function WoodDialog({ title, aside, wide, slim, foot, onClose, children }
       </header>
       <div className="relative isolate flex min-h-0 flex-1 flex-col">
         <Texture still draw={cabinet} />
-        <div className={`flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain ${wide ? "gap-3! px-6 py-3" : "p-5 sm:p-7"}`}>{typeof children === "function" ? children(() => el?.close()) : children}</div>
+        <div className={`relative flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain ${wide ? "gap-3! px-6 py-3" : "p-5 sm:p-7"}`}>{typeof children === "function" ? children(() => el?.close()) : children}</div>
         {foot && <div className="shrink-0 border-t-2 border-px-rim bg-px-ink/70 px-5 py-4 sm:px-7">{foot}</div>}
       </div>
     </dialog>
@@ -42,7 +42,7 @@ export function WoodPanel({ title, aside, foot, className = "", children, ...res
       </header>
       <div className="relative isolate flex min-h-0 flex-1 flex-col gap-4 px-5 py-4 sm:px-7">
         <Wood />
-        <div className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain pixel-slot"><div className="flex flex-col gap-4 p-3 sm:p-4">{children}</div></div>
+        <div className="@container relative min-h-0 flex-1 overflow-y-auto overscroll-contain pixel-slot"><div className="flex flex-col gap-4 p-3 sm:p-4">{children}</div></div>
         {foot}
       </div>
     </section>
