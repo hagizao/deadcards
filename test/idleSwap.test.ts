@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { loadSave, parseSave } from "../src/lib/idle/save";
 import { xpAt } from "../src/lib/idle/level";
+import { castOf, firstTeam } from "../src/lib/idle/cast";
 import { choices, seatIn } from "../src/lib/idle/swap";
 import type { Player } from "../src/lib/types";
 
@@ -24,5 +25,25 @@ describe("troca de carta", () => {
   it("a carta que já está no time troca de lugar, sem repetir", () => {
     expect(seatIn(start, 0, "c")).toEqual(["c", "b", "a"]);
     expect(seatIn(start, 1, "f")).toEqual(["a", "f", "c"]);
+  });
+
+  // três cartas do mesmo jogador: a principal, a de outro herói e a especial
+  const zerg = [card("z", 95), { ...card("z-mina", 93), variantOf: "z" }, { ...card("z-gold", 97), variantOf: "z", special: true }] as Player[], all = [...players, ...zerg];
+  it("cada jogador entra com uma carta só: as outras dele ficam por último, travadas, menos para a própria vaga", () => {
+    const mine = new Set(["z", "z-mina", "z-gold", "d", "e", "f"]), team = ["z", "b", "c"];
+    const list = choices(all, mine, team, start, 1, save);
+    expect(ids(list.filter((c) => c.taken))).toEqual(["z-gold", "z-mina"]);
+    expect(ids(list).slice(-2)).toEqual(["z-gold", "z-mina"]);
+    expect(list.find((c) => c.card.id === "z")).toMatchObject({ seat: 0 });
+    expect(choices(all, mine, team, start, 0, save).some((c) => c.taken)).toBe(false);
+  });
+  it("time salvo com o mesmo jogador repetido se ajeita com o time de saída", () => {
+    expect(castOf(all, ["z", "z-mina", "z-gold"], ["a", "b", "c"]).map((p) => p?.id)).toEqual(["z", "b", "c"]);
+    expect(castOf(all, ["b", "z", "z-mina"], ["a", "e", "b"]).map((p) => p?.id)).toEqual(["b", "z", "a"]);
+    expect(castOf(all, ["z-gold", "", "a"], ["z", "z", "c"]).map((p) => p?.id)).toEqual(["z-gold", "c", "a"]);
+    const first = firstTeam(all).filter(Boolean); expect(new Set(first).size).toBe(first.length);
+  });
+  it("três cartas de um jogador só não contam como três: o time de saída continua emprestado", () => {
+    expect(ids(choices(all, new Set(["z", "z-mina", "z-gold"]), ["z", "a", "b"], ["a", "b", "c"], 1, save))).toContain("c");
   });
 });

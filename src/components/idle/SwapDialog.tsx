@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { POSITIONS, getPlayerOvr, useLabel } from "../../lib/cards";
+import { personOf } from "../../lib/cardKinds";
 import { strings, useT } from "../../lib/i18n";
 import { heroPower } from "../../lib/idle/engine";
 import type { HeroInfo } from "../../lib/idle/game";
@@ -20,19 +21,19 @@ import { useStageBox } from "./useStageBox";
 const S = strings({
   pt: {
     title: "Trocar carta", out: "Sai", in: "Entra", pick: "Escolha uma carta", list: "Sua coleção", search: "Buscar nome ou herói", role: "Função", sort: "Ordem", byLevel: "Nível", byOvr: "OVR",
-    confirm: (n: string) => `Colocar ${n} no time`, move: (n: string) => `Trocar de lugar com ${n}`, inTeam: "No time", lent: "Emprestada", keep: "O equipamento fica na vaga. O nível vai com a carta.",
+    confirm: (n: string) => `Colocar ${n} no time`, move: (n: string) => `Trocar de lugar com ${n}`, inTeam: "No time", taken: "Jogador já no time", lent: "Emprestada", keep: "O equipamento fica na vaga. O nível vai com a carta. Cada jogador entra com uma carta só.",
     leaves: (n: string) => `${n} não está na sua coleção. Se sair do time, só volta quando você resgatar essa carta.`, loading: "Abrindo sua coleção...", failed: "Nenhuma carta com esse filtro.",
     empty: "Sua coleção ainda tem poucas cartas. Enquanto isso, o time de saída fica emprestado.", redeem: "Resgatar cartas", guest: "Entre na sua conta para jogar com as cartas da sua coleção.", login: "Entrar", more: (n: number) => `Mostrar mais ${n}`,
   },
   en: {
     title: "Change card", out: "Leaves", in: "Joins", pick: "Pick a card", list: "Your collection", search: "Search name or hero", role: "Role", sort: "Order", byLevel: "Level", byOvr: "OVR",
-    confirm: (n: string) => `Put ${n} in the team`, move: (n: string) => `Swap places with ${n}`, inTeam: "In the team", lent: "On loan", keep: "The gear stays in the slot. The level goes with the card.",
+    confirm: (n: string) => `Put ${n} in the team`, move: (n: string) => `Swap places with ${n}`, inTeam: "In the team", taken: "Player already in", lent: "On loan", keep: "The gear stays in the slot. The level goes with the card. Each player joins with one card only.",
     leaves: (n: string) => `${n} is not in your collection. If it leaves the team, it only comes back once you redeem that card.`, loading: "Opening your collection...", failed: "No card matches this filter.",
     empty: "Your collection is still small. Until it grows, the starting team is on loan.", redeem: "Redeem cards", guest: "Sign in to play with the cards in your collection.", login: "Sign in", more: (n: number) => `Show ${n} more`,
   },
   es: {
     title: "Cambiar carta", out: "Sale", in: "Entra", pick: "Elige una carta", list: "Tu colección", search: "Buscar nombre o héroe", role: "Función", sort: "Orden", byLevel: "Nivel", byOvr: "OVR",
-    confirm: (n: string) => `Poner a ${n} en el equipo`, move: (n: string) => `Cambiar de lugar con ${n}`, inTeam: "En el equipo", lent: "Prestada", keep: "El equipamiento se queda en el puesto. El nivel va con la carta.",
+    confirm: (n: string) => `Poner a ${n} en el equipo`, move: (n: string) => `Cambiar de lugar con ${n}`, inTeam: "En el equipo", taken: "Jugador ya en el equipo", lent: "Prestada", keep: "El equipamiento se queda en el puesto. El nivel va con la carta. Cada jugador entra con una sola carta.",
     leaves: (n: string) => `${n} no está en tu colección. Si sale del equipo, solo vuelve cuando canjees esa carta.`, loading: "Abriendo tu colección...", failed: "Ninguna carta con este filtro.",
     empty: "Tu colección todavía tiene pocas cartas. Mientras tanto, el equipo inicial queda prestado.", redeem: "Canjear cartas", guest: "Inicia sesión para jugar con las cartas de tu colección.", login: "Entrar", more: (n: number) => `Mostrar ${n} más`,
   },
@@ -61,9 +62,9 @@ export function SwapDialog({ seat, info, leaver, players, owned, guest, team, st
   const all = useMemo(() => choices(players, owned, team, starters, seat, save), [players, owned, team, starters, seat, save]);
   const q = normalize(query.trim());
   const found = all.filter((c) => (!position || c.card.position === position) && (!q || normalize(`${c.card.name} ${c.card.hero}`).includes(q)));
-  const list = byOvr ? [...found].sort((a, b) => getPlayerOvr(b.card) - getPlayerOvr(a.card)) : found;
+  const list = byOvr ? [...found].sort((a, b) => Number(!!a.taken) - Number(!!b.taken) || getPlayerOvr(b.card) - getPlayerOvr(a.card)) : found;
   const entry = all.find((c) => c.card.id === picked), entering = entry?.card;
-  const few = !!owned && all.filter((c) => c.own).length < 3;
+  const few = !!owned && new Set(players.filter((p) => owned.has(p.id)).map(personOf)).size < 3;
   const strays = !!leaver && !guest && !!owned && !owned.has(leaver.id) && entry && entry.seat === undefined;
   // o poder já com o equipamento desta vaga, que é como a carta vai lutar
   const power = (card: HeroInfo) => short(heroPower(buildOf(save, card, seat)));
@@ -108,7 +109,7 @@ export function SwapDialog({ seat, info, leaver, players, owned, guest, team, st
 
             {!loading && (
               <ul className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-x-5 gap-y-7 sm:grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] sm:gap-x-6">
-                {list.slice(0, limit).map((c) => <Slot key={c.card.id} choice={c} on={c.card.id === picked} note={c.seat !== undefined ? s.inTeam : c.own ? undefined : s.lent} onPick={() => setPicked(c.card.id === picked ? null : c.card.id)} />)}
+                {list.slice(0, limit).map((c) => <Slot key={c.card.id} choice={c} on={c.card.id === picked} note={c.seat !== undefined ? s.inTeam : c.taken ? s.taken : c.own ? undefined : s.lent} onPick={() => setPicked(c.card.id === picked ? null : c.card.id)} />)}
               </ul>
             )}
             {!loading && list.length > limit && <PixelButton className="self-center px-5" onClick={() => setLimit((l) => l + PAGE)}>{s.more(Math.min(PAGE, list.length - limit))}</PixelButton>}
@@ -133,18 +134,18 @@ export function SwapDialog({ seat, info, leaver, players, owned, guest, team, st
 }
 
 /** Uma carta no estojo, com a plaquinha do nível embaixo. O botão cobre as duas. */
-function Slot({ choice: { card, xp, level }, on, note, onPick }: { choice: Choice; on: boolean; note?: string; onPick: () => void }) {
+function Slot({ choice: { card, xp, level, taken }, on, note, onPick }: { choice: Choice; on: boolean; note?: string; onPick: () => void }) {
   const t = useT(IDLE);
   return (
     <li className={`relative flex min-w-0 flex-col gap-3 transition-transform duration-150 motion-reduce:transition-none ${on ? "-translate-y-1" : ""}`}>
-      <ScaledCard player={card} />
-      {note && <span className="absolute top-3 right-0 bg-px-ink px-2 text-px-gold">{note}</span>}
+      <div className={taken ? "opacity-40" : ""}><ScaledCard player={card} /></div>
+      {note && <span className="absolute top-3 right-0 max-w-full bg-px-ink px-2 text-px-gold">{note}</span>}
       <div className={`flex flex-col gap-1.5 px-2.5 pt-1 pb-2.5 pixel-slot ${on ? "bg-px-face" : ""}`} style={{ "--px-edge": on ? "var(--color-px-gold)" : undefined } as React.CSSProperties}>
         <p style={{ color: levelColor(level) }}>{t.level.name(level)}</p>
         <LevelBar xp={xp} />
       </div>
-      <button type="button" aria-pressed={on} aria-label={[card.name, card.hero, `OVR ${getPlayerOvr(card)}`, t.level.name(level), note].filter(Boolean).join(", ")} onClick={onPick}
-        className={`absolute -inset-1.5 z-10 cursor-pointer transition-colors hover:bg-px-gold/10 focus-visible:outline-4 focus-visible:outline-zinc-100 active:bg-px-gold/20 ${on ? "ring-4 ring-px-gold" : ""}`} />
+      <button type="button" disabled={taken} aria-pressed={on} aria-label={[card.name, card.hero, `OVR ${getPlayerOvr(card)}`, t.level.name(level), note].filter(Boolean).join(", ")} onClick={onPick}
+        className={`absolute -inset-1.5 z-10 cursor-pointer transition-colors focus-visible:outline-4 focus-visible:outline-zinc-100 enabled:hover:bg-px-gold/10 enabled:active:bg-px-gold/20 disabled:cursor-not-allowed ${on ? "ring-4 ring-px-gold" : ""}`} />
     </li>
   );
 }

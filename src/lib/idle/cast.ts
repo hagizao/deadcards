@@ -1,4 +1,5 @@
 import { getPlayerOvr, isMainCard, isRetired } from "../cards";
+import { personOf } from "../cardKinds";
 import type { Player } from "../types";
 import { auraOf } from "./aura";
 import { SLOTS, setOf } from "./items";
@@ -17,7 +18,7 @@ const hash = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >
 export function firstTeam(players: Player[]): string[] {
   const pool = players.filter((p) => !p.inactive && !isRetired(p)).sort((a, b) => getPlayerOvr(b) - getPlayerOvr(a));
   const star = pool.find((p) => p.special && SEATS.includes(p.position));
-  const used = new Set<string>(star ? [star.variantOf || star.id] : []);
+  const used = new Set<string>(star ? [personOf(star)] : []);
   return SEATS.map((role) => {
     if (star?.position === role) return star.id;
     const p = pool.find((c) => c.position === role && isMainCard(c) && !used.has(c.id));
@@ -25,8 +26,16 @@ export function firstTeam(players: Player[]): string[] {
     return p?.id ?? "";
   });
 }
-/** A carta de cada vaga. Vaga vazia ou com carta que saiu do site fica com a do time de saída. */
-export const castOf = (players: Player[], team: string[], starters: string[]) => SEATS.map((_, i) => players.find((p) => p.id === team[i]) ?? players.find((p) => p.id === starters[i]));
+/**
+ * A carta de cada vaga. Vaga vazia, com carta que saiu do site ou com outra carta de um jogador que já está no time fica com uma do
+ * time de saída: cada jogador entra uma vez só.
+ */
+export function castOf(players: Player[], team: string[], starters: string[]): (Player | undefined)[] {
+  const used = new Set<string>(), find = (id: string) => players.find((p) => p.id === id);
+  const take = (p?: Player) => { if (!p || used.has(personOf(p))) return undefined; used.add(personOf(p)); return p; };
+  const seats = SEATS.map((_, i) => take(find(team[i])));
+  return seats.map((p, i) => p ?? [starters[i], ...starters].reduce<Player | undefined>((got, id) => got ?? take(find(id)), undefined));
+}
 
 /** O boneco de uma vaga: a carta, com o equipamento e os cosméticos que ela veste no jogo. */
 export function skinOf(p: Player | undefined, i: number, gear: Save["gear"][number], worn: NonNullable<Save["worn"]>[number] | undefined): HeroSkin {
