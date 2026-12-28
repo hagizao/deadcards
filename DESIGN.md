@@ -180,6 +180,12 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-27: Cards Game, ícones da árvore: cada uma das 150 habilidades tem desenho próprio, feito por formas numa grade de 20 por 20 (`src/lib/idle/treeIcons.ts`) com materiais fixos (metal, ouro, madeira, couro, osso, fogo, alma). Porque o ícone repetido não dizia o que a habilidade era. Fechada guarda um resto da cor, para o mapa não virar um campo cinza.
 - 2026-12-27: Cards Game, domínio da árvore: cada habilidade aprendida dá 1% na especialidade do braço. A soma aparece só na lista dos braços, ao lado do mapa, e nunca em cada nó. Porque é um bônus para descobrir, não para explicar 150 vezes.
 - 2026-12-27: Cards Game, Esconderijo e luta: o placar da semana fica abaixo do título, com o canto atrás da macieira, para dar profundidade; ferro, estilhaços e mochila ficam em uma coluna, sem fundo, só com sombra de pixel.
+- 2026-12-28: Cards Game, o espaço Cabeça recebe também os chapéus, o espaço Costas recebe armas e cosméticos de costas, e os itens de rosto têm aba própria, Rosto. Cosmético num espaço de equipamento vale como peça da raridade dele na força do recorde. Pedido do dono: havia dois lugares para o mesmo chapéu.
+- 2026-12-28: Cards Game, jornada de dez locais: cada um tem cenário, família de inimigos e chefão próprios, tirados do Deadlock ou de lendas de Nova York. O placar mostra local e onda (4-130). O último, no Central Park, não acaba.
+- 2026-12-28: Cards Game, chefão de local tem teto de dano por segundo e a luta dura de 15 a 40 segundos. Porque antes ele caía sem mostrar os golpes.
+- 2026-12-28: Cards Game, recomeço: a tela mostra primeiro o que se perde, depois o que fica e o que se ganha, e o botão em destaque é "Agora não". Porque não dá para desfazer.
+- 2026-12-28: Cards Game, peças de perfil em pixel art (fundo, efeito, moldura e título) ficam só no perfil. O fundo entra escurecido e desbota no fundo do site, para o texto continuar legível; o efeito fica em volta e atrás da carta, nunca em cima dela. Só o fundo do Maelstrom é lendário.
+- 2026-12-28: Cards Game, vitrine no perfil: o time parado no cenário do local mais longe, com o recorde e três conquistas ao lado. Quem nunca jogou não ganha vitrine vazia.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.

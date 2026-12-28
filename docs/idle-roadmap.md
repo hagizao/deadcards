@@ -1,6 +1,27 @@
 # Cards Game: roadmap
 
-Escrito em 2026-12-27. Nada daqui foi construído ainda. Todo número é proposta e muda depois de medido em lutas simuladas.
+Escrito em 2026-12-27. As cinco etapas foram construídas até 2026-12-28, só no servidor local. Falta ele jogar e aprovar.
+
+## Como ficou
+
+| Nº | Local | Ondas | Trecho da curva | Aberto em (3 times simulados) |
+| --- | --- | --- | --- | --- |
+| 1 | Esgoto da Broadway | 200 | 1 a 200 | início |
+| 2 | Times Square | 200 | 140 a 370 | 3 a 4 h |
+| 3 | Estação de trem | 200 | 290 a 455 | 8 a 13 h |
+| 4 | Teatro | 200 | 385 a 540 | 10 a 14 h |
+| 5 | Chinatown | 200 | 480 a 640 | 17 a 36 h |
+| 6 | Haunted Lot | 300 | 570 a 725 | 28 a 74 h |
+| 7 | Avenida do Oracle | 300 | 660 a 805 | 41 a 116 h |
+| 8 | Docas | 300 | 745 a 870 | 75 a 187 h |
+| 9 | Cemitério | 300 | 815 a 930 | 105 a 252 h |
+| 10 | Central Park | infinitas | 870 em diante | 144 a 291 h |
+
+- **Chefão da semana:** curva de 800 a 930. Só o melhor dos três times simulados venceu, por volta de 160 h; joias e lendários, que a simulação não usa, adiantam isso.
+- **Estilhaços:** o desmanche ficou cinco vezes mais raro (Archon 1 em 50.000, Oracle 1 em 12.500, Ascendant 1 em 2.500). Em 200 h ele rende por volta de um estilhaço e meio, e os lendários que caem inteiros dão os outros. O certo vem do chefão da semana.
+- **Luta de chefão de local:** 15 a 40 segundos, com teto de dano por segundo para ele usar os golpes.
+
+O que segue é a proposta original.
 
 ## Base medida
 

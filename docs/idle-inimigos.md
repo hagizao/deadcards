@@ -26,24 +26,28 @@ Fonte: [Haunt, na Deadlock Wiki](https://deadlock.wiki/Haunt). As regras ficam e
 
 ## Lugares
 
-Cada chefão vencido leva o time ao próximo lugar; depois do último, volta ao primeiro. O desenho de cada um fica em `scenes.ts`.
+Dez locais em ordem, em `places.ts`. Vencer o chefão da última onda abre o próximo. Cada local tem três famílias e um conjunto de itens que cai mais. Os desenhos ficam em `scenes.ts` e `scenesNew.ts`.
 
-| Lugar | Quem mora lá |
-| --- | --- |
-| Esgoto da Broadway | Gutter Ghoul, Underhand, Specimen |
-| Estação de trem | Past Dues, Gutter Ghoul, Underhand, Specimen |
-| Teatro | Stage Hand, Past Dues, Festival Spirit, Underhand |
-| Chinatown | Festival Spirit, Stage Hand, Gutter Ghoul, Barrel Mimic |
-| Haunted Lot | Slum Shroom, Barrel Mimic, Crabbage Pot, Gutter Ghoul |
-| Avenida do Oracle | Stage Hand, Past Dues, Underhand, Barrel Mimic |
-| Cemitério | Gutter Ghoul, Slum Shroom, Crabbage Pot, Festival Spirit |
-| Docas | Barrel Mimic, Underhand, Specimen, Crabbage Pot |
+| Nº | Local | Família própria | Chefão |
+| --- | --- | --- | --- |
+| 1 | Esgoto da Broadway | Gutter Ghoul | Midboss |
+| 2 | Times Square | Troopers | Walker |
+| 3 | Estação de trem | Enxame de ratos | Jacaré Branco |
+| 4 | Teatro | Stage Hand | George Frederick Cooke |
+| 5 | Chinatown | Festival Spirit | Dragão do Festival |
+| 6 | Haunted Lot | Slum Shroom | Diabo de Jersey |
+| 7 | Avenida do Oracle | Gárgulas | Simon Pardoner |
+| 8 | Docas | Crias do Adversário | O Adversário |
+| 9 | Cemitério | Mortos da Lich | A Lich |
+| 10 | Central Park, noite do Maelstrom | Rift Troopers | todos voltam |
 
 ## Chefões
 
-- **Midboss:** raio do olho no mais próximo e raízes em todos. O escudo volta sozinho; quando quebra, ele fica exposto e sofre 35% a mais por 4 segundos.
-- **O Troubadour:** a última canção, em todos, e o bando de corvos.
-- Nas marcas da barra ele muda: primeiro chama ajudantes, depois se enfurece.
+- O chefão do local vem a cada 50 ondas, com um golpe a mais por vez, e completo na última.
+- Entre eles vêm capitães: um tier III da família do local, maior e com adereço.
+- Há um teto de dano por segundo contra chefão de local, para a luta durar o bastante para ele usar os golpes.
+- **Chefão da semana:** Hidden King e Archmother, um por semana, na onda 100 de uma caçada à parte.
+- **O Troubadour** é visita: aparece de surpresa em qualquer local.
 
 ## Quem ataca quem
 
