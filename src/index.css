@@ -222,6 +222,13 @@
   :root[data-fx="2"] :is(.pixel-drift, .pixel-twinkle, .pixel-hover, .pixel-float, .pixel-slot[data-legend]::before, .pixel-slot[data-legend]::after) { animation: none; }
   @media (prefers-reduced-motion: reduce) { .pixel-drift, .pixel-twinkle, .pixel-hover, .pixel-float, .pixel-slot[data-legend]::before, .pixel-slot[data-legend]::after { animation: none; } }
 }
+/* treino: cortina de veludo que abre a cada cena */
+@utility training-curtain {
+  background: repeating-linear-gradient(90deg, #5e1828 0 9px, #93263a 9px 18px, #c43a48 18px 24px, #93263a 24px 33px);
+  box-shadow: inset 0 -9px 0 #e8bc5c;
+  animation: training-curtain 420ms steps(9) both;
+}
+@keyframes training-curtain { from { transform: none; } to { transform: translateX(var(--away)); } }
 /* mochila: as mesmas peças, em couro */
 @utility pixel-tan {
   --color-px-panel: #271d1b;

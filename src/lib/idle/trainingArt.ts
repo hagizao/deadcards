@@ -57,6 +57,35 @@ export function drawDesk(g: G, vw: number, vh: number, t: number, o: { mode: "ta
   skirmish(g, px, py, pw, ph, t, o.skins);
 }
 
+/** Estrelas que saltam do meio e somem: a festa curta de cada acerto. */
+export function drawBurst(g: G, vw: number, vh: number, t: number) {
+  g.clearRect(0, 0, vw, vh);
+  if (t > 1.1) return;
+  for (let i = 0; i < 34; i++) {
+    const a = noise(i) * Math.PI * 2, r = (14 + noise(i * 3) * 46) * (1 - (1 - t / 1.1) ** 3), x = vw / 2 + Math.cos(a) * r * 1.25, y = vh / 2 + Math.sin(a) * r + t * t * 16, c = ["#ffe6a8", "#ffb84a", "#8fffe0", "#ff9c86"][i % 4];
+    g.globalAlpha = Math.min(1, (1.1 - t) * 2.4);
+    if (i % 3) box(g, x, y, i % 2 ? 2 : 1, i % 2 ? 2 : 1, c); else { box(g, x - 2, y, 5, 1, c); box(g, x, y - 2, 1, 5, c); }
+  }
+  g.globalAlpha = 1;
+}
+
+/** O fim do treino: o time no palco, pulando debaixo de confete. */
+export function drawCheer(g: G, vw: number, vh: number, t: number, o: { skins: HeroSkin[]; calm: boolean }) {
+  const floor = vh - 14, mid = Math.round(vw / 2), gap = Math.min(46, vw / 4);
+  box(g, 0, 0, vw, vh, "#1c1016"); mist(g, 0, 0, vw, floor, "#5a2430", 0, 0.75);
+  // cortina dos dois lados e os canhões de luz
+  for (const d of [-1, 1]) { g.fillStyle = "#ffe6a8"; for (let y = 0; y < floor; y += 1) { const k = y / floor, x = mid + d * (vw * 0.42 * (1 - k)) + Math.sin(t * 0.7 + d) * 9 * k, w = 5 + k * 34; g.globalAlpha = 0.09 * (1 - k * 0.45); g.fillRect(Math.round(x - w / 2), y, Math.round(w), 1); } g.globalAlpha = 1; }
+  for (const side of [0, 1]) for (let i = 0; i < Math.max(14, vw * 0.13); i++) { const x = side ? vw - 1 - i : i, fold = Math.sin(i * 0.9 + Math.sin(t * 0.8) * 0.4); box(g, x, 0, 1, floor - (i > vw * 0.1 ? 3 : 0), fold > 0.45 ? "#c43a48" : fold > -0.4 ? "#93263a" : "#5e1828"); }
+  for (let x = 0; x < vw; x++) { const q = Math.abs(Math.sin((x / vw) * Math.PI * 6)); box(g, x, 0, 1, 7 + q * 6, q > 0.75 ? "#c43a48" : "#93263a"); box(g, x, 7 + q * 6, 1, 2, "#e8bc5c"); }
+  box(g, 0, floor, vw, vh - floor, "#7a4a2c"); box(g, 0, floor, vw, 1, "#c88a4c"); for (let x = 6; x < vw; x += 22) { box(g, x, floor + 9, 6, 3, "#ffe6a8"); glow(g, x + 3, floor + 9, 12, "#ffc46a", 0.5); }
+  [1, 2, 0].forEach((i) => {
+    const s = o.skins[i]; if (!s) return;
+    const x = mid + (i === 0 ? 0 : i === 1 ? -gap : gap), hop = o.calm ? 0 : Math.max(0, Math.sin(t * 5 + i * 1.6)) * 7, art = artOf(s.hero), spr = art && s.hero ? artSprite(s.hero, "idle", Math.floor(t * 5 + i) % 4, s.wear) : heroSprite(s.look, "idle", Math.floor(t * 3 + i));
+    g.globalAlpha = 0.4; disc(g, x, floor + 2, 12 - hop * 0.6, 2, "#000"); g.globalAlpha = 1; g.drawImage(spr.img, x - spr.fx, floor + 2 - hop - spr.fy);
+  });
+  for (let i = 0; i < 70; i++) { const fall = 14 + noise(i) * 16, y = o.calm ? noise(i * 3) * vh : (noise(i * 3) * vh + t * fall) % vh, x = noise(i * 7) * vw + Math.sin(t * 1.6 + i) * 5, flat = Math.sin(t * 5 + i) > 0; box(g, x, y, flat ? 3 : 1, flat ? 1 : 3, ["#ffd66e", "#5fe0a0", "#ff9c86", "#8fb8ff", "#e8a8ff"][i % 5]); }
+}
+
 /** O site fechado: a lua atravessa o céu em oito horas e o baú enche, um item de cada vez. */
 export function drawNight(g: G, vw: number, vh: number, t: number, o: { hours: number; items: number; open: boolean; calm: boolean }) {
   const floor = vh - 16, k = o.hours / 8;
