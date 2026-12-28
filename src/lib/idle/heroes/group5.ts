@@ -37,10 +37,12 @@ const sinclairRig: Rig = {
   hip: 17, sh: 27, w: 6.6, hw: 4.8, leg: 2.3, arm: 2.3, body: "#f4f2f0", sleeve: "#23202a", hand: "#f8f4f0", pants: "#23202a", shoe: "#7a4a2a",
   head: { rows: ["...tttttt..", "...tTtttt..", "...tTtttt..", "...tttttt..", "...pppppp..", ".tttttttttt", "..hhwwwww..", "..hwkkwkk..", "..hwwkwwk..", "..wwwwwww..", "..wwkkkkk..", "...wwrww..."], bare: ["...........", "...........", "...hhhhh...", "..hhhhhhh..", "..hhhhhhh..", "..hhhhhhh..", "..hhwwwww..", "..hwkkwkk..", "..hwwkwwk..", "..wwwwwww..", "..wwkkkkk..", "...wwrww..."], colors: { t: "#1f1c26", T: "#55506a", p: "#8a5ae0", h: "#17141c", w: "#f0ddd2", k: "#17141c", r: "#c8384a" } },
   near: [8, 5], far: [5, 10], aim: -0.4,
-  back: (b, p) => { const s = p.sway, f = p.flare; for (const d of [0, 5]) b.poly([[-6 + p.x + d, p.hip - 2], [-1 + p.x + d, p.hip - 2], [-5 + s + d - f, p.hip + 12], [-10 + s + d - f, p.hip + 9]], "#23202a"); },
   chest: (b, p) => { b.ball(2 + p.x, p.sh + 6, 5, 5, "#f8f6f4"); b.poly([[-7 + p.x, p.sh], [-2 + p.x, p.sh - 1], [-2 + p.x, p.hip], [-6 + p.x, p.hip]], "#23202a"); b.box(2 + p.x, p.sh + 4, 2, 2, "#e8b84a"); b.box(1 + p.x, p.sh, 4, 2, "#1f1c26"); },
-  front: (b, p) => b.poly([[-5 + p.x, p.sh + 4], [-9 + p.x, p.sh - 5], [-2 + p.x, p.sh - 1]], "#2f2b3a"),
   gun: wand,
+  cloak: {
+    back: (b, p) => { const s = p.sway, f = p.flare; for (const d of [0, 5]) b.poly([[-6 + p.x + d, p.hip - 2], [-1 + p.x + d, p.hip - 2], [-5 + s + d - f, p.hip + 12], [-10 + s + d - f, p.hip + 9]], "#23202a"); },
+    front: (b, p) => b.poly([[-5 + p.x, p.sh + 4], [-9 + p.x, p.sh - 5], [-2 + p.x, p.sh - 1]], "#2f2b3a"),
+  },
 };
 const HATS = ["..tttttttt..", "..tTtttttt..", "..tTtttttt..", "..tTtttttt..", "..tttttttt..", "..pppppppp..", "..pppppppp..", "tttttttttttt"], HATC = { t: "#1f1c26", T: "#6a6484", p: "#8a5ae0" };
 export const sinclair: HeroArt = hero({
@@ -62,12 +64,15 @@ const solomonRig: Rig = {
   hip: 15, sh: 25, w: 8.2, hw: 5.4, leg: 2.6, arm: 3.2, body: "#7ab0c8", sleeve: "#e8dfc8", hand: "#6a4032", pants: "#2f5a3e", shin: "#6a4032", shoe: "#8a4e36", shoeW: 5,
   head: { x: -1, rows: ["...WWwWWww...", ".wWWwWwwWww..", "wWwwWwwwwwww.", "wwWwwwwwwwwww", "wwwwwwwwwwww.", "wwwwwssssww..", ".wwsssssss...", ".wwsGGsGGs...", "..wsGkGGkG...", "..ssssssS....", "..sswwwws....", "...swwww.....", "....www......"], colors: { W: "#ffffff", w: "#dcd8d0", s: "#6a4032", S: "#8a5a46", G: "#c8b088", k: "#1a100c" } },
   near: [5, 9], far: [11, 4],
-  back: (b, p) => { const s = p.sway, f = p.flare; b.poly([[-9 + p.x, p.sh + 2], [7 + p.x, p.sh + 2], [9 + s, -5], [-14 + s - f, -4]], "#c8bfa8"); b.poly([[-13 + s - f, -9], [9 + s, -9], [9 + s, -5], [-14 + s - f, -4]], "#8f8c8a", true); },
-  low: (b, p) => { const s = p.sway; b.poly([[-9 + p.x, p.hip - 4], [-2 + p.x, p.hip - 4], [-5 + s, -6], [-14 + s - p.flare, -5]], "#e8dfc8"); b.poly([[-13 + s - p.flare, -10], [-5 + s, -10], [-5 + s, -6], [-14 + s - p.flare, -5]], "#8f8c8a", true); },
-  chest: (b, p) => { b.poly([[-9 + p.x, p.sh + 1], [-2 + p.x, p.sh - 1], [-2 + p.x, p.hip], [-9 + p.x, p.hip]], "#e8dfc8"); b.box(1 + p.x, p.sh + 5, 1, 6, "#4a7a92"); b.limb(-4 + p.x, p.sh + 1, 5 + p.x, p.sh + 1, 2.1, 2.1, "#d8c03a", true); b.box(2 + p.x, p.sh + 2, 4, 10, "#d8c03a"); for (const d of [-4, -1, 2]) b.box(d + p.x, p.sh, 1, 3, "#2f6a5a"); for (let i = 0; i < 3; i++) b.box(2 + p.x, p.sh + 4 + i * 3, 4, 1, "#2f6a5a"); },
+  chest: (b, p) => { b.box(1 + p.x, p.sh + 5, 1, 6, "#4a7a92"); b.limb(-4 + p.x, p.sh + 1, 5 + p.x, p.sh + 1, 2.1, 2.1, "#d8c03a", true); b.box(2 + p.x, p.sh + 2, 4, 10, "#d8c03a"); for (const d of [-4, -1, 2]) b.box(d + p.x, p.sh, 1, 3, "#2f6a5a"); for (let i = 0; i < 3; i++) b.box(2 + p.x, p.sh + 4 + i * 3, 4, 1, "#2f6a5a"); },
   // tabuleiro flutuante com peças
   front: (b, p) => { const x = 18 + p.x * 0.5, y = p.sh + 10 + (p.f % 4 > 1 ? 1 : 0); b.poly([[x - 8, y], [x + 5, y - 2], [x + 10, y + 2], [x - 4, y + 5]], "#8a5a34", true); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) b.box(x - 6 + i * 3 + j * 1.6, y - i * 0.4 + j * 1.3, 3, 1, (i + j) % 2 ? "#2f5a3e" : "#efe6d0"); if (p.tag !== "cast") { b.box(x - 3, y - 5, 2, 5, "#efe6d0"); b.box(x + 2, y - 6, 3, 5, "#4a5650"); b.box(x + 3, y - 7, 1, 1, JADE); b.box(x + 6, y - 4, 2, 4, "#efe6d0"); } },
   farItem: (b, x, y) => { b.ball(x, y, 2.4, 2.2, "#1f2a24"); b.box(x, y, 2, 1, JADE); },
+  cloak: {
+    chest: (b, p) => { b.poly([[-9 + p.x, p.sh + 1], [-2 + p.x, p.sh - 1], [-2 + p.x, p.hip], [-9 + p.x, p.hip]], "#e8dfc8"); },
+    back: (b, p) => { const s = p.sway, f = p.flare; b.poly([[-9 + p.x, p.sh + 2], [7 + p.x, p.sh + 2], [9 + s, -5], [-14 + s - f, -4]], "#c8bfa8"); b.poly([[-13 + s - f, -9], [9 + s, -9], [9 + s, -5], [-14 + s - f, -4]], "#8f8c8a", true); },
+    low: (b, p) => { const s = p.sway; b.poly([[-9 + p.x, p.hip - 4], [-2 + p.x, p.hip - 4], [-5 + s, -6], [-14 + s - p.flare, -5]], "#e8dfc8"); b.poly([[-13 + s - p.flare, -10], [-5 + s, -10], [-5 + s, -6], [-14 + s - p.flare, -5]], "#8f8c8a", true); },
+  },
 };
 const PAWN = ["..ww..", ".wwwd.", "..wd..", "..wd..", ".wwwd.", "wwwwwd"], BISHOP = ["..g...", "..wd..", ".wwwd.", ".wwwd.", "..wd..", "..wd..", ".wwwd.", "wwwwwd"];
 const QUEEN = ["....g....", "..g.g.g..", "..sgsgs..", "..sSsss..", "...sss...", "..sSssd..", "...Ssd...", "...Ssd...", "...Ssd...", "..sSssd..", "..sSssd..", ".sSssssd.", ".ggggggg.", ".sSssssd.", "sSsssssdd", "sssssssdd"], QC = { s: "#a8aca4", S: "#dfe2d8", d: "#6a7068", g: JADE };
@@ -157,9 +162,11 @@ const dynamoRig: Rig = {
   near: [13, 15], far: [10, 14], aim: 0,
   pack: (b, p) => { b.box(-16 + p.x, p.hip - 5, 7, 8, "#140d18"); b.box(-15 + p.x, p.hip - 4, 5, 6, "#8a5a32"); b.box(-14 + p.x, p.hip - 7, 4, 4, "#f4f0e4"); b.box(-13 + p.x, p.hip - 6, 2, 1, "#8a8794"); },
   chest: (b, p) => { const x = 1 + p.x, y = p.sh + 9; b.ball(x, y, 11, 9.6, "#4a74b4", true); b.ball(x + 5, y, 6, 6, "!#24407a"); b.ball(x + 5, y, 4.8, 4.8, "!#7ab0ec"); b.ball(x + 5, y, 3.4, 3.4, "!#1a2c58"); b.ball(x + 5, y, 2, 2, p.f % 2 ? "!#ffc04a" : "!#ff9a2a"); for (const [u, v] of [[-7, -3], [-8, 3], [8, -4]]) b.box(x + u, y + v, 2, 2, "#a8ccf0"); b.limb(x - 5, p.sh, x + 5, p.sh, 1.1, 1.1, "!#f09a3a"); /* jaqueta aberta: uma aba de cada lado do barril */ b.poly([[-12 + p.x, p.sh + 3], [-6 + p.x, p.sh - 1], [-4 + p.x, p.sh + 1], [-7 + p.x, p.sh + 9], [-5 + p.x, p.hip + 2], [-11 + p.x, p.hip + 4]], "#9a5232"); b.poly([[8 + p.x, p.sh], [12 + p.x, p.sh + 4], [13 + p.x, p.hip + 3], [10 + p.x, p.hip + 1], [11 + p.x, p.sh + 8]], "#7a3e26"); },
-  low: (b, p) => { b.poly([[-10 + p.x, p.sh + 1], [-5 + p.x, p.sh], [-7 + p.x, p.hip + 5], [-12 + p.sway, p.hip + 5]], "#8a5232"); },
   front: (b, p) => { const x = 2 + p.x, y = p.sh + 2; b.poly([[x, y], [x - 4, y - 1], [x - 4, y + 2]], "#7ad83a", true); b.poly([[x, y], [x + 4, y - 1], [x + 4, y + 2]], "#7ad83a", true); b.box(x - 1, y - 1, 2, 3, "#b8ff6a"); },
   gun: (b, x, y, a, p) => { if (p.tag !== "hole") dynGun(b, x, y, a); },
+  cloak: {
+    low: (b, p) => { b.poly([[-10 + p.x, p.sh + 1], [-5 + p.x, p.sh], [-7 + p.x, p.hip + 5], [-12 + p.sway, p.hip + 5]], "#8a5232"); },
+  },
 };
 export const dynamo: HeroArt = hero({
   rig: dynamoRig, tall: 36, wide: 13, muzzle: muzzleOf(dynamoRig, 10, [14, 14]), ...fire(dynamoRig, 3, 0.26, 0.24, 2), idle: [{ lean: -1 }, { lean: 0 }, { lean: 1 }, { lean: 0 }],
@@ -190,10 +197,13 @@ const ratRig: Rig = {
   near: [9, 8], far: [9, 8], grip: 9, aim: 0.05,
   back: (b, p) => { const s = p.sway * 1.5; b.limb(-6 + p.x, p.hip + 2, -17 + s, -3, 1.6, 1.3, "#e8a0a0", true); b.limb(-17 + s, -3, -28 + s, -5, 1.3, 0.9, "#e8a0a0", true); b.limb(-28 + s, -5, -31 + s, -11, 0.9, 0.5, "#d88a8a", true); if (p.f % 4 === 1 && !p.run) b.map(-26, -6, RAT[0], RATC); },
   packOver: true,
+  packCape: true,
   pack: (b, p) => { const s = p.sway * 1.5, f = p.flare; b.poly([[-9 + p.x, p.sh], [4 + p.x, p.sh - 1], [4 + p.x, p.hip + 5], [-1 + s, p.hip + 11], [-5 + s, p.hip + 7], [-9 + s - f, p.hip + 13], [-13 + s - f, p.hip + 8], [-18 + s - f, p.hip + 12], [-13 + p.x, p.sh + 8]], "#9a2436"); for (let i = 0; i < 3; i++) b.box(-12 + i * 3 + p.x, p.sh + 6 + i * 3, 3, 1, "#c04a50"); },
   chest: (b, p) => { b.ball(4 + p.x, p.sh + 8, 4.6, 6, "#d0c8c0"); belt(b, p, 6, "#5a3a24", "#d8804a"); },
-  front: (b, p) => { for (let i = 0; i < 5; i++) b.ball(-8 + i * 3 + p.x, p.sh + 2 + (i % 2), 2.6, 2.2, i % 2 ? "#e4e0dc" : "#f8f6f2"); },
   gun: (b, x, y, a, p) => { if (p.tag === "claw") { for (const v of [-2, 0, 2]) b.limb(...turned(x, y, a)(1, v), ...turned(x, y, a)(6, v), 0.8, 0.4, "!#fff0e0"); return; } if (p.tag === "call") return; ratGun(b, x, y, a); for (let i = 0; i < 5; i++) b.box(x + 4 - i, y + 5 + i + (p.f % 2), 2, 1, i % 2 ? "#ffd84a" : "#c8962a"); },
+  cloak: {
+    front: (b, p) => { for (let i = 0; i < 5; i++) b.ball(-8 + i * 3 + p.x, p.sh + 2 + (i % 2), 2.6, 2.2, i % 2 ? "#e4e0dc" : "#f8f6f2"); },
+  },
 };
 export const ratKing: HeroArt = grown(hero({
   rig: ratRig, tall: 38, wide: 14, muzzle: muzzleOf(ratRig, 20, [11, 6]), idle: [{ dy: 1 }, { dy: 1, head: [0, -1] }, { dy: 2 }, { dy: 2 }], ...fire(ratRig, 4, 0.2, 0.14, 1), close: swing({ tag: "claw", far: [4, 8] }),

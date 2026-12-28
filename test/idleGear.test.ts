@@ -30,6 +30,14 @@ describe("peça do herói sai quando a carta veste outra", () => {
   });
 });
 
+/** Quem tem capa, manto, casaco solto ou gola alta: sai quando a carta veste uma camisa, que senão ficaria embaixo. */
+const CAPE = ["Solomon", "Wraith", "Nurse Harrow", "Rat King", "Drifter", "Lady Geist", "Yamato", "Calico", "Infernus", "The Doorman", "Seven", "Sinclair", "Dynamo"];
+describe("camisa do equipamento tira a capa", () => {
+  it.each(ART_HEROES)("%s", (hero) => {
+    for (const set of SET_KEYS) for (const pose of ["idle", "run"] as const) expect(gone(hero, { kit: { chest: { set, rim: "#123456" } } }, pose) > 0, `${set}, ${pose}`).toBe(CAPE.includes(hero));
+  });
+});
+
 /** Quem não tem pé no chão para calçar bota: a Baba vai sentada no banco e a Vindicta flutua. */
 const BAREFOOT = ["Baba", "Vindicta"];
 describe("equipamento da mochila aparece no herói", () => {

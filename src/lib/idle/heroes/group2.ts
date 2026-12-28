@@ -231,8 +231,10 @@ const yamatoRig: Rig = {
   low: (b, p) => { const s = p.sway + p.flare * 0.4, y = p.hip; b.poly([[-5 + p.x, y - 2], [5 + p.x, y - 2], [11 + s, -2 + p.dy * 0.4], [-13 + s - p.flare, -2 + p.dy * 0.4]], "#3c48b8"); b.poly([[-12 + s - p.flare, -7], [10 + s, -7], [11 + s, -2 + p.dy * 0.4], [-13 + s - p.flare, -2 + p.dy * 0.4]], "#6a3ab0", true); for (const [t, u] of [[-3, -7], [0, -1], [3, 5]]) b.limb(t + p.x, y, u + s, -5 + p.dy * 0.4, 0.4, 0.4, "!#f0cc62"); },
   chest: (b, p) => { b.poly([[-1 + p.x, p.sh], [4 + p.x, p.sh], [1 + p.x, p.sh + 5]], "#f8f0ea", true); b.box(-5 + p.x, p.hip - 5, 11, 3, "#c83048"); b.box(-5 + p.x, p.hip - 2, 11, 2, "#1d1a28"); },
   // ombreira em lâminas
-  front: (b, p) => { for (let i = 0; i < 3; i++) b.poly([[-9 + p.x - i * 0.4, p.sh + i * 2.4], [-1 + p.x, p.sh - 1 + i * 2.4], [-1 + p.x, p.sh + 2 + i * 2.4], [-9 + p.x - i * 0.4, p.sh + 3 + i * 2.4]], i % 2 ? "#c8963a" : "#f0c84a"); },
   gun: (b, x, y, a, p) => { if (p.tag === "sheathed") { const q = turned(x, y, a); b.limb(...q(-6, 0), ...q(1, 0), 1.2, 1.2, "!#e8c04a"); b.limb(...q(2, 0), ...q(25, -3), 1.7, 1.3, "#5a2a8a", true); b.limb(...q(24, -3), ...q(26, -3), 1, 1, "!#e8c04a"); } else { katana(b, x, y, a); if (p.tag === "lit") { const q = turned(x, y, a); b.limb(...q(4, -1), ...q(27, -4), 1.9, 1.3, "!#8a5aff"); b.limb(...q(4, -1), ...q(27, -4), 0.7, 0.5, "!#ffffff"); } } },
+  cloak: {
+    front: (b, p) => { for (let i = 0; i < 3; i++) b.poly([[-9 + p.x - i * 0.4, p.sh + i * 2.4], [-1 + p.x, p.sh - 1 + i * 2.4], [-1 + p.x, p.sh + 2 + i * 2.4], [-9 + p.x - i * 0.4, p.sh + 3 + i * 2.4]], i % 2 ? "#c8963a" : "#f0c84a"); },
+  },
 };
 const rest: Pose = { tag: "sheathed" };
 const draw = (o: Pose = {}): Pose[] => ([{ ...rest, lean: 1, dy: 1 }, { ...rest, lean: 3, dy: 2, spread: 2 }, { near: [13, -2], aim: -0.25, lean: 5, spread: 5, flare: 3, far: [-4, 8] }, { near: [12, 1], aim: 0.05, lean: 5, spread: 5, flare: 2, far: [-4, 8] }, { near: [7, 6], aim: 0.9, lean: 2, spread: 2 }, rest] as Pose[]).map((q) => ({ ...q, ...o }));

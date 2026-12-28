@@ -25,7 +25,8 @@ Guia de como cada herói é desenhado e animado no jogo idle. Os 44 já estão n
 Quando a carta veste um chapéu ou uma peça de costas, a do herói sai. O traço quer dizer que ele não tem nada próprio ali, então nada sai. O teste `test/idleGear.test.ts` confere os 44.
 
 - **Sai:** o que ele carrega (`pack` no desenho), o chapéu e o que sobe da cabeça, como chifre e coque (`bare` e `cap`).
-- **Fica:** corpo, cabelo, rabo, casaco, capacete que faz as vezes do rosto (Paradox, Viscous, Dynamo) e o que está no quadril ou no ombro.
+- **Fica:** corpo, cabelo, rabo, casaco (menos com camisa, veja abaixo), capacete que faz as vezes do rosto (Paradox, Viscous, Dynamo) e o que está no quadril ou no ombro.
+- **Camisa do equipamento:** com ela, saem a capa, o manto, o casaco solto e a gola alta do herói (`cloak` e `packCape` no desenho), senão eles ficariam por cima dela: Calico, Dynamo, Drifter, Infernus, Lady Geist, Nurse Harrow, Rat King, Seven, Sinclair, Solomon, The Doorman, Wraith e Yamato.
 - **Peça nova por cima:** ela é desenhada na frente de trança, rabo e manto, senão sumiria.
 - **Equipamento da mochila:** aparece em todos. O chapéu do conjunto também tira o do herói; a arma vai presa nas costas no lugar do que ele já carrega, e some se a carta veste um cosmético de costas. Só a bota não tem onde entrar na Baba (sentada) e na Vindicta (flutua).
 - **Mo & Krill:** o chapéu vai no Krill e a peça das costas, no Mo.

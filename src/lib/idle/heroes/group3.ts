@@ -14,12 +14,15 @@ const calicoRig: Rig = {
   hip: 18, sh: 27, w: 6, hw: 4, leg: 2.3, arm: 2.2, body: "#5e3a96", sleeve: "#5e3a96", hand: "#c8a8e8", pants: "#242c50", shoe: "#8a4ac8", shoeW: 4,
   head: { rows: ["....hhh.....", "...hhHhh....", "...hhhhh....", "....ggg.....", "..hhhhhhh...", ".hhhhhhhhh..", ".hhsssssss..", ".hsWWWsWWW..", ".hsWwWsWwW..", ".gsWWWsWWWS.", ".g.sssssss..", "....srrrs...", ".....sss...."], bare: ["............", "............", "............", "...hhhhh....", "..hhhhhhh...", ".hhhhhhhhh..", ".hhsssssss..", ".hsWWWsWWW..", ".hsWwWsWwW..", ".gsWWWsWWWS.", ".g.sssssss..", "....srrrs...", ".....sss...."], colors: { h: "#1a1522", H: "#5a4e6c", g: "#f0c04a", s: "#5a3a34", S: "#7a5446", W: "#ffffff", w: "#c8d8f0", r: "#c84a5c" } },
   near: [9, 6], far: [4, 10], aim: 0.05,
-  back: (b, p) => { coat(b, p, { c: "#5e3a96", w: 6, len: 13, lining: "#c22a3e" }); if (p.tag !== "solo") { if (p.run) b.map(-31, -8, TROT[p.f % 2], CAT); else b.map(-26, -10, SIT, CAT); } },
-  low: (b, p) => coat(b, p, { c: "#5e3a96", w: 6, len: 13, open: 1 })(),
+  back: (b, p) => { if (p.tag !== "solo") { if (p.run) b.map(-31, -8, TROT[p.f % 2], CAT); else b.map(-26, -10, SIT, CAT); } },
   chest: (b, p) => { b.poly([[0 + p.x, p.sh], [5 + p.x, p.sh], [4 + p.x, p.hip], [0 + p.x, p.hip]], "#2a2040"); b.box(1 + p.x, p.sh + 1, 3, 1, "#f0c04a"); b.box(2 + p.x, p.sh + 4, 1, 1, "#f0c04a"); belt(b, p, 5, "#a878e8"); },
-  front: (b, p) => { b.poly([[-5 + p.x, p.sh + 3], [-9 + p.x, p.sh - 3], [-1 + p.x, p.sh]], "#7a50b8"); },
   farItem: (b, x, y) => { for (const v of [-1, 1]) b.limb(x + 1, y + v, x + 4, y + v * 1.6, 0.8, 0.5, "!#2a2436"); },
   gun: (b, x, y, a, p) => (p.tag === "claw" || p.tag === "solo" ? claws("#e8d8ff")(b, x, y, a) : metalArm(b, x, y, a)),
+  cloak: {
+    back: (b, p) => { coat(b, p, { c: "#5e3a96", w: 6, len: 13, lining: "#c22a3e" }); },
+    low: (b, p) => coat(b, p, { c: "#5e3a96", w: 6, len: 13, open: 1 })(),
+    front: (b, p) => { b.poly([[-5 + p.x, p.sh + 3], [-9 + p.x, p.sh - 3], [-1 + p.x, p.sh]], "#7a50b8"); },
+  },
 };
 const catRun = (b: Brush, f: number) => b.map(-9, -8, TROT[f % 2], { ...CAT, l: "#7a5a9a", L: "#a884c8", k: "#2a2036" });
 export const calico: HeroArt = hero({
@@ -44,6 +47,7 @@ const wraithRig: Rig = {
   cap: (b, p) => { const x = p.x, y = p.sh - 8, s = p.sway * 0.5; b.limb(x, y, x - 4 - s, y - 9, 1.1, 1.7, "#f02a98", true); b.limb(x - 4 - s, y - 9, x - 10 - s * 2, y - 13, 1.6, 0.6, "#f02a98", true); b.limb(x, y, x - 4 - s, y - 9, 0.4, 0.4, "!#ff9ad0"); b.limb(x - 4 - s, y - 9, x - 9 - s * 2, y - 12, 0.4, 0.4, "!#ff9ad0"); },
   near: [10, 5], far: [8, 6], grip: 9, aim: 0.06,
   // paletó risca de giz como capa
+  packCape: true,
   pack: (b, p) => { const s = p.sway, f = p.flare; b.poly([[-6 + p.x, p.sh - 1], [5 + p.x, p.sh - 1], [4 + p.x, p.hip + 8], [-13 + s - f, p.hip + 10], [-9 + p.x - f * 0.5, p.sh + 8]], "#c22a86"); b.poly([[-6 + p.x, p.sh - 1], [-1 + p.x, p.sh - 1], [-5 + p.x, p.hip + 4], [-13 + s - f, p.hip + 10], [-10 + p.x - f * 0.5, p.sh + 8]], "#1f1a28"); for (const d of [0, 3]) b.limb(-6 + d + p.x, p.sh + 1, -11 + d + s - f, p.hip + 8, 0.3, 0.3, "!#5a5068"); },
   chest: (b, p) => { b.box(-2 + p.x, p.sh + 1, 1, 9, "#3a2a48"); b.box(4 + p.x, p.sh + 1, 1, 9, "#3a2a48"); b.box(1 + p.x, p.sh, 3, 2, "#1a1622"); /* mão de verdade no bolso */ b.limb(-4 + p.x, p.sh + 4, -4 + p.x, p.hip + 1, 1.8, 1.5, "#f2eef8", true); belt(b, p, 4, "#1a1622"); },
   gun: (b, x, y, a, p) => { if (p.tag !== "free") tommy(b, x, y, a); },
@@ -133,8 +137,10 @@ const infernusRig: Rig = {
   // fogo no lugar do cabelo, atrás do chapéu
   back: (b, p) => { const w = p.f % 3, x = p.x, y = p.sh; b.poly([[-1 + x, y - 9], [-6 + x, y - 13 - w], [-7 + x, y - 9], [-13 + x, y - 11 + w], [-9 + x, y - 6], [-13 + x - w, y - 3], [-7 + x, y - 2], [-8 + x, y + 2], [-1 + x, y]], "#f0541a", true); b.poly([[-2 + x, y - 8], [-6 + x, y - 10 - w], [-7 + x, y - 7], [-10 + x, y - 7 + w], [-6 + x, y - 3], [-2 + x, y - 1]], "#ff9a2a"); b.poly([[-2 + x, y - 7], [-6 + x, y - 7 - w * 0.5], [-5 + x, y - 3], [-2 + x, y - 2]], "#ffe27a"); },
   chest: (b, p) => { b.box(0 + p.x, p.sh, 4, 9, "#d02a34"); b.box(-4 + p.x, p.sh + 1, 1, 8, "#2a2634"); belt(b, p, 5, "#4a2a1c", "#ffd23a"); b.box(-6 + p.x, p.hip + 1, 2, 5, "#4a9a6a"); b.box(3 + p.x, p.hip + 1, 3, 4, "#c9ced8"); },
-  front: (b, p) => { b.poly([[-7 + p.x, p.sh - 1], [-2 + p.x, p.sh - 1], [-3 + p.x, p.sh + 8], [-7 + p.x, p.sh + 7]], "#f4f0ea"); },
   farItem: (b, x, y, p) => { if (p.tag === "hot") { b.limb(x + 1, y - 1, x + 5, y - 1, 0.9, 0.7, "!#26305a"); b.ball(x + 6, y - 1, 1.8, 1.8, "#ffb03a"); } },
+  cloak: {
+    front: (b, p) => { b.poly([[-7 + p.x, p.sh - 1], [-2 + p.x, p.sh - 1], [-3 + p.x, p.sh + 8], [-7 + p.x, p.sh + 7]], "#f4f0ea"); },
+  },
 };
 const HOT = (k: number) => (c: string) => mix(c, "#ffb03a", k);
 export const infernus: HeroArt = hero({
@@ -220,12 +226,15 @@ const drifterRig: Rig = {
   // sombra da boina nos olhos, mechas pretas caindo no rosto e o sorriso largo com as presas
   head: { x: 3, y: 1, rows: ["...oooooo......", "..oOOooooo.....", ".oOOoooooooo...", ".oooooooooooo..", ".hhddddddddddd.", ".hhhDhDDhDDh...", ".hhDkkrDDkkrh..", ".hhsSssssSss...", ".hhssssssnnss..", "..hskwwwwwwks..", "..hsskwkkwkss..", "...ssskkkkss...", "....ssssss....."], bare: ["...............", "...hhhhhh......", "..hhHhhhhhh....", ".hhhhhhhhhhh...", ".hhhhhDDhDDh...", ".hhhDhDDhDDh...", ".hhDkkrDDkkrh..", ".hhsSssssSss...", ".hhssssssnnss..", "..hskwwwwwwks..", "..hsskwkkwkss..", "...ssskkkkss...", "....ssssss....."], colors: { o: "#565238", O: "#8a8658", d: "#2e2c22", h: "#1b1720", H: "#4a4258", D: "#8a7a86", s: "#d9c9c4", S: "#ffffff", n: "#c8b4b0", r: "#ff2a3a", k: "#2a1016", w: "#ffffff" } },
   near: [7, 15], far: [9, 14], aim: 1,
-  back: (b, p) => { b.poly([[-9 + p.x, p.sh + 1], [2 + p.x, p.sh], [4 + p.x, p.hip + 6], [-13 + p.sway - p.flare, p.hip + 9], [-10 + p.sway, p.hip + 4]], "#7a1c26"); },
-  low: (b, p) => { const s = p.sway; b.poly([[-7 + p.x, p.hip - 3], [-1 + p.x, p.hip - 3], [-4 + s, p.hip + 7], [-7 + s, p.hip + 5], [-11 + s - p.flare, p.hip + 8]], "#4e382c"); },
   chest: (b, p) => { b.poly([[0 + p.x, p.sh], [7 + p.x, p.sh + 1], [5 + p.x, p.hip], [1 + p.x, p.hip]], "#eee6dc"); b.box(3 + p.x, p.sh + 5, 3, 3, "#b8202c"); b.box(2 + p.x, p.sh + 9, 2, 2, "#b8202c"); },
-  front: (b, p) => { b.poly([[-5 + p.x, p.sh + 3], [-9 + p.x, p.sh - 6], [-2 + p.x, p.sh - 1], [4 + p.x, p.sh + 3], [1 + p.x, p.sh + 7]], "#c8242e"); b.box(-6 + p.x, p.sh - 2, 1, 4, "#ff6a6a"); if (p.tag) { b.box(p.x + 4, p.sh - 5, 2, 2, "#ff2a3a"); b.box(p.x + 8, p.sh - 5, 2, 2, "#ff2a3a"); } },
   // no escuro só os olhos aparecem
   gun: claws("#7a1420"), farItem: (b, x, y) => { for (const v of [-2, 0, 2]) b.limb(x + 1, y + v, x + 5, y + v + 1, 0.8, 0.4, "!#7a1420"); },
+  cloak: {
+    back: (b, p) => { b.poly([[-9 + p.x, p.sh + 1], [2 + p.x, p.sh], [4 + p.x, p.hip + 6], [-13 + p.sway - p.flare, p.hip + 9], [-10 + p.sway, p.hip + 4]], "#7a1c26"); },
+    low: (b, p) => { const s = p.sway; b.poly([[-7 + p.x, p.hip - 3], [-1 + p.x, p.hip - 3], [-4 + s, p.hip + 7], [-7 + s, p.hip + 5], [-11 + s - p.flare, p.hip + 8]], "#4e382c"); },
+    front: (b, p) => { b.poly([[-5 + p.x, p.sh + 3], [-9 + p.x, p.sh - 6], [-2 + p.x, p.sh - 1], [4 + p.x, p.sh + 3], [1 + p.x, p.sh + 7]], "#c8242e"); b.box(-6 + p.x, p.sh - 2, 1, 4, "#ff6a6a"); },
+  },
+  front: (b, p) => { if (p.tag) { b.box(p.x + 4, p.sh - 5, 2, 2, "#ff2a3a"); b.box(p.x + 8, p.sh - 5, 2, 2, "#ff2a3a"); } },
 };
 const night = (c: string) => (c === "#ff2a3a" ? "#ff4a5a" : mix(c, "#08040c", 0.86));
 const swipe: Pose[] = [{ near: [-4, 13], aim: 1.4, lean: -1, dy: 2 }, { near: [-8, 12], aim: 1.8, lean: -3, dy: 3, spread: 2 }, { near: [16, 0], aim: -0.4, lean: 5, spread: 5 }, { near: [10, -10], aim: -1.2, lean: 4, spread: 5, dy: -1 }, { near: [9, 6], aim: 0.5, lean: 2, spread: 2 }, {}];

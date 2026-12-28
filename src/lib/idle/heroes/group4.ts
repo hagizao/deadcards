@@ -142,8 +142,10 @@ const doormanRig: Rig = {
   near: [6, 9], far: [6, 9], aim: 0.9,
   chest: (b, p) => { for (let i = 0; i < 4; i++) { b.box(-1 + p.x, p.sh + 1 + i * 2, 1, 1, "#ffe08a"); b.box(4 + p.x, p.sh + 1 + i * 2, 1, 1, "#ffe08a"); } b.box(0 + p.x, p.sh + 2, 4, 1, GOLD); b.box(0 + p.x, p.sh + 6, 4, 1, GOLD); b.box(-1 + p.x, p.sh - 1, 5, 2, GOLD); b.box(-5 + p.x, p.hip - 1, 10, 1, GOLD); },
   low: (b, p) => { b.box(-3 + p.x * 0.4, p.hip + 1, 1, 13, GOLD); b.ball(-5 + p.x + p.sway, p.hip + 4, 2, 2, GOLD); b.box(-6 + p.x + p.sway, p.hip + 6, 1, 3, "#e8dcb8"); b.box(-4 + p.x + p.sway, p.hip + 6, 1, 4, "#e8dcb8"); },
-  front: (b, p) => { b.poly([[-10 + p.x, p.sh + 1], [-8 + p.x, p.sh - 2], [-2 + p.x, p.sh - 1], [-3 + p.x, p.sh + 2]], GOLD); for (let i = 0; i < 3; i++) b.box(-9 + i * 2 + p.x, p.sh + 2, 1, 2, "#fff0b0"); },
   gun: (b, x, y, a, p) => { if (p.tag === "bell") { b.box(x - 2, y - 4, 8, 1, "#2a2630"); b.poly([[x - 2, y - 4], [x - 1, y - 8], [x + 5, y - 8], [x + 6, y - 4]], GOLD); b.box(x + 1, y - 10, 2, 2, "#fff0b0"); } else if (p.tag !== "push") keyGun(b, x, y, a); },
+  cloak: {
+    front: (b, p) => { b.poly([[-10 + p.x, p.sh + 1], [-8 + p.x, p.sh - 2], [-2 + p.x, p.sh - 1], [-3 + p.x, p.sh + 2]], GOLD); for (let i = 0; i < 3; i++) b.box(-9 + i * 2 + p.x, p.sh + 2, 1, 2, "#fff0b0"); },
+  },
 };
 /** Carrinho de bagagem dourado do hotel: arco de latão, tapete vermelho e malas empilhadas. */
 function cart(g: CanvasRenderingContext2D, x: number, ground: number, spin: number, a = 1) {
@@ -182,12 +184,15 @@ const harrowRig: Rig = {
   head: { rows: ["..wwwwwww..", ".wwwwrwwww.", ".wwwrrrwww.", ".hwwwrwwwh.", "hhhzhhhhhh.", "hhzhhsssss.", "hhzhkkskks.", ".hhhkwskws.", ".hhsksskss.", "..hssssss..", "...ssrrs...", "....sss...."], bare: ["...........", "...hhhhh...", "..hhhhhhh..", ".hhhhhhhhh.", "hhhzhhhhhh.", "hhzhhsssss.", "hhzhkkskks.", ".hhhkwskws.", ".hhsksskss.", "..hssssss..", "...ssrrs...", "....sss...."], colors: { w: c.coat, r: "#d83048", h: c.hair, z: c.streak, s: "#f0e0dc", k: "#1a1420" } },
   near: [9, 5], far: [-4, 12], aim: 0.05,
   back: (b, p) => { b.ball(-4 + p.x - p.sway * 0.3, p.sh - 4, 4, 5, "#a83a26", true); b.ball(-5 + p.x - p.sway * 0.5, p.sh + 1, 2.8, 2.6, "#8a2c1c"); },
+  packCape: true,
   pack: (b, p) => { const s = p.sway, f = p.flare; b.poly([[-6 + p.x, p.sh], [5 + p.x, p.sh], [5 + s, p.hip + 11], [-13 + s - f, p.hip + 13]], c.lining); b.poly([[-6 + p.x, p.sh], [-2 + p.x, p.sh], [-6 + s, p.hip + 9], [-13 + s - f, p.hip + 13], [-10 + s - f * 0.5, p.sh + 9]], c.trim); /* gola altíssima */ b.poly([[-4 + p.x, p.sh + 3], [-13 + p.x, p.sh - 13], [-6 + p.x, p.sh - 8], [-3 + p.x, p.sh - 3]], c.trim); b.poly([[-4 + p.x, p.sh + 1], [-10 + p.x, p.sh - 9], [-6 + p.x, p.sh - 6]], c.lining, true); },
   low: (b, p) => { skirt(b, p, { c: c.coat, top: 4.6, w: 7, len: 11, hem: c.lining }); },
   chest: (b, p) => { b.box(-1 + p.x, p.sh, 5, 7, c.trim); b.box(1 + p.x, p.sh + 1, 1, 6, "#c9a45c"); belt(b, p, 4.6, "#6b4228"); },
-  front: (b, p) => { b.box(-6 + p.x, p.sh + 4, 4, 2, "#d83048"); b.poly([[3 + p.x, p.sh + 2], [10 + p.x, p.sh - 7], [8 + p.x, p.sh + 1]], c.trim); },
   farItem: (b, x, y) => { b.box(x - 6, y + 1, 12, 9, "#0e0a12"); b.box(x - 5, y + 2, 10, 7, "#2a2430"); b.box(x - 5, y + 2, 10, 1, "#5a5264"); b.box(x - 1, y + 4, 3, 3, GOLD); b.box(x - 2, y - 1, 4, 2, "#0e0a12"); },
   gun: (b, x, y, a, p) => { (p.tag === "cure" ? cure : sting)(b, x, y, a); if (p.tag === "cure" && p.f % 2) b.box(turned(x, y, a)(23, 0)[0], turned(x, y, a)(23, 0)[1] - 1, 2, 2, "#d0ffd8"); },
+  cloak: {
+    front: (b, p) => { b.box(-6 + p.x, p.sh + 4, 4, 2, "#d83048"); b.poly([[3 + p.x, p.sh + 2], [10 + p.x, p.sh - 7], [8 + p.x, p.sh + 1]], c.trim); },
+  },
 };
 const CURE = "#3ae06a";
 /** Mira para o alto, na direção dos aliados; cada disparo dá um tranco. */
@@ -220,9 +225,11 @@ const sevenRig: Rig = {
   back: (b, p) => { for (const [u, l] of [[-7, 13], [-5, 10]]) b.limb(u + p.x, p.sh + 4, u - 2 + p.sway - p.flare, p.sh + 4 + l, 0.6, 0.5, "!#c8482e"); },
   chest: (b, p) => { for (let i = 0; i < 3; i++) b.box(-5 + p.x, p.sh + 1 + i * 3, 11, 1, "#2a2832"); b.box(0 + p.x, p.sh + 3, 5, 4, "#e8e0c4"); b.box(1 + p.x, p.sh + 4, 3, 1, "#2a2832"); b.box(3 + p.x, p.sh + 5, 1, 1, "#2a2832"); b.limb(-4 + p.x, p.sh + 1, -2 + p.x, p.hip, 0.8, 0.8, "!#d83a34"); belt(b, p, 5, "#2a2832"); },
   low: (b, p) => { b.box(-6 + p.sway, -4, 2, 2, "#a8b0bf"); b.box(-9 + p.sway, -2, 2, 1, "#a8b0bf"); b.box(-11 + p.sway, -1, 2, 1, "#a8b0bf"); },
-  front: (b, p) => { b.ball(-6 + p.x, p.sh + 2, 4, 3.4, "#7a8a80", true); b.box(-8 + p.x, p.sh, 2, 1, "#e0f0e4"); },
   cap: (b, p) => { if (p.f % 4 === 1 || p.tag) { b.box(p.x - 1, p.sh - 11, 2, 1, "#ffffff"); b.box(p.x + 1, p.sh - 12, 2, 1, BOLT); b.box(p.x + 6, p.sh - 11, 2, 1, "#ffffff"); } },
   gun: (b, x, y, a, p) => { if (p.tag !== "storm") coilGun(b, x, y, a); },
+  cloak: {
+    front: (b, p) => { b.ball(-6 + p.x, p.sh + 2, 4, 3.4, "#7a8a80", true); b.box(-8 + p.x, p.sh, 2, 1, "#e0f0e4"); },
+  },
 };
 const bones = (c: string) => (c === "#ffe04a" ? "#ffffff" : mix(c, "#0a1a3a", 0.85));
 const storm = (i: number): Pose => ({ tag: "storm", near: [-10, -3 - (i % 2)], far: [11, -4 + (i % 2)], spread: -1, flare: 3, ...(i % 3 === 2 && { tint: bones }) });

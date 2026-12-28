@@ -1,6 +1,6 @@
 import { mix, turned, type Brush, type Pt } from "../brush";
 import { dyer, paletteOf } from "../dye";
-import { covered, loaded, onBack, onChest, onFoot, onHead, onShoulder, onSling } from "./gear";
+import { covered, loaded, onBack, onChest, onFoot, onHead, onShoulder, onSling, shirted } from "./gear";
 
 /**
  * Peças comuns dos heróis em pixel: o corpo articulado, as armas e os efeitos dos golpes.
@@ -74,10 +74,12 @@ export type Rig = {
   head: { rows: string[]; colors: Record<string, string>; x?: number; y?: number; /** A mesma cabeça sem o chapéu, o chifre ou o coque dela: entra quando a carta veste outro chapéu. */ bare?: string[] };
   /** Onde ficam as mãos paradas. */
   near: Pt; far: Pt; aim?: number;
-  /** `back` é corpo, cabelo, rabo e aba de casaco: fica sempre. */
+  /** `back` é corpo, cabelo, rabo e aba de casaco: fica sempre. O que é capa ou manto vai em `cloak`. */
   back?: Part; low?: Part; chest?: Part; hat?: Part; front?: Part;
   /** O que o herói carrega nas costas: sai quando a carta veste outra peça ali. `packOver` desenha por cima de `back`. */
-  pack?: Part; packOver?: boolean;
+  pack?: Part; packOver?: boolean; /** O `pack` é uma capa: sai também com a camisa. */ packCape?: boolean;
+  /** Capa, manto e gola solta, camada por camada: saem quando a carta veste uma camisa, senão ficariam por cima dela. */
+  cloak?: Partial<Record<"back" | "low" | "chest" | "front", Part>>;
   /** Parte do chapéu que passa do desenho da cabeça: sai junto com ele. */
   cap?: Part;
   /** Cachecol: sai só quando a carta veste outro. */
@@ -126,16 +128,16 @@ export function figure(b: Brush, rig: Rig, o: Pose) {
     b.limb(...fs, ...e, r.arm, r.arm * 0.86, shade); b.limb(...e, ...far, r.arm * 0.86, r.arm * 0.66, fore, forward && !grip);
     b.ball(far[0], far[1], r.arm * 0.72, r.arm * 0.72, mix(r.hand, "#170d2b", 0.12)); r.farItem?.(b, far[0], far[1], p);
   };
-  const worn = b.outfit?.wear, pack = loaded(worn) ? undefined : r.pack;
+  const worn = b.outfit?.wear, bare = shirted(worn), pack = loaded(worn) || (bare && r.packCape) ? undefined : r.pack, cloak = bare ? undefined : r.cloak;
   const spine = { x: p.x, sh: p.sh, hip: p.hip, w: r.w, sway: p.sway, flare: p.flare };
   if (worn) onSling(b, worn, spine);
-  on(true); if (!r.packOver) pack?.(b, p); r.back?.(b, p); if (r.packOver) pack?.(b, p); off();
+  on(true); if (!r.packOver) pack?.(b, p); cloak?.back?.(b, p); r.back?.(b, p); if (r.packOver) pack?.(b, p); off();
   // por cima do cabelo, do rabo e do casaco: senão a peça some atrás de quem tem trança ou manto
   if (worn) onBack(b, worn, spine);
   if (!forward) farArm();
   if (!r.noLegs) legs(b, r, p, o.phase ?? null, o.spread ?? 0, o.kick);
   b.poly([[-r.w + x, sh + 1], [-r.w * 0.5 + x, sh - 1], [r.w * 0.6 + x, sh - 1], [r.w + x, sh + 1], [r.hw + 1 + x * 0.7, hip + 2], [-r.hw - 1 + x * 0.7, hip + 2]], r.body);
-  on(true); r.low?.(b, p); r.chest?.(b, p); off();
+  on(true); cloak?.low?.(b, p); r.low?.(b, p); cloak?.chest?.(b, p); r.chest?.(b, p); off();
   if (worn) onChest(b, worn, { x, sh, hip, w: r.w, hw: r.hw, sway: p.sway * 0.5 });
   const [hx, hy] = o.head ?? [0, 0], h = r.head, rows = (covered(worn) && h.bare) || h.rows;
   const top = { ...p, x: x + hx + (h.x ?? 0), sh: sh + hy + (h.y ?? 0) };
@@ -148,7 +150,7 @@ export function figure(b: Brush, rig: Rig, o: Pose) {
   b.limb(...ns, ...e, r.arm, r.arm * 0.88, r.sleeve, true); b.limb(...e, ...near, r.arm * 0.88, r.arm * 0.68, r.fore ?? r.sleeve);
   b.ball(near[0], near[1], r.arm * 0.74, r.arm * 0.74, r.hand);
   if (worn) onShoulder(b, worn, ns[0], ns[1], r.arm);
-  on(true); if (worn?.back !== "scarf") r.neck?.(b, p); r.front?.(b, p); off();
+  on(true); if (worn?.back !== "scarf") r.neck?.(b, p); cloak?.front?.(b, p); r.front?.(b, p); off();
   b.flip = false; b.tint = null; b.upside = 0; b.lift = 0;
 }
 

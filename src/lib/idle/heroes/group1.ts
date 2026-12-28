@@ -216,9 +216,11 @@ const geistRig: Rig = {
   low: (b, p) => { b.poly([[-5 + p.x, p.hip - 2], [5 + p.x, p.hip - 2], [4 + p.sway, -3 + p.dy * 0.3], [-11 + p.sway - p.flare, -2 + p.dy * 0.3], [-9 + p.x * 0.5, p.hip + 5]], "#0f6a5a"); b.limb(-3 + p.x, p.hip + 3, -7 + p.sway, -4, 0.5, 0.5, "!#1f9c86"); },
   chest: (b, p) => { b.box(1 + p.x, p.sh, 5, 4, "#eec8ae"); b.box(3 + p.x, p.sh + 2, 2, 2, "#2fe08a"); belt(b, p, 5, "#0a5a3a"); },
   // estola de pele: grande, por cima dos ombros
-  front: (b, p) => { for (let i = 0; i < 7; i++) b.ball(-9 + i * 2.7 + p.x, p.sh + 3 - Math.sin((i / 6) * Math.PI) * 2.4 + (i > 4 ? 1 : 0), 3.3, 3, i % 2 ? "#5e3c2a" : "#734c36"); b.limb(-9 + p.x, p.sh + 4, -13 + p.x - p.sway, p.sh + 11, 2.4, 1.5, "#5e3c2a", true); for (let i = 0; i < 4; i++) b.box(-9 + i * 4 + p.x, p.sh + 1 + (i % 2) * 2, 2, 1, "#9a7050"); },
   farItem: (b, x, y, p) => { if (p.tag === "bomb") { b.ball(x + 3, y - 5, 4.6, 4.6, "#1f9a48"); b.ball(x + 3, y - 5, 2.8, 2.8, `!${NEON}`); b.box(x + 1, y - 8, 2, 2, "#f0fff4"); } b.ball(x, y, 2.6, 2.4, NEON); for (let i = -1; i < 2; i++) b.limb(x + 1, y + i, x + 6, y + i * 3 + (p.f % 2), 0.9, 0.5, `!${NEON}`); },
   gun: geistGun, reach: 14,
+  cloak: {
+    front: (b, p) => { for (let i = 0; i < 7; i++) b.ball(-9 + i * 2.7 + p.x, p.sh + 3 - Math.sin((i / 6) * Math.PI) * 2.4 + (i > 4 ? 1 : 0), 3.3, 3, i % 2 ? "#5e3c2a" : "#734c36"); b.limb(-9 + p.x, p.sh + 4, -13 + p.x - p.sway, p.sh + 11, 2.4, 1.5, "#5e3c2a", true); for (let i = 0; i < 4; i++) b.box(-9 + i * 4 + p.x, p.sh + 1 + (i % 2) * 2, 2, 1, "#9a7050"); },
+  },
 };
 geistRig.back = (b, p) => { if (p.far[0] < 12 + p.x) b.limb(4 + p.x, p.sh + 3, p.far[0], p.far[1], 2.4, 2, NEON); };
 export const ladyGeist: HeroArt = hero({
