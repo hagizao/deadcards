@@ -6,7 +6,7 @@ import { drawAura } from "../lib/idle/aura";
 import { castOf, firstTeam, skinOf } from "../lib/idle/cast";
 import type { CardFx, CardMount, PhotoFrame } from "../lib/idle/flair";
 import { FRAME_PAD, drawBg, drawFrame, drawFx, drawFxFront } from "../lib/idle/flairArt";
-import { drawMount } from "../lib/idle/flairMount";
+import { drawMount, type Outline } from "../lib/idle/flairMount";
 import type { AnyBg, Showcase, Title } from "../lib/idle/front";
 import { PLACES, spotLabel, spotOf, type SceneKey } from "../lib/idle/places";
 import { glow, type HeroSkin } from "../lib/idle/render";
@@ -44,11 +44,11 @@ export function ProfileBackdrop({ bg }: { bg: AnyBg }) {
     </div>
   );
 }
-/** O efeito e a moldura em volta da carta, em duas camadas: uma atrás e outra, com pouca coisa, por cima da borda. O pai precisa de `relative isolate`. */
-export function ProfileCardDress({ fx, mount }: { fx?: CardFx; mount?: CardMount }) {
+/** O efeito e a moldura em volta da carta, em duas camadas: uma atrás e outra, com pouca coisa, por cima da borda. As duas seguem o contorno da carta (`outline`). O pai precisa de `relative isolate`. */
+export function ProfileCardDress({ fx, mount, outline }: { fx?: CardFx; mount?: CardMount; outline: Outline }) {
   const gap = mount ? GAP.mount : GAP.fx, inset = mount ? "-inset-15" : "-inset-10";
-  const back = useCallback<Draw>((g, box, t, calm) => { const at = calm ? 2 : t; g.clearRect(0, 0, box.w, box.h); if (fx) drawFx(g, box.w, box.h, at, fx, gap); if (mount) drawMount(g, box.w, box.h, at, mount, gap); }, [fx, mount, gap]);
-  const over = useCallback<Draw>((g, box, t, calm) => { const at = calm ? 2 : t; g.clearRect(0, 0, box.w, box.h); if (mount) drawMount(g, box.w, box.h, at, mount, gap, true); if (fx) drawFxFront(g, box.w, box.h, at, fx, gap); }, [fx, mount, gap]);
+  const back = useCallback<Draw>((g, box, t, calm) => { const at = calm ? 2 : t; g.clearRect(0, 0, box.w, box.h); if (fx) drawFx(g, box.w, box.h, at, fx, gap, outline); if (mount) drawMount(g, box.w, box.h, at, mount, gap, false, outline); }, [fx, mount, gap, outline]);
+  const over = useCallback<Draw>((g, box, t, calm) => { const at = calm ? 2 : t; g.clearRect(0, 0, box.w, box.h); if (mount) drawMount(g, box.w, box.h, at, mount, gap, true, outline); if (fx) drawFxFront(g, box.w, box.h, at, fx, gap, outline); }, [fx, mount, gap, outline]);
   return <><span aria-hidden className={`pointer-events-none absolute -z-10 ${inset}`}><Scene draw={back} /></span><span aria-hidden className={`pointer-events-none absolute z-10 ${inset}`}><Scene draw={over} /></span></>;
 }
 /** A foto com a moldura em pixel por cima da borda dela. */
@@ -69,7 +69,7 @@ export function ProfileShowcase({ show, owner, onPlay, onEdit }: { show: Showcas
   if (!show && !owner) return null;
   const spot = show && spotOf(show.far), scene = spot ? PLACES[spot.place].scene : null;
   return (
-    <section aria-labelledby="profile-game-title" className="flex flex-col gap-4 border-t border-zinc-200/15 pt-6">
+    <section id="profile-game" aria-labelledby="profile-game-title" className="flex scroll-mt-24 flex-col gap-4 border-t border-zinc-200/15 pt-6">
       <h2 id="profile-game-title" className="font-display text-lg font-black text-area title-depth">{w.title}</h2>
       {show && spot && scene ? (
         <div className="pixel-panel grid font-pixel text-pixel text-dl-text md:grid-cols-[minmax(0,3fr)_minmax(16rem,2fr)]">

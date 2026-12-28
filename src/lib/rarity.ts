@@ -37,6 +37,8 @@ const SHAPES: Pt[][] = [
   [[0, 9], [4, 5.5], [12, 2.8], [24, 1.2], [38, 0.4], [50, 0], [62, 0.4], [76, 1.2], [88, 2.8], [96, 5.5], [100, 9], [100, 90], [56, 98.5], [50, 100], [44, 98.5], [0, 90]],
   rounded(22),
 ];
+/** O contorno da carta em % da largura e da altura, para o que é desenhado em volta dela. */
+export const cardOutline = (t: Tier): readonly (readonly [number, number])[] => SHAPES[t.lvl];
 const PAD = [2, 3, 3, 4, 5];
 const GLOW_R = [0, 4, 8, 12, 18];
 

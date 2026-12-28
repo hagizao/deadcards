@@ -13,7 +13,7 @@ import { useData } from "../lib/data";
 import { strings, useLocale, useT } from "../lib/i18n";
 import { STAT_ABBR } from "../lib/statNames";
 import { MAX_FAVORITES, PROFILE_ART_PATH, PROFILE_CARD_PATH, PROFILE_NAME_MAX, profilePlayer, profileUrl, summarizeCollection, type ProfileCard, type ProfileCardState, type ProfileLook, type PublicProfile } from "../lib/profile";
-import { FRAME_PRESETS, getCardTier } from "../lib/rarity";
+import { FRAME_PRESETS, cardOutline, getCardTier } from "../lib/rarity";
 import { useMyCards } from "../lib/myCards";
 import type { Player } from "../lib/types";
 import { STREAK_BADGE_MIN } from "../lib/daily";
@@ -191,7 +191,7 @@ export function Profile({ userId, onOpenCard, onRedeem, onLook, onPlay }: { user
       {card && (
         <div className={`max-w-full ${front.mount ? "py-11" : front.fx ? "py-5" : ""}`}>
         <div className="relative isolate w-fit max-w-full">
-          {(front.fx || front.mount) && <Suspense><ProfileCardDress fx={front.fx} mount={front.mount} /></Suspense>}
+          {tier && (front.fx || front.mount) && <Suspense><ProfileCardDress fx={front.fx} mount={front.mount} outline={cardOutline(tier)} /></Suspense>}
           <div ref={cardRef}><Card player={profilePlayer(card)} /></div>
         </div>
         </div>

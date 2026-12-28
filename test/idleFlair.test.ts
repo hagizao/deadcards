@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { shield } from "../src/lib/idle/flairMount";
+import { RARITY_TIERS, cardOutline } from "../src/lib/rarity";
 import { cleanSave, unfair } from "../src/lib/idle/fair";
 import { FLAIRS, FLAIR_POOL, LEGEND_BG, PLACE_BGS, TROPHIES, flairPrice, rollFlair } from "../src/lib/idle/flair";
 import { FLAIR_TEXT } from "../src/lib/idle/flairText";
@@ -139,5 +141,19 @@ describe("loja e servidor", () => {
     expect(unfair(old, { ...old, flair: [LEGEND_BG] }, 60, NOW)).not.toBeNull();
     const rich = { ...old, shards: FORGE.shards, iron: FORGE.iron };
     expect(unfair(rich, forgeBg(rich), 10, NOW)).toBeNull();
+  });
+});
+
+describe("moldura no formato da carta", () => {
+  it.each(RARITY_TIERS.map((t) => [t.key, t] as const))("%s: a moldura fica toda por fora da carta", (_, tier) => {
+    const w = 138, h = 183, gap = 20, card = cardOutline(tier), s = shield(w, h, gap, card);
+    for (const [x, y] of card) expect(s.wide(Math.min(gap + ((h - gap * 2) * y) / 100, h - gap - 0.01), 0) + 0.2).toBeGreaterThanOrEqual(Math.abs(((w - gap * 2) * (x - 50)) / 100));
+    // o miolo da moldura aparece em toda a volta, inclusive embaixo
+    expect(new Set(s.walk(5, 6).map((p) => p.side))).toEqual(new Set(["top", "right", "foot", "left"]));
+    for (const p of s.walk(5, 6)) expect(Math.abs(p.x - s.cx)).toBeGreaterThanOrEqual(s.wide(p.y, 0) - 0.01);
+  });
+  it("base reta na carta Initiate e ponta na Arcanist", () => {
+    const at = (key: string) => shield(138, 183, 20, cardOutline(RARITY_TIERS.find((t) => t.key === key)!));
+    expect(at("initiate").wide(162, 0)).toBeGreaterThan(40); expect(at("arcanist").wide(162, 0)).toBeLessThan(5);
   });
 });
