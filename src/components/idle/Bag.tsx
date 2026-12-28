@@ -14,6 +14,7 @@ import { rarityOf } from "../../lib/idle/view";
 import { BulkDialog, TidyUp } from "./BulkDialog";
 import { carry, holdStill } from "./drag";
 import { CELLS, ItemCell } from "./ItemCell";
+import { SHELF } from "./Collection";
 import { ItemSheet, Part } from "./ItemSheet";
 import { PackDialog } from "./PackDialog";
 import { PixelButton } from "./pixel";
@@ -85,7 +86,7 @@ export function Bag({ game, view, heroes, picked, wide, all, onAll, onPick }: { 
         </div>
       </div>
 
-      <div className={wide ? "grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,2.1fr)] gap-4 px-4 py-2" : "flex flex-col gap-4 p-4"}>
+      <div className={wide ? SHELF : "flex flex-col gap-4 p-4"}>
         <div className={wide ? "flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain p-1" : "contents"}>
         <h3 className="font-pixel text-pixel text-dl-text">{all ? t.store.everything : t.store.for(t.slots[slot])} ({shown.length})</h3>
         {shown.length > 0 && <ul className={CELLS} aria-label={all ? t.store.everything : t.store.for(t.slots[slot])}>

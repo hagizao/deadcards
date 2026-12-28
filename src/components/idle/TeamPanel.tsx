@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, type PointerEvent as ReactPointerEvent } from "react";
 import { STAT_KEYS } from "../../lib/cardKinds";
 import { useLabel } from "../../lib/cards";
 import { useT } from "../../lib/i18n";
@@ -37,12 +37,12 @@ export function TeamPanel({ game, heroes, skins, specials, view, picked, wide, o
   return (
     <section className={wide ? "grid shrink-0 grid-cols-3 gap-3" : "pixel-panel isolate flex min-w-0 flex-col gap-3 p-3 pixel-tan sm:p-4"} aria-label={t.team}>
       {!wide && <Texture still draw={cabinet} />}
-      {heroes.map((info, i) => <HeroRow key={i} game={game} info={info} skin={skins[i]} special={specials[i]} view={view} hero={i} wide={wide} picked={picked.hero === i ? picked.slot : null} onPick={(slot) => onPick({ hero: i, slot: slot ?? picked.slot })} onTree={() => onTree(i)} />)}
+      {heroes.map((info, i) => <HeroRow key={i} game={game} info={info} skin={skins[i]} special={specials[i]} view={view} hero={i} wide={wide} picked={picked.hero === i ? picked.slot : null} onPick={(slot) => onPick({ hero: i, slot: slot ?? picked.slot })} onSend={(to, slot) => onPick({ hero: to, slot })} onTree={() => onTree(i)} />)}
     </section>
   );
 }
 
-function HeroRow({ game, info, skin, special, view, hero, wide, picked, onPick, onTree }: { game: Game; wide?: boolean; info: HeroInfo; skin: HeroSkin; special: boolean; view: View; hero: number; picked: Pick["slot"] | null; onPick: (s?: Pick["slot"]) => void; onTree: () => void }) {
+function HeroRow({ game, info, skin, special, view, hero, wide, picked, onPick, onSend, onTree }: { /** Uma peça foi arrastada para outro herói. */ onSend: (to: number, slot: Pick["slot"]) => void; game: Game; wide?: boolean; info: HeroInfo; skin: HeroSkin; special: boolean; view: View; hero: number; picked: Pick["slot"] | null; onPick: (s?: Pick["slot"]) => void; onTree: () => void }) {
   const t = useT(IDLE);
   const role = useLabel();
   const names = useT(STAT_NAMES);
@@ -56,8 +56,10 @@ function HeroRow({ game, info, skin, special, view, hero, wide, picked, onPick, 
   /** Leva o item para outro herói ou de volta para o inventário. */
   const move = (slot: Slot, item: Item) => (to: Spot) => {
     empty((s) => { const off = unequip(s, hero, slot); return to === "bag" ? off : equip(off, to, item.uid); });
-    if (to !== "bag") onPick(slot);
+    if (to !== "bag") onSend(to, slot);
   };
+  /** O mesmo para joia e cosmético: sem destino, a peça volta para a coleção. */
+  const haul = (e: ReactPointerEvent<HTMLElement>, slot: JewelSlot | LookSlot, change: (s: Save, to?: number) => Save) => carry(e, { slot, can: (to) => to !== hero, drop: (to) => { empty((s) => change(s, to === "bag" ? undefined : to)); if (to !== "bag") onSend(to, slot); } });
   const slots = (
     <div className={`grid grid-cols-5 ${wide ? "gap-2" : picked ? "col-span-2 gap-2 sm:col-span-1" : "w-full gap-2 sm:w-auto sm:gap-1"}`}>
       {SLOTS.map((slot) => {
@@ -72,8 +74,8 @@ function HeroRow({ game, info, skin, special, view, hero, wide, picked, onPick, 
         );
       })}
       {whole && <>
-        {JEWEL_SLOTS.map((slot) => { const j = jewel(adorn?.[slot]); return <Adorn key={slot} on={picked === slot} place={t.jewelSlots[slot]} who={name} name={j && t.jewels[j.key]} tier={j && rankTier(j.rank).c} icon={j && jewelIcon(j)} shape={JEWEL_SHAPES[slot]} onClick={() => onPick(slot)} onTake={() => j && empty((s) => wearJewel(s, hero, slot))} />; })}
-        {LOOK_SLOTS.map((slot) => { const worn = cosmetic(look?.[slot] ?? ""); return <Adorn key={slot} on={picked === slot} place={t.lookSlots[slot]} who={name} name={worn && t.looks[worn.key]} tier={worn && lookTier(worn).c} icon={worn && lookIcon(worn)} shape={LOOK_SHAPES[slot]} onClick={() => onPick(slot)} onTake={() => worn && empty((s) => wearLook(s, hero, slot))} />; })}
+        {JEWEL_SLOTS.map((slot) => { const j = jewel(adorn?.[slot]); return <Adorn key={slot} on={picked === slot} place={t.jewelSlots[slot]} who={name} name={j && t.jewels[j.key]} tier={j && rankTier(j.rank).c} icon={j && jewelIcon(j)} shape={JEWEL_SHAPES[slot]} slot={slot} onClick={() => onPick(slot)} onTake={() => j && empty((s) => wearJewel(s, hero, slot))} onCarry={j && camp ? (e) => haul(e, slot, (s, to) => wearJewel(s, to ?? hero, slot, to === undefined ? undefined : j.key)) : undefined} />; })}
+        {LOOK_SLOTS.map((slot) => { const worn = cosmetic(look?.[slot] ?? ""); return <Adorn key={slot} on={picked === slot} place={t.lookSlots[slot]} who={name} name={worn && t.looks[worn.key]} tier={worn && lookTier(worn).c} icon={worn && lookIcon(worn)} shape={LOOK_SHAPES[slot]} slot={slot} onClick={() => onPick(slot)} onTake={() => worn && empty((s) => wearLook(s, hero, slot))} onCarry={worn && camp ? (e) => haul(e, slot, (s, to) => wearLook(s, to ?? hero, slot, to === undefined ? undefined : worn.key)) : undefined} />; })}
       </>}
     </div>
   );
@@ -148,10 +150,10 @@ export function Stand({ skin, down, legends = 0 }: { skin: HeroSkin; down: boole
 }
 
 /** Lugar de joia ou cosmético. O nome do lugar vai no balão e para o leitor de tela; vazio, mostra a sombra do que vai ali. */
-function Adorn({ on, place, who, name, tier, icon, shape, onClick, onTake }: { on: boolean; place: string; who: string; name?: string; tier?: string; icon?: string; shape: string; onClick: () => void; /** Dois cliques tiram a peça. */ onTake: () => void }) {
+function Adorn({ on, slot, place, who, name, tier, icon, shape, onClick, onTake, onCarry }: { slot: JewelSlot | LookSlot; /** Começa a arrastar a peça; sem ela, o lugar está vazio ou o time está lutando. */ onCarry?: (e: ReactPointerEvent<HTMLElement>) => void; on: boolean; place: string; who: string; name?: string; tier?: string; icon?: string; shape: string; onClick: () => void; /** Dois cliques tiram a peça. */ onTake: () => void }) {
   const t = useT(IDLE);
   return (
-    <button type="button" aria-pressed={on} aria-label={`${who}, ${place}: ${name ?? t.empty}`} title={name ? `${place}: ${name}` : place} onClick={onClick} onDoubleClick={onTake} className={`${slotBtn} ${on ? "bg-px-face" : ""}`}
+    <button type="button" aria-pressed={on} aria-label={`${who}, ${place}: ${name ?? t.empty}`} title={name ? `${place}: ${name}` : place} data-slot={slot} onClick={onClick} onDoubleClick={onTake} onPointerDown={onCarry} className={`${slotBtn} ${on ? "bg-px-face" : ""}`}
       {...slotFrame(tier, on)}>
       {icon ? <img src={icon} alt="" className={`size-11 max-w-none pixelated ${tier === LEGEND ? "pixel-float" : ""}`} /> : <svg viewBox="0 0 12 12" aria-hidden className="size-7 fill-px-rim" shapeRendering="crispEdges"><path d={shape} /></svg>}
     </button>

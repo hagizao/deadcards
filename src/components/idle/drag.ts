@@ -1,9 +1,8 @@
 import type { PointerEvent as ReactPointerEvent } from "react";
-import type { Slot } from "../../lib/idle/items";
 
-/** Onde o item pode cair: um herói, pelo número da vaga, ou a mochila. */
+/** Onde a peça pode cair: um herói, pelo número da vaga, ou de volta onde ficam as guardadas. */
 export type Spot = number | "bag";
-type Carry = { slot: Slot; can: (to: Spot) => boolean; drop: (to: Spot) => void };
+type Carry = { /** Espaço do herói que acende: equipamento, joia ou cosmético. */ slot: string; can: (to: Spot) => boolean; drop: (to: Spot) => void };
 
 let held = false;
 const stay = (m: TouchEvent) => { if (held && m.cancelable) m.preventDefault(); };
@@ -15,7 +14,7 @@ const SLACK = 6, HOLD = 260, EDGE = 70;
 const spotOf = (el: Element | null): [Element, Spot] | null => { const at = el?.closest("[data-drop]"); if (!at) return null; const v = at.getAttribute("data-drop")!; return [at, v === "bag" ? v : Number(v)]; };
 
 /**
- * Segurar e arrastar um item, com mouse ou dedo. A cópia que segue o ponteiro e o destaque dos lugares ficam fora do React:
+ * Segurar e arrastar uma peça, com mouse ou dedo. A cópia que segue o ponteiro e o destaque dos lugares ficam fora do React:
  * mudam a cada movimento, e a tela do time é cara de redesenhar.
  */
 export function carry(e: ReactPointerEvent<HTMLElement>, { slot, can, drop }: Carry) {
