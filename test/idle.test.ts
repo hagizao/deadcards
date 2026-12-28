@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { SEATS, createSim, focus, vanguard, heroPower, heroUnit, sceneOf, step, type HeroBuild, type Sim, type SimEvent } from "../src/lib/idle/engine";
 import { FAMILIES, SCENES, camp } from "../src/lib/idle/foes";
-import { BAR, BEAT, FORM, readTune, SCORE, TUNES } from "../src/lib/idle/music";
+import { BAR, BEAT, FORM, readTune, SCORE, scoreOf, TUNES } from "../src/lib/idle/music";
+import { RUN_BAR, RUN_BEAT, RUN_FORM, RUN_TUNES } from "../src/lib/idle/runMusic";
 import { parsePrefs } from "../src/lib/idle/prefs";
 import { itemPower, upgradeCost, activeSet, rand, rollBossLoot, rollRarity, rarityRank, type Gear, type Item } from "../src/lib/idle/items";
 import { Game } from "../src/lib/idle/game";
@@ -483,13 +484,19 @@ describe("jogo idle: relógio", () => {
     expect(SCORE.length).toBeGreaterThan(150);
     expect(SCORE.notes.every((n) => Number.isFinite(n.at + n.midi) && n.len > 0 && n.at < SCORE.length)).toBe(true);
     for (const text of Object.values(TUNES)) for (const bar of text.split("|")) expect(readTune(bar).reduce((n, [, , len]) => n + len, 0)).toBe(BAR);
+    const run = scoreOf("run");
+    expect(run.length).toBeCloseTo(RUN_FORM.reduce((n, p) => n + p.bars.split(" ").length, 0) * RUN_BAR * RUN_BEAT); expect(run.length).toBeGreaterThan(150);
+    expect(run.notes.every((n) => Number.isFinite(n.at + n.midi) && n.len > 0 && n.at < run.length)).toBe(true);
+    for (const text of Object.values(RUN_TUNES)) for (const bar of text.split("|")) expect(readTune(bar).reduce((n, [, , len]) => n + len, 0)).toBe(RUN_BAR);
   });
 
   it("ajustes estragados voltam ao padrão, e o volume fica entre 0 e 10", () => {
-    const base = { alert: true, taught: false, sound: true, volume: 5, music: true, musicVolume: 5, calm: false, folded: false };
+    const base = { alert: true, taught: false, sound: true, volume: 5, music: true, musicVolume: 5, runMusic: true, runVolume: 5, calm: false, folded: false };
     expect(parsePrefs(null)).toEqual(base);
     expect(parsePrefs("null")).toEqual(base);
-    expect(parsePrefs('{"sound":false,"volume":99,"musicVolume":-3,"calm":true}')).toEqual({ ...base, sound: false, volume: 10, musicVolume: 0, calm: true });
+    expect(parsePrefs('{"sound":false,"volume":99,"musicVolume":-3,"calm":true}')).toEqual({ ...base, sound: false, volume: 10, musicVolume: 0, runVolume: 0, calm: true });
+    // o ajuste de quando havia uma música só vale para as duas
+    expect(parsePrefs('{"music":false}')).toMatchObject({ music: false, runMusic: false }); expect(parsePrefs('{"music":false,"runMusic":true,"musicVolume":2,"runVolume":7}')).toMatchObject({ music: false, runMusic: true, musicVolume: 2, runVolume: 7 });
     expect(parsePrefs('{"volume":"x"}').volume).toBe(5);
   });
 

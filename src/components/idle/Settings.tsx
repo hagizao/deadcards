@@ -33,7 +33,7 @@ function Volume({ label, value, disabled, onChange }: { label: string; value: nu
 /** Ajustes do jogo: tela cheia, sons, música, efeitos e recomeçar. */
 export function Settings({ full, onFull, onReset, onTraining, onClose }: { full: boolean; onFull: () => void; onReset: () => void; /** Abre o treino da primeira visita de novo. */ onTraining: () => void; onClose: () => void }) {
   const t = useT(IDLE), s = t.settings, { again } = useT(TRAINING);
-  const { sound, volume, music, musicVolume, calm, alert } = usePrefs(), allowed = useNotifyPermission();
+  const { sound, volume, music, musicVolume, runMusic, runVolume, calm, alert } = usePrefs(), allowed = useNotifyPermission();
   return (
     <PixelDialog title={s.title} onClose={onClose}>
       {(close) => (
@@ -46,6 +46,8 @@ export function Settings({ full, onFull, onReset, onTraining, onClose }: { full:
           <Volume label={s.volume} value={volume} disabled={!sound} onChange={(v) => { setPrefs({ volume: v }); playSound("coin"); }} />
           <Switch label={s.music} on={music} text={music ? s.on : s.off} onChange={(on) => setPrefs({ music: on })} />
           <Volume label={s.musicVolume} value={musicVolume} disabled={!music} onChange={(v) => setPrefs({ musicVolume: v })} />
+          <Switch label={s.runMusic} on={runMusic} text={runMusic ? s.on : s.off} onChange={(on) => setPrefs({ runMusic: on })} />
+          <Volume label={s.runVolume} value={runVolume} disabled={!runMusic} onChange={(v) => setPrefs({ runVolume: v })} />
           <div className="flex flex-col gap-1">
             <Switch label={s.calm} on={calm} text={calm ? s.on : s.off} onChange={(on) => setPrefs({ calm: on })} />
             <p className="text-px-dim">{s.calmHint}</p>

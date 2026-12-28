@@ -86,10 +86,10 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
   useEffect(() => { sync.start(); return () => sync.stop(); }, [sync]);
   const cloud = useSyncExternalStore(sync.subscribe, sync.getState);
   const mini = useMini(t.title);
-  useMusic(!!mini.win);
   useFallAlert(game, t.alert);
-  const prefs = usePrefs(), loud = (prefs.sound && prefs.volume > 0) || (prefs.music && prefs.musicVolume > 0);
+  const prefs = usePrefs(), loud = (prefs.sound && prefs.volume > 0) || (prefs.music && prefs.musicVolume > 0) || (prefs.runMusic && prefs.runVolume > 0);
   const view = useSyncExternalStore(game.subscribe, game.getView);
+  useMusic(view.phase === "dead" ? "menu" : "run", !!mini.win);
   const { save } = view;
   const [picked, setPicked] = useState<Pick>({ hero: 0, slot: "weapon" });
   // a grade mostra tudo até a pessoa tocar num espaço do herói; aí, só o que serve nele
@@ -217,7 +217,7 @@ export function Idle({ onOpenCard }: { onOpenCard: (id: string) => void }) {
             <Mini win={mini.win}>
               <main className="relative h-dvh w-full bg-px-ink">
                 <Stage game={game} view={view} skins={skins} names={names} levels={levels} shares={shares} aside={false} full={false} mini />
-                <div className="absolute right-2 bottom-2 z-10 opacity-0 transition-opacity focus-within:opacity-100 hover:opacity-100 [main:hover>&]:opacity-100"><IconTab label={loud ? t.mini.mute : t.mini.sound} onClick={() => setPrefs({ sound: !loud, music: !loud })}><Speaker on={loud} /></IconTab></div>
+                <div className="absolute right-2 bottom-2 z-10 opacity-0 transition-opacity focus-within:opacity-100 hover:opacity-100 [main:hover>&]:opacity-100"><IconTab label={loud ? t.mini.mute : t.mini.sound} onClick={() => setPrefs({ sound: !loud, music: !loud, runMusic: !loud })}><Speaker on={loud} /></IconTab></div>
               </main>
             </Mini>
           </>

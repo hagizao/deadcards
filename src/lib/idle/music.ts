@@ -1,14 +1,15 @@
-import { getPrefs } from "./prefs";
+import { getPrefs, type Prefs } from "./prefs";
+import { writeRun } from "./runMusic";
 import { getAudio } from "./sound";
 
 /**
- * Música do jogo: uma valsa assombrada em ré menor, composta aqui e tocada por osciladores, sem arquivo.
+ * Música do menu: uma valsa assombrada em ré menor, composta aqui e tocada por osciladores, sem arquivo.
  * O piano começa quase sozinho, as cordas chegam, o coro e os tímpanos levam ao auge, e tudo volta ao piano.
  * São 96 compassos de três tempos (uns 2min50) que voltam ao começo sem emenda.
  */
 
 export const BEAT = 60 / 102, BAR = 3;
-type Voice = "piano" | "cello" | "strings" | "choir" | "horn" | "bell" | "drum" | "tick";
+export type Voice = "piano" | "cello" | "strings" | "choir" | "horn" | "bell" | "drum" | "tick" | "spic" | "bass" | "snare" | "hat";
 /** `at` e `len` em segundos; `midi` é a altura da nota. */
 export type Note = { voice: Voice; at: number; len: number; midi: number; gain: number };
 
@@ -87,6 +88,10 @@ function write(): { notes: Note[]; length: number } {
   return { notes: notes.sort((a, b) => a.at - b.at), length: bar * BAR * BEAT };
 }
 export const SCORE = write();
+export type Track = "menu" | "run";
+let runScore: ReturnType<typeof write> | undefined;
+/** A da run só é escrita quando toca pela primeira vez. */
+export const scoreOf = (track: Track) => (track === "menu" ? SCORE : (runScore ??= writeRun()));
 
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 let grain: AudioBuffer | undefined;
@@ -124,7 +129,7 @@ const strung = (a: BaseAudioContext) => {
 export function playNote(a: BaseAudioContext, to: AudioNode, n: Note, t: number) {
   const g = a.createGain(), side = a.createStereoPanner(), f = hz(n.midi), v = n.voice;
   // piano aberto do grave à esquerda para o agudo à direita, e o resto em volta dele
-  side.pan.value = v === "piano" ? Math.max(-0.5, Math.min(0.5, (n.midi - 62) / 45)) : { cello: 0.3, strings: -0.25, choir: 0.1, horn: 0.35, bell: -0.35, drum: 0, tick: 0.45 }[v];
+  side.pan.value = v === "piano" ? Math.max(-0.5, Math.min(0.5, (n.midi - 62) / 45)) : { cello: 0.3, strings: -0.25, choir: 0.1, horn: 0.35, bell: -0.35, drum: 0, tick: 0.45, spic: -0.2, bass: 0, snare: 0.08, hat: 0.3 }[v];
   g.connect(side).connect(to);
   g.gain.setValueAtTime(0.0001, t);
   /** Sopro e arco: entra devagar, segura e solta. */
@@ -162,38 +167,48 @@ export function playNote(a: BaseAudioContext, to: AudioNode, n: Note, t: number)
   } else if (v === "horn") { const end = bow(0.085, 0.12, 0.4), lp = filter("lowpass", 620, 1.2); osc("sawtooth", f, end, lp, 0.7); osc("sawtooth", f, end, lp, 0.4, -7); }
   else if (v === "bell") { const end = hit(0.075, n.len * 0.3, n.len * 1.4); for (const [m, l] of [[0.5, 0.7], [1, 1], [1.19, 0.6], [1.5, 0.35], [2.01, 0.45], [2.74, 0.16]]) osc("sine", f * m, end, g, l); }
   else if (v === "drum") { const end = hit(0.24, 0.2, 1.1), o = osc("sine", f * 1.25, end, g); o.frequency.exponentialRampToValueAtTime(f, t + 0.07); osc("sine", f * 1.5, end, g, 0.3); puff(filter("lowpass", 260, 0.7, 0.9), 0.12); }
+  else if (v === "spic") { const end = hit(0.12, 0.06, 0.38), lp = filter("lowpass", 900 + n.gain * 1500, 1); lp.frequency.setTargetAtTime(500, t, 0.07); osc("sawtooth", f, end, lp, 0.6, -5); osc("sawtooth", f, end, lp, 0.5, 6); }
+  else if (v === "bass") { const end = hit(0.15, 0.13, 0.7), lp = filter("lowpass", 700, 2); lp.frequency.setTargetAtTime(160, t, 0.08); osc("sawtooth", f, end, lp, 0.55); osc("sine", f, end, g, 0.75); }
+  else if (v === "snare") { hit(0.26, 0.055, 0.42); puff(filter("bandpass", 1500, 0.6, 1.5), 0.3); osc("triangle", 185, t + 0.12, g, 0.5); }
+  else if (v === "hat") { hit(0.15, 0.025, 0.18); puff(filter("highpass", 6500, 0.7, 1.2), 0.12); }
   else { hit(0.16, 0.018, 0.12); puff(filter("bandpass", hz(n.midi + 28), 6, 2.4), 0.1); osc("sine", hz(n.midi + 12), t + 0.08, g, 0.3); }
 }
 
 const AHEAD = 1.2;
-let bus: GainNode | undefined, timer = 0;
-/** Volume de 0 a 10, na mesma curva dos sons. */
-export const setMusicVolume = (volume: number) => { if (bus) bus.gain.setTargetAtTime((volume / 10) ** 2 * 1.15, bus.context.currentTime, 0.06); };
-export function stopMusic() {
+let playing: { track: Track; bus: GainNode } | undefined, timer = 0;
+/** Volume de cada música, de 0 a 10, ou zero se ela está desligada. */
+export const levelOf = (p: Prefs, track: Track) => (track === "menu" ? (p.music ? p.musicVolume : 0) : p.runMusic ? p.runVolume : 0);
+/** Volume da música que está tocando, na mesma curva dos sons. */
+export const setMusicVolume = (volume: number) => { if (playing) playing.bus.gain.setTargetAtTime((volume / 10) ** 2 * 1.15, playing.bus.context.currentTime, 0.06); };
+/** `slow` quando outra música vem logo depois: uma some enquanto a outra entra. */
+export function stopMusic(slow = false) {
   clearInterval(timer);
-  const old = bus;
-  bus = undefined;
+  const old = playing?.bus;
+  playing = undefined;
   if (!old) return;
   // some em um instante, em vez de cortar no meio da nota
-  old.gain.setTargetAtTime(0, old.context.currentTime, 0.08);
-  setTimeout(() => old.disconnect(), 600);
+  old.gain.setTargetAtTime(0, old.context.currentTime, slow ? 0.45 : 0.08);
+  setTimeout(() => old.disconnect(), slow ? 2600 : 600);
 }
 /** Começa do início e repete até `stopMusic`. As notas são marcadas um pouco antes da hora, então um quadro lento não atrasa a música. */
-export function startMusic() {
+export function startMusic(track: Track) {
   const a = getAudio();
-  if (!a || bus) return;
-  bus = a.createGain();
+  if (!a || playing?.track === track) return;
+  const change = !!playing, { notes, length } = scoreOf(track);
+  if (change) stopMusic(true);
+  const bus = a.createGain();
+  playing = { track, bus };
   bus.gain.value = 0;
   bus.connect(a.destination);
-  setMusicVolume(getPrefs().musicVolume);
-  let zero = a.currentTime + 0.15, i = 0;
+  setMusicVolume(levelOf(getPrefs(), track));
+  let zero = a.currentTime + (change ? 0.7 : 0.15), i = 0;
   const to = hall(a, bus), fill = () => {
     // aba travada por muito tempo: retoma daqui em vez de despejar as notas atrasadas de uma vez
-    const late = a.currentTime - (zero + SCORE.notes[i].at);
+    const late = a.currentTime - (zero + notes[i].at);
     if (late > 0.3) zero += late + 0.1;
-    while (zero + SCORE.notes[i].at < a.currentTime + AHEAD) {
-      playNote(a, to, SCORE.notes[i], zero + SCORE.notes[i].at);
-      if (++i === SCORE.notes.length) { i = 0; zero += SCORE.length; }
+    while (zero + notes[i].at < a.currentTime + AHEAD) {
+      playNote(a, to, notes[i], zero + notes[i].at);
+      if (++i === notes.length) { i = 0; zero += length; }
     }
   };
   fill();
