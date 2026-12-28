@@ -100,9 +100,22 @@ export const canForgeBg = (s: Save) => !hasFlair(s, LEGEND_BG) && (s.shards ?? 0
 export const forgeBg = (s: Save): Save => (canForgeBg(s) ? addFlair({ ...s, shards: s.shards! - FORGE.shards, iron: s.iron! - FORGE.iron }, LEGEND_BG) : s);
 
 /** O que o perfil público mostra do jogo. Só isto sai do servidor: o resto do save é da pessoa. */
-export type Showcase = { far: number; level: number; team: string[]; gear: Save["gear"]; worn?: Save["worn"]; front: Front; marks: { key: Mark; value: number }[] };
+export type Showcase = { far: number; level: number; team: string[]; gear: Save["gear"]; worn?: Save["worn"]; front: Front; marks: { key: Mark; value: number }[]; feats: Feats };
+/** Os números das conquistas do perfil (lib/achievements.ts). */
+export type Feats = Record<"waves" | "places" | "endless" | "level" | "bosses" | "kills" | "hunts" | "chests" | "contracts" | "looks", number>;
+/** Quantos locais tem a jornada. */
+export const JOURNEY = PARK + 1;
+export const featsOf = (s: Save): Feats => {
+  const far = s.far ?? 0, n = (k: "bosses" | "kills" | "hunts" | "chests" | "contracts") => s.life?.[k] ?? 0;
+  return {
+    waves: far, places: far >= FINISHED ? JOURNEY : spotOf(far).place, endless: s.endless ?? 0,
+    // o nível volta para 1 no recomeço: vale o maior degrau já recebido
+    level: Math.max(markValue(s, "level"), MARK_STEPS.level[(s.marks?.level ?? 0) - 1] ?? 0, Object.values(s.cards ?? {}).some((c) => (c.again ?? 0) > 0) ? 50 : 0),
+    bosses: n("bosses"), kills: n("kills"), hunts: n("hunts"), chests: n("chests"), contracts: n("contracts"), looks: s.looks?.length ?? 0,
+  };
+};
 export function showcaseOf(s: Save): Showcase | null {
   if (!s.far) return null;
   const plain = (g: Save["gear"][number]) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, { uid: 0, def: i.def, rarity: i.rarity, wave: 1, lvl: 0 }]));
-  return { far: s.far, level: markValue(s, "level"), team: s.team, gear: s.gear.map(plain), ...(s.worn && { worn: s.worn }), front: s.front ?? {}, marks: shownMarks(s).map((key) => ({ key, value: markValue(s, key) })) };
+  return { far: s.far, level: markValue(s, "level"), team: s.team, gear: s.gear.map(plain), ...(s.worn && { worn: s.worn }), front: s.front ?? {}, marks: shownMarks(s).map((key) => ({ key, value: markValue(s, key) })), feats: featsOf(s) };
 }

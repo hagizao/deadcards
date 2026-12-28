@@ -87,7 +87,7 @@ describe("perfil público: o que vem do Cards Game", () => {
     expect((await put(cookie, save, null, "rev-00000001")).status).toBe(200);
     const { idle } = await profile(userId);
     expect(idle).toMatchObject({ far: 60, team: ["p1"], front: { fx: "dust" } });
-    expect(Object.keys(idle as object).sort()).toEqual(["far", "front", "gear", "level", "marks", "team"]);
+    expect(Object.keys(idle as object).sort()).toEqual(["far", "feats", "front", "gear", "level", "marks", "team"]);
     expect((idle as { front: object }).front).not.toHaveProperty("frame");
   });
 });

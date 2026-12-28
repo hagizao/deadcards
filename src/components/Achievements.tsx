@@ -1,13 +1,15 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
-import { ACHIEVEMENT_RARITIES, achievementsFor, type Achievement, type AchievementId, type AchievementRarity } from "../lib/achievements";
+import { ACHIEVEMENT_RARITIES, achievementsFor, isGame, type Achievement, type AchievementId, type AchievementRarity } from "../lib/achievements";
 import { useData } from "../lib/data";
-import { strings, useT } from "../lib/i18n";
+import { strings, useLocale, useT } from "../lib/i18n";
 import { MAX_FAVORITES } from "../lib/profile";
+import type { Feats } from "../lib/idle/front";
 import { easeOut, pill } from "../lib/ui";
 import { cascade, useSettled } from "../lib/motion";
 import { FillBar } from "./Motion";
 import { Icon } from "./Icon";
+import { PixelApple } from "./PixelApple";
 
 type Text = { title: string; desc: (goal: number) => string };
 type Texts = {
@@ -49,6 +51,20 @@ const S = strings<Texts>({
       "streak-7": { title: "Semana firme", desc: (g) => `Resgate o prêmio diário em ${g} dias.` },
       "streak-30": { title: "Mês inteiro", desc: (g) => `Resgate o prêmio diário em ${g} dias.` },
       "cycles-3": { title: "Ciclo de ferro", desc: (g) => `Complete ${g} ciclos do resgate diário.` },
+      "game-waves": { title: "Uma volta no quarteirão", desc: (g) => `Vença ${g} ondas no Cards Game.` },
+      "game-bosses": { title: "Tamanho não é documento", desc: (g) => `Derrote ${g} chefões no Cards Game.` },
+      "game-level-10": { title: "Pegando o jeito", desc: (g) => `Leve uma carta ao nível ${g} no Cards Game.` },
+      "game-place-1": { title: "Próxima parada", desc: () => "Vença o primeiro local da jornada." },
+      "game-kills": { title: "Limpeza noturna", desc: (g) => `Derrote ${g.toLocaleString("pt-BR")} inimigos no Cards Game.` },
+      "game-contracts": { title: "Trato é trato", desc: (g) => `Cumpra ${g} contratos do dia no Cards Game.` },
+      "game-level-50": { title: "Calo na mão", desc: (g) => `Leve uma carta ao nível ${g} no Cards Game.` },
+      "game-place-5": { title: "Meia cidade", desc: (g) => `Vença ${g} locais da jornada.` },
+      "game-hunt": { title: "Troféu da semana", desc: () => "Derrote o chefão da semana no Cards Game." },
+      "game-chests": { title: "Caçador de baús", desc: (g) => `Abra o Baú de Aventura ${g} vezes.` },
+      "game-looks": { title: "Bem-vestido", desc: (g) => `Junte ${g} cosméticos no Cards Game.` },
+      "game-journey": { title: "A cidade é sua", desc: (g) => `Vença os ${g} locais da jornada.` },
+      "game-level-100": { title: "No topo", desc: (g) => `Leve uma carta ao nível ${g} no Cards Game.` },
+      "game-endless": { title: "Noite sem fim", desc: (g) => `Chegue à onda ${g} do infinito.` },
     },
   },
   en: {
@@ -84,6 +100,20 @@ const S = strings<Texts>({
       "streak-7": { title: "Steady week", desc: (g) => `Claim the daily reward on ${g} days.` },
       "streak-30": { title: "Whole month", desc: (g) => `Claim the daily reward on ${g} days.` },
       "cycles-3": { title: "Iron cycle", desc: (g) => `Complete ${g} daily reward cycles.` },
+      "game-waves": { title: "Around the block", desc: (g) => `Clear ${g} waves in the Cards Game.` },
+      "game-bosses": { title: "Size doesn't matter", desc: (g) => `Beat ${g} bosses in the Cards Game.` },
+      "game-level-10": { title: "Getting the hang of it", desc: (g) => `Take a card to level ${g} in the Cards Game.` },
+      "game-place-1": { title: "Next stop", desc: () => "Clear the first place of the journey." },
+      "game-kills": { title: "Night cleaning", desc: (g) => `Take down ${g.toLocaleString("en-US")} enemies in the Cards Game.` },
+      "game-contracts": { title: "A deal is a deal", desc: (g) => `Finish ${g} daily contracts in the Cards Game.` },
+      "game-level-50": { title: "Seasoned hands", desc: (g) => `Take a card to level ${g} in the Cards Game.` },
+      "game-place-5": { title: "Half the city", desc: (g) => `Clear ${g} places of the journey.` },
+      "game-hunt": { title: "Trophy of the week", desc: () => "Beat the weekly boss in the Cards Game." },
+      "game-chests": { title: "Chest hunter", desc: (g) => `Open the Adventure Chest ${g} times.` },
+      "game-looks": { title: "Well dressed", desc: (g) => `Collect ${g} cosmetics in the Cards Game.` },
+      "game-journey": { title: "The city is yours", desc: (g) => `Clear all ${g} places of the journey.` },
+      "game-level-100": { title: "At the top", desc: (g) => `Take a card to level ${g} in the Cards Game.` },
+      "game-endless": { title: "Endless night", desc: (g) => `Reach wave ${g} in endless mode.` },
     },
   },
   es: {
@@ -119,6 +149,20 @@ const S = strings<Texts>({
       "streak-7": { title: "Semana firme", desc: (g) => `Reclama la recompensa diaria en ${g} días.` },
       "streak-30": { title: "Mes entero", desc: (g) => `Reclama la recompensa diaria en ${g} días.` },
       "cycles-3": { title: "Ciclo de hierro", desc: (g) => `Completa ${g} ciclos de la recompensa diaria.` },
+      "game-waves": { title: "Una vuelta a la manzana", desc: (g) => `Vence ${g} oleadas en el Cards Game.` },
+      "game-bosses": { title: "El tamaño no importa", desc: (g) => `Derrota a ${g} jefes en el Cards Game.` },
+      "game-level-10": { title: "Tomándole la mano", desc: (g) => `Lleva una carta al nivel ${g} en el Cards Game.` },
+      "game-place-1": { title: "Próxima parada", desc: () => "Vence el primer lugar del viaje." },
+      "game-kills": { title: "Limpieza nocturna", desc: (g) => `Derrota a ${g.toLocaleString("es-419")} enemigos en el Cards Game.` },
+      "game-contracts": { title: "Trato hecho", desc: (g) => `Cumple ${g} contratos del día en el Cards Game.` },
+      "game-level-50": { title: "Manos con oficio", desc: (g) => `Lleva una carta al nivel ${g} en el Cards Game.` },
+      "game-place-5": { title: "Media ciudad", desc: (g) => `Vence ${g} lugares del viaje.` },
+      "game-hunt": { title: "Trofeo de la semana", desc: () => "Derrota al jefe de la semana en el Cards Game." },
+      "game-chests": { title: "Cazador de cofres", desc: (g) => `Abre el Cofre de Aventura ${g} veces.` },
+      "game-looks": { title: "Bien vestido", desc: (g) => `Reúne ${g} cosméticos en el Cards Game.` },
+      "game-journey": { title: "La ciudad es tuya", desc: (g) => `Vence los ${g} lugares del viaje.` },
+      "game-level-100": { title: "En la cima", desc: (g) => `Lleva una carta al nivel ${g} en el Cards Game.` },
+      "game-endless": { title: "Noche sin fin", desc: (g) => `Llega a la oleada ${g} del infinito.` },
     },
   },
 });
@@ -134,12 +178,12 @@ const COLLAPSED_SMALL = 4;
 const RANK: Record<AchievementRarity, number> = { bronze: 0, silver: 1, gold: 2, diamond: 3 };
 
 /** `seenKey`: só no seu perfil. Guarda no navegador as conquistas já vistas para destacar as que acabaram de sair. */
-export function Achievements({ ids, profileCard, favorites, streak, collapsible = false, seenKey }: { ids: string[]; profileCard: boolean; favorites: number; streak?: { best: number; cycles: number }; collapsible?: boolean; seenKey?: string }) {
+export function Achievements({ ids, profileCard, favorites, streak, game, collapsible = false, seenKey }: { /** Números do Cards Game; sem eles, a pessoa ainda não jogou. */ game?: Feats; ids: string[]; profileCard: boolean; favorites: number; streak?: { best: number; cycles: number }; collapsible?: boolean; seenKey?: string }) {
   const t = useT(S);
   const { players, teams } = useData();
-  const [rarity, setRarity] = useState<AchievementRarity>();
+  const [rarity, setRarity] = useState<AchievementRarity | "game">();
   const [open, setOpen] = useState(!collapsible);
-  const all = achievementsFor(players, teams, ids, { profileCard, favorites: Math.min(favorites, MAX_FAVORITES), streakBest: streak?.best, cycles: streak?.cycles });
+  const all = achievementsFor(players, teams, ids, { profileCard, favorites: Math.min(favorites, MAX_FAVORITES), streakBest: streak?.best, cycles: streak?.cycles, game });
   const done = all.filter((a) => a.done).length;
   // conta nova (nada desbloqueado): só as próximas 3, em vez de uma parede de zeros
   const cap = done === 0 ? 3 : COLLAPSED;
@@ -163,7 +207,7 @@ export function Achievements({ ids, profileCard, favorites, streak, collapsible 
   const mine = players.filter((p) => owned.has(p.id)).length;
   const pct = players.length ? Math.round((mine / players.length) * 100) : 0;
   // desbloqueadas primeiro (as mais raras na frente); depois as mais perto de sair
-  const shown = all.filter((a) => !rarity || a.rarity === rarity)
+  const shown = all.filter((a) => !rarity || (rarity === "game" ? isGame(a.id) : a.rarity === rarity))
     .map((a, i) => ({ a, i }))
     .sort((x, y) => Number(y.a.done) - Number(x.a.done)
       || (x.a.done ? RANK[y.a.rarity] - RANK[x.a.rarity] : y.a.value / y.a.goal - x.a.value / x.a.goal)
@@ -197,6 +241,11 @@ export function Achievements({ ids, profileCard, favorites, streak, collapsible 
             </button>
           );
         })}
+        <button type="button" aria-pressed={rarity === "game"} onClick={() => setRarity(rarity === "game" ? undefined : "game")} className={pill(rarity === "game")}>
+          <PixelApple className="size-4" />
+          Cards Game
+          <span className="tabular-nums opacity-70">{all.filter((a) => isGame(a.id) && a.done).length}/{all.filter((a) => isGame(a.id)).length}</span>
+        </button>
       </div>
       <ul id="achievements-list" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <AnimatePresence initial={false} mode="popLayout">
@@ -216,7 +265,7 @@ export function Achievements({ ids, profileCard, favorites, streak, collapsible 
 }
 
 function AchievementTile({ a, t, hide, fresh, delay }: { a: Achievement; t: Texts; hide: boolean; fresh: boolean; delay: number }) {
-  const text = t.items[a.id];
+  const text = t.items[a.id], locale = useLocale();
   const pct = Math.round((a.value / a.goal) * 100);
   return (
     <motion.li
@@ -231,7 +280,7 @@ function AchievementTile({ a, t, hide, fresh, delay }: { a: Achievement; t: Text
       {/* insígnia art déco: placa escalonada com a moldura no metal da raridade */}
       <span className={`ach-medal relative flex size-12 shrink-0 items-center justify-center ${fresh ? "ach-fresh" : ""}`}>
         <span aria-hidden="true" className="ach-badge absolute inset-0" />
-        <Icon name={ICON[a.rarity]} className="relative size-6" />
+        {isGame(a.id) ? <PixelApple className={`relative size-6.5 ${a.done ? "" : "opacity-50 grayscale"}`} /> : <Icon name={ICON[a.rarity]} className="relative size-6" />}
         {!a.done && (
           <span className="absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full bg-zinc-800 text-zinc-400">
             <Icon name="lock" className="size-3" />
@@ -257,7 +306,7 @@ function AchievementTile({ a, t, hide, fresh, delay }: { a: Achievement; t: Text
             <div role="progressbar" aria-label={text.title} aria-valuenow={a.value} aria-valuemin={0} aria-valuemax={a.goal} className="h-1.5 min-w-8 flex-1 rounded-full bg-zinc-800">
               <FillBar pct={pct} delay={delay + 0.15} className="h-full rounded-full" barClassName="bg-zinc-400" />
             </div>
-            <span className="shrink-0 text-[11px] whitespace-nowrap text-zinc-400 tabular-nums">{a.value}/{a.goal}</span>
+            <span className="shrink-0 text-[11px] whitespace-nowrap text-zinc-400 tabular-nums">{a.value.toLocaleString(locale)}/{a.goal.toLocaleString(locale)}</span>
           </div>
         )}
       </div>

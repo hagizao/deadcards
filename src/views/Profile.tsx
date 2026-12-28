@@ -255,7 +255,7 @@ export function Profile({ userId, onOpenCard, onRedeem, onLook, onPlay }: { user
                 <div className="w-full lg:max-w-96">{identity}</div>
                 {cardBlock}
               </div>
-              <Achievements ids={profile.cards} profileCard={!!profile.card} favorites={profile.favorites.length} streak={profile.streak} collapsible seenKey={owner ? `achievements-seen:${profile.id}` : undefined} />
+              <Achievements ids={profile.cards} profileCard={!!profile.card} favorites={profile.favorites.length} streak={profile.streak} game={profile.idle?.feats} collapsible seenKey={owner ? `achievements-seen:${profile.id}` : undefined} />
             </>
           )}
         </div>
@@ -263,7 +263,7 @@ export function Profile({ userId, onOpenCard, onRedeem, onLook, onPlay }: { user
 
       {(profile.idle || owner) && <Suspense><ProfileShowcase show={profile.idle ?? null} owner={owner} onPlay={() => onPlay(false)} onEdit={() => onPlay(true)} /></Suspense>}
       {me?.admin && <ArtistAdminPanel userId={profile.id} onChanged={() => setVersion((v) => v + 1)} />}
-      {profile.artist && <Achievements ids={profile.cards} profileCard={!!profile.card} favorites={profile.favorites.length} streak={profile.streak} collapsible seenKey={owner ? `achievements-seen:${profile.id}` : undefined} />}
+      {profile.artist && <Achievements ids={profile.cards} profileCard={!!profile.card} favorites={profile.favorites.length} streak={profile.streak} game={profile.idle?.feats} collapsible seenKey={owner ? `achievements-seen:${profile.id}` : undefined} />}
       <ProfileFavorites ids={profile.cards} profileFavorites={profile.favorites} owner={owner} onOpenCard={onOpenCard} />
       <ProfileCards ids={profile.cards} profileFavorites={profile.favorites} owner={owner} onOpenCard={onOpenCard} onRedeem={onRedeem} />
     </section>

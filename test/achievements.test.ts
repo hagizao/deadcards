@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { achievementsFor } from "../src/lib/achievements";
+import { JOURNEY_PLACES, achievementsFor, isGame } from "../src/lib/achievements";
+import { JOURNEY, featsOf, showcaseOf } from "../src/lib/idle/front";
+import { FINISHED, scoreOf } from "../src/lib/idle/places";
+import { newSave } from "../src/lib/idle/save";
 import type { Player, Team } from "../src/lib/types";
 
 const card = (id: string, teamId: string, extra: Partial<Player> = {}) =>
@@ -71,5 +74,24 @@ describe("Conquistas do perfil", () => {
     expect(a("streak-7").done).toBe(true);
     expect(a("streak-30")).toMatchObject({ value: 12, goal: 30, done: false });
     expect(a("cycles-3").done).toBe(true);
+  });
+
+  it("as do Cards Game saem do save, e quem não jogou tem todas zeradas", () => {
+    expect(JOURNEY_PLACES).toBe(JOURNEY);
+    const none = achievementsFor(players, teams, [], { profileCard: false, favorites: 0 }).filter((a) => isGame(a.id));
+    expect(none).toHaveLength(14);
+    expect(none.some((a) => a.done || a.value > 0)).toBe(false);
+    const a = get([], { profileCard: false, favorites: 0, game: featsOf({ ...newSave(), far: scoreOf(5, 3), life: { bosses: 40, hunts: 1, kills: 900 } }) });
+    for (const id of ["game-waves", "game-bosses", "game-place-1", "game-place-5", "game-hunt"]) expect(a(id).done, id).toBe(true);
+    expect(a("game-journey")).toMatchObject({ value: 5, goal: 10, done: false });
+    expect(a("game-kills")).toMatchObject({ value: 900, done: false });
+  });
+
+  it("fechar a jornada conta o último local, e recomeçar uma carta não tira conquista de nível", () => {
+    expect(featsOf({ ...newSave(), far: FINISHED }).places).toBe(JOURNEY);
+    expect(featsOf({ ...newSave(), far: FINISHED - 1 }).places).toBe(JOURNEY - 1);
+    expect(featsOf({ ...newSave(), cards: { a: { xp: 0, tree: [], again: 1 } } }).level).toBe(50);
+    expect(featsOf({ ...newSave(), marks: { level: 6 } }).level).toBe(100);
+    expect(showcaseOf({ ...newSave(), far: 12 })?.feats.waves).toBe(12);
   });
 });
