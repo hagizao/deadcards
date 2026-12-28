@@ -167,6 +167,11 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-27: Cards Game, costas do herói: a arma do equipamento é pintada antes de tudo; a mochila, o cabelo e a capa do herói e o cosmético das costas ficam por cima dela.
 - 2026-12-27: Cards Game, lendário é branco pérola, com halo, faísca no canto e um reflexo que passa a cada cinco segundos. O azul do Eternus continua só nas cartas do site. No papel, o nome vai em branco com contorno de tinta. Movimento reduzido e "menos efeitos" param a animação.
 - 2026-12-27: Cards Game, forja começa com as 27 peças fechadas. O recorde abre uma na onda 10, 30, 50, 70 e 90 e duas a cada vinte ondas a partir da 110, até a 310, em ordem sorteada por pessoa (a primeira é sempre equipamento). Só se forja peça aberta. Peça que a pessoa já tem aparece aberta.
+- 2026-12-27: Cards Game, nas costas cabe uma coisa só, como na cabeça: o cosmético tira a arma do equipamento, e a arma tira a peça do próprio herói. Vale no lugar da regra anterior, em que a arma ficava por baixo da mochila do herói. O cabelo, o rabo, a capa e a poltrona da Baba não são peça de costas e ficam.
+- 2026-12-27: Cards Game, tela do time: segurar e arrastar leva o item do inventário para qualquer herói, de um herói para outro ou de volta; dois cliques tiram o item do herói ou vestem o do inventário. Os botões continuam, para teclado e leitor de tela. Com o time lutando, arrastar para o herói prepara a troca, e nada sai do corpo.
+- 2026-12-27: Cards Game, nenhuma tela passa da janela do jogo no computador. Time, Habilidades, Forja, Loja e troca de carta ocupam a janela inteira; as outras ficam no meio, com a altura do que têm, e rolam por dentro.
+- 2026-12-27: Cards Game, item lendário leva o selo escrito "Item lendário" na ficha, na forja e na loja. Saiu o texto da força da onda, que ninguém entendia.
+- 2026-12-27: Cards Game, duas músicas: a valsa de piano é a do menu; na run toca uma caçada em ré menor, a 128 batidas por minuto, com cordas curtas, baixo e tambores, e dois respiros por volta para não cansar. Uma some enquanto a outra entra, e cada uma tem o próprio volume.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.
