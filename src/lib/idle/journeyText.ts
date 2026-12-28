@@ -11,7 +11,7 @@ export type JourneyText = {
   spot: (place: number, wave: number | string) => string; captain: (family: string) => string;
   places: { square: string; park: string };
   chiefs: Record<Exclude<BossKey, "midboss" | "troubadour">, string>; families: Record<FamilyKey, string>; blows: Record<Exclude<FoeSkill, OldSkill>, string>;
-  map: { title: string; tab: string; intro: string; start: string; here: string; locked: string; waves: (n: number) => string; endless: string; reached: (wave: number, of: number) => string; done: string; boss: string; unseen: string; set: (name: string) => string; stay: string; stayHint: string; opened: (name: string) => string; busy: string };
+  map: { title: string; tab: string; intro: string; start: string; here: string; locked: string; waves: (n: number) => string; endless: string; reached: (wave: number, of: number) => string; done: string; boss: string; blows: string; unseen: string; set: (name: string) => string; stay: string; stayHint: string; opened: (name: string) => string; busy: string };
   hunt: { title: string; closed: string; text: string; prize: string; again: string; best: (n: number) => string; won: string; go: string; ends: (left: string) => string; victory: (name: string) => string; shard: string };
   restart: { open: string; title: (name: string) => string; from: (level: number) => string; lose: string; keep: string; gain: string; loses: (level: number) => string[]; keeps: string[]; gains: (n: number, total: number) => string; more: (level: number, n: number) => string; full: string; yes: string; no: string; seeds: (n: number, max: number) => string; seedsHint: (n: number) => string; times: (n: number) => string; busy: string };
 };
@@ -21,7 +21,7 @@ const PT: JourneyText = {
   places: { square: "Times Square", park: "Central Park, noite do Maelstrom" },
   map: {
     title: "Jornada", tab: "Jornada", intro: "Vença o chefão da última onda para abrir o próximo local. A run segue viagem sozinha.", start: "Começar aqui", here: "Começa aqui", locked: "Vença o chefão do local anterior", waves: (n) => `${n} ondas`, endless: "Sem fim",
-    reached: (w, of) => (of ? `Onda ${w} de ${of}` : `Onda ${w}`), done: "Vencido", boss: "Chefão", unseen: "Ainda não visto", set: (n) => `Cai mais: ${n}`, stay: "Ficar neste local depois de vencer", stayHint: "Ligado, a run repete o local em vez de seguir para o próximo.", opened: (n) => `Local novo: ${n}`, busy: "O time está lutando. Dá para escolher o local quando a run acabar.",
+    reached: (w, of) => (of ? `Onda ${w} de ${of}` : `Onda ${w}`), done: "Vencido", boss: "Chefão", blows: "Golpes", unseen: "Ainda não visto", set: (n) => `Cai mais: ${n}`, stay: "Ficar neste local depois de vencer", stayHint: "Ligado, a run repete o local em vez de seguir para o próximo.", opened: (n) => `Local novo: ${n}`, busy: "O time está lutando. Dá para escolher o local quando a run acabar.",
   },
   hunt: {
     title: "Chefão da semana", closed: "Abre com o último local da jornada.", text: "Cem ondas, com ele na última. Dá para tentar quantas vezes quiser.", prize: "Primeira vitória da semana", again: "Vitórias seguintes rendem só almas e itens.", best: (n) => `Sua melhor: onda ${n}`, won: "Vencido nesta semana", go: "Desafiar", ends: (l) => `Troca em ${l}`, victory: (n) => `${n} caiu!`, shard: "Você ganhou um Estilhaço do Maelstrom.",
@@ -42,7 +42,7 @@ const EN: JourneyText = {
   places: { square: "Times Square", park: "Central Park, Maelstrom Night" },
   map: {
     title: "Journey", tab: "Journey", intro: "Beat the boss on the last wave to open the next place. The run keeps travelling on its own.", start: "Start here", here: "Starts here", locked: "Beat the boss of the previous place", waves: (n) => `${n} waves`, endless: "Endless",
-    reached: (w, of) => (of ? `Wave ${w} of ${of}` : `Wave ${w}`), done: "Cleared", boss: "Boss", unseen: "Not seen yet", set: (n) => `Drops more: ${n}`, stay: "Stay in this place after clearing it", stayHint: "When on, the run repeats the place instead of moving to the next.", opened: (n) => `New place: ${n}`, busy: "The team is fighting. You can pick a place when the run ends.",
+    reached: (w, of) => (of ? `Wave ${w} of ${of}` : `Wave ${w}`), done: "Cleared", boss: "Boss", blows: "Blows", unseen: "Not seen yet", set: (n) => `Drops more: ${n}`, stay: "Stay in this place after clearing it", stayHint: "When on, the run repeats the place instead of moving to the next.", opened: (n) => `New place: ${n}`, busy: "The team is fighting. You can pick a place when the run ends.",
   },
   hunt: {
     title: "Weekly boss", closed: "Opens with the last place of the journey.", text: "A hundred waves, with the boss on the last one. Try as many times as you like.", prize: "First win of the week", again: "Later wins give only souls and items.", best: (n) => `Your best: wave ${n}`, won: "Beaten this week", go: "Challenge", ends: (l) => `Changes in ${l}`, victory: (n) => `${n} has fallen!`, shard: "You earned a Maelstrom Shard.",
@@ -63,7 +63,7 @@ const ES: JourneyText = {
   places: { square: "Times Square", park: "Central Park, noche del Maelstrom" },
   map: {
     title: "Viaje", tab: "Viaje", intro: "Vence al jefe de la última oleada para abrir el próximo lugar. La run sigue el viaje sola.", start: "Empezar aquí", here: "Empieza aquí", locked: "Vence al jefe del lugar anterior", waves: (n) => `${n} oleadas`, endless: "Sin fin",
-    reached: (w, of) => (of ? `Oleada ${w} de ${of}` : `Oleada ${w}`), done: "Vencido", boss: "Jefe", unseen: "Aún no visto", set: (n) => `Cae más: ${n}`, stay: "Quedarse en este lugar después de vencer", stayHint: "Activado, la run repite el lugar en vez de seguir al próximo.", opened: (n) => `Lugar nuevo: ${n}`, busy: "El equipo está peleando. Puedes elegir el lugar cuando la run termine.",
+    reached: (w, of) => (of ? `Oleada ${w} de ${of}` : `Oleada ${w}`), done: "Vencido", boss: "Jefe", blows: "Golpes", unseen: "Aún no visto", set: (n) => `Cae más: ${n}`, stay: "Quedarse en este lugar después de vencer", stayHint: "Activado, la run repite el lugar en vez de seguir al próximo.", opened: (n) => `Lugar nuevo: ${n}`, busy: "El equipo está peleando. Puedes elegir el lugar cuando la run termine.",
   },
   hunt: {
     title: "Jefe de la semana", closed: "Se abre con el último lugar del viaje.", text: "Cien oleadas, con él en la última. Puedes intentarlo cuantas veces quieras.", prize: "Primera victoria de la semana", again: "Las siguientes dan solo almas y objetos.", best: (n) => `Tu mejor: oleada ${n}`, won: "Vencido esta semana", go: "Desafiar", ends: (l) => `Cambia en ${l}`, victory: (n) => `¡${n} cayó!`, shard: "Ganaste una Esquirla del Maelstrom.",

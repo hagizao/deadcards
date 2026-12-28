@@ -1,6 +1,9 @@
+import { useMemo } from "react";
 import { useLocale, useT } from "../../lib/i18n";
 import type { Tally } from "../../lib/idle/engine";
-import type { View } from "../../lib/idle/game";
+import type { HeroInfo, View } from "../../lib/idle/game";
+import { equipBest } from "../../lib/idle/save";
+import { isBig, isRare, type FamilyKey } from "../../lib/idle/foes";
 import { flair } from "../../lib/idle/flair";
 import { flairIcon } from "../../lib/idle/flairArt";
 import { heroFace, short, type HeroSkin } from "../../lib/idle/render";
@@ -19,7 +22,7 @@ const clock = (s: number) => { const m = Math.floor(s / 60), h = Math.floor(m / 
 const Crown = () => <svg viewBox="0 0 9 7" aria-hidden className="h-3.5 w-4.5 shrink-0 fill-px-gold" shapeRendering="crispEdges"><path d="M0 1h1v1h1v1h1V2h1V0h1v2h1v1h1V2h1V1h1v6H0z" /></svg>;
 
 /** O que aconteceu na run, quando o time cai: quanto rendeu, o que cada herói fez e os melhores achados. */
-export function RunReport({ view, skins, names, onHome, onAgain }: { view: View; skins: HeroSkin[]; names: string[]; onHome: () => void; onAgain: () => void }) {
+export function RunReport({ view, skins, names, points, heroes, onPoints, onGear, onHome, onAgain }: { view: View; /** Pontos de habilidade livres. */ points: number; heroes: HeroInfo[]; onPoints: () => void; onGear: () => void; skins: HeroSkin[]; names: string[]; onHome: () => void; onAgain: () => void }) {
   const t = useT(IDLE), r = t.report;
   const locale = useLocale();
   const { run, seconds } = view, finds = run.finds ?? [], at = runSpot(t, run);
@@ -32,6 +35,10 @@ export function RunReport({ view, skins, names, onHome, onAgain }: { view: View;
   const ups = names.map((_, i) => { const from = run.from?.[i], to = run.now?.[i]; return from && to && to > from ? ([from, to] as const) : null; });
   // só anima quem ficou perto: dizer que faltaram 200 ondas não ajuda
   const close = !run.record && !run.quit && view.goal?.kind === "record" && view.goal.left <= Math.max(5, view.goal.at * 0.1);
+  // quantas peças guardadas vencem as vestidas
+  const { save } = view, better = useMemo(() => { const worn = new Set(save.gear.flatMap((g) => Object.values(g).map((i) => i.uid))); return equipBest(save, heroes).gear.flatMap((g) => Object.values(g)).filter((i) => !worn.has(i.uid)).length; }, [save, heroes]);
+  // capitão e inimigo comum têm o nome da família
+  const foeName = (key: string) => (isBig(key) ? t.bosses[key] : isRare(key) ? r.rare[key] : t.families[key as FamilyKey]);
   const allowed = useNotifyPermission(), { alert } = usePrefs();
   return (
     <section aria-label={r.title} className="pixel-panel flex w-full flex-col gap-4 p-4 font-pixel text-pixel sm:p-5">
@@ -39,6 +46,8 @@ export function RunReport({ view, skins, names, onHome, onAgain }: { view: View;
         <h2 className="font-pixel-display text-pixel-title text-balance text-dl-text">{run.won ? t.hunt.victory(bossName(t, PLACES[run.place].boss)) : run.quit ? t.quit(at) : t.fell(at)}</h2>
         {run.shard ? <p className="flex items-center gap-3 text-px-gold"><Shard />{t.hunt.shard}</p> : run.opened !== undefined ? <p className="text-px-gold">{t.map.opened(t.scenes[PLACES[run.opened].scene])}</p> : (run.record || run.bossDown > 0) && <p className="text-px-gold">{run.record ? t.record : t.bossDown}</p>}
       </header>
+
+      {run.by && <p className="flex flex-wrap gap-x-4 text-pretty text-px-apple-light">{r.by(foeName(run.by.key), run.by.skill && t.skills[run.by.skill])}{isBig(run.by.key) && <span className="text-px-dim">{r.left(Math.max(1, Math.round(run.by.left * 100)))}</span>}</p>}
 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
         {facts.map(([name, value, color], i) => (
@@ -120,6 +129,14 @@ export function RunReport({ view, skins, names, onHome, onAgain }: { view: View;
           </ul>
         ) : <p className="text-dl-text">{r.noFinds}</p>}
       </div>
+
+      {(points > 0 || better > 0) && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t-2 border-px-rim pt-3">
+          <h3 className="text-px-gold">{r.next}</h3>
+          {better > 0 && <PixelButton onClick={onGear}>{r.gear(better)}</PixelButton>}
+          {points > 0 && <PixelButton onClick={onPoints}>{r.points(points)}</PixelButton>}
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-4">
         <PixelButton gold className="px-5" onClick={onHome}>{t.home.go}</PixelButton>

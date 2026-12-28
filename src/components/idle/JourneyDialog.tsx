@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useT } from "../../lib/i18n";
 import type { Game, View } from "../../lib/idle/game";
+import { BOSS_PLAN } from "../../lib/idle/foes";
 import { huntOf, huntPlace, weekEnd } from "../../lib/idle/goals";
 import { PARK, PLACES, spotLabel, spotOf } from "../../lib/idle/places";
 import { farPlace, huntOpen, startPlace } from "../../lib/idle/save";
@@ -12,6 +13,8 @@ import { countdown, useNow } from "./useNow";
 import { WoodDialog } from "./WoodDialog";
 
 const DAY = 86_400_000;
+/** Abre já no local de onde a próxima run sai. Fora daqui, para o React não chamar de novo a cada desenho. */
+const show = (el: HTMLLIElement | null) => { if (el) requestAnimationFrame(() => el.scrollIntoView({ block: "nearest" })); };
 
 /** O mapa da jornada: os dez locais em ordem, onde a próxima run começa e, em cima, o chefão da semana. */
 export function JourneyDialog({ game, view, onStart, onClose }: { game: Game; view: View; /** Sai para a luta; `hunt` é a caçada da semana. */ onStart: (hunt?: boolean) => void; onClose: () => void }) {
@@ -30,12 +33,13 @@ export function JourneyDialog({ game, view, onStart, onClose }: { game: Game; vi
         {PLACES.slice(0, PARK + 1).map((p, i) => {
           const open = i <= far, done = i < far, spot = spotOf(save.far ?? 0), at = i === far ? spot.wave : p.waves, endless = !Number.isFinite(p.waves), on = i === here;
           return (
-            <li key={p.scene} className="flex flex-col pixel-slot" aria-current={on || undefined} style={{ "--px-edge": on ? "var(--color-px-gold)" : undefined } as React.CSSProperties}>
+            <li key={p.scene} ref={on && i > 1 ? show : undefined} className="flex flex-col pixel-slot" aria-current={on || undefined} style={{ "--px-edge": on ? "var(--color-px-gold)" : undefined } as React.CSSProperties}>
               <Postcard place={i} open={open} seen={done || (endless && open)} />
               <div className="flex flex-1 flex-col gap-1 p-3">
                 <h3 className={open ? "text-px-gold" : "text-px-dim"}>{i + 1}. {t.scenes[p.scene]}</h3>
                 <p className={open ? "" : "text-px-dim"}>{!open ? (endless ? m.endless : m.waves(p.waves)) : done ? m.done : m.reached(Math.max(1, at), endless ? 0 : p.waves)}</p>
                 {!endless && <p className="text-px-dim">{m.boss}: {done || i === far ? t.bosses[p.boss] : m.unseen}</p>}
+                {!endless && done && <p className="text-pretty text-px-dim">{m.blows}: {[...BOSS_PLAN[p.boss].moves, ...(BOSS_PLAN[p.boss].last ? [BOSS_PLAN[p.boss].last!] : [])].map((k) => t.skills[k]).join(", ")}</p>}
                 <p className="text-px-dim">{m.set(t.sets[p.set])}</p>
                 <div className="mt-auto flex pt-2">
                   {!open ? <p className="flex min-h-11 items-center gap-3 text-pretty text-px-dim"><Lock className="h-4 fill-px-dim" />{m.locked}</p>

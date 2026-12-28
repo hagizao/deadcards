@@ -1,6 +1,6 @@
 import { TICKS_PER_SECOND, actOf, createSim, omenNow, refit, sceneOf, step, type HeroBuild, type SceneKey, type Sim, type SimEvent, type Tally } from "./engine";
 import { cosmetic, lookPrice, type LookKey } from "./cosmetics";
-import { isRare, type RareKey } from "./foes";
+import { isRare, type FoeSkill, type RareKey } from "./foes";
 import { UNVEILS, openPieces, unveiled, type Piece } from "./forge";
 import { itemPower, type Item } from "./items";
 import { flair, flairPrice, rollFlair, type FlairId } from "./flair";
@@ -22,7 +22,7 @@ export type AwayReport = { seconds: number; items: number; souls: number; best: 
 /** Cosmético que acabou de cair; `souls` é o que ele virou quando era repetido. */
 export type Found = { id: number; key: LookKey; souls: number };
 /** O que a run rendeu. `finds` são os melhores itens que caíram, do mais forte para o mais fraco. */
-export type Run = { /** Local e onda de agora. */ place: number; to: number; /** Peças de perfil que caíram. */ flair?: FlairId[]; /** Venceu o chefão da semana, e se veio estilhaço com ele. */ won?: boolean; shard?: boolean; /** Local que esta run abriu. */ opened?: number; /** Itens com `uid` daqui para cima caíram nesta run. */ uid?: number; /** Ponto mais longe da jornada quando ela começou. */ far?: number; items: number; souls: number; bossDown: number; record?: boolean; /** A pessoa desistiu, em vez de o time cair. */ quit?: boolean; /** Almas que ficaram para trás na desistência. */ lost?: number; finds?: Item[]; /** Experiência que cada carta ganhou, em minutos. */ xp?: number; /** Nível de cada vaga quando a run começou e o de agora. */ from?: number[]; now?: number[]; looks?: Omit<Found, "id">[]; /** Itens que a regra da mochila desmanchou. */ scrapped?: number; /** Trocas preparadas que foram feitas quando ela acabou. */ swapped?: number };
+export type Run = { /** Quem ficou de pé quando o time caiu, o último golpe dele e quanto da vida faltava. */ by?: { key: string; skill?: FoeSkill; left: number }; /** Local e onda de agora. */ place: number; to: number; /** Peças de perfil que caíram. */ flair?: FlairId[]; /** Venceu o chefão da semana, e se veio estilhaço com ele. */ won?: boolean; shard?: boolean; /** Local que esta run abriu. */ opened?: number; /** Itens com `uid` daqui para cima caíram nesta run. */ uid?: number; /** Ponto mais longe da jornada quando ela começou. */ far?: number; items: number; souls: number; bossDown: number; record?: boolean; /** A pessoa desistiu, em vez de o time cair. */ quit?: boolean; /** Almas que ficaram para trás na desistência. */ lost?: number; finds?: Item[]; /** Experiência que cada carta ganhou, em minutos. */ xp?: number; /** Nível de cada vaga quando a run começou e o de agora. */ from?: number[]; now?: number[]; looks?: Omit<Found, "id">[]; /** Itens que a regra da mochila desmanchou. */ scrapped?: number; /** Trocas preparadas que foram feitas quando ela acabou. */ swapped?: number };
 const FINDS = 4;
 /** Desistir custa metade das almas da run. O que a pessoa já tinha antes, os itens e o recorde não mudam. */
 export const quitCost = (run: Run) => Math.floor(run.souls / 2);
@@ -56,6 +56,8 @@ export class Game {
   private run = newRun();
   private clock = 0;
   private opened: { place: number; until: number } | null = null;
+  /** O último golpe preparado de um inimigo, para o resumo dizer o que derrubou o time. */
+  private blow: { id: number; skill: FoeSkill } | null = null;
   /** Segundos já jogados nesta ausência. */
   private gone = 0;
   private view: View;
@@ -294,6 +296,13 @@ export class Game {
         this.run.items++;
         if (dust) this.run.scrapped = (this.run.scrapped ?? 0) + 1;
         else this.run.finds = [...(this.run.finds ?? []), item].sort((a, b) => itemPower(b) - itemPower(a)).slice(0, FINDS);
+      }
+    }
+    for (const e of events) {
+      if (e.t === "skill") this.blow = { id: e.id, skill: e.skill };
+      else if (e.t === "wipe" && !this.run.quit) {
+        const foe = this.sim.units.filter((u) => u.side === "enemy" && !u.dead).sort((a, b) => Number(b.boss) - Number(a.boss) || b.maxHp - a.maxHp)[0];
+        if (foe) this.run.by = { key: foe.kind, left: foe.hp / foe.maxHp, ...(this.blow?.id === foe.id && { skill: this.blow.skill }) };
       }
     }
     const gifts: FlairId[] = [];

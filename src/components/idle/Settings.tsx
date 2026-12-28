@@ -60,6 +60,7 @@ export function Settings({ game, full, onFull, onReset, onTraining, onClose }: {
             <p className="text-pretty text-px-dim">{t.alert.hint}</p>
             {alert && allowed === "denied" && <p className="text-pretty text-amber-200">{t.alert.blocked}</p>}
           </div>
+          <div className="hidden flex-col gap-1 xl:flex"><p>{s.keys}</p><p className="text-pretty text-px-dim">{s.keysHint}</p></div>
           {!canMini() && <p className="text-pretty text-px-dim">{t.mini.unsupported}</p>}
           <div className="flex flex-wrap items-center justify-between gap-4 border-t-2 border-px-rim pt-5">
             <HoldButton label={t.resetLabel} className={`${pixelBtn} text-px-apple-light`} onConfirm={() => { onReset(); close(); }}>{t.reset}</HoldButton>

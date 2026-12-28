@@ -7,7 +7,7 @@ export type StudioTab = FlairKind | "title" | "marks";
 export type FlairText = {
   flair: Record<FlairId, string>; titles: Record<Title, string>; earn: Record<Title, string>; /** O que cada conquista conta, sem o número. */ marks: Record<Mark, string>;
   studio: {
-    open: string; title: string; tabs: Record<StudioTab, string>; hint: Record<StudioTab, string>; using: string; yours: string; locked: string; owned: (n: number, of: number) => string;
+    open: string; title: string; tabs: Record<StudioTab, string>; hint: Record<StudioTab, string>; using: string; trying: string; yours: string; locked: string; owned: (n: number, of: number) => string;
     place: (name: string) => string; drop: string; forge: string; make: string; cost: (shards: string, iron: string) => string; view: string; guest: string; saved: string; found: string; again: string;
   };
   show: { title: string; record: string; level: string; play: string; edit: string; invite: string; inviteText: string; start: string; scene: (place: string) => string };
@@ -26,7 +26,7 @@ const PT: FlairText = {
   studio: {
     open: "Meu perfil", title: "Personalizar o perfil", tabs: { bg: "Fundo", fx: "Efeito", mount: "Moldura da carta", frame: "Moldura da foto", title: "Título", marks: "Vitrine" },
     hint: { bg: "O cenário atrás da sua ficha.", fx: "O que acontece em volta da sua carta.", mount: "A moldura em volta da sua carta. A borda da carta continua a dela.", frame: "A moldura da sua foto.", title: "Aparece ao lado do seu nome. Só se ganha jogando.", marks: "Escolha até três conquistas para mostrar com o seu time." },
-    using: "Em uso", yours: "É sua", locked: "Ainda não é sua", owned: (n, of) => `${n} de ${of}`, place: (n) => `Vença o chefão: ${n}`, drop: "Cai na luta ou aparece na loja", forge: "Sai da forja, com Estilhaços do Maelstrom", make: "Forjar", cost: (s, i) => `${s} estilhaços e ${i} de ferro`,
+    using: "Em uso", trying: "Provando", yours: "É sua", locked: "Ainda não é sua", owned: (n, of) => `${n} de ${of}`, place: (n) => `Vença o chefão: ${n}`, drop: "Cai na luta ou aparece na loja", forge: "Sai da forja, com Estilhaços do Maelstrom", make: "Forjar", cost: (s, i) => `${s} estilhaços e ${i} de ferro`,
     view: "Ver meu perfil", guest: "Entre na sua conta para isto aparecer no seu perfil.", saved: "Guardado. Dá para usar em Meu perfil.", found: "Peça de perfil nova!", again: "Peças de perfil",
   },
   show: { title: "No Cards Game", record: "Recorde", level: "Maior nível", play: "Jogar", edit: "Personalizar", invite: "Seu time cabe aqui", inviteText: "Jogue o Cards Game e seu perfil ganha uma vitrine: seus três heróis em pixel art, no lugar mais longe a que chegaram.", start: "Começar a jogar", scene: (p) => `O time em ${p}` },
@@ -44,7 +44,7 @@ const EN: FlairText = {
   studio: {
     open: "My profile", title: "Customize your profile", tabs: { bg: "Background", fx: "Effect", mount: "Card frame", frame: "Photo frame", title: "Title", marks: "Showcase" },
     hint: { bg: "The scene behind your file.", fx: "What happens around your card.", mount: "The frame around your card. The card keeps its own border.", frame: "The frame of your photo.", title: "Shown next to your name. Only earned by playing.", marks: "Pick up to three achievements to show with your team." },
-    using: "In use", yours: "Yours", locked: "Not yours yet", owned: (n, of) => `${n} of ${of}`, place: (n) => `Beat the boss: ${n}`, drop: "Drops in battle or shows up in the shop", forge: "Made at the forge with Maelstrom Shards", make: "Forge", cost: (s, i) => `${s} shards and ${i} iron`,
+    using: "In use", trying: "Trying on", yours: "Yours", locked: "Not yours yet", owned: (n, of) => `${n} of ${of}`, place: (n) => `Beat the boss: ${n}`, drop: "Drops in battle or shows up in the shop", forge: "Made at the forge with Maelstrom Shards", make: "Forge", cost: (s, i) => `${s} shards and ${i} iron`,
     view: "See my profile", guest: "Sign in for this to show on your profile.", saved: "Stored. You can use it in My profile.", found: "New profile piece!", again: "Profile pieces",
   },
   show: { title: "In the Cards Game", record: "Best", level: "Top level", play: "Play", edit: "Customize", invite: "Your team fits here", inviteText: "Play the Cards Game and your profile gets a showcase: your three heroes in pixel art, in the furthest place they reached.", start: "Start playing", scene: (p) => `The team at ${p}` },
@@ -62,7 +62,7 @@ const ES: FlairText = {
   studio: {
     open: "Mi perfil", title: "Personalizar el perfil", tabs: { bg: "Fondo", fx: "Efecto", mount: "Marco de la carta", frame: "Marco de la foto", title: "Título", marks: "Vitrina" },
     hint: { bg: "El escenario detrás de tu ficha.", fx: "Lo que pasa alrededor de tu carta.", mount: "El marco alrededor de tu carta. La carta conserva su propio borde.", frame: "El marco de tu foto.", title: "Aparece junto a tu nombre. Solo se gana jugando.", marks: "Elige hasta tres logros para mostrar con tu equipo." },
-    using: "En uso", yours: "Es tuya", locked: "Todavía no es tuya", owned: (n, of) => `${n} de ${of}`, place: (n) => `Vence al jefe: ${n}`, drop: "Cae en la pelea o aparece en la tienda", forge: "Sale de la forja, con Esquirlas del Maelstrom", make: "Forjar", cost: (s, i) => `${s} esquirlas y ${i} de hierro`,
+    using: "En uso", trying: "Probando", yours: "Es tuya", locked: "Todavía no es tuya", owned: (n, of) => `${n} de ${of}`, place: (n) => `Vence al jefe: ${n}`, drop: "Cae en la pelea o aparece en la tienda", forge: "Sale de la forja, con Esquirlas del Maelstrom", make: "Forjar", cost: (s, i) => `${s} esquirlas y ${i} de hierro`,
     view: "Ver mi perfil", guest: "Inicia sesión para que esto aparezca en tu perfil.", saved: "Guardado. Puedes usarlo en Mi perfil.", found: "¡Nueva pieza de perfil!", again: "Piezas de perfil",
   },
   show: { title: "En el Cards Game", record: "Récord", level: "Nivel más alto", play: "Jugar", edit: "Personalizar", invite: "Tu equipo cabe aquí", inviteText: "Juega al Cards Game y tu perfil gana una vitrina: tus tres héroes en pixel art, en el lugar más lejano al que llegaron.", start: "Empezar a jugar", scene: (p) => `El equipo en ${p}` },

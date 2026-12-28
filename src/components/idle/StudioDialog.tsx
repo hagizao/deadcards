@@ -24,6 +24,8 @@ export function StudioDialog({ game, view, guest, onProfile, onClose }: { game: 
   const t = useT(IDLE), s = t.studio, locale = useLocale(), { save } = view, front = save.front ?? {};
   const [tab, setTab] = useState<StudioTab>("bg"), [picked, setPicked] = useState<string | null>(null);
   const kind = tab === "title" || tab === "marks" ? null : tab, list = kind ? piecesOf(kind) : [], open = list.find((p) => p.key === picked);
+  // a peça que ainda falta aparece na prova, sem entrar no perfil
+  const trying = !!open && !open.own;
   const total = tab === "title" ? TITLES.length : tab === "marks" ? FRONT_MARKS : list.length, got = tab === "title" ? TITLES.filter((k) => hasTitle(save, k)).length : tab === "marks" ? shownMarks(save).length : list.filter((p) => p.own).length;
 
   function piecesOf(k: FlairKind): Piece[] {
@@ -35,7 +37,7 @@ export function StudioDialog({ game, view, guest, onProfile, onClose }: { game: 
     <WoodDialog wide title={s.title} aside={onProfile && <PixelButton onClick={onProfile}>{s.view}</PixelButton>} onClose={onClose}>
       <div className="flex min-h-0 flex-1 flex-col gap-5 max-lg:shrink-0 lg:flex-row">
         <div className="flex flex-col gap-3 lg:w-[40%] lg:shrink-0">
-          <Preview front={front} />
+          <Preview front={trying ? { ...front, [kind!]: open!.key } : front} trying={trying} />
           <div role="status" className="flex min-h-34 flex-col gap-2 p-4 pixel-slot">
             {open && kind ? <>
               <p className="flex flex-wrap gap-x-3"><span style={{ color: open.rank === undefined ? "var(--color-px-gold)" : rankTier(open.rank).c }}>{open.name}</span>{open.rank !== undefined && <span className="text-px-dim">{rankTier(open.rank).name}</span>}</p>
@@ -98,7 +100,8 @@ function Choice({ on, own, row, label, color, onClick, children }: { on: boolean
   );
 }
 
-function Preview({ front }: { front: Front }) {
+function Preview({ front, trying }: { front: Front; trying: boolean }) {
+  const t = useT(IDLE);
   const ref = useRef<HTMLCanvasElement>(null);
   const { bg, fx, mount, frame } = front;
   const draw = useCallback((g: CanvasRenderingContext2D, box: SceneBox, time: number, calm: boolean) => drawPreview(g, box.w, box.h, calm ? 2 : time, { bg: bg as AnyBg | undefined, fx, mount, frame }), [bg, fx, mount, frame]);
@@ -106,6 +109,7 @@ function Preview({ front }: { front: Front }) {
   return (
     <div className="relative h-72 overflow-hidden pixel-slot lg:h-auto lg:min-h-72 lg:flex-1">
       <canvas ref={ref} aria-hidden width={box?.w} height={box?.h} className="block size-full pixelated" />
+      {trying && <p className="absolute top-3 left-3 bg-px-ink px-2 text-px-soul">{t.studio.trying}</p>}
       {front.title && <p className="absolute bottom-3 left-3"><TitlePlate title={front.title} /></p>}
     </div>
   );

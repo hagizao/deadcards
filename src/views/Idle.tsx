@@ -40,10 +40,11 @@ import { setPrefs, usePrefs } from "../lib/idle/prefs";
 import { short } from "../lib/idle/render";
 import { levelOf, levelShare, pointsAt } from "../lib/idle/level";
 import { FORGE } from "../lib/idle/forge";
-import { loadSave, trainedOf } from "../lib/idle/save";
+import { equipBest, loadSave, trainedOf } from "../lib/idle/save";
 import { seatIn } from "../lib/idle/swap";
 import { Sync } from "../lib/idle/sync";
 import { spent } from "../lib/idle/tree";
+import { playSound } from "../lib/idle/sound";
 import { IDLE, runSpot } from "../lib/idle/text";
 import { shelfOf, type Filter } from "../lib/idle/view";
 import { useMyCards } from "../lib/myCards";
@@ -136,6 +137,27 @@ export function Idle({ onOpenCard, studio, onStudio, onProfile }: { onOpenCard: 
   const travel = (hunt = false) => { setDrawer(null); setOpen(null); game.start(hunt); };
   // no desktop o time abre numa tela grande; no celular ele já está embaixo do cenário
   const toTeam = () => { setShelf("all"); if (big) setDrawer(drawer === "team" ? null : "team"); else document.getElementById("idle-team")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
+  // atalhos do teclado: as placas pelo número e Espaço para sair do Esconderijo
+  const keys = useRef<(key: string) => boolean>(() => false);
+  useEffect(() => {
+    keys.current = (key) => {
+      const at = "1234567".indexOf(key);
+      if (key === " " && view.home && !mini.win) begin();
+      else if (at === 1) toTeam(); else if (at === 2) setDrawer(drawer === "formation" ? null : "formation"); else if (at === 3) openTree();
+      else if (at >= 0) setOpen((["map", null, null, null, "forge", "shop", "goals"] as const)[at]);
+      else return false;
+      return true;
+    };
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open], [role=dialog]") || el.closest("input, textarea, select, [contenteditable]") || (e.key === " " && el !== document.body)) return;
+      if (keys.current(e.key)) e.preventDefault();
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, []);
   const team = useMemo(() => SEATS.map((_, i) => cards[i]?.id ?? ""), [cards]);
 
   // o resumo de quem voltou: em tela cheia ele fica por cima do palco, senão ninguém veria
@@ -202,7 +224,7 @@ export function Idle({ onOpenCard, studio, onStudio, onProfile }: { onOpenCard: 
         </div>
         {camp && !view.home && !mini.win && (
           <div className={`flex xl:absolute xl:inset-y-0 xl:left-0 xl:z-10 xl:items-center xl:justify-center xl:p-4 ${aside ? "xl:right-156" : "xl:right-0"}`}>
-            <div className="w-full xl:max-w-160"><RunReport view={view} skins={skins} names={names} onHome={() => game.goHome()} onAgain={begin} /></div>
+            <div className="w-full xl:max-w-160"><RunReport view={view} skins={skins} names={names} points={free} heroes={heroes} onPoints={() => openTree()} onGear={() => { game.edit((s) => equipBest(s, heroes)); playSound("pop"); }} onHome={() => game.goHome()} onAgain={begin} /></div>
           </div>
         )}
         <div className={`absolute top-4 z-20 hidden items-start gap-4 xl:flex ${aside ? "right-126" : "right-4"}`}>

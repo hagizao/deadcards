@@ -3,6 +3,7 @@ import { actOf, createSim, lairOf, step, type HeroBuild } from "../src/lib/idle/
 import { BOSS_PLAN, RETURNS } from "../src/lib/idle/foes";
 import { IDLE } from "../src/lib/idle/text";
 import { unfair } from "../src/lib/idle/fair";
+import { Game } from "../src/lib/idle/game";
 import { weekOf } from "../src/lib/idle/goals";
 import { RESTART, TOP_LEVEL, levelOf, seedsFor, xpAt } from "../src/lib/idle/level";
 import { HUNTS, PARK, PLACES, curveAt, scoreAt, scoreOf, spotLabel, spotOf, topCurve } from "../src/lib/idle/places";
@@ -110,5 +111,18 @@ describe("jornada: chefão da semana", () => {
     expect(unfair(old, won, 60, NOW)).toBeNull();
     expect(unfair(old, won, 1, NOW)).toBe("hunt");
     expect(unfair(old, { ...won, hunt: { ...won.hunt!, id: week + 1 } }, 60, NOW)).toBe("hunt");
+  });
+});
+
+describe("jornada: resumo", () => {
+  it("diz quem derrubou o time e, desistindo, não culpa ninguém", () => {
+    const weak = (["Frontline", "Carry", "Suporte"] as const).map((position, i) => ({ id: `c${i}`, name: String(i), position, stats: { MIR: 40, MAC: 40, SUP: 40, MOV: 40, POL: 40, CON: 40 } }));
+    const play = () => { const game = new Game(newSave()); game.setHeroes(weak); game.start(); return game; };
+    const game = play();
+    for (let i = 0; i < 40_000 && game.getView().phase !== "dead"; i++) game.advance(0.5);
+    const { by } = game.getView().run;
+    expect(by?.key).toBeTruthy(); expect(by!.left).toBeGreaterThan(0); expect(by!.left).toBeLessThanOrEqual(1);
+    const left = play(); left.advance(0.5); left.giveUp();
+    expect(left.getView().run.by).toBeUndefined();
   });
 });

@@ -4,6 +4,7 @@ import { FOE_FRAMES, foeArt, lookOf, type FoePose } from "./foeArt";
 import { claws, release, warn } from "./foeFx";
 import { isBig, isRare, planOf, type FoeSkill, type RareKey } from "./foes";
 import { drawAura, type Aura } from "./aura";
+import { PLACES } from "./places";
 import { consolePanel, facts, HUD_H, notice, statsCorner, WIDE_H, waveCorner, wavePlate, type HudHero, type HudStats, type HudText } from "./hud";
 import { pixelLabel } from "./pixelLabel";
 import { SPECIALS, type Form } from "./specials";
@@ -518,7 +519,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
       pop = Math.max(0, pop - dt);
       // com o time caído, o alto fica livre para o resumo da run
       if (wide && !(sim.phase === "dead" && stats.covered)) statsCorner(g, sim.phase === "dead" ? { ...stats, goal: undefined } : stats, hud, whole, chief ? wave : 0); else if (chief && !wide) waveCorner(g, vw, wave);
-      if (!chief && !opts.mini && sim.phase !== "dead") wavePlate(g, clear, wave, scene, hud, pop);
+      if (!chief && !opts.mini && sim.phase !== "dead") wavePlate(g, clear, wave, scene, hud, pop, PLACES[sim.place].hunt ? 100 : 50);
       if (!chief && !wide && !opts.mini && stats.goal && sim.phase !== "dead" && !omenNow(sim)) pixelLabel(g, stats.goal, clear / 2, 39, "text", "#ffd98a");
       const guest = sim.units.find((u) => !u.dead && isRare(u.kind));
       if (!chief && sim.phase !== "dead") { if (omenNow(sim)) notice(g, clear, opts.text.omen, "#ff8a7a", time); else if (guest && isRare(guest.kind)) notice(g, clear, opts.text.rares[guest.kind], "#ffcf7a", time); }
@@ -538,7 +539,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
       // a letra grande é escrita já na tela ampliada, cada ponto dela com uma vez e meia o tamanho dos outros
       const s = Math.round(k * 1.5), q = k / s, plate = !chief && sim.phase !== "dead";
       og.setTransform(s, 0, 0, s, 0, 0);
-      if (plate) wavePlate(og, vw * q, Math.max(1, shown), scene, hud, pop);
+      if (plate) wavePlate(og, vw * q, Math.max(1, shown), scene, hud, pop, PLACES[sim.place].hunt ? 100 : 50);
       facts(og, vw * q, (VIEW_H + 58) * q, stats, hud, whole);
       og.setTransform(1, 0, 0, 1, 0, 0);
     }

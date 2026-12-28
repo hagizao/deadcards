@@ -1,4 +1,4 @@
-import type { SceneKey } from "./places";
+import { ACTS_AT, type SceneKey } from "./places";
 import { drawConsole } from "./furnitureArt";
 import { levelColor } from "./level";
 import { fit, labelWidth, pixelLabel } from "./pixelLabel";
@@ -42,10 +42,18 @@ function icon(g: G, key: keyof typeof ICONS, cx: number, cy: number) {
 }
 
 /** Onda e lugar, no alto e no centro. `pop` é o destaque de quando a onda vira. */
-export function wavePlate(g: G, vw: number, wave: number, scene: SceneKey, text: HudText, pop: number) {
+export function wavePlate(g: G, vw: number, wave: number, scene: SceneKey, text: HudText, pop: number, /** De quantas em quantas ondas vem o chefão. */ every = 0) {
   const name = text.wave(wave).toUpperCase();
   pixelLabel(g, name, vw / 2, 13, "display", pop > 0 ? "#ffffff" : CREAM);
   pixelLabel(g, text.scenes[scene], vw / 2, 26, "text", "#a8c4c2");
+  if (every) road(g, vw / 2, 36, ((wave - 1) % every) / (every - 1));
+}
+/** O caminho até o chefão: enche a cada onda, com um marco onde o cenário muda e a caveira no fim. */
+function road(g: G, cx: number, y: number, k: number) {
+  const w = 84, x = Math.round(cx - w / 2) - 4, near = k >= ACTS_AT[1];
+  box(g, x, y - 1, w, 4, INK); box(g, x + 1, y, w - 2, 2, "#2c3a40"); box(g, x + 1, y, (w - 2) * k, 2, near ? "#e0554a" : GOLD); box(g, x + 1, y, (w - 2) * k, 1, near ? "#ffa08a" : "#ffe6a8");
+  for (const a of ACTS_AT) { const m = x + w * a; box(g, m - 2, y - 2, 4, 6, INK); box(g, m - 1, y - 1, 2, 4, k >= a ? "#ffe6a8" : "#5a6c72"); }
+  const s = x + w + 4, c = near ? "#ffd8c8" : "#8a9a9e"; box(g, s - 5, y - 4, 10, 8, INK); box(g, s - 3, y - 5, 6, 11, INK); box(g, s - 4, y - 3, 8, 6, c); box(g, s - 3, y - 4, 6, 1, c); box(g, s - 2, y + 3, 4, 2, c); box(g, s - 3, y - 1, 2, 2, near ? "#c82a2a" : INK); box(g, s + 1, y - 1, 2, 2, near ? "#c82a2a" : INK);
 }
 /** Na luta com o chefão a barra dele toma o centro e a onda vai para o canto, se couber. */
 export function waveCorner(g: G, vw: number, wave: number) {
