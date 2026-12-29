@@ -98,7 +98,7 @@ describe("servidor: quem tenta trapacear", () => {
   it("a exigência de poder só afrouxa no infinito, e a de horas para de subir na 1150", () => {
     const spare = (curve: number) => needed(curve).power - 0.013 * curve;
     for (const curve of [1, 500, 1020]) expect(spare(curve)).toBeCloseTo(1.3);
-    for (const curve of [1021, 1300]) expect(spare(curve)).toBeCloseTo(0.9);
+    for (const curve of [1021, 1300]) expect(spare(curve)).toBeCloseTo(0.5);
     expect(needed(1150).hours).toBeGreaterThan(needed(1020).hours * 2); expect(needed(1400).hours).toBe(needed(1150).hours);
   });
   it("saldo estragado vale cheio, e nunca passa do teto", () => {
