@@ -48,7 +48,7 @@ export function Hideout({ view, skins, heroes, free, aside, folded, full, rank, 
       <header className="pointer-events-none absolute top-4 left-4 flex flex-col gap-1 font-pixel text-pixel text-shadow-pixel">
         <h2 className="font-pixel-display text-pixel-title text-dl-text">{t.home.title}</h2>
         <p className="flex flex-wrap items-center gap-x-4"><span className="flex items-center gap-2 text-px-soul"><Soul />{save.souls.toLocaleString(locale)}</span>{/* com a gaveta aberta, o letreiro da loja vem para baixo destas linhas */}{!aside && <span className="text-px-gold">{save.far ? t.home.record(spotLabel(save.far)) : t.home.noRecord}</span>}</p>
-        {!aside && !!save.far && view.goal && <p className="max-sm:hidden">{t.goal[view.goal.kind](t.waves(view.goal.left))}</p>}
+        {!aside && !!save.far && view.goal && <p className="max-sm:hidden">{view.goal.left ? t.goal[view.goal.kind](t.waves(view.goal.left)) : t.goal.here}</p>}
       </header>
 
       {at && <>

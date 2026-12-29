@@ -2,7 +2,7 @@ import { COSMETICS } from "./cosmetics";
 import { depth, pick, rand, type Rng } from "./items";
 import { JEWELS } from "./jewels";
 import { levelOf } from "./level";
-import { ENDLESS, HUNTS, LEG, PARK, PLACES, endlessScore, scoreOf, spotOf, topCurve } from "./places";
+import { BOSS_EVERY, ENDLESS, HUNTS, LEG, PARK, PLACES, endlessScore, scoreOf, spotOf, topCurve } from "./places";
 import type { Save } from "./save";
 import { dayOf } from "./shop";
 
@@ -92,17 +92,13 @@ export function waiting(s: Save, now: number): number {
   return contractsOf(day).filter((c, i) => d && !d.paid.includes(i) && d.count[i] >= c.goal).length + MARKS.filter((k) => markReached(s, k) > (s.marks?.[k] ?? 0)).length;
 }
 
-/** O alvo da run: bater o recorde, se ele está neste local, ou chegar no chefão que fecha o local. `far` é o recorde de quando ela começou: o da jornada ou, no infinito, a maior onda dele. */
+/** O alvo da run: bater o recorde, se ele está neste local, ou chegar no próximo chefão marcado; com `left` 0, a run já está nele. `far` é o recorde de quando ela começou: o da jornada ou, no infinito, a maior onda dele. */
 export type Goal = { kind: "record" | "boss"; left: number; at: number };
 export function nextGoal(far: number, place: number, wave: number): Goal {
-  if (place === ENDLESS) {
-    if (far > 1 && wave <= far) return { kind: "record", left: far + 1 - wave, at: far + 1 };
-    const at = Math.ceil(Math.max(1, wave) / LEG) * LEG;
-    return { kind: "boss", left: at - wave, at };
-  }
-  const { waves, hunt } = PLACES[place], spot = spotOf(far);
+  const { waves, hunt } = PLACES[place], spot = spotOf(far), every = hunt ? waves : place === ENDLESS ? LEG : BOSS_EVERY, at = Math.ceil(Math.max(1, wave) / every) * every;
+  if (place === ENDLESS && far > 1 && wave <= far) return { kind: "record", left: far + 1 - wave, at: far + 1 };
   if (!hunt && spot.place === place && spot.wave > 1 && spot.wave < waves && wave <= spot.wave) return { kind: "record", left: spot.wave + 1 - wave, at: scoreOf(place, spot.wave + 1) };
-  return { kind: "boss", left: waves - wave, at: waves };
+  return { kind: "boss", left: at - wave, at };
 }
 
 // ---------- chefão da semana ----------

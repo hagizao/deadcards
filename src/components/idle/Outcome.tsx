@@ -27,7 +27,7 @@ const Skull = ({ on }: { on: boolean }) => <svg viewBox="0 0 7 7" aria-hidden cl
 /** Até onde o time chegou no local, com um risco em cada chefão do caminho. No infinito, conta só até o próximo. */
 export function Road({ place, to }: { place: number; to: number }) {
   const t = useT(IDLE), { waves, endless } = PLACES[place], every = bigEvery(place);
-  const end = endless ? Math.ceil(Math.max(1, to) / every) * every : waves, from = endless ? end - every : 0, share = Math.min(1, (to - from) / (end - from)), left = end - to;
+  const end = endless ? Math.ceil(Math.max(1, to) / every) * every : waves, from = endless ? end - every : 0, share = Math.min(1, (to - from) / (end - from)), mark = Math.min(end, Math.ceil(Math.max(1, to) / every) * every), left = mark - to;
   return (
     <div className="flex flex-col gap-2">
       <p className="text-dl-text">{t.map.reached(to, endless ? 0 : waves)}</p>
@@ -35,9 +35,9 @@ export function Road({ place, to }: { place: number; to: number }) {
         <span className="relative h-3 flex-1 bg-px-ink"><span className="block h-full origin-left bg-px-gold" style={{ transform: `scaleX(${share})` }} />
           {Array.from({ length: Math.ceil((end - from) / every) - 1 }, (_, i) => <span key={i} className="absolute inset-y-0 w-0.75 bg-px-rim" style={{ left: `${(((i + 1) * every) / (end - from)) * 100}%` }} />)}
         </span>
-        <Skull on={left <= 0} />
+        <Skull on={to >= end} />
       </div>
-      <p className="text-pretty text-px-dim">{left > 0 ? t.outcome.missing(t.waves(left), bossName(t, bigBoss(place, end))) : t.outcome.facing}</p>
+      <p className="text-pretty text-px-dim">{left > 0 ? t.outcome.missing(t.waves(left), bossName(t, bigBoss(place, mark))) : t.outcome.facing}</p>
     </div>
   );
 }
