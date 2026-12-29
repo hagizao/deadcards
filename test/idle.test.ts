@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SEATS, createSim, focus, vanguard, heroPower, heroUnit, step, type HeroBuild, type Sim, type SimEvent } from "../src/lib/idle/engine";
-import { FAMILIES, camp, traitsOf } from "../src/lib/idle/foes";
+import { CAPTAIN, FAMILIES, TIERS, camp, traitsOf } from "../src/lib/idle/foes";
 import { BAR, BEAT, FORM, readTune, SCORE, scoreOf, TUNES } from "../src/lib/idle/music";
 import { RUN_BAR, RUN_BEAT, RUN_FORM, RUN_TUNES } from "../src/lib/idle/runMusic";
 import { parsePrefs } from "../src/lib/idle/prefs";
@@ -28,6 +28,9 @@ const stats = { MIR: 85, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 };
 const team = (gear: Gear[] = [{}, {}, {}]): HeroBuild[] =>
   ["Frontline", "Carry", "Suporte"].map((position, i) => ({ id: `p${i}`, name: position, position, stats, gear: gear[i] }));
 const item = (uid: number, def: string, wave = 5, rarity: Item["rarity"] = "initiate"): Item => ({ uid, def, wave, rarity, lvl: 0 });
+
+/** Segura o time de pé, para ver ondas que ele não alcançaria sem item. */
+const keep = (sim: Sim) => { for (const u of sim.units) if (u.side === "hero") { u.hp = u.maxHp; u.immortal = 2; } };
 
 /** Joga até o time cair (ou até o limite) e devolve tudo o que aconteceu. */
 function play(sim: Sim, max = 60_000): SimEvent[] {
@@ -76,10 +79,18 @@ describe("jogo idle: luta", () => {
     expect(quiet / ticks).toBeLessThan(0.09);
   });
 
-  it("a tentativa é longa: mesmo sem nenhum item, passa de 40 minutos na média", () => {
+  it("a primeira tentativa, sem nenhum item, dura de 7 a 35 minutos na média: o time apanha desde o começo, mas dá para jogar", () => {
     let ticks = 0;
     for (let seed = 1; seed <= 6; seed++) { const sim = createSim(seed, team()); play(sim, 200_000); ticks += sim.tick; }
-    expect(ticks / 6 / 600).toBeGreaterThan(40);
+    expect(ticks / 6 / 600).toBeGreaterThan(7); expect(ticks / 6 / 600).toBeLessThan(35);
+  });
+
+  it("o inimigo menor já começa tirando 5 ou mais de quem está na frente, e os maiores batem bem mais", () => {
+    const sim = createSim(3, team()), hits: number[] = [];
+    while (sim.wave <= 1) { keep(sim); step(sim); let from = 0; for (const e of sim.events.splice(0)) { if (e.t === "attack") from = e.to; else if (e.t === "damage" && e.side === "hero" && e.to === from && sim.units.find((u) => u.id === from)?.role === "Frontline") hits.push(e.n); } }
+    expect(hits.length).toBeGreaterThan(5); expect(Math.min(...hits)).toBeGreaterThanOrEqual(5);
+    expect(TIERS[2].atk).toBeGreaterThan(TIERS[1].atk * 1.5); expect(TIERS[3].atk).toBeGreaterThanOrEqual(TIERS[1].atk * 3);
+    expect(CAPTAIN.atk).toBeGreaterThan(TIERS[3].atk);
   });
 
   it("um especial de cada vez no time, sem ataque comum junto", () => {
@@ -175,6 +186,7 @@ describe("jogo idle: especial de cada herói", () => {
       const sim = createSim(5, builds);
       let seen = 0;
       for (let i = 0; i < 20000 && sim.phase !== "dead"; i++) {
+        keep(sim);
         step(sim);
         const boss = sim.units.find((u) => u.boss && !u.dead);
         if (boss && sim.events.some((e) => e.t === "ability" && e.id === sim.units.find((u) => u.hero === hero)?.id)) { seen = Math.max(seen, boss.stun); expect(boss.stun, hero).toBeLessThanOrEqual(most); }
@@ -229,6 +241,13 @@ describe("jogo idle: itens", () => {
     expect(rand({ s: 1 })).toBe(rand({ s: 1 }));
     const counts = Array.from({ length: 4000 }, () => rarityRank(rollRarity(r)));
     expect(counts.filter((c) => c === 0).length).toBeGreaterThan(counts.filter((c) => c === 5).length * 10);
+  });
+
+  it("item bom é achado: de Oracle para cima sai pouco nas ondas, e o capitão não garante Archon", () => {
+    const r = { s: 11 }, share = (roll: () => { rarity: Item["rarity"] }) => Array.from({ length: 6000 }, roll).filter((i) => rarityRank(i.rarity) >= 3).length / 6000;
+    expect(share(() => ({ rarity: rollRarity(r) }))).toBeLessThan(0.055);
+    const ranks = Array.from({ length: 6000 }, () => rarityRank(rollBossLoot(r, "captain", "rats", 10)[0].rarity));
+    expect(Math.min(...ranks)).toBe(1); expect(ranks.filter((k) => k >= 3).length / ranks.length).toBeLessThan(0.12);
   });
 
   it("equipar troca com a mochila e a relíquia não repete no time", () => {
@@ -389,7 +408,7 @@ describe("jogo idle: inimigos e atributos", () => {
       const sim = createSim(seed, team(), { place: 2 });
       let bitten = 0, seen = -1;
       for (let i = 0; i < 6000 && sim.phase !== "dead"; i++) {
-        for (const u of sim.units) if (u.side === "hero") u.hp = u.maxHp; else if (u.kind === "werewolf") { u.hp = Math.min(u.hp, u.maxHp * 0.5); bitten = u.id; }
+        for (const u of sim.units) if (u.side === "hero") { u.hp = u.maxHp; u.immortal = 2; } else if (u.kind === "werewolf") { u.hp = Math.min(u.hp, u.maxHp * 0.5); bitten = u.id; }
         step(sim);
         if (sim.entered !== seen && sim.units.some((u) => u.side === "enemy")) { seen = sim.entered; packs += 3; medics += sim.units.filter((u) => u.medic).length; }
         for (const e of sim.events.splice(0)) {
@@ -418,7 +437,7 @@ describe("jogo idle: inimigos e atributos", () => {
       for (let i = 0; i < 2000 && sim.phase === "fight"; i++) { step(sim); const hit = sim.events.splice(0).find((e) => e.t === "damage" && e.side === "hero"); if (hit?.t === "damage") return hit.n / h.maxHp; }
       return 0;
     };
-    expect(worst("Frontline")).toBeCloseTo(0.14, 1); expect(worst("Frontline")).toBeLessThan(0.2);
+    expect(worst("Frontline")).toBeCloseTo(0.3, 1);
     expect(worst("Carry")).toBeGreaterThan(0.8);
     const sim = createSim(2, team());
     while (sim.phase !== "fight") step(sim);
@@ -428,7 +447,10 @@ describe("jogo idle: inimigos e atributos", () => {
 
   it("controle interrompe golpe em preparo, e o chefão chama ajuda e fica exposto sem escudo", () => {
     const seen = new Set<string>();
-    for (let seed = 1; seed <= 4; seed++) for (const e of play(createSim(seed, [{ ...team()[0], hero: "Abrams" }, { ...team()[1], hero: "Haze" }, { ...team()[2], hero: "Kelvin" }]))) seen.add(e.t);
+    for (let seed = 1; seed <= 4; seed++) {
+      const sim = createSim(seed, [{ ...team()[0], hero: "Abrams" }, { ...team()[1], hero: "Haze" }, { ...team()[2], hero: "Kelvin" }]);
+      for (let i = 0; i < 40_000; i++) { keep(sim); step(sim); for (const e of sim.events.splice(0)) seen.add(e.t); }
+    }
     for (const t of ["windup", "skill", "interrupt", "stage", "exposed"]) expect(seen).toContain(t);
   });
 });

@@ -149,9 +149,9 @@ export const FAMILIES = {
 
 /** Vida, dano, velocidade e almas de cada tier; as almas seguem a proporção do jogo (43, 85 e 189). */
 export const TIERS: Record<Tier, { hp: number; atk: number; speed: number; souls: number }> = {
-  1: { hp: 36, atk: 5, speed: 1, souls: 1 },
-  2: { hp: 76, atk: 7.6, speed: 0.9, souls: 2 },
-  3: { hp: 165, atk: 12, speed: 0.75, souls: 4.4 },
+  1: { hp: 36, atk: 1, speed: 1, souls: 1 },
+  2: { hp: 76, atk: 1.7, speed: 0.9, souls: 2 },
+  3: { hp: 165, atk: 3, speed: 0.75, souls: 4.4 },
 };
 
 /** Visitas de vez em quando. O zumbi levanta uma vez; o lobisomem é o mais rápido, bate sem parar e se cura a cada mordida. */
@@ -198,23 +198,23 @@ export function camp(r: Rng, scene: SceneKey, wave: number): { kind: FamilyKey; 
 export type BossPlan = { hp: number; atk: number; every: number; range: number; melee?: boolean; speed: number; /** Parte da vida que vem de escudo; quebrado, ele fica exposto. */ shield?: number; moves: FoeSkill[]; /** O golpe final, que só sai com ele enfurecido. */ last?: FoeSkill; /** Os golpes da segunda vida, de quem tem duas; o final só sai nela. */ second?: FoeSkill[]; leech?: number; /** Chama ajudantes e depois se enfurece. */ marks: [number, number]; call: FamilyKey };
 /** Os chefões. A cada aparição no local ele usa um golpe a mais da lista; o golpe final vem com a fúria, em qualquer aparição. */
 export const BOSS_PLAN: Record<BossKey, BossPlan> = {
-  midboss: { hp: 520, atk: 8, every: 17, range: 135, speed: 1.8, shield: 0.1, moves: ["beam", "slam"], last: "roar", marks: [0.65, 0.3], call: "ghoul" },
-  walker: { hp: 560, atk: 8, every: 19, range: 128, speed: 1.6, shield: 0.12, moves: ["stomp", "heatray", "meteor"], last: "sweep", marks: [0.65, 0.3], call: "trooper" },
-  gator: { hp: 540, atk: 8.4, every: 14, range: 34, melee: true, speed: 3, moves: ["tail", "bite"], last: "flood", marks: [0.6, 0.35], call: "rat" },
-  cooke: { hp: 490, atk: 7.4, every: 13, range: 120, speed: 2, moves: ["headthrow", "lights"], last: "curtain", marks: [0.6, 0.3], call: "stagehand" },
-  dragon: { hp: 520, atk: 7.6, every: 14, range: 126, speed: 2.4, moves: ["swoop", "bell"], last: "crackers", marks: [0.65, 0.3], call: "lantern" },
-  jersey: { hp: 500, atk: 8, every: 12, range: 40, melee: true, speed: 3.4, moves: ["dive", "scream"], last: "joke", marks: [0.6, 0.3], call: "crabbage" },
-  pardoner: { hp: 500, atk: 7.6, every: 13, range: 118, speed: 2.2, leech: 0.004, moves: ["bats", "drain"], last: "mesmer", marks: [0.6, 0.3], call: "gargoyle" },
-  adversary: { hp: 560, atk: 7.8, every: 16, range: 132, speed: 1.6, shield: 0.1, moves: ["tentacles", "darkness"], last: "whirl", marks: [0.65, 0.3], call: "spawn" },
-  lich: { hp: 530, atk: 7.6, every: 15, range: 126, speed: 1.8, shield: 0.12, moves: ["curse", "raise"], last: "jars", marks: [0.65, 0.3], call: "risen" },
+  midboss: { hp: 520, atk: 4, every: 17, range: 135, speed: 1.8, shield: 0.1, moves: ["beam", "slam"], last: "roar", marks: [0.65, 0.3], call: "ghoul" },
+  walker: { hp: 560, atk: 4, every: 19, range: 128, speed: 1.6, shield: 0.12, moves: ["stomp", "heatray", "meteor"], last: "sweep", marks: [0.65, 0.3], call: "trooper" },
+  gator: { hp: 540, atk: 4.2, every: 14, range: 34, melee: true, speed: 3, moves: ["tail", "bite"], last: "flood", marks: [0.6, 0.35], call: "rat" },
+  cooke: { hp: 490, atk: 3.7, every: 13, range: 120, speed: 2, moves: ["headthrow", "lights"], last: "curtain", marks: [0.6, 0.3], call: "stagehand" },
+  dragon: { hp: 520, atk: 3.8, every: 14, range: 126, speed: 2.4, moves: ["swoop", "bell"], last: "crackers", marks: [0.65, 0.3], call: "lantern" },
+  jersey: { hp: 500, atk: 4, every: 12, range: 40, melee: true, speed: 3.4, moves: ["dive", "scream"], last: "joke", marks: [0.6, 0.3], call: "crabbage" },
+  pardoner: { hp: 500, atk: 3.8, every: 13, range: 118, speed: 2.2, leech: 0.004, moves: ["bats", "drain"], last: "mesmer", marks: [0.6, 0.3], call: "gargoyle" },
+  adversary: { hp: 560, atk: 3.9, every: 16, range: 132, speed: 1.6, shield: 0.1, moves: ["tentacles", "darkness"], last: "whirl", marks: [0.65, 0.3], call: "spawn" },
+  lich: { hp: 530, atk: 3.8, every: 15, range: 126, speed: 1.8, shield: 0.12, moves: ["curse", "raise"], last: "jars", marks: [0.65, 0.3], call: "risen" },
   // os dois Patronos têm duas vidas, então cada uma é menor
-  king: { hp: 390, atk: 8.2, every: 15, range: 124, speed: 1.8, shield: 0.08, moves: ["gore", "pyre", "court"], second: ["pulse", "pit"], last: "splinters", marks: [0.65, 0.35], call: "trooper" },
-  mother: { hp: 390, atk: 8, every: 16, range: 130, speed: 1.7, shield: 0.08, moves: ["shards", "blueflame", "petrify"], second: ["pulse", "pit"], last: "shatter", marks: [0.65, 0.35], call: "rift" },
-  troubadour: { hp: 480, atk: 7, every: 11, range: 122, speed: 2.2, moves: ["serenade", "crows"], marks: [0.6, 0.3], call: "stagehand" },
+  king: { hp: 390, atk: 4.1, every: 15, range: 124, speed: 1.8, shield: 0.08, moves: ["gore", "pyre", "court"], second: ["pulse", "pit"], last: "splinters", marks: [0.65, 0.35], call: "trooper" },
+  mother: { hp: 390, atk: 4, every: 16, range: 130, speed: 1.7, shield: 0.08, moves: ["shards", "blueflame", "petrify"], second: ["pulse", "pit"], last: "shatter", marks: [0.65, 0.35], call: "rift" },
+  troubadour: { hp: 480, atk: 3.5, every: 11, range: 122, speed: 2.2, moves: ["serenade", "crows"], marks: [0.6, 0.3], call: "stagehand" },
 };
 export const isBig = (kind: string): kind is BossKey => kind in BOSS_PLAN;
 /** O capitão: um grandão da família do local. */
-export const CAPTAIN = { hp: 400, atk: 7.4 };
+export const CAPTAIN = { hp: 400, atk: 3.5 };
 export const topTier = (kind: FamilyKey) => Math.max(...FAMILIES[kind].tiers) as Tier;
 /** O que vale para um tier da família. */
 export const traitsOf = (kind: FamilyKey, tier: Tier): Family => { const f: Family = FAMILIES[kind]; return { ...f, ...(tier > 1 && f.second), ...f.each?.[tier] }; };
