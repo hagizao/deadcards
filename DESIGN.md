@@ -227,6 +227,10 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-28: o jogo passou a morar em `/game`; o `/idle` antigo leva para lá.
 - 2026-12-28: Cards Game, moldura e efeito do perfil seguem o contorno da carta que está na página (topo reto, chanfrado, em arco ou de bico; base reta ou em ponta), com os enfeites nos cantos dela. Reentrância pequena do topo fica com fundo escuro, sem quebrar a moldura.
 - 2026-12-29: Cards Game, carta especial dá ao herói uma skin só dele, uma para cada um dos 44: roupa, brilho no corpo, cenário, partículas e golpe especial maior. Substitui no jogo a aura que vinha da borda (2026-12-27), que fica só para herói novo ainda sem skin. Todas as cartas especiais do mesmo herói usam a mesma skin: a mais forte já ganha no dano. O cenário nunca cobre um boneco. Com duas ou mais especiais no time aparece um cenário por vez (na luta, só no golpe; fora dela, em revezamento), porque três juntos poluíam a tela.
+- 2026-12-29: Cards Game, dano: o golpe dos inimigos deixou de ser quase zero no começo e sempre no teto no fim. Começa em 5 ou mais, cresce a cada onda, e cada local começa acima do fim do anterior. Inimigo maior bate bem mais.
+- 2026-12-29: Cards Game, itens: caem um pouco menos, e de Oracle para cima bem menos (de 9,5% para 4% no primeiro local). O capitão, que vem a cada poucas ondas, não garante mais um Archon.
+- 2026-12-29: Cards Game, cartas emprestadas: valem só na primeira run, e isso está escrito no treino, na Jornada, na formação e no resumo. Depois, a run só sai com três cartas da coleção; vaga vazia aparece como sombra, nunca como um boneco qualquer.
+- 2026-12-29: Cards Game, recomeço geral: o progresso de todos volta do zero, com um aviso para quem já jogava. As cartas da coleção ficam.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.

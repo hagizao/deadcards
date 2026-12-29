@@ -4,18 +4,24 @@ Escrito em 2026-12-27. As cinco etapas e a versão 1.0 foram construídas até 2
 
 ## Como ficou
 
+Tempos medidos em 2026-12-29, depois do dano novo, com 8 simulações de 200 h: 4 times, itens, melhorias, árvore por função, joias da loja, forja, baú e contratos. As tabelas de times e do infinito, mais abaixo, são de antes dele.
+
+- **Dano dos inimigos:** cada local tem a sua faixa, `hit` em `places.ts`: quanto tira o inimigo menor na primeira e na última onda. Vai de 9 a 85 no primeiro local e de 95 mil a 130 mil no último. Todo local começa pelo menos 10% acima de onde o anterior parou. O tier 2 bate 1,7 vez isso, o tier 3 bate 3 vezes, e capitães e chefões, de 3,5 para cima.
+- **Primeira run emprestada:** quem chega joga a primeira run com as cartas do time de saída. Depois dela só luta carta da coleção, e a run só começa com três jogadores diferentes (`loan.ts`).
+- **Temporada:** `ERA`, em `save.ts`, marca cada progresso. Subir o número zera o jogo de todos junto com o deploy (save, perfil e ranking), sem migration e sem tocar na coleção.
+
 | Nº | Local | Ondas | Trecho da curva | Aberto em (times equilibrados, simulados) |
 | --- | --- | --- | --- | --- |
 | 1 | Esgoto da Broadway | 200 | 1 a 200 | início |
-| 2 | Times Square | 200 | 140 a 370 | 2 a 4 h |
-| 3 | Estação de trem | 200 | 290 a 455 | 10 a 15 h |
-| 4 | Teatro | 200 | 385 a 540 | 13 a 23 h |
-| 5 | Chinatown | 200 | 480 a 640 | 14 a 24 h |
-| 6 | Haunted Lot | 300 | 570 a 725 | 26 a 54 h |
-| 7 | Avenida do Oracle | 300 | 660 a 805 | 37 a 64 h |
-| 8 | Docas | 300 | 745 a 870 | 57 a 106 h |
-| 9 | Cemitério | 300 | 815 a 930 | 78 a 139 h |
-| 10 | Central Park | 300 | 870 a 1020 | 114 a 202 h |
+| 2 | Times Square | 200 | 140 a 370 | 3 a 6 h |
+| 3 | Estação de trem | 200 | 290 a 455 | 12 a 19 h |
+| 4 | Teatro | 200 | 385 a 540 | 18 a 26 h |
+| 5 | Chinatown | 200 | 480 a 640 | 22 a 35 h |
+| 6 | Haunted Lot | 300 | 570 a 725 | 38 a 78 h |
+| 7 | Avenida do Oracle | 300 | 660 a 805 | 51 a 93 h |
+| 8 | Docas | 300 | 745 a 870 | 73 a 120 h |
+| 9 | Cemitério | 300 | 815 a 930 | 100 a 173 h |
+| 10 | Central Park | 300 | 870 a 1020 | a partir de 128 h; 6 de 8 não abriram em 200 h |
 
 - **Chefão da semana:** curva de 800 a 930, aberto para todos desde a primeira run. Quem está no começo cai nas primeiras ondas; na simulação, a primeira vitória vem entre 170 e 180 h. Almas, experiência e itens lá valem no máximo o que a pessoa já alcançou na jornada, para não virar atalho.
 - **Duas vidas:** o Rei Oculto e a Arquimãe têm duas vidas em todo lugar em que aparecem. Quando a primeira acaba, a forma cai, o Patrono se refaz inteiro por 2,6 s sem levar dano e vira a segunda forma, com dois golpes novos (Pulso e Explosão do poço) e o golpe final. Cada vida é menor que a única de antes, então a luta dura quase o mesmo.
@@ -51,7 +57,7 @@ Medido com 6 times simulados, 4 tentativas cada, sem joias, lendários nem recom
 
 ### Itens melhores mais longe
 
-A chance de um item comum ser de Oracle para cima cresce 6% por local: 9,5% no primeiro, 10% no segundo, 11,5% no quinto e 13,9% no décimo. No infinito vai de 14,4% a 17,4%, subindo a cada cenário. Vale também para o que os chefões soltam.
+A chance de um item comum ser de Oracle para cima cresce 6% por local: 4% no primeiro, 4,9% no quinto e 6% no décimo. No infinito vai de 6,3% a 7,7%, subindo a cada cenário. Vale também para o que os chefões soltam: o capitão, de Arcanist para cima, e o chefão do local, de Archon para cima. Uma onda comum solta item em 12% das vezes.
 
 - A Noite do Maelstrom, que era infinita, passou a ter 300 ondas e termina no Rei Oculto.
 
