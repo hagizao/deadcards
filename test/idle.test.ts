@@ -22,7 +22,7 @@ import { INKS } from "../src/lib/idle/treeIcons";
 import { JEWELS, JEWEL_SLOTS, type Worn } from "../src/lib/idle/jewels";
 import { PRICE, dayOf, nextStock, stockOf, type Offer } from "../src/lib/idle/shop";
 import { cleanSave, soulsMax, unfair } from "../src/lib/idle/fair";
-import { VAULT_MAX, applyPlan, planBest, storedOf, unlockAll, buy, refusal, shelf, wearJewel, bagRoom, growPack, packCost, forget, learn, trainedOf, addLook, addLoot, equip, equipBest, newSave, parseSave, scrap, unequip, upgrade, wearLook, type Save } from "../src/lib/idle/save";
+import { VAULT_MAX, applyPlan, planBest, storedOf, unlockAll, buy, refusal, shelf, wearJewel, bagRoom, growCrate, growPack, packCost, forget, learn, trainedOf, addLook, addLoot, equip, equipBest, newSave, parseSave, scrap, unequip, upgrade, wearLook, type Save } from "../src/lib/idle/save";
 
 const stats = { MIR: 85, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 };
 const team = (gear: Gear[] = [{}, {}, {}]): HeroBuild[] =>
@@ -512,6 +512,17 @@ describe("jogo idle: relógio", () => {
     for (let i = 0; i < 6 && game.getSim().phase !== "dead"; i++) game.catchUp(8 * 3600);
     return game;
   };
+
+  it("o baú melhora com o time lutando, sem mexer na run", () => {
+    const game = new Game({ ...newSave(), souls: 150_000 });
+    game.setHeroes(team()); game.start();
+    for (let i = 0; i < 100; i++) game.advance(0.1);
+    const { phase, tick } = game.getSim(), { souls } = game.getView().save;
+    expect(phase).not.toBe("dead");
+    game.tidy(growCrate);
+    expect(game.getView().save).toMatchObject({ crate: 1, souls: souls - 150_000 });
+    expect(game.getSim()).toMatchObject({ phase, tick });
+  });
 
   it("depois de cair, o time espera a pessoa mandar ele de volta", () => {
     const game = down();
