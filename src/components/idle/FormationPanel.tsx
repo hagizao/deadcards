@@ -34,7 +34,7 @@ export const Marks = ({ shape }: { shape: FormationKey }) => {
 };
 
 /** Mesa de guerra: a forma do time em cima e o mapa com as cartas embaixo. Aberta, mostra quem fica em qual linha, com a carta de cada um. Clicar na carta abre ela em destaque; mudar só com o time no acampamento. */
-export function FormationPanel({ game, view, cards, heroes, onOpenCard, onSwap }: { game: Game; view: View; cards: (Player | undefined)[]; heroes: HeroInfo[]; onOpenCard: (id: string) => void; onSwap: (hero: number) => void }) {
+export function FormationPanel({ game, view, cards, loan, heroes, onOpenCard, onSwap }: { /** Aviso de que as cartas são emprestadas. */ loan?: string; game: Game; view: View; cards: (Player | undefined)[]; heroes: HeroInfo[]; onOpenCard: (id: string) => void; onSwap: (hero: number) => void }) {
   const t = useT(IDLE);
   const [open, setOpen] = useState(false);
   const [picked, setHeld] = useState<number | null>(null);
@@ -70,6 +70,7 @@ export function FormationPanel({ game, view, cards, heroes, onOpenCard, onSwap }
       <div id="idle-cards" className={`relative isolate flex-col gap-4 px-4 pt-5 pb-10 sm:px-5 ${open ? "flex" : "hidden xl:flex"}`}>
       <Texture still draw={map} />
       <p className="font-pixel text-pixel text-pretty text-px-paper-ink">{camp ? t.formationHint : t.locked}</p>
+      {loan && <p className="font-pixel text-pixel text-pretty text-px-apple-dark">{loan}</p>}
       {/* da retaguarda à frente, como no palco; as três cartas ficam sempre lado a lado, para a altura não mudar com a formação */}
       <div className="grid grid-cols-3 gap-3 sm:gap-6">
         {Array.from({ length: lines }, (_, i) => lines - 1 - i).map((line) => {

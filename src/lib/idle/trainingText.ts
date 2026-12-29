@@ -1,7 +1,7 @@
 /** Textos do treino da primeira visita, nas três línguas. Uma fala curta por vez: o resto quem conta é a cena. */
 type TrainingText = {
   title: string; skip: string; next: string; close: string; again: string; step: (n: number, of: number) => string;
-  /** Palavra entre *asteriscos* sai em destaque. */ team: string; start: string; road: string; prize: string; here: string; play: string;
+  /** Palavra entre *asteriscos* sai em destaque. */ team: string; /** A mesma fala, para quem joga com as cartas emprestadas. */ lent: string; start: string; road: string; prize: string; here: string; play: string;
   /** O painel do herói, uma parte por vez. */
   panel: Record<"damage" | "life" | "special" | "level", string>;
   fight: string; drop: string; pick: string; doom: string;
@@ -16,7 +16,7 @@ type TrainingText = {
 export const TRAINING: Record<"pt" | "en" | "es", TrainingText> = {
   pt: {
     title: "Treino", skip: "Pular", next: "Continuar", close: "Fechar", again: "Rever o treino", step: (n, of) => `Passo ${n} de ${of}`,
-    team: "Ei, chega mais! Aqui é o *Esconderijo*, e este é o *seu time*. Vamos levar eles para a rua?", start: "Vamos!",
+    team: "Ei, chega mais! Aqui é o *Esconderijo*, e este é o *seu time*. Vamos levar eles para a rua?", lent: "Ei, chega mais! Aqui é o *Esconderijo*. Este time é *emprestado*: vale só na *primeira run*. Depois, quem luta são as cartas da *sua coleção*!", start: "Vamos!",
     road: "Toda run começa na *Jornada*: dez lugares, um mais perigoso que o outro.", prize: "No fim de cada um mora um *chefão*. Derrube-o e você abre o próximo lugar, e fica com a *moldura* dele para a sua carta!", here: "Lutar aqui", play: "Jogar",
     panel: {
       damage: "Os números que saltam são o *dano*. Quer ver quanto o herói bate por segundo? Na luta, clique no painel dele.",
@@ -35,7 +35,7 @@ export const TRAINING: Record<"pt" | "en" | "es", TrainingText> = {
   },
   en: {
     title: "Training", skip: "Skip", next: "Continue", close: "Close", again: "Replay the training", step: (n, of) => `Step ${n} of ${of}`,
-    team: "Hey, come on in! This is the *Hideout*, and this is *your team*. Shall we take them out?", start: "Let's go!",
+    team: "Hey, come on in! This is the *Hideout*, and this is *your team*. Shall we take them out?", lent: "Hey, come on in! This is the *Hideout*. This team is *on loan*: it only counts for the *first run*. After that, the cards in *your collection* do the fighting!", start: "Let's go!",
     road: "Every run starts at the *Journey*: ten places, each more dangerous than the last.", prize: "A *boss* lives at the end of each one. Beat it to open the next place, and keep its *frame* for your card!", here: "Fight here", play: "Play",
     panel: {
       damage: "The numbers that pop up are *damage*. Want to see a hero's damage per second? Click their panel during a fight.",
@@ -54,7 +54,7 @@ export const TRAINING: Record<"pt" | "en" | "es", TrainingText> = {
   },
   es: {
     title: "Entrenamiento", skip: "Saltar", next: "Continuar", close: "Cerrar", again: "Repetir el entrenamiento", step: (n, of) => `Paso ${n} de ${of}`,
-    team: "¡Ey, pasa! Este es el *Escondite*, y este es *tu equipo*. ¿Lo sacamos a la calle?", start: "¡Vamos!",
+    team: "¡Ey, pasa! Este es el *Escondite*, y este es *tu equipo*. ¿Lo sacamos a la calle?", lent: "¡Ey, pasa! Este es el *Escondite*. Este equipo es *prestado*: solo vale en la *primera run*. Después, ¡pelean las cartas de *tu colección*!", start: "¡Vamos!",
     road: "Toda run empieza en el *Viaje*: diez lugares, cada uno más peligroso que el anterior.", prize: "Al final de cada uno vive un *jefe*. Derrótalo y abres el siguiente lugar, ¡y te quedas con su *marco* para tu carta!", here: "Pelear aquí", play: "Jugar",
     panel: {
       damage: "Los números que saltan son el *daño*. ¿Quieres ver cuánto pega por segundo? En la pelea, haz clic en su panel.",

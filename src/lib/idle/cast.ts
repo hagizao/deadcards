@@ -22,6 +22,7 @@ export const dutyOf = (p: Pick<Player, "hero" | "position">): string =>
   SEATS.find((s) => DUTY[s].includes(p.hero)) ?? (SEATS.includes(p.position) ? p.position : p.position === "OffCarry" ? "Carry" : "Frontline");
 const SKINS = ["#f0c39a", "#d99a6c", "#a86b45", "#7a4a32", "#f3d3b8", "#9fb8c9"];
 const HAIRS = ["#2a1c1a", "#5a3420", "#a8662f", "#d9b25a", "#8c2f2a", "#e8e2da", "#3d4a78"];
+const SHADOW = "#1d1d23";
 const hash = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 
 /** Time de saída: a melhor carta especial numa vaga (para ver o efeito dela) e o maior OVR nas outras. */
@@ -54,7 +55,9 @@ export function skinOf(p: Player | undefined, i: number, gear: Save["gear"][numb
   const kit = Object.fromEntries(SLOTS.slice(0, 4).flatMap((k) => { const it = gear[k], set = it && setOf(it); return set ? [[k, { set, rim: rarityOf(it.rarity).c }]] : []; }));
   const own = p && wearOf(p), edition = !!p?.special && !!editionOf(p.hero);
   const wear = worn || Object.keys(kit).length ? { ...own, kit, ...(kit.head && { hat: undefined }), ...(worn?.hat && { hat: worn.hat, hatColor: undefined }), ...(worn?.face && { face: worn.face, faceColor: undefined }), ...(worn?.back && { back: worn.back, backColor: undefined }) } : own;
-  const h = hash(p?.id ?? String(i)), c1 = p?.c1 ?? "#7a7f8a", c2 = p?.c2 ?? "#cfd3da";
+  // vaga vazia é só uma sombra: um boneco qualquer pareceria uma carta
+  if (!p) return { ring: "#3a3a42", look: { skin: SHADOW, hair: SHADOW, cloth: SHADOW, trim: "#2b2b33", role: SEATS[i], gear: { weapon: null, head: null, chest: null, boots: null } } };
+  const h = hash(p.id), c1 = p?.c1 ?? "#7a7f8a", c2 = p?.c2 ?? "#cfd3da";
   return {
     hero: p?.hero, ring: shade(c1, 0.25),
     look: {

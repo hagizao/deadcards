@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { loadSave, parseSave } from "../src/lib/idle/save";
+import { Game } from "../src/lib/idle/game";
+import { loadSave, newSave, parseSave } from "../src/lib/idle/save";
 import { xpAt } from "../src/lib/idle/level";
 import { SEATS, castOf, dutyOf, firstTeam } from "../src/lib/idle/cast";
 import { ART_HEROES } from "../src/lib/idle/heroes";
 import { choices, seatIn } from "../src/lib/idle/swap";
+import { crewOf } from "../src/lib/idle/loan";
 import type { Player } from "../src/lib/types";
 
 const card = (id: string, n = 70) => ({ id, name: id.toUpperCase(), position: "Carry", hero: "Haze", stats: { MIR: n, MAC: n, SUP: n, MOV: n, POL: n, CON: n } }) as Player;
@@ -46,6 +48,36 @@ describe("troca de carta", () => {
   });
   it("três cartas de um jogador só não contam como três: o time de saída continua emprestado", () => {
     expect(ids(choices(all, new Set(["z", "z-mina", "z-gold"]), ["z", "a", "b"], ["a", "b", "c"], 1, save))).toContain("c");
+  });
+});
+
+describe("empréstimo da primeira run", () => {
+  const none = new Set<string>(), played = { ...save, best: 12 }, names = (c: { cards: (Player | undefined)[] }) => c.cards.map((p) => p?.id);
+  it("antes da primeira run o time vem emprestado e pode sair", () => {
+    const crew = crewOf(players, save, start, none, true);
+    expect(names(crew)).toEqual(start); expect(crew.lent).toEqual([true, true, true]); expect(crew.owing).toBe(false);
+    expect(crewOf(players, { ...save, team: ["d"] }, start, new Set(["d"]), true)).toMatchObject({ lent: [false, true, true], owing: false });
+  });
+  it("na luta e no resumo da primeira run o time continua, mas outra run não começa", () => {
+    const crew = crewOf(players, played, start, none, false);
+    expect(names(crew)).toEqual(start); expect(crew.owing).toBe(true);
+  });
+  it("de volta ao Esconderijo as emprestadas saem, mesmo as que a pessoa tinha escolhido", () => {
+    const crew = crewOf(players, { ...played, team: ["a", "d", "b"] }, start, new Set(["d"]), true);
+    expect(names(crew)).toEqual([undefined, "d", undefined]); expect(crew.owing).toBe(true);
+  });
+  it("com três cartas da coleção, de jogadores diferentes, o time sai", () => {
+    expect(crewOf(players, { ...played, team: ["d", "e", "f"] }, start, new Set(["d", "e", "f"]), true)).toMatchObject({ lent: [false, false, false], owing: false });
+  });
+  it("enquanto a coleção não chega, o time não muda e ninguém sai", () => {
+    const crew = crewOf(players, { ...played, team: ["d", "e", "f"] }, start, null, true);
+    expect(names(crew)).toEqual(["d", "e", "f"]); expect(crew.lent).toEqual([false, false, false]); expect(crew.owing).toBe(true);
+  });
+  it("com o time incompleto o jogo não começa por caminho nenhum", () => {
+    const game = new Game({ ...newSave(), best: 12 });
+    game.setHeroes(start.map((id) => ({ id, name: id, position: "Carry", hero: "Haze", stats: card(id).stats })));
+    game.hold(true); game.start(); expect(game.getView().home).toBe(true); game.again(); expect(game.getView().home).toBe(true);
+    game.hold(false); game.start(); expect(game.getView().home).toBe(false);
   });
 });
 

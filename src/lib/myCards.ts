@@ -3,7 +3,7 @@ import { useData } from "./data";
 import { favoritePath } from "./profile";
 
 /** Cartas e favoritas de quem está logado, compartilhadas entre Coleção, destaque da carta e perfil. */
-type State = { userId: string | null; owned: Set<string> | null; favorites: string[] };
+type State = { userId: string | null; owned: Set<string> | null; favorites: string[]; /** A coleção não veio: `owned` está vazia sem que isso diga nada da conta. */ failed?: boolean };
 
 let state: State = { userId: null, owned: null, favorites: [] };
 const listeners = new Set<() => void>();
@@ -12,10 +12,10 @@ const subscribe = (l: () => void) => { listeners.add(l); return () => { listener
 
 async function load(userId: string) {
   const [owned, profile] = await Promise.all([
-    fetch("/api/collection").then((r) => (r.ok ? (r.json() as Promise<string[]>) : [])).catch(() => [] as string[]),
+    fetch("/api/collection").then((r) => (r.ok ? (r.json() as Promise<string[]>) : null)).catch(() => null),
     fetch(`/api/users/${encodeURIComponent(userId)}`).then((r) => (r.ok ? (r.json() as Promise<{ favorites: string[] }>) : null)).catch(() => null),
   ]);
-  if (state.userId === userId) set({ owned: new Set(owned), favorites: profile?.favorites ?? [] });
+  if (state.userId === userId) set({ owned: new Set(owned), failed: !owned, favorites: profile?.favorites ?? [] });
 }
 
 export type FavoriteResult = "ok" | "limit" | "failed";
@@ -39,12 +39,12 @@ export async function toggleFavorite(id: string): Promise<FavoriteResult> {
 
 export const addOwned = (id: string) => set({ owned: new Set(state.owned).add(id) });
 
-export function useMyCards() {
+export function useMyCards(): State {
   const { me } = useData();
   const userId = me?.id ?? null;
   useEffect(() => {
     if (state.userId === userId) return;
-    set({ userId, owned: null, favorites: [] });
+    set({ userId, owned: null, failed: false, favorites: [] });
     if (userId) void load(userId);
   }, [userId]);
   const s = useSyncExternalStore(subscribe, () => state);

@@ -7,7 +7,7 @@ import { trainedOf, type Save } from "./save";
 /** Uma carta que pode entrar no time. */
 export type Choice = { card: Player; xp: number; level: number; /** Está na coleção da conta. */ own: boolean; /** Vaga em que já está; escolher ela troca as duas de lugar. */ seat?: number; /** Outra carta deste jogador já está em outra vaga: esta não pode entrar. */ taken?: boolean };
 
-/** Com menos cartas que vagas, as do time de saída completam o time, emprestadas. */
+/** Na primeira run, quem tem menos cartas que vagas escolhe também entre as do time de saída, emprestadas. Depois dela, `starters` vem vazio (loan.ts). */
 const SEATS = 3;
 
 /**

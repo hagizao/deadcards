@@ -26,7 +26,7 @@ const MENU = 144;
  * O palco, numa moldura de pixel. Onda, vida, carga do especial, almas e recorde são desenhados
  * nele, em pixels (lib/idle/hud.ts); aqui ficam a versão para leitor de tela e o acampamento, que tem botão.
  */
-export function Stage({ game, view, skins, names, levels, shares, aside, menu = false, full, mini, onHero }: { game: Game; view: View; skins: HeroSkin[]; names: string[]; aside: boolean; /** Placas do menu abertas por cima do palco, à direita. */ menu?: boolean; /** Nível da carta de cada vaga; recruta não tem. */ levels: (number | undefined)[]; /** Quanto da barra de nível já encheu, de 0 a 1. */ shares: (number | undefined)[]; /** Em tela cheia, o palco toma a altura toda. */ full: boolean; /** Na janelinha por cima dos outros programas: toma ela inteira, com os números maiores. */ mini?: boolean; /** Clicou num herói da barra: abre a ficha da vaga dele. */ onHero?: (slot: number) => void }) {
+export function Stage({ game, view, skins, names, levels, shares, aside, menu = false, full, mini, stuck, onHero }: { /** Na janelinha, o que dizer quando a run não pode começar por ali. */ stuck?: string; game: Game; view: View; skins: HeroSkin[]; names: string[]; aside: boolean; /** Placas do menu abertas por cima do palco, à direita. */ menu?: boolean; /** Nível da carta de cada vaga; recruta não tem. */ levels: (number | undefined)[]; /** Quanto da barra de nível já encheu, de 0 a 1. */ shares: (number | undefined)[]; /** Em tela cheia, o palco toma a altura toda. */ full: boolean; /** Na janelinha por cima dos outros programas: toma ela inteira, com os números maiores. */ mini?: boolean; /** Clicou num herói da barra: abre a ficha da vaga dele. */ onHero?: (slot: number) => void }) {
   const t = useT(IDLE);
   const less = usePrefs().calm, calm = !!useReducedMotion() || less;
   const ref = useRef<HTMLCanvasElement>(null);
@@ -151,7 +151,7 @@ export function Stage({ game, view, skins, names, levels, shares, aside, menu = 
       {camp && (
         <div className="absolute inset-x-0 top-0 flex h-[71%] flex-col items-center justify-center gap-4 px-4 text-center xl:hidden">
           <p className="font-pixel-display text-pixel-title text-balance text-dl-text text-shadow-pixel sm:text-pixel-hero">{view.home ? t.home.title : run.quit ? t.quit(at) : t.fell(at)}</p>
-          <PixelButton gold className="px-5" onClick={() => (!mini ? game.goHome() : view.home ? game.start() : game.again())}>{!mini ? t.home.go : view.home ? t.home.start : t.home.again}</PixelButton>
+          {mini && stuck ? <p className="font-pixel text-pixel text-pretty text-px-gold text-shadow-pixel">{stuck}</p> : <PixelButton gold className="px-5" onClick={() => (!mini ? game.goHome() : view.home ? game.start() : game.again())}>{!mini ? t.home.go : view.home ? t.home.start : t.home.again}</PixelButton>}
         </div>
       )}
     </section>

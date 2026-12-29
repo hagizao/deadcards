@@ -25,11 +25,12 @@ type Turn = 1 | -1;
 const wrap = (n: number, of: number) => (n + of) % of;
 
 /** Por onde toda run começa: as fases de um lado, uma por vez, e do outro o chefão da semana e o infinito. */
-export function JourneyDialog({ game, view, onStart, onClose }: { game: Game; view: View; /** Sai para uma fase, para o infinito ou para a caçada da semana. */ onStart: (to: number | Mode) => void; onClose: () => void }) {
+export function JourneyDialog({ game, view, note, onStart, onClose }: { /** Aviso por cima das fases: as cartas emprestadas da primeira run. */ note?: string; game: Game; view: View; /** Sai para uma fase, para o infinito ou para a caçada da semana. */ onStart: (to: number | Mode) => void; onClose: () => void }) {
   const t = useT(IDLE), m = t.map, camp = view.phase === "dead";
   return (
     <WoodDialog wide title={m.title} aside={<span className="text-px-gold">{t.best}: {spotLabel(view.save.far ?? 0)}</span>} onClose={onClose}>
       {(!camp || !farPlace(view.save)) && <p className="text-pretty">{camp ? m.intro : m.busy}</p>}
+      {note && <p className="text-pretty text-px-gold">{note}</p>}
       <div className="grid gap-4 lg:shrink-0 lg:grow lg:grid-cols-2">
         <Stages game={game} view={view} camp={camp} onStart={onStart} />
         <Extras view={view} camp={camp} onStart={onStart} />

@@ -68,6 +68,8 @@ export class Game {
   private view: View;
   /** Outro lugar assumiu este progresso: aqui o jogo para. */
   paused = false;
+  /** O time ainda precisa de cartas da coleção (loan.ts): até lá, nenhuma run começa, venha o pedido de onde vier. */
+  private owing = false;
   /** O jogo abre no Esconderijo, e cada run começa por escolha da pessoa. */
   private home = true;
   /** Avisa quem salva na conta. `now` pede para não esperar: a run acabou ou a pessoa mudou algo. */
@@ -127,7 +129,7 @@ export class Game {
 
   /** Começa no local escolhido, na caçada da semana ou no infinito, que é sempre da onda 1. */
   start(mode?: Mode) {
-    if (this.paused || (mode === "endless" && !endlessOpen(this.save))) return;
+    if (this.paused || this.owing || (mode === "endless" && !endlessOpen(this.save))) return;
     this.save = settle(this.save, Date.now(), false);
     this.home = false;
     this.sim = createSim(seed(), this.builds(), { place: mode === "hunt" ? huntPlace(Date.now()) : mode === "endless" ? ENDLESS : startPlace(this.save), ...(mode === "hunt" && { cap: Math.max(1, this.save.best) }) }, this.save.formation);
@@ -204,6 +206,7 @@ export class Game {
     if (this.infos.length) this.rest();
     this.push();
   }
+  hold(owing: boolean) { this.owing = owing; }
   pause(on: boolean) { this.paused = on; this.push(); }
 
   /** Equipamento, cartas e formação só mudam com o time no acampamento. */
