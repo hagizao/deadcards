@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createSim, step } from "../src/lib/idle/engine";
-import { PURSE, cleanSave, judge, readPurse, soulsMax, type Purse } from "../src/lib/idle/fair";
+import { PURSE, cleanSave, judge, needed, readPurse, soulsMax, type Purse } from "../src/lib/idle/fair";
 import { FORGE } from "../src/lib/idle/forge";
 import { CHEST_FULL, weekOf } from "../src/lib/idle/goals";
 import type { Item } from "../src/lib/idle/items";
@@ -94,6 +94,12 @@ describe("servidor: quem tenta trapacear", () => {
   it("time sem força nem horas de luta não declara onda alta", () => {
     expect(judge(base, { ...base, far: scoreOf(3, 1), best: 455 }, 600, NOW)).toBe("power");
     expect(judge({ ...base, far: FINISHED, best: 1020 }, { ...base, far: FINISHED, best: 1100, endless: 800 }, 600, NOW)).toBe("power");
+  });
+  it("a exigência de poder só afrouxa no infinito, e a de horas para de subir na 1150", () => {
+    const spare = (curve: number) => needed(curve).power - 0.013 * curve;
+    for (const curve of [1, 500, 1020]) expect(spare(curve)).toBeCloseTo(1.3);
+    for (const curve of [1021, 1300]) expect(spare(curve)).toBeCloseTo(0.9);
+    expect(needed(1150).hours).toBeGreaterThan(needed(1020).hours * 2); expect(needed(1400).hours).toBe(needed(1150).hours);
   });
   it("saldo estragado vale cheio, e nunca passa do teto", () => {
     expect(readPurse("nada")).toEqual(readPurse(null));

@@ -88,10 +88,11 @@ function strongest(a: Save, b: Save): number {
 }
 /**
  * O time enviado aguentaria esta onda da curva? Nas simulações, com cartas de 70 a 95 e três times, o logaritmo do poder acompanha a onda quase
- * em linha reta, e ninguém chegou com menos que e^(1 + 0,013 × onda). Aqui bastam três quartos disso. As horas pedidas param de subir no fim da
- * jornada: no infinito quem barra é o poder.
+ * em linha reta: o menor de jogo limpo foi e^(1,87 + 0,013 × onda) na jornada e e^(1,12 + 0,013 × onda) no infinito. Aqui se pede um pouco menos.
+ * As horas param de subir na 1150: dali em diante quem barra é o poder.
  */
-const holds = (a: Save, b: Save, curve: number) => Math.log(strongest(a, b)) >= 0.7 + 0.013 * curve && fought(a, b) >= Math.exp(0.0058 * Math.min(curve, PLACES[PARK].to) - 0.7) / 5 - 0.15;
+export const needed = (curve: number) => ({ power: (curve > PLACES[PARK].to ? 0.9 : 1.3) + 0.013 * curve, hours: Math.exp(0.0058 * Math.min(curve, 1150) - 0.7) / 5 - 0.15 });
+const holds = (a: Save, b: Save, curve: number) => { const { power, hours } = needed(curve); return Math.log(strongest(a, b)) >= power && fought(a, b) >= hours; };
 /**
  * Horas de luta que as cartas mostram: a experiência é contada em minutos. Quem foi mais rápido nas simulações levou 2 horas até a onda 200 da curva,
  * 10 até a 480, 100 até a 870 e 205 até a 1020; aqui basta um quinto, com dez minutos de folga no começo.
