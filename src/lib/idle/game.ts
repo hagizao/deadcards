@@ -423,15 +423,17 @@ export class Game {
     const rare = sim.units.find((u) => !u.dead && isRare(u.kind));
     const team = sim.units.filter((u) => u.side === "hero").sort((a, b) => a.slot - b.slot);
     return {
-      save: this.save, lucky: this.lucky, fresh: this.fresh, gift: this.gift, phase: sim.phase, place: sim.place, wave: Math.max(1, sim.wave + (sim.phase === "walk" ? 1 : 0)), scene: sceneOf(sim), act: actOf(sim), curve: sim.curve, opened: this.opened && this.opened.until > this.clock ? this.opened.place : null, victory: this.victory && { ...this.victory, left: Math.ceil(this.victory.left) }, omen: omenNow(sim), rare: rare && isRare(rare.kind) ? rare.kind : null,
+      save: this.save, lucky: this.lucky, fresh: this.fresh, gift: this.gift, phase: sim.phase, place: sim.place, wave: this.wave(), scene: sceneOf(sim), act: actOf(sim), curve: sim.curve, opened: this.opened && this.opened.until > this.clock ? this.opened.place : null, victory: this.victory && { ...this.victory, left: Math.ceil(this.victory.left) }, omen: omenNow(sim), rare: rare && isRare(rare.kind) ? rare.kind : null,
       heroes: team.map((u) => ({ hp: Math.max(0, u.hp), maxHp: u.maxHp, dead: u.dead, back: u.back })),
       boss: foe ? { key: foe.kind, hp: foe.hp, maxHp: foe.maxHp, shield: foe.shield, maxShield: foe.maxShield } : null,
       loot: this.loot.map((l) => l.item), found: this.found, run: { ...this.run }, seconds: sim.tick / TICKS_PER_SECOND, tally: sim.tally ?? [], paused: this.paused, home: this.home, lineup: this.lineup, goal: this.goal(), away: this.away && this.away.seconds >= 60 ? this.away : null,
     };
   }
+  /** A onda da tela: na caminhada já vale a seguinte. */
+  private wave() { return Math.max(1, this.sim.wave + (this.sim.phase === "walk" ? 1 : 0)); }
   private goal(): Goal {
     const far = this.save.far ?? 0, at = startPlace(this.save);
-    return this.home ? nextGoal(0, at, at === farPlace(this.save) ? Math.max(1, far - scoreOf(at, 0)) : 1) : nextGoal(this.run.far ?? far, this.sim.place, Math.max(1, this.sim.wave));
+    return this.home ? nextGoal(0, at, at === farPlace(this.save) ? Math.max(1, far - scoreOf(at, 0)) : 1) : nextGoal(this.run.far ?? far, this.sim.place, this.wave());
   }
   private push() { this.pushed = 0; this.view = this.snapshot(); for (const fn of this.listeners) fn(); }
 }
