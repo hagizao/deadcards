@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, type ReactNode } from "react";
 import { useData } from "../lib/data";
 import { useLocale, useT } from "../lib/i18n";
 import { useFxLevel } from "../lib/perf";
-import { castOf, skinOf } from "../lib/idle/cast";
+import { castOf, firstTeam, skinOf } from "../lib/idle/cast";
 import { halo, sceneTurn } from "../lib/idle/edition";
 import type { CardFx, CardMount, PhotoFrame } from "../lib/idle/flair";
 import { FRAME_PAD, drawBg, drawFrame, drawFx, drawFxFront } from "../lib/idle/flairArt";
@@ -65,7 +65,7 @@ export function ProfileTitle({ title }: { title: Title }) {
 /** A vitrine: o time no lugar mais longe a que chegou e, ao lado, os números. Sem jogo, só quem é dono da página vê o convite. */
 export function ProfileShowcase({ show, owner, onPlay, onEdit }: { show: Showcase | null; owner: boolean; onPlay: () => void; onEdit: () => void }) {
   const t = useT(IDLE), w = t.show, locale = useLocale(), { players } = useData();
-  const skins = useMemo(() => (show ? castOf(players, show.team, []).map((p, i) => skinOf(p, i, show.gear[i] ?? {}, show.worn?.[i])) : []), [players, show]);
+  const skins = useMemo(() => (show ? castOf(players, show.team, firstTeam(players)).map((p, i) => skinOf(p, i, show.gear[i] ?? {}, show.worn?.[i])) : []), [players, show]);
   if (!show && !owner) return null;
   const spot = show && spotOf(show.far), scene = spot ? PLACES[spot.place].scene : null;
   return (

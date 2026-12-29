@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ScaledCard } from "../CardPicker";
 import { useT } from "../../lib/i18n";
 import { FORMATIONS, SEATS as SPOTS, orderOf, type FormationKey } from "../../lib/idle/engine";
@@ -6,6 +6,7 @@ import { drawCabinet, drawMap } from "../../lib/idle/furnitureArt";
 import type { Game, HeroInfo, View } from "../../lib/idle/game";
 import { IDLE } from "../../lib/idle/text";
 import type { Player } from "../../lib/types";
+import { LentBadge } from "./LoanDialog";
 import { PixelButton, pixelBtn } from "./pixel";
 import { Texture } from "./Texture";
 
@@ -34,7 +35,7 @@ export const Marks = ({ shape }: { shape: FormationKey }) => {
 };
 
 /** Mesa de guerra: a forma do time em cima e o mapa com as cartas embaixo. Aberta, mostra quem fica em qual linha, com a carta de cada um. Clicar na carta abre ela em destaque; mudar só com o time no acampamento. */
-export function FormationPanel({ game, view, cards, loan, heroes, onOpenCard, onSwap }: { /** Aviso de que as cartas são emprestadas. */ loan?: string; game: Game; view: View; cards: (Player | undefined)[]; heroes: HeroInfo[]; onOpenCard: (id: string) => void; onSwap: (hero: number) => void }) {
+export function FormationPanel({ game, view, cards, lent, note, heroes, onOpenCard, onSwap }: { /** Quais cartas são emprestadas, e o aviso sobre elas. */ lent: boolean[]; note?: ReactNode; game: Game; view: View; cards: (Player | undefined)[]; heroes: HeroInfo[]; onOpenCard: (id: string) => void; onSwap: (hero: number) => void }) {
   const t = useT(IDLE);
   const [open, setOpen] = useState(false);
   const [picked, setHeld] = useState<number | null>(null);
@@ -70,7 +71,7 @@ export function FormationPanel({ game, view, cards, loan, heroes, onOpenCard, on
       <div id="idle-cards" className={`relative isolate flex-col gap-4 px-4 pt-5 pb-10 sm:px-5 ${open ? "flex" : "hidden xl:flex"}`}>
       <Texture still draw={map} />
       <p className="font-pixel text-pixel text-pretty text-px-paper-ink">{camp ? t.formationHint : t.locked}</p>
-      {loan && <p className="font-pixel text-pixel text-pretty text-px-apple-dark">{loan}</p>}
+      {note && <div className="font-pixel text-pixel">{note}</div>}
       {/* da retaguarda à frente, como no palco; as três cartas ficam sempre lado a lado, para a altura não mudar com a formação */}
       <div className="grid grid-cols-3 gap-3 sm:gap-6">
         {Array.from({ length: lines }, (_, i) => lines - 1 - i).map((line) => {
@@ -85,6 +86,7 @@ export function FormationPanel({ game, view, cards, loan, heroes, onOpenCard, on
                       <div className={`mx-auto w-full max-w-40 transition-opacity ${down ? "opacity-45" : ""} ${held === seat ? "outline-4 outline-offset-2 outline-px-apple" : ""}`}>
                         {card ? <ScaledCard player={card} onOpen={() => onOpenCard(card.id)} /> : <div className="mx-auto flex aspect-295/430 w-full max-w-[295px] items-center justify-center font-pixel-display text-pixel-title text-px-dim pixel-slot">?</div>}
                       </div>
+                      {lent[hero] && <LentBadge className="mx-auto" />}
                       <PixelButton className="px-1!" pressed={held === seat} disabled={!camp} label={t.seat(heroes[hero].name, t.lines(line, lines))} onClick={() => move(seat)}>{held !== null && held !== seat ? t.here : t.move}</PixelButton>
                       <PixelButton className="px-1!" disabled={!camp} label={`${t.swap}: ${heroes[hero].name}`} onClick={() => onSwap(hero)}>{t.swapShort}</PixelButton>
                     </div>

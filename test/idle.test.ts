@@ -573,7 +573,7 @@ describe("jogo idle: relógio", () => {
   });
 
   it("ajustes estragados voltam ao padrão, e o volume fica entre 0 e 10", () => {
-    const base = { alert: true, taught: false, sound: true, volume: 5, music: true, musicVolume: 5, runMusic: true, runVolume: 5, calm: false, folded: false };
+    const base = { alert: true, taught: false, lent: false, sound: true, volume: 5, music: true, musicVolume: 5, runMusic: true, runVolume: 5, calm: false, folded: false };
     expect(parsePrefs(null)).toEqual(base);
     expect(parsePrefs("null")).toEqual(base);
     expect(parsePrefs('{"sound":false,"volume":99,"musicVolume":-3,"calm":true}')).toEqual({ ...base, sound: false, volume: 10, musicVolume: 0, runVolume: 0, calm: true });

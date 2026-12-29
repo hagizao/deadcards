@@ -7,7 +7,7 @@ Escrito em 2026-12-27. As cinco etapas e a versão 1.0 foram construídas até 2
 Tempos medidos em 2026-12-29, depois do dano novo, com 8 simulações de 200 h: 4 times, itens, melhorias, árvore por função, joias da loja, forja, baú e contratos. As tabelas de times e do infinito, mais abaixo, são de antes dele.
 
 - **Dano dos inimigos:** cada local tem a sua faixa, `hit` em `places.ts`: quanto tira o inimigo menor na primeira e na última onda. Vai de 9 a 85 no primeiro local e de 95 mil a 130 mil no último. Todo local começa pelo menos 10% acima de onde o anterior parou. O tier 2 bate 1,7 vez isso, o tier 3 bate 3 vezes, e capitães e chefões, de 3,5 para cima.
-- **Primeira run emprestada:** quem chega joga a primeira run com as cartas do time de saída. Depois dela só luta carta da coleção, e a run só começa com três jogadores diferentes (`loan.ts`).
+- **Cartas emprestadas:** até a coleção ter três jogadores diferentes, cartas sorteadas completam o time. O sorteio sai uma vez e fica no save (`loan`), entre as cartas principais: uma da frente, uma de dano e uma de suporte. Quem já jogava com o time de saída fica com as cartas que têm nível. Com três jogadores, só luta carta da coleção (`loan.ts`).
 
 | Nº | Local | Ondas | Trecho da curva | Aberto em (times equilibrados, simulados) |
 | --- | --- | --- | --- | --- |

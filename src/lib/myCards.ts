@@ -12,8 +12,9 @@ const subscribe = (l: () => void) => { listeners.add(l); return () => { listener
 
 async function load(userId: string) {
   const [owned, profile] = await Promise.all([
-    fetch("/api/collection").then((r) => (r.ok ? (r.json() as Promise<string[]>) : null)).catch(() => null),
-    fetch(`/api/users/${encodeURIComponent(userId)}`).then((r) => (r.ok ? (r.json() as Promise<{ favorites: string[] }>) : null)).catch(() => null),
+    // sem resposta, o Cards Game espera por esta lista para começar uma run: melhor falhar
+    fetch("/api/collection", { signal: AbortSignal.timeout(8000) }).then((r) => (r.ok ? (r.json() as Promise<string[]>) : null)).catch(() => null),
+    fetch(`/api/users/${encodeURIComponent(userId)}`, { signal: AbortSignal.timeout(8000) }).then((r) => (r.ok ? (r.json() as Promise<{ favorites: string[] }>) : null)).catch(() => null),
   ]);
   if (state.userId === userId) set({ owned: new Set(owned), failed: !owned, favorites: profile?.favorites ?? [] });
 }

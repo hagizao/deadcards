@@ -19,6 +19,7 @@ import { LEGEND, legendsOn, lookTier, rankTier, rarityOf, slotFrame } from "../.
 import { STAT_ABBR, STAT_NAMES } from "../../lib/statNames";
 import { carry, holdStill, type Spot } from "./drag";
 import { Branch, IconTab } from "./DrawerTab";
+import { LentBadge } from "./LoanDialog";
 import { ItemIcon, PixelButton } from "./pixel";
 import { LevelBar, LevelLeft } from "./TreeDialog";
 import { levelColor, levelOf, pointsAt } from "../../lib/idle/level";
@@ -34,17 +35,17 @@ const cabinet = (g: CanvasRenderingContext2D, box: SceneBox) => drawCabinet(g, b
 export type Pick = { hero: number; slot: Slot | LookSlot | JewelSlot; uid?: number; key?: string };
 
 /** O armário do time. Na tela grande (`wide`), os três lado a lado, cada um inteiro com os itens embaixo. Na estreita: uma placa por herói, com rosto, poder e os cinco espaços. O escolhido aparece inteiro na vitrine, já vestido, com as joias, os cosméticos e os atributos. */
-export function TeamPanel({ game, heroes, skins, specials, view, picked, wide, onPick, onTree }: { game: Game; wide?: boolean; heroes: HeroInfo[]; skins: HeroSkin[]; specials: boolean[]; view: View; picked: Pick; onPick: (p: Pick) => void; onTree: (hero: number) => void }) {
+export function TeamPanel({ game, heroes, skins, specials, lent, view, picked, wide, onPick, onTree }: { /** Quais cartas são emprestadas. */ lent: boolean[]; game: Game; wide?: boolean; heroes: HeroInfo[]; skins: HeroSkin[]; specials: boolean[]; view: View; picked: Pick; onPick: (p: Pick) => void; onTree: (hero: number) => void }) {
   const t = useT(IDLE);
   return (
     <section className={wide ? "grid shrink-0 grid-cols-3 gap-3" : "pixel-panel isolate flex min-w-0 flex-col gap-3 p-3 pixel-tan sm:p-4"} aria-label={t.team}>
       {!wide && <Texture still draw={cabinet} />}
-      {heroes.map((info, i) => <HeroRow key={i} game={game} info={info} skin={skins[i]} special={specials[i]} view={view} hero={i} wide={wide} picked={picked.hero === i ? picked.slot : null} onPick={(slot) => onPick({ hero: i, slot: slot ?? picked.slot })} onSend={(to, slot) => onPick({ hero: to, slot })} onTree={() => onTree(i)} />)}
+      {heroes.map((info, i) => <HeroRow key={i} game={game} info={info} skin={skins[i]} special={specials[i]} lent={lent[i]} view={view} hero={i} wide={wide} picked={picked.hero === i ? picked.slot : null} onPick={(slot) => onPick({ hero: i, slot: slot ?? picked.slot })} onSend={(to, slot) => onPick({ hero: to, slot })} onTree={() => onTree(i)} />)}
     </section>
   );
 }
 
-function HeroRow({ game, info, skin, special, view, hero, wide, picked, onPick, onSend, onTree }: { /** Uma peça foi arrastada para outro herói. */ onSend: (to: number, slot: Pick["slot"]) => void; game: Game; wide?: boolean; info: HeroInfo; skin: HeroSkin; special: boolean; view: View; hero: number; picked: Pick["slot"] | null; onPick: (s?: Pick["slot"]) => void; onTree: () => void }) {
+function HeroRow({ game, info, skin, special, lent, view, hero, wide, picked, onPick, onSend, onTree }: { /** Uma peça foi arrastada para outro herói. */ onSend: (to: number, slot: Pick["slot"]) => void; game: Game; wide?: boolean; info: HeroInfo; skin: HeroSkin; special: boolean; lent: boolean; view: View; hero: number; picked: Pick["slot"] | null; onPick: (s?: Pick["slot"]) => void; onTree: () => void }) {
   const t = useT(IDLE);
   const role = useLabel();
   const names = useT(STAT_NAMES), abbr = useT(STAT_ABBR);
@@ -88,6 +89,7 @@ function HeroRow({ game, info, skin, special, view, hero, wide, picked, onPick, 
   const about = (
     <span className="flex min-w-0 flex-1 flex-col font-pixel text-pixel text-shadow-pixel">
       <span className={`truncate ${whole ? "font-pixel-display text-pixel-title text-px-gold" : "text-dl-text"}`} title={name}>{name}</span>
+      {lent && <LentBadge />}
       {!recruit && <span className="flex flex-col gap-1"><span className="flex flex-wrap justify-between gap-x-3"><span style={{ color: levelColor(level) }}>{t.level.name(level)}</span>{wide && power}</span><LevelBar xp={xp} thin />{whole && !wide && <LevelLeft xp={xp} />}</span>}
       {(!wide || recruit) && power}
     </span>
