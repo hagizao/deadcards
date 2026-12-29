@@ -5,7 +5,7 @@ import { LEGEND_BG } from "./flair";
 import { FORGE } from "./forge";
 import { jewel } from "./jewels";
 import { PRICE, SHARD_PRICE, dayOf, jewelPrice, stockOf } from "./shop";
-import { ENDLESS, FINISHED, HUNTS, PLACES, curveAt, scoreOf, spotOf, topCurve } from "./places";
+import { ENDLESS, FINISHED, HUNTS, PARK, PLACES, curveAt, scoreOf, spotOf, topCurve } from "./places";
 import { CHEST_EACH, CHEST_FULL, LIFE, MARKS, MARK_STEPS, chestItems, chestSouls, cratePaid, contractPay, contractsOf, hourly, markPay, markReached, weekOf } from "./goals";
 import { earlyPrice, levelOf, xpAt, RESTART } from "./level";
 import { SEEDS_MAX, TEAM_SIZE, VAULT_MAX, buildOf, newSave, packPaid, packRoom, PACK_MAX, parseSave, storedOf, type Save } from "./save";
@@ -52,13 +52,13 @@ export function cleanSave(raw: unknown): Save | null {
 export const headStart = (s: Save) => ((s.far ?? 0) >= FINISHED ? FINISHED : scoreOf(spotOf(s.far ?? 0).place, 0));
 /**
  * O saldo de cada ganho: quanto entra por minuto de relógio e até quanto sobra guardado de uma gravação para a outra. O ritmo tem folga
- * sobre o time mais forte medido nas simulações (8,6 ondas, 1,43 de experiência, 4,5 itens e 85 abates por minuto).
+ * sobre o time mais forte medido nas simulações (8,6 ondas, 1,43 de experiência, 4,5 itens e, com três de dano entre os ratos da Estação, 110 abates por minuto).
  */
 export const PURSE = {
   xp: [1.7, 20], waves: [10, 40], rank: [10, 40], /** Em minutos de luta de quem tem o recorde da pessoa. */ souls: [1, 8],
   items: [5.5, 40], /** Itens Ascendant. */ fine: [0.8, 14], /** Itens e cosméticos lendários achados na luta ou no baú. */ legend: [0.0015, 2.3], /** Estilhaços da sorte no desmanche. */ shards: [0.0006, 2],
   iron: [40, 500], looks: [0.25, 14], flair: [0.1, 8], /** Minutos do Baú de Aventura. */ chest: [1, CHEST_FULL],
-  kills: [110, 1500], bosses: [1.3, 25], drops: [5.5, 60], chests: [0.03, 6], contracts: [0.0025, 5], hunts: [0.05, 3],
+  kills: [160, 1500], bosses: [1.3, 25], drops: [5.5, 60], chests: [0.03, 6], contracts: [0.0025, 5], hunts: [0.05, 3],
 } as const satisfies Record<string, readonly [perMinute: number, kept: number]>;
 type Coin = keyof typeof PURSE;
 export type Purse = Record<Coin, number>;
@@ -88,9 +88,10 @@ function strongest(a: Save, b: Save): number {
 }
 /**
  * O time enviado aguentaria esta onda da curva? Nas simulações, com cartas de 70 a 95 e três times, o logaritmo do poder acompanha a onda quase
- * em linha reta, e ninguém chegou com menos que e^(2,2 + 0,013 × onda). Aqui basta um terço disso.
+ * em linha reta, e ninguém chegou com menos que e^(1 + 0,013 × onda). Aqui bastam três quartos disso. As horas pedidas param de subir no fim da
+ * jornada: no infinito quem barra é o poder.
  */
-const holds = (a: Save, b: Save, curve: number) => Math.log(strongest(a, b)) >= 1.1 + 0.013 * curve && fought(a, b) >= Math.exp(0.0058 * curve - 0.7) / 5 - 0.15;
+const holds = (a: Save, b: Save, curve: number) => Math.log(strongest(a, b)) >= 0.7 + 0.013 * curve && fought(a, b) >= Math.exp(0.0058 * Math.min(curve, PLACES[PARK].to) - 0.7) / 5 - 0.15;
 /**
  * Horas de luta que as cartas mostram: a experiência é contada em minutos. Quem foi mais rápido nas simulações levou 2 horas até a onda 200 da curva,
  * 10 até a 480, 100 até a 870 e 205 até a 1020; aqui basta um quinto, com dez minutos de folga no começo.
