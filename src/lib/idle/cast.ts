@@ -2,6 +2,7 @@ import { getPlayerOvr, isMainCard, isRetired } from "../cards";
 import { personOf } from "../cardKinds";
 import type { Player } from "../types";
 import { auraOf } from "./aura";
+import { editionOf, wearOf } from "./edition";
 import { SLOTS, setOf } from "./items";
 import type { HeroSkin } from "./render";
 import type { Save } from "./save";
@@ -51,7 +52,8 @@ export function skinOf(p: Player | undefined, i: number, gear: Save["gear"][numb
   // o cosmético vestido no jogo cobre a peça escolhida no Editor, e a cor escolhida lá era para aquela peça
   // o equipamento da mochila entra por baixo do cosmético, e o capacete dele também cobre o chapéu do Editor
   const kit = Object.fromEntries(SLOTS.slice(0, 4).flatMap((k) => { const it = gear[k], set = it && setOf(it); return set ? [[k, { set, rim: rarityOf(it.rarity).c }]] : []; }));
-  const wear = worn || Object.keys(kit).length ? { ...p?.skin, kit, ...(kit.head && { hat: undefined }), ...(worn?.hat && { hat: worn.hat, hatColor: undefined }), ...(worn?.face && { face: worn.face, faceColor: undefined }), ...(worn?.back && { back: worn.back, backColor: undefined }) } : p?.skin;
+  const own = p && wearOf(p), edition = !!p?.special && !!editionOf(p.hero);
+  const wear = worn || Object.keys(kit).length ? { ...own, kit, ...(kit.head && { hat: undefined }), ...(worn?.hat && { hat: worn.hat, hatColor: undefined }), ...(worn?.face && { face: worn.face, faceColor: undefined }), ...(worn?.back && { back: worn.back, backColor: undefined }) } : own;
   const h = hash(p?.id ?? String(i)), c1 = p?.c1 ?? "#7a7f8a", c2 = p?.c2 ?? "#cfd3da";
   return {
     hero: p?.hero, ring: shade(c1, 0.25),
@@ -59,6 +61,6 @@ export function skinOf(p: Player | undefined, i: number, gear: Save["gear"][numb
       skin: SKINS[h % SKINS.length], hair: HAIRS[(h >> 4) % HAIRS.length], cloth: p?.skin?.colors?.top ?? c1, trim: p?.skin?.colors?.detail ?? c2, role: p?.position ?? SEATS[i],
       gear: Object.fromEntries(SLOTS.slice(0, 4).map((k) => [k, gear[k] ? setOf(gear[k]) : null])), glow: gear.weapon && rarityOf(gear.weapon.rarity).c,
     },
-    wear, aura: p && auraOf(p),
+    wear, ...(edition ? { edition } : { aura: p && auraOf(p) }),
   };
 }

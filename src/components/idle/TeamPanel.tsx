@@ -6,7 +6,8 @@ import { FAVOR, heroPower } from "../../lib/idle/engine";
 import type { Game, HeroInfo, View } from "../../lib/idle/game";
 import { cosmetic, rivalOf, seatOf, type LookSlot } from "../../lib/idle/cosmetics";
 import { SLOTS, activeSet, setOf, type Item, type Slot } from "../../lib/idle/items";
-import { drawAura, drawLegends } from "../../lib/idle/aura";
+import { drawLegends } from "../../lib/idle/aura";
+import { halo } from "../../lib/idle/edition";
 import { drawCabinet, drawPlaque, drawStand } from "../../lib/idle/furnitureArt";
 import { artOf } from "../../lib/idle/heroes";
 import { glow, heroFace, short, type HeroSkin } from "../../lib/idle/render";
@@ -140,15 +141,15 @@ const slotBtn = "flex h-11 min-w-0 cursor-pointer items-center justify-center ov
 
 /** O herói de corpo inteiro na vitrine, do jeito que está vestido. A arma passa da moldura e é cortada por ela. */
 export function Stand({ skin, down, legends = 0 }: { skin: HeroSkin; down: boolean; /** Peças lendárias que ele veste: o herói reluz. */ legends?: number }) {
-  const { hero, wear, look, aura, ring } = skin;
+  const { hero, wear, look, aura, edition, ring } = skin;
   const draw = useCallback((g: CanvasRenderingContext2D, box: SceneBox, t: number, calm: boolean) => {
     const at = drawStand(g, box.w, box.h, ring), art = artOf(hero), f = calm || down ? 0 : Math.floor(t * 4) % 4, s = art && hero ? artSprite(hero, "idle", f, wear) : heroSprite(look, "idle", f);
-    const halo = (front: boolean) => { if (aura && art && !down) drawAura(g, glow, aura, at.x, at.y, art.tall, art.wide, calm ? 1 : t, front); };
+    const around = halo(g, glow, art && !down ? { hero, edition, aura } : {}, at.x, at.y, art?.tall ?? 36, art?.wide ?? 10, calm ? 1 : t);
     g.save(); g.beginPath(); g.rect(3, 3, box.w - 6, box.h - 6); g.clip();
-    halo(false); g.globalAlpha = down ? 0.45 : 1; g.drawImage(s.img, at.x - s.fx, at.y - s.fy); g.globalAlpha = 1; halo(true);
+    around.back(); g.globalAlpha = down ? 0.45 : 1; g.drawImage(s.img, at.x - s.fx, at.y - s.fy); g.globalAlpha = 1; around.front(s);
     if (art && !down) drawLegends(g, s.img, { x: at.x - s.fx, y: at.y - s.fy }, at.x, at.y, art.tall, art.wide, legends, calm ? 2.2 : t);
     g.restore();
-  }, [hero, wear, look, aura, ring, down, legends]);
+  }, [hero, wear, look, aura, edition, ring, down, legends]);
   return <Texture draw={draw} />;
 }
 

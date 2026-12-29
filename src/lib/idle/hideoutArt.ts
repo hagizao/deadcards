@@ -1,4 +1,4 @@
-import { drawAura } from "./aura";
+import { halo, sceneTurn } from "./edition";
 import { night } from "./backdrop";
 import { SEATS, orderOf, type Formation } from "./engine";
 import { drawChest } from "./furnitureArt";
@@ -260,14 +260,18 @@ export function drawHideout(g: G, vw: number, vh: number, t: number, v: HideoutV
   // tapete e o time, na formação em que ele vai lutar
   const seats = SEATS[v.formation?.key ?? "1-1-1"], across = seats.map((q) => q.x).sort((a, b) => a - b), order = orderOf(v.roles, v.formation), rowY = [s.floor + 1, s.floor + 8, s.floor + 15];
   pool(g, s.team, s.floor + 10, 58, 13, "#ffb347", 0.42 + (v.signs?.heat.team ?? 0) * 0.3);
-  order.map((slot, i) => ({ slot, ...seats[i] })).sort((a, b) => a.row - b.row).forEach(({ slot, x: at, row }) => {
+  // primeiro os cenários das cartas especiais, depois os bonecos: o de um nunca cobre o vizinho
+  const stood = order.map((slot, i) => ({ slot, ...seats[i] })).sort((a, b) => a.row - b.row).map(({ slot, x: at, row }) => {
     const skin = v.skins[slot], x = s.team + (across.indexOf(at) - 1) * SIDE, y = rowY[row], art = artOf(skin.hero), wide = art?.wide ?? 10, tall = art?.tall ?? 36;
+    const around = halo(g, glow, skin, x, y, tall, wide, beat + slot * 3, 1, 0, sceneTurn(v.skins, slot, v.calm ? 3 : beat));
+    around.back();
+    return { slot, skin, x, y, art, wide, around };
+  });
+  stood.forEach(({ slot, skin, x, y, art, wide, around }) => {
     g.globalAlpha = 0.45; box(g, x - wide, y - 1, wide * 2, 3, "#000"); box(g, x - wide + 3, y - 2, wide * 2 - 6, 5, "#000"); g.globalAlpha = 1;
-    const halo = (front: boolean) => { if (skin.aura) drawAura(g, glow, skin.aura, x, y, tall, wide, beat + slot * 3, front); };
-    halo(false);
     const spr = art && skin.hero ? artSprite(skin.hero, "idle", Math.floor(beat * 4 + slot * 1.3) % 4, skin.wear) : heroSprite(skin.look, "idle", Math.floor(beat * 2.4 + slot * 0.5));
     g.drawImage(spr.img, x - spr.fx, y - spr.fy);
-    halo(true);
+    around.front(art && spr);
   });
   if (v.signs) {
     const { heat, points, board } = v.signs, z = signSizes(v.signs);
