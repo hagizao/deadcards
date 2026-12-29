@@ -20,7 +20,7 @@ export const CHEST_ITEMS = 10;
 export const CHEST_EACH = 48;
 export const CHEST_FULL = CHEST_ITEMS * CHEST_EACH;
 /** Almas que vêm com cada item, na medida de `hourly`: o baú cheio, de 8 horas, vale perto de uma hora de luta. */
-const CHEST_PAY = 0.3;
+const CHEST_PAY = 0.2;
 /** `min`: minutos de aventura já guardados. `at`: até quando foram contados. `n`: quantas vezes já foi aberto. */
 export type Chest = { min: number; at: number; n: number };
 /** Minutos no baú agora. Ele enche com o time parado ou com o site fechado; lutando, o time não está lá fora. */

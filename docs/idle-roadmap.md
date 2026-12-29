@@ -19,13 +19,13 @@ Tempos medidos em 2026-12-29, depois do equilíbrio geral, em horas de luta: 4 s
 | 3 | Estação de trem | 200 | 290 a 455 | 4 a 7 h |
 | 4 | Teatro | 200 | 385 a 540 | 6 a 13 h |
 | 5 | Chinatown | 200 | 480 a 640 | 7 a 16 h |
-| 6 | Haunted Lot | 300 | 570 a 725 | 14 a 30 h |
-| 7 | Avenida do Oracle | 300 | 660 a 805 | 22 a 41 h |
-| 8 | Docas | 300 | 745 a 870 | 37 a 60 h |
-| 9 | Cemitério | 300 | 815 a 930 | 47 a 77 h |
-| 10 | Central Park | 300 | 870 a 1020 | 71 a 144 h |
+| 6 | Haunted Lot | 300 | 570 a 725 | 12 a 31 h |
+| 7 | Avenida do Oracle | 300 | 660 a 805 | 22 a 49 h |
+| 8 | Docas | 300 | 745 a 870 | 35 a 73 h |
+| 9 | Cemitério | 300 | 815 a 930 | 45 a 106 h |
+| 10 | Central Park | 300 | 870 a 1020 | 65 a 108 h |
 
-- **Chefão da semana:** curva de 800 a 930, aberto para todos desde a primeira run. Quem está no começo cai nas primeiras ondas; na simulação, a primeira vitória vem entre 73 e 101 h. Almas, experiência e itens lá valem no máximo o que a pessoa já alcançou na jornada, para não virar atalho.
+- **Chefão da semana:** curva de 800 a 930, aberto para todos desde a primeira run. Quem está no começo cai nas primeiras ondas; na simulação, a primeira vitória vem entre 56 e 107 h. Almas, experiência e itens lá valem no máximo o que a pessoa já alcançou na jornada, para não virar atalho.
 - **Duas vidas:** o Rei Oculto e a Arquimãe têm duas vidas em todo lugar em que aparecem. Quando a primeira acaba, a forma cai, o Patrono se refaz inteiro por 2,6 s sem levar dano e vira a segunda forma, com dois golpes novos (Pulso e Explosão do poço) e o golpe final. Cada vida é menor que a única de antes, então a luta dura quase o mesmo.
 - **Funções:** o time equilibrado é o mais forte. A Frontline aguenta mais, provoca os inimigos e se cura; o Suporte cura o time todo e deixa os outros mais fortes; o Flex cobre a frente quando não há Frontline; o Carry tem o maior dano e a menor vida.
 - **Inimigos com papel:** os de barra laranja caçam a retaguarda, a não ser que alguém os provoque; os de barra verde com uma cruz são curandeiros (16% dos bandos, a partir da onda 20) e dá para interromper a cura. Lobisomem, Ghoul e Spawn do tier 3 e o Simon Pardoner se curam um pouco a cada golpe.
@@ -34,22 +34,24 @@ Tempos medidos em 2026-12-29, depois do equilíbrio geral, em horas de luta: 4 s
 
 ### Times na simulação
 
-Horas até abrir cada local, mediana de 2 simulações (3 no time sem Frontline e no de Flex):
+Horas até abrir cada local, mediana de 2 simulações de 40 h (4 no primeiro time):
 
 | Time | Local 2 | Local 4 | Local 6 |
 | --- | --- | --- | --- |
-| Frontline, Carry e Suporte (4 simulações) | 2 h | 9 h | 22 h |
-| Flex, Carry e Suporte | 2 h | 12 h | 27 h |
+| Frontline, Carry e Suporte | 2 h | 11 h | 23 h |
+| Flex, Carry e Suporte | 3 h | 15 h | 26 h |
+| Frontline e dois Carrys | 3 h | 15 h | 31 h |
 | Duas Frontlines e um Carry | 3 h | 20 h | passa de 40 h |
-| Três Frontlines | 3 h | 24 h | passa de 40 h |
-| Sem Frontline nem Flex | 3 h | 26 h | 50 h |
-| Três de dano ou três Suportes | 4 a 7 h | 32 a mais de 40 h | passa de 40 h |
+| Três Frontlines | 3 h | 23 h | passa de 40 h |
+| Sem Frontline nem Flex | 3 h | 18 h | passa de 40 h |
+| Três Suportes | 9 h | 37 h | passa de 40 h |
+| Três Carrys | 6 h | passa de 40 h | passa de 40 h |
 
 ### Modo infinito
 
 Os dez cenários numa run só, com o chefão do lugar a cada 100 ondas; na onda 1.000 já apareceram os dez. Depois a volta recomeça, com a força ainda subindo, e a Arquimãe divide a vez com o Rei Oculto no décimo lugar. Abre com a jornada inteira vencida: a onda 1 tem a força da onda 250 da Noite do Maelstrom, e na onda 100 já passou do fim dela (curva de 995 a 1.245 em mil ondas). No ranking da semana, fica acima de toda a jornada.
 
-Medido com 4 times que tinham acabado a jornada, em 10 h de luta seguidas, a média por run foi de 380 a 830 ondas. Em 200 h, o recorde ficou entre 200 e 1.384.
+Medido com 4 times que tinham acabado a jornada, em 10 h de luta seguidas, a média por run foi de 380 a 830 ondas. Em 200 h, o recorde ficou entre 1.100 e 1.173.
 
 ### Itens melhores mais longe
 
