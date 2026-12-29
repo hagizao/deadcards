@@ -22,6 +22,7 @@ import { STREAK_BADGE_MIN } from "../lib/daily";
 import { easeOut, field, pill, primaryBtn } from "../lib/ui";
 import { cascade, useSettled } from "../lib/motion";
 import { CountUp, FillBar } from "../components/Motion";
+import { ErrorBoundary, LoadFailed } from "../components/ErrorBoundary";
 
 // o que vem do Cards Game só é baixado quando o perfil tem algo dele para mostrar
 const flair = () => import("../components/ProfileFlair");
@@ -176,18 +177,19 @@ export function Profile({ userId, onOpenCard, onRedeem, onLook, onPlay }: { user
   const photo = profile.image
     ? <img src={profile.image} alt="" className={`aspect-square object-cover grayscale-[0.35] ${photoSize}`} />
     : <span aria-hidden="true" className={`flex aspect-square items-center justify-center bg-zinc-800 font-display text-2xl font-black text-dl-text ${photoSize}`}>{profile.name.charAt(0).toUpperCase()}</span>;
+  const plainPhoto = <div className="flex size-32 items-center justify-center">{photo}</div>;
   // no perfil de artista o carimbo da ficha diz Artista, em rosa
   const stamp = <span aria-hidden={!profile.artist} className={`dossier-stamp absolute rotate-[-14deg] ${front.frame ? "right-0 bottom-4" : "-right-4 bottom-1"} ${profile.artist ? "dossier-stamp-artist" : ""}`}>{profile.artist ? t.artistStamp : t.stamp}</span>;
   const identity = (
     <div className={`flex min-w-0 items-center ${front.frame ? "gap-3" : "gap-7"}`}>
       {front.frame
-        ? <div className="relative shrink-0"><Suspense fallback={<div className="flex size-32 items-center justify-center">{photo}</div>}><ProfileFrame frame={front.frame}>{photo}</ProfileFrame></Suspense>{stamp}</div>
+        ? <div className="relative shrink-0"><ErrorBoundary fallback={plainPhoto}><Suspense fallback={plainPhoto}><ProfileFrame frame={front.frame}>{photo}</ProfileFrame></Suspense></ErrorBoundary>{stamp}</div>
         : <div className="relative shrink-0 -rotate-2 bg-dl-text p-1 shadow-[0_8px_20px_rgb(0_0_0/0.5)]">{photo}{stamp}</div>}
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="font-typewriter text-xs tracking-[0.2em] text-zinc-300 uppercase">{t.file} {fileNo(profile.id)}</span>
         {/* nome do perfil um terço menor que o título das abas (pageTitle) */}
         <h1 id="profile-title" className={`font-display text-2xl font-extrabold tracking-[0.11em] text-balance wrap-break-word ${profile.artist && !front.ink ? "text-dl-text" : "text-area"} uppercase title-depth sm:text-[2rem] lg:text-2xl`}>{profile.name}</h1>
-        {front.title && <Suspense><ProfileTitle title={front.title} /></Suspense>}
+        {front.title && <ErrorBoundary><Suspense><ProfileTitle title={front.title} /></Suspense></ErrorBoundary>}
         {profile.handle && <p className="truncate text-sm font-semibold text-zinc-300">@{profile.handle}</p>}
         {/* medalha discreta da sequência do resgate diário; some quando a sequência quebra */}
         {(profile.streak?.current ?? 0) >= STREAK_BADGE_MIN && (
@@ -207,7 +209,7 @@ export function Profile({ userId, onOpenCard, onRedeem, onLook, onPlay }: { user
       {card && (
         <div id="profile-card" className={`max-w-full scroll-mt-20 ${front.mount ? "py-11" : front.fx ? "py-5" : ""}`}>
         <div className="relative isolate w-fit max-w-full">
-          {tier && (front.fx || front.mount) && <Suspense><ProfileCardDress fx={front.fx} mount={front.mount} outline={cardOutline(tier)} /></Suspense>}
+          {tier && (front.fx || front.mount) && <ErrorBoundary><Suspense><ProfileCardDress fx={front.fx} mount={front.mount} outline={cardOutline(tier)} /></Suspense></ErrorBoundary>}
           <div ref={cardRef}><Card player={profilePlayer(card)} /></div>
         </div>
         </div>
@@ -277,8 +279,8 @@ export function Profile({ userId, onOpenCard, onRedeem, onLook, onPlay }: { user
         </div>
       )}
 
-      {styling && owner && <Suspense><ProfileStudio onShow={onShow} onTry={setTrial} onTab={reveal} onClose={stopStyling} /></Suspense>}
-      {(profile.idle || owner) && <Suspense><ProfileShowcase show={profile.idle ?? null} owner={owner} onPlay={onPlay} onEdit={style} /></Suspense>}
+      {styling && owner && <ErrorBoundary fallback={<LoadFailed />}><Suspense><ProfileStudio onShow={onShow} onTry={setTrial} onTab={reveal} onClose={stopStyling} /></Suspense></ErrorBoundary>}
+      {(profile.idle || owner) && <ErrorBoundary><Suspense><ProfileShowcase show={profile.idle ?? null} owner={owner} onPlay={onPlay} onEdit={style} /></Suspense></ErrorBoundary>}
       {me?.admin && <ArtistAdminPanel userId={profile.id} onChanged={() => setVersion((v) => v + 1)} />}
       {profile.artist && <Achievements ids={profile.cards} profileCard={!!profile.card} favorites={profile.favorites.length} streak={profile.streak} game={profile.idle?.feats} collapsible seenKey={owner ? `achievements-seen:${profile.id}` : undefined} />}
       <ProfileFavorites ids={profile.cards} profileFavorites={profile.favorites} owner={owner} onOpenCard={onOpenCard} />

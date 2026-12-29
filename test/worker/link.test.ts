@@ -158,4 +158,14 @@ describe("juntar contas", () => {
     const { results } = await env.DB.prepare("SELECT week, wave FROM idle_weeks WHERE user_id = ? ORDER BY week").bind(a.userId).all();
     expect(results).toEqual([{ week: 1, wave: 50 }, { week: 2, wave: 70 }, { week: 3, wave: 5 }]);
   });
+
+  it.each(["conta que fica", "conta que some"])("os recomeços contam como luta: vence o save com mais deles, na %s", async (where) => {
+    const a = await login("a"), b = await login("b", ["google"]);
+    const reborn = JSON.stringify({ cards: { p1: { xp: 100, tree: [], again: 2 } } }), plain = JSON.stringify({ cards: { p1: { xp: 900, tree: [] } } });
+    const put = (id: string, save: string) => env.DB.prepare("INSERT INTO idle_saves (user_id, save_json, rev, updated_at) VALUES (?, ?, 'r', 1)").bind(id, save).run();
+    const stays = where === "conta que fica";
+    await put(a.userId, stays ? reborn : plain); await put(b.userId, stays ? plain : reborn);
+    expect(await (await post("finish", `${b.cookie}; ${await start(a.cookie)}`, { confirm: true })).json()).toMatchObject({ merged: true });
+    expect(await ids("SELECT save_json AS v FROM idle_saves")).toEqual([reborn]);
+  });
 });

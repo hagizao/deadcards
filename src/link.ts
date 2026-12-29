@@ -1,5 +1,6 @@
 import { currentUser } from "./auth";
 import { handleOf } from "./handles";
+import { RESTART, xpAt } from "./lib/idle/level";
 import type { Env } from "./worker";
 
 export const LINK_PROVIDERS = ["twitch", "google"] as const;
@@ -84,6 +85,8 @@ export async function accountLink(env: Env, request: Request, step: string): Pro
 
   const now = new Date().toISOString();
   const noCard = "NOT EXISTS (SELECT 1 FROM profile_cards WHERE user_id = ?1)";
+  // recomeçar zera o xp da carta: cada recomeço conta o mínimo que ele pede, como em fair.ts
+  const fought = (save: "s" | "t") => `(SELECT TOTAL(IFNULL(json_extract(value, '$.xp'), 0) + IFNULL(json_extract(value, '$.again'), 0) * ?3) FROM json_each(${save}.save_json, '$.cards'))`;
   await env.DB.batch([
     env.DB.prepare("PRAGMA defer_foreign_keys = on"),
     // Moved logins get a fresh createdAt so the target's original first login still decides admin.
@@ -106,7 +109,7 @@ export async function accountLink(env: Env, request: Request, step: string): Pro
     env.DB.prepare("UPDATE OR IGNORE daily_streaks SET user_id = ?1 WHERE user_id = ?2").bind(target, source),
     // Cards Game: fica o save de quem lutou mais
     env.DB.prepare(`DELETE FROM idle_saves AS t WHERE t.user_id = ?1 AND EXISTS (SELECT 1 FROM idle_saves s WHERE s.user_id = ?2
-      AND (SELECT TOTAL(json_extract(value, '$.xp')) FROM json_each(s.save_json, '$.cards')) > (SELECT TOTAL(json_extract(value, '$.xp')) FROM json_each(t.save_json, '$.cards')))`).bind(target, source),
+      AND ${fought("s")} > ${fought("t")})`).bind(target, source, xpAt(RESTART.early)),
     env.DB.prepare("UPDATE OR IGNORE idle_saves SET user_id = ?1 WHERE user_id = ?2").bind(target, source),
     env.DB.prepare("UPDATE OR IGNORE idle_widgets SET user_id = ?1 WHERE user_id = ?2").bind(target, source),
     // ranking do Cards Game: em cada semana fica a maior onda das duas
