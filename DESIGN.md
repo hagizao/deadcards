@@ -226,7 +226,7 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-28: conquistas do perfil: 14 do Cards Game, com a maçã na insígnia e filtro próprio. Saem do progresso salvo na conta; recomeçar uma carta não tira conquista de nível.
 - 2026-12-28: o jogo passou a morar em `/game`; o `/idle` antigo leva para lá.
 - 2026-12-28: Cards Game, moldura e efeito do perfil seguem o contorno da carta que está na página (topo reto, chanfrado, em arco ou de bico; base reta ou em ponta), com os enfeites nos cantos dela. Reentrância pequena do topo fica com fundo escuro, sem quebrar a moldura.
-- 2026-12-29: Cards Game, carta especial dá ao herói uma skin só dele, uma para cada um dos 44: roupa, brilho no corpo, cenário, partículas e golpe especial maior. Substitui no jogo a aura que vinha da borda (2026-12-27), que fica só para herói novo ainda sem skin. Todas as cartas especiais do mesmo herói usam a mesma skin: a mais forte já ganha no dano. O cenário nunca cobre um boneco.
+- 2026-12-29: Cards Game, carta especial dá ao herói uma skin só dele, uma para cada um dos 44: roupa, brilho no corpo, cenário, partículas e golpe especial maior. Substitui no jogo a aura que vinha da borda (2026-12-27), que fica só para herói novo ainda sem skin. Todas as cartas especiais do mesmo herói usam a mesma skin: a mais forte já ganha no dano. O cenário nunca cobre um boneco. Com duas ou mais especiais no time aparece um cenário por vez (na luta, só no golpe; fora dela, em revezamento), porque três juntos poluíam a tela.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.

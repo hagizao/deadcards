@@ -29,9 +29,10 @@ export function wearOf({ hero, special, skin }: { hero: string; special?: boolea
 
 type G = CanvasRenderingContext2D;
 /** O cenário e as partículas em volta do herói. (x, y) são os pés, `front` é a metade que passa na frente e `surge`, a força do especial. */
-export function drawEdition(g: G, glow: Glow, e: Edition, x: number, y: number, tall: number, wide: number, t: number, front: boolean, power = 1, surge = 0) {
+export function drawEdition(g: G, glow: Glow, e: Edition, x: number, y: number, tall: number, wide: number, t: number, front: boolean, power = 1, surge = 0, scene = 1) {
   const k = kitOf(g, glow, e.c, x, y, tall, wide, t, power, surge);
-  if (front) e.front?.(k); else e.back(k);
+  // `scene` apaga só o cenário: as partículas ficam
+  if (scene > 0) { const s = scene < 1 ? kitOf(g, glow, e.c, x, y, tall, wide, t, power * scene, surge) : k; if (front) e.front?.(s); else e.back(s); }
   drift(k, e, front, surge);
 }
 
@@ -65,12 +66,20 @@ export function drawSkin(g: G, s: Sprite, e: Edition, x: number, y: number, tall
 }
 
 /** O que envolve uma carta especial: a skin do herói ou, num herói sem skin, a aura da borda. `back` vai antes do boneco e `front`, depois. */
-export function halo(g: G, glow: Glow, { hero, edition, aura }: { hero?: string; edition?: boolean; aura?: Aura }, x: number, y: number, tall: number, wide: number, t: number, power = 1, surge = 0) {
+export function halo(g: G, glow: Glow, { hero, edition, aura }: { hero?: string; edition?: boolean; aura?: Aura }, x: number, y: number, tall: number, wide: number, t: number, power = 1, surge = 0, scene = 1) {
   const e = edition ? editionOf(hero) : undefined;
   return {
-    back() { if (e) drawEdition(g, glow, e, x, y, tall, wide, t, false, power, surge); else if (aura) drawAura(g, glow, aura, x, y, tall, wide, t, false, power); },
-    front(s?: Sprite) { if (e) { if (s) drawSkin(g, s, e, x, y, tall, wide, t, power, surge); drawEdition(g, glow, e, x, y, tall, wide, t, true, power, surge); } else if (aura) drawAura(g, glow, aura, x, y, tall, wide, t, true, power); },
+    back() { if (e) drawEdition(g, glow, e, x, y, tall, wide, t, false, power, surge, scene); else if (aura) drawAura(g, glow, aura, x, y, tall, wide, t, false, power); },
+    front(s?: Sprite) { if (e) { if (s) drawSkin(g, s, e, x, y, tall, wide, t, power, surge); drawEdition(g, glow, e, x, y, tall, wide, t, true, power, surge, scene); } else if (aura) drawAura(g, glow, aura, x, y, tall, wide, t, true, power); },
   };
+}
+
+/** Com duas ou mais skins juntas, os cenários se revezam: um por vez, `turn` segundos cada, com uma troca suave. */
+export function sceneTurn(skins: { edition?: boolean }[], slot: number, t: number, turn = 6) {
+  const all = skins.flatMap((s, i) => (s.edition ? [i] : [])), at = all.indexOf(slot);
+  if (all.length < 2 || at < 0) return 1;
+  const p = (t / turn) % all.length - at;
+  return p < 0 || p >= 1 ? 0 : Math.min(1, p * 12, (1 - p) * 12);
 }
 
 /** O palco durante o especial: escurece no tom da skin e as partículas dela atravessam a tela. `k` vai de 0 a 1 ao longo do golpe. */

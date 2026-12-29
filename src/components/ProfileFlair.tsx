@@ -3,7 +3,7 @@ import { useData } from "../lib/data";
 import { useLocale, useT } from "../lib/i18n";
 import { useFxLevel } from "../lib/perf";
 import { castOf, firstTeam, skinOf } from "../lib/idle/cast";
-import { halo } from "../lib/idle/edition";
+import { halo, sceneTurn } from "../lib/idle/edition";
 import type { CardFx, CardMount, PhotoFrame } from "../lib/idle/flair";
 import { FRAME_PAD, drawBg, drawFrame, drawFx, drawFxFront } from "../lib/idle/flairArt";
 import { drawMount, type Outline } from "../lib/idle/flairMount";
@@ -105,7 +105,7 @@ function TeamScene({ scene, skins, label }: { scene: SceneKey; skins: HeroSkin[]
     // o primeiro da fila fica à frente, no meio; os cenários das cartas especiais entram antes de todos os bonecos
     const stood = [[1, -step, 0], [2, step, 0], [0, 0, 8]].map(([i, dx, dy]) => {
       const skin = skins[i], x = mid + dx, y = floor + dy, art = artOf(skin.hero), wide = art?.wide ?? 10, tall = art?.tall ?? 36;
-      const around = halo(g, glow, skin, x, y, tall, wide, t + i * 3);
+      const around = halo(g, glow, skin, x, y, tall, wide, t + i * 3, 1, 0, sceneTurn(skins, i, t || 3));
       around.back();
       return { i, skin, x, y, art, wide, around };
     });

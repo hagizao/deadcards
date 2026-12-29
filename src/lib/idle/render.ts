@@ -319,8 +319,10 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
     }
     paints = paints.filter((p) => (p.life -= dt) > 0);
     // carta especial soltando o golpe: o palco inteiro entra no clima da skin. Com dois ao mesmo tempo vale o que começou por último
+    let star = 0;
     if (!opts.calm && sim.phase === "fight") {
       const [cast] = sim.units.flatMap((u) => { const s = seen.get(u.id), e = u.side === "hero" && !u.dead && skins[u.slot]?.edition ? editionOf(skins[u.slot].hero) : undefined; return e && s?.act?.pose === "special" ? [{ u, e, t: s.act.t, time: artFor(u)!.special.time }] : []; }).sort((a, b) => a.t - b.t);
+      star = cast?.u.id ?? 0;
       if (cast) drawEditionStage(g, glow, cast.e, vw, VIEW_H, px(cast.u), ROW_Y[cast.u.row], time, cast.t / cast.time);
     }
     paintAll(g, true);
@@ -375,13 +377,15 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
     const tick = Math.floor(time * 8), front = Math.max(...sim.units.filter((h) => h.side === "hero" && !h.dead).map((h) => h.x), -99);
     const line = [...sim.units].sort((a, b) => a.row - b.row || a.id - b.id);
     // a skin ou a aura da carta especial vai com o corpo. Todos os cenários entram antes de todos os bonecos: o de um nunca cobre o vizinho.
-    // "menos efeitos" deixa parado; no golpe especial a skin cresce
+    // "menos efeitos" deixa parado; no golpe especial a skin cresce.
+    // com duas ou mais skins no time o cenário só aparece no golpe, um por vez: parados, três juntos cobriam a luta
+    const crowd = skins.filter((k) => k?.edition).length > 1;
     const halos = new Map<number, ReturnType<typeof halo>>();
     for (const u of line) {
       const s = seen.get(u.id), skin = skins[u.slot];
       if (u.side !== "hero" || u.dead || !s || !skin) continue;
       const art = artFor(u), now = art && artFrame(u, s, art), cast = s.act?.pose === "special" && art && !opts.calm ? s.act.t / art.special.time : 0;
-      const around = halo(g, glow, sim.phase === "dead" ? {} : skin, px(u) + (now?.x ?? 0), ROW_Y[u.row] - (now?.y ?? 0), art?.tall ?? 36, art?.wide ?? 10, opts.calm ? u.slot + 1 : time + u.slot * 3, entrance > 0 ? Math.min(1, 1.2 - entrance) : 1, Math.max(0, Math.min(1, cast * 6, (1 - cast) * 4)));
+      const around = halo(g, glow, sim.phase === "dead" ? {} : skin, px(u) + (now?.x ?? 0), ROW_Y[u.row] - (now?.y ?? 0), art?.tall ?? 36, art?.wide ?? 10, opts.calm ? u.slot + 1 : time + u.slot * 3, entrance > 0 ? Math.min(1, 1.2 - entrance) : 1, Math.max(0, Math.min(1, cast * 6, (1 - cast) * 4)), crowd ? (u.id === star ? Math.max(0, Math.min(1, cast * 8, (1 - cast) * 8)) : 0) : 1);
       halos.set(u.id, around);
       around.back();
     }

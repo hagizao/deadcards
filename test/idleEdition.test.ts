@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { skinOf } from "../src/lib/idle/cast";
-import { editionOf, wearOf } from "../src/lib/idle/edition";
+import { editionOf, sceneTurn, wearOf } from "../src/lib/idle/edition";
 import { kitOf } from "../src/lib/idle/editions/kit";
 import { ART_HEROES, artOf } from "../src/lib/idle/heroes";
 import { partsOf } from "../src/lib/idle/sprites";
@@ -63,5 +63,23 @@ describe("skin da carta especial", () => {
     const [part] = Object.keys(editionOf("Wraith")!.wear), colors = { [part]: "#010203" };
     expect(wearOf({ hero: "Wraith", special: true, skin: { colors, hat: "witch" } })).toEqual({ hat: "witch", colors: { ...editionOf("Wraith")!.wear, ...colors } });
     expect(wearOf({ hero: "Wraith", skin: { colors } })).toEqual({ colors });
+  });
+});
+
+describe("cenários com várias cartas especiais", () => {
+  const on = { edition: true }, off = {};
+  it("uma só fica sempre com o cenário", () => {
+    for (let t = 0; t < 20; t += 0.5) expect(sceneTurn([off, on, off], 1, t)).toBe(1);
+  });
+  it("duas ou três se revezam: nunca dois cenários ao mesmo tempo, e todas têm a vez", () => {
+    for (const team of [[on, off, on], [on, on, on]]) {
+      const seen = new Set<number>();
+      for (let t = 0; t < 40; t += 0.1) {
+        const lit = team.flatMap((s, i) => (s === on && sceneTurn(team, i, t) > 0 ? [i] : []));
+        expect(lit.length).toBeLessThanOrEqual(1);
+        lit.forEach((i) => seen.add(i));
+      }
+      expect(seen.size).toBe(team.filter((s) => s === on).length);
+    }
   });
 });

@@ -1,4 +1,4 @@
-import { halo } from "./edition";
+import { halo, sceneTurn } from "./edition";
 import { night } from "./backdrop";
 import { SEATS, orderOf, type Formation } from "./engine";
 import { drawChest } from "./furnitureArt";
@@ -263,7 +263,7 @@ export function drawHideout(g: G, vw: number, vh: number, t: number, v: HideoutV
   // primeiro os cenários das cartas especiais, depois os bonecos: o de um nunca cobre o vizinho
   const stood = order.map((slot, i) => ({ slot, ...seats[i] })).sort((a, b) => a.row - b.row).map(({ slot, x: at, row }) => {
     const skin = v.skins[slot], x = s.team + (across.indexOf(at) - 1) * SIDE, y = rowY[row], art = artOf(skin.hero), wide = art?.wide ?? 10, tall = art?.tall ?? 36;
-    const around = halo(g, glow, skin, x, y, tall, wide, beat + slot * 3);
+    const around = halo(g, glow, skin, x, y, tall, wide, beat + slot * 3, 1, 0, sceneTurn(v.skins, slot, v.calm ? 3 : beat));
     around.back();
     return { slot, skin, x, y, art, wide, around };
   });
