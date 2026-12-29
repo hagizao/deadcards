@@ -44,7 +44,7 @@ export function Account({ onProfile, onArt, onSettings, onEditor }: { onProfile:
         className={`${primaryBtn} shadow-[0_0_18px_rgba(255,239,215,0.35)] sm:min-h-10`}
         aria-label={t.signIn}
       >
-        <span className="text-base">{t.signIn}</span>
+        <span className="text-sm tracking-wide sm:text-base sm:tracking-widest">{t.signIn}</span>
       </motion.a>
     );
   }

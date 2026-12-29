@@ -1,4 +1,5 @@
 import { POSITIONS, activeRoster, cardVersions, getPlayerOvr, isAltHero, isMainCard, isRetired } from "./cards";
+import type { Feats } from "./idle/front";
 import { MAX_FAVORITES } from "./profile";
 import type { Player, Team } from "./types";
 
@@ -11,9 +12,15 @@ export type AchievementId =
   | "twenty-five" | "all-roles" | "five-teams" | "ovr-90" | "played-10" | "favorites-max" | "same-hero" | "roster-1"
   | "fifty" | "world" | "special-1" | "full-player" | "heroes-20" | "elite" | "roster-2"
   | "hundred" | "half" | "specials-3" | "ovr-95" | "roster-3"
-  | "streak-7" | "streak-30" | "cycles-3";
+  | "streak-7" | "streak-30" | "cycles-3"
+  | GameAchievementId;
+/** As do Cards Game. */
+export type GameAchievementId = "game-waves" | "game-bosses" | "game-level-10" | "game-place-1" | "game-kills" | "game-contracts" | "game-level-50" | "game-place-5" | "game-hunt" | "game-chests" | "game-looks" | "game-journey" | "game-level-100" | "game-endless";
 
 export type Achievement = { id: AchievementId; rarity: AchievementRarity; value: number; goal: number; done: boolean };
+export const isGame = (id: AchievementId): id is GameAchievementId => id.startsWith("game-");
+/** Locais da jornada do jogo, conferido com o jogo em test/achievements.test.ts: importar de lá traria o jogo inteiro para esta página. */
+export const JOURNEY_PLACES = 10;
 
 /** Região "Sem Time" não conta para volta ao mundo nem como time a completar. */
 const NO_TEAM = "Sem Time";
@@ -21,8 +28,9 @@ const MIN_ROSTER = 3;
 const MIN_VERSIONS = 3;
 const SAME_HERO = 5;
 
-/** Conquistas do perfil, calculadas só com a coleção pública: nada novo é guardado no banco. */
-export function achievementsFor(players: Player[], teams: Team[], ownedIds: string[], extra: { profileCard: boolean; favorites: number; streakBest?: number; cycles?: number }): Achievement[] {
+/** Conquistas do perfil, calculadas só com a coleção pública e os números do Cards Game (`game`): nada novo é guardado no banco. */
+export function achievementsFor(players: Player[], teams: Team[], ownedIds: string[], extra: { profileCard: boolean; favorites: number; streakBest?: number; cycles?: number; game?: Feats }): Achievement[] {
+  const played = (k: keyof Feats) => extra.game?.[k] ?? 0;
   const owned = new Set(ownedIds);
   const cards = players.filter((p) => owned.has(p.id));
   const count = (f: (p: Player) => boolean) => cards.filter(f).length;
@@ -65,6 +73,21 @@ export function achievementsFor(players: Player[], teams: Team[], ownedIds: stri
     { id: "roster-1", rarity: "silver", value: fullRosters, goal: 1 },
     // resgate diário: pelo recorde, então quebrar a sequência não tira a conquista
     { id: "streak-7", rarity: "silver", value: extra.streakBest ?? 0, goal: 7 },
+
+    { id: "game-waves", rarity: "bronze", value: played("waves"), goal: 10 },
+    { id: "game-bosses", rarity: "bronze", value: played("bosses"), goal: 5 },
+    { id: "game-level-10", rarity: "bronze", value: played("level"), goal: 10 },
+    { id: "game-place-1", rarity: "silver", value: played("places"), goal: 1 },
+    { id: "game-kills", rarity: "silver", value: played("kills"), goal: 25_000 },
+    { id: "game-contracts", rarity: "silver", value: played("contracts"), goal: 30 },
+    { id: "game-level-50", rarity: "silver", value: played("level"), goal: 50 },
+    { id: "game-place-5", rarity: "gold", value: played("places"), goal: 5 },
+    { id: "game-hunt", rarity: "gold", value: played("hunts"), goal: 1 },
+    { id: "game-chests", rarity: "gold", value: played("chests"), goal: 100 },
+    { id: "game-looks", rarity: "gold", value: played("looks"), goal: 30 },
+    { id: "game-journey", rarity: "diamond", value: played("places"), goal: JOURNEY_PLACES },
+    { id: "game-level-100", rarity: "diamond", value: played("level"), goal: 100 },
+    { id: "game-endless", rarity: "diamond", value: played("endless"), goal: 500 },
 
     { id: "fifty", rarity: "gold", value: cards.length, goal: 50 },
     { id: "world", rarity: "gold", value: myRegions.size, goal: Math.max(1, worldRegions.size) },

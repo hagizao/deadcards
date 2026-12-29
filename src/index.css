@@ -16,11 +16,54 @@
   font-display: swap;
 }
 
+/* Fontes do jogo idle, feitas das duas de cima por scripts/pixel-font.js. Cada ponto da letra só cai inteiro na tela em múltiplos
+   do tamanho de origem: 11 px na de texto e 14 px na de títulos (tokens text-pixel*) */
+@font-face {
+  font-family: 'Cardslock Pixel';
+  src: url('./assets/fonts/cardslock-pixel.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Cardslock Pixel Display';
+  src: url('./assets/fonts/cardslock-pixel-display.ttf') format('truetype');
+  font-display: swap;
+}
+
 /* Tokens do Deadlock (Panorama citadel_base_styles.css): offWhite, offBlack e o degradê do .ButtonBevel */
 @theme {
   /* rótulo de dossiê, com cara de máquina de escrever */
   --font-typewriter: 'Courier Prime', 'Courier New', Courier, monospace;
   --font-display: 'VALVE Pulp', 'VALVE Oracle', ui-sans-serif, system-ui, sans-serif;
+  /* jogo idle: fontes e cores em pixel */
+  --font-pixel: 'Cardslock Pixel', 'VALVE Oracle', ui-sans-serif, sans-serif;
+  --font-pixel-display: 'Cardslock Pixel Display', 'VALVE Pulp', ui-sans-serif, sans-serif;
+  --text-pixel: 22px;
+  --text-pixel--line-height: 26px;
+  --text-pixel-title: 28px;
+  --text-pixel-title--line-height: 32px;
+  --text-pixel-hero: 42px;
+  --text-pixel-hero--line-height: 46px;
+  --text-shadow-pixel: 2px 2px 0 #0a1014, -2px 0 0 #0a1014, 2px 0 0 #0a1014, 0 -2px 0 #0a1014, 0 4px 0 #0a1014;
+  --drop-shadow-pixel: 0 2px 0 #0a1014;
+  --color-px-ink: #0a1014;
+  /* petróleo com latão; pixel-tan troca estas sete pelo couro da mochila */
+  --color-px-panel: #17303a;
+  --color-px-well: #0b191f;
+  --color-px-rim: #47727c;
+  --color-px-dim: #a8c4c2;
+  --color-px-face: #2f5a66;
+  --color-px-face-light: #6ea3ae;
+  --color-px-face-shade: #1a3740;
+  --color-px-gold: #dfb15e;
+  --color-px-gold-dark: #8a5c26;
+  --color-px-apple: #cf3a34;
+  --color-px-apple-dark: #7d1f28;
+  --color-px-apple-light: #ff9c86;
+  --color-px-soul: #8fffe0;
+  --color-px-leather: #4b3129;
+  --color-px-paper: #e6cf9f;
+  --color-px-paper-ink: #321d10;
+  --color-px-paper-dim: #57371c;
   --color-dl-text: #ffefd7;
   /* cor da área atual (lib/areas.ts troca por aba); fora de uma área, o bege do site */
   --color-area: #ffefd7;
@@ -43,6 +86,165 @@
   /* dia em que o Brasil joga no calendário da Home */
   --color-br-green: #00b84a;
   --color-br-yellow: #ffd400;
+}
+
+/* desenho em pixel ampliado sem borrar (jogo idle) */
+@utility pixelated {
+  image-rendering: pixelated;
+}
+
+/* o site põe a fonte dele em cada elemento; dentro de um texto em pixel, os filhos seguem o pai */
+@layer components {
+  :where(.font-pixel, .font-pixel-display) :where(*) { font-family: inherit; }
+}
+
+/* Peças em pixel do jogo idle. A borda é feita de sombras, então o canto fica recortado e o contorno de foco continua aparecendo.
+   --px-frame troca a moldura do painel, --px-edge a do espaço e --px-tint a luz de dentro dele */
+@utility pixel-panel {
+  /* filete fino entre duas linhas de tinta, com um quadradinho em cada canto */
+  --px-line-c: var(--px-frame, var(--color-px-rim));
+  background: var(--color-px-panel);
+  box-shadow: 0 0 0 2px var(--color-px-ink), 0 0 0 4px var(--px-line-c), 0 0 0 6px var(--color-px-ink);
+  /* a janela de troca (dialog) rola por dentro e cortaria os cantos: fica só com o filete */
+  &:not(dialog) { position: relative; }
+  &:not(dialog)::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+    pointer-events: none;
+    --dot: linear-gradient(var(--px-line-c) 0 0);
+    --ring: linear-gradient(var(--color-px-ink) 0 0);
+    background:
+      var(--dot) 2px 2px / 6px 6px, var(--dot) calc(100% - 2px) 2px / 6px 6px, var(--dot) 2px calc(100% - 2px) / 6px 6px, var(--dot) calc(100% - 2px) calc(100% - 2px) / 6px 6px,
+      var(--ring) 0 0 / 10px 10px, var(--ring) 100% 0 / 10px 10px, var(--ring) 0 100% / 10px 10px, var(--ring) 100% 100% / 10px 10px;
+    background-repeat: no-repeat;
+  }
+}
+@utility pixel-slot {
+  background: color-mix(in oklab, var(--px-tint, var(--color-px-well)) 14%, var(--color-px-well));
+  box-shadow:
+    -2px 0 0 var(--px-edge, var(--color-px-rim)),
+    2px 0 0 var(--px-edge, var(--color-px-rim)),
+    0 -2px 0 var(--px-edge, var(--color-px-rim)),
+    0 2px 0 var(--px-edge, var(--color-px-rim)),
+    inset 0 2px 0 rgb(0 0 0 / 0.6);
+}
+@utility pixel-btn {
+  --px-face: var(--color-px-face);
+  --px-light: var(--color-px-face-light);
+  --px-shade: var(--color-px-face-shade);
+  background: var(--px-face);
+  box-shadow:
+    -2px 0 0 var(--color-px-ink),
+    2px 0 0 var(--color-px-ink),
+    0 -2px 0 var(--color-px-ink),
+    0 2px 0 var(--color-px-ink),
+    inset 0 2px 0 var(--px-light),
+    inset 0 -4px 0 var(--px-shade);
+  &:active:not(:disabled) {
+    box-shadow:
+      -2px 0 0 var(--color-px-ink),
+      2px 0 0 var(--color-px-ink),
+      0 -2px 0 var(--color-px-ink),
+      0 2px 0 var(--color-px-ink),
+      inset 0 4px 0 var(--px-shade);
+    translate: 0 2px;
+  }
+  /* travado: o botão afunda no painel, sem perder a leitura */
+  &:disabled {
+    --px-face: color-mix(in oklab, var(--color-px-face) 35%, var(--color-px-panel));
+    --px-light: var(--color-px-face);
+    --px-shade: var(--color-px-face-shade);
+    color: var(--color-px-dim);
+  }
+}
+@utility pixel-btn-gold {
+  --px-face: var(--color-px-gold);
+  --px-light: #ffe6a8;
+  --px-shade: var(--color-px-gold-dark);
+  /* escolhido e travado continua com cara de escolhido */
+  &:disabled[aria-pressed="true"] {
+    --px-face: var(--color-px-gold-dark);
+    --px-light: var(--color-px-gold);
+    --px-shade: #5c3812;
+    color: var(--color-dl-text);
+  }
+}
+/* letra de letreiro: um degrau de cor embaixo e contorno de tinta em volta */
+@utility pixel-logo {
+  text-shadow:
+    0 2px 0 var(--logo-shade),
+    2px 0 0 var(--color-px-ink), -2px 0 0 var(--color-px-ink), 0 -2px 0 var(--color-px-ink),
+    2px 2px 0 var(--color-px-ink), -2px 2px 0 var(--color-px-ink), 2px -2px 0 var(--color-px-ink), -2px -2px 0 var(--color-px-ink),
+    0 4px 0 var(--color-px-ink), 2px 4px 0 var(--color-px-ink), -2px 4px 0 var(--color-px-ink);
+}
+/* fundo do jogo: nuvens passando e estrelas piscando */
+@utility pixel-drift {
+  animation: pixel-drift 260s linear infinite;
+}
+@keyframes pixel-drift { to { transform: translateX(var(--drift)); } }
+@utility pixel-twinkle {
+  animation: pixel-twinkle 3.2s steps(3) infinite alternate;
+}
+@keyframes pixel-twinkle { from { opacity: 0.15; } }
+/* peça rara da loja: flutua em cima do pedestal, um ponto por vez */
+@utility pixel-hover {
+  animation: pixel-hover 2.4s steps(3) infinite alternate;
+}
+@keyframes pixel-hover { to { translate: 0 -9px; } }
+/* a mesma ideia num espaço pequeno: a peça lendária vestida sobe e desce um ponto */
+@utility pixel-float {
+  animation: pixel-float 1.6s steps(2) infinite alternate;
+}
+@keyframes pixel-float { from { translate: 0 1px; } to { translate: 0 -3px; } }
+@keyframes pixel-gleam { from { background-position: 100% 0; } 28%, to { background-position: 0 0; } }
+@keyframes pixel-spark { 0%, 20% { transform: scale(0); } 34% { transform: scale(1); } 52%, to { transform: scale(0); } }
+@layer utilities {
+  /* lendário: a única peça branca, com um halo em volta, uma faísca no canto e um reflexo que passa de tempos em tempos */
+  .pixel-slot[data-legend] {
+    position: relative;
+    box-shadow:
+      -2px 0 0 var(--px-edge), 2px 0 0 var(--px-edge), 0 -2px 0 var(--px-edge), 0 2px 0 var(--px-edge),
+      0 0 0 4px color-mix(in oklab, var(--px-tint) 26%, transparent);
+    &:not([aria-pressed="true"]) { background: radial-gradient(circle at 50% 40%, color-mix(in oklab, var(--px-tint) 46%, var(--color-px-well)), color-mix(in oklab, var(--px-tint) 12%, var(--color-px-well)) 78%); }
+    &::before, &::after { content: ""; position: absolute; pointer-events: none; }
+    &::before {
+      top: 2px; left: 2px; width: 10px; height: 10px;
+      background: linear-gradient(#fff 0 0) 50% 0 / 2px 100% no-repeat, linear-gradient(#fff 0 0) 0 50% / 100% 2px no-repeat;
+      animation: pixel-spark 4.8s steps(5) infinite;
+    }
+    &::after {
+      inset: 0;
+      background: linear-gradient(110deg, transparent 42%, rgb(255 255 255 / 0.5) 42% 50%, transparent 50% 54%, rgb(255 255 255 / 0.28) 54% 57%, transparent 57%) 150% 0 / 300% 100% no-repeat;
+      animation: pixel-gleam 4.8s linear infinite;
+    }
+  }
+  :root[data-fx="2"] :is(.pixel-drift, .pixel-twinkle, .pixel-hover, .pixel-float, .pixel-slot[data-legend]::before, .pixel-slot[data-legend]::after) { animation: none; }
+  @media (prefers-reduced-motion: reduce) { .pixel-drift, .pixel-twinkle, .pixel-hover, .pixel-float, .pixel-slot[data-legend]::before, .pixel-slot[data-legend]::after { animation: none; } }
+}
+/* treino: cortina de veludo que abre a cada cena */
+@utility training-curtain {
+  background: repeating-linear-gradient(90deg, #5e1828 0 9px, #93263a 9px 18px, #c43a48 18px 24px, #93263a 24px 33px);
+  box-shadow: inset 0 -9px 0 #e8bc5c;
+  animation: training-curtain 420ms steps(9) both;
+}
+@keyframes training-curtain { from { transform: none; } to { transform: translateX(var(--away)); } }
+/* mochila: as mesmas peças, em couro */
+@utility pixel-tan {
+  --color-px-panel: #271d1b;
+  --color-px-well: #14100f;
+  --color-px-rim: #6b5045;
+  --color-px-dim: #cdb8aa;
+  --color-px-face: #574035;
+  --color-px-face-light: #8f7263;
+  --color-px-face-shade: #35261f;
+}
+/* aba da mochila: couro com pesponto */
+@utility pixel-leather {
+  background:
+    repeating-linear-gradient(to right, var(--color-px-gold) 0 8px, transparent 8px 16px) 0 calc(100% - 6px) / 100% 2px no-repeat,
+    var(--color-px-leather);
+  box-shadow: inset 0 4px 0 rgb(255 255 255 / 0.12), inset 0 -2px 0 rgb(0 0 0 / 0.4);
 }
 
 /* moldura em degradê verde e amarelo: dia em que o Brasil joga (calendário da Home e a legenda dele) */
@@ -614,6 +816,7 @@ select { color-scheme: dark; }
   color: var(--color-rose-300);
   box-shadow: 0 0 12px rgb(244 63 94 / 0.5);
 }
+/* fundo do perfil montado no Cards Game: escurecido, some nas quatro bordas */
 .dossier-hero {
   opacity: 0.5;
   mask-image: radial-gradient(closest-side at 50% 40%, #000 25%, transparent 100%);
@@ -653,11 +856,13 @@ select { color-scheme: dark; }
   pointer-events: none;
 }
 
-/* janela modal aberta (editor da carta do perfil): a página embaixo não rola, e o espaço da barra fica para nada pular */
-html:has(dialog[open]) {
+/* janela modal aberta (editor da carta do perfil): a página embaixo não rola, e o espaço da barra fica para nada pular.
+   As do jogo que ficam em cima do palco (data-loose) deixam rolar e vão junto com ele */
+html:has(dialog[open]:not([data-loose])) {
   overflow: hidden;
   scrollbar-gutter: stable;
 }
+dialog[data-loose] .overscroll-contain { overscroll-behavior: auto; }
 
 /* foguinho de 7+ dias de sequência: a chama tremula e o miolo pulsa (só transform/opacity) */
 @utility streak-flame {

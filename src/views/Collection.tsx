@@ -4,6 +4,7 @@ import { useData } from "../lib/data";
 import { getPlayerOvr, isAltHero, isMainCard, isRetired, teamOf, useLabel } from "../lib/cards";
 import { Card } from "../components/Card";
 import { strings, useT } from "../lib/i18n";
+import { STAT_ABBR } from "../lib/statNames";
 import { easeOut, field, pageTitle, pill, primaryBtn } from "../lib/ui";
 import { useMyCards } from "../lib/myCards";
 import { SignInOptions } from "./Login";
@@ -102,6 +103,7 @@ const S = strings({
 export function Collection({ onOpenCard }: { onOpenCard: (id: string) => void }) {
   const t = useT(S);
   const label = useLabel();
+  const abbr = useT(STAT_ABBR);
   const { teams, players, me } = useData();
   const [mode, setMode] = useState<Mode>("mine");
   const settled = useSettled();
@@ -193,7 +195,7 @@ export function Collection({ onOpenCard }: { onOpenCard: (id: string) => void })
           <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label={t.sort} className={field}>
             <option value="ovr">{t.sortBy("OVR")}</option>
             <option value="name">{t.sortBy(t.name)}</option>
-            {(["MIR", "MAC", "SUP", "MOV", "POL", "CON"] as const).map((k) => <option key={k} value={k}>{t.sortBy(k)}</option>)}
+            {(["MIR", "MAC", "SUP", "MOV", "POL", "CON"] as const).map((k) => <option key={k} value={k}>{t.sortBy(abbr[k])}</option>)}
           </select>
           <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-zinc-300 sm:min-h-9">
             <input type="checkbox" className="size-4 accent-amber-300" checked={onlySpecial} onChange={(e) => { setOnlySpecial(e.target.checked); setLimit(PAGE); }} />

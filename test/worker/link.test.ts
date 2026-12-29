@@ -144,4 +144,28 @@ describe("juntar contas", () => {
     expect(await SELF.fetch(`http://test/api/users/${a.userId}`).then((r) => r.json())).toMatchObject({ card: { name: "Card B" } });
     expect(await ids("SELECT json_extract(snapshot, '$.name') AS v FROM profile_card_history WHERE user_id = ?", a.userId)).toEqual(["Card B"]);
   });
+
+  it("juntar contas fica com o save do Cards Game de quem lutou mais", async () => {
+    const a = await login("conta-a", ["twitch"]), b = await login("conta-b", ["google"]);
+    const save = (xp: number) => JSON.stringify({ cards: { p1: { xp, tree: [] } } });
+    const put = (id: string, xp: number) => env.DB.prepare("INSERT INTO idle_saves (user_id, save_json, rev, updated_at) VALUES (?, ?, 'r', 1)").bind(id, save(xp)).run();
+    await put(a.userId, 10); await put(b.userId, 900);
+    const week = (id: string, n: number, wave: number) => env.DB.prepare("INSERT INTO idle_weeks (week, user_id, wave, at) VALUES (?, ?, ?, 1)").bind(n, id, wave).run();
+    await week(a.userId, 1, 50); await week(b.userId, 1, 30); await week(a.userId, 2, 10); await week(b.userId, 2, 70); await week(b.userId, 3, 5);
+    const link = await start(a.cookie);
+    expect(await (await post("finish", `${b.cookie}; ${link}`, { confirm: true })).json()).toMatchObject({ merged: true });
+    expect(await env.DB.prepare("SELECT save_json FROM idle_saves WHERE user_id = ?").bind(a.userId).first("save_json")).toBe(save(900));
+    const { results } = await env.DB.prepare("SELECT week, wave FROM idle_weeks WHERE user_id = ? ORDER BY week").bind(a.userId).all();
+    expect(results).toEqual([{ week: 1, wave: 50 }, { week: 2, wave: 70 }, { week: 3, wave: 5 }]);
+  });
+
+  it.each(["conta que fica", "conta que some"])("os recomeços contam como luta: vence o save com mais deles, na %s", async (where) => {
+    const a = await login("a"), b = await login("b", ["google"]);
+    const reborn = JSON.stringify({ cards: { p1: { xp: 100, tree: [], again: 2 } } }), plain = JSON.stringify({ cards: { p1: { xp: 900, tree: [] } } });
+    const put = (id: string, save: string) => env.DB.prepare("INSERT INTO idle_saves (user_id, save_json, rev, updated_at) VALUES (?, ?, 'r', 1)").bind(id, save).run();
+    const stays = where === "conta que fica";
+    await put(a.userId, stays ? reborn : plain); await put(b.userId, stays ? plain : reborn);
+    expect(await (await post("finish", `${b.cookie}; ${await start(a.cookie)}`, { confirm: true })).json()).toMatchObject({ merged: true });
+    expect(await ids("SELECT save_json AS v FROM idle_saves")).toEqual([reborn]);
+  });
 });

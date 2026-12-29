@@ -4,7 +4,7 @@ import gsap from "gsap";
 import { SplitText } from "gsap/SplitText";
 import { useData } from "../lib/data";
 import { strings, useT } from "../lib/i18n";
-import { STAT_NAMES } from "../lib/statNames";
+import { STAT_ABBR, STAT_NAMES } from "../lib/statNames";
 import { STAT_KEYS, getPlayerOvr, isAltHero, isMainCard, isRetired, teamOf, useLabel } from "../lib/cards";
 import { getCardTier } from "../lib/rarity";
 import type { Player } from "../lib/types";
@@ -42,7 +42,7 @@ const S = strings({
 /** `onOpenProfile`: com ele, o "Arte por" de uma carta vinculada a um artista leva ao perfil dele no site. */
 export function Spotlight({ playerId, onClose, onSwitch, onEdit, onOpenProfile, preview }: { playerId: string; onClose: () => void; onSwitch: (id: string) => void; onEdit?: (id: string) => void; onOpenProfile?: (key: string) => void; preview?: Player }) {
   const t = useT(S);
-  const statNames = useT(STAT_NAMES);
+  const statNames = useT(STAT_NAMES), abbr = useT(STAT_ABBR);
   const label = useLabel();
   const { teams, players, settings, heroIcon, me, artists } = useData();
   const player = preview ?? players.find((p) => p.id === playerId);
@@ -255,7 +255,7 @@ export function Spotlight({ playerId, onClose, onSwitch, onEdit, onOpenProfile, 
               {STAT_KEYS.map((k, i) => (
                 <div key={k} className="flex flex-col gap-1">
                   <div className="flex items-baseline gap-2">
-                    <dt className="font-mono font-bold text-zinc-100">{k}</dt>
+                    <dt className="font-mono font-bold text-zinc-100">{abbr[k]}</dt>
                     <dd className="min-w-0 flex-1 truncate text-zinc-400">{statNames[k]}</dd>
                     <dd className="font-bold text-zinc-100 tabular-nums"><CountUp value={player.stats[k]} delay={0.15 + cascade(i, 0.05)} /></dd>
                   </div>

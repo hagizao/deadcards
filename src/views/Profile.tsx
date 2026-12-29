@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "motion/react";
-import { useDeferredValue, useEffect, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { ProfileSkeleton } from "../components/Skeleton";
 import { Achievements } from "../components/Achievements";
 import { ArtistAdminPanel, ArtistShowcase } from "../components/ArtistArea";
@@ -11,14 +11,27 @@ import { Range } from "../components/Range";
 import { POSITIONS, STAT_KEYS, calculateOVR, getPlayerOvr, teamOf, useLabel } from "../lib/cards";
 import { useData } from "../lib/data";
 import { strings, useLocale, useT } from "../lib/i18n";
-import { MAX_FAVORITES, PROFILE_ART_PATH, PROFILE_CARD_PATH, PROFILE_NAME_MAX, profilePlayer, profileUrl, summarizeCollection, type ProfileCard, type ProfileCardState, type PublicProfile } from "../lib/profile";
-import { FRAME_PRESETS, getCardTier } from "../lib/rarity";
+import { STAT_ABBR } from "../lib/statNames";
+import type { StudioTab } from "../lib/idle/flairText";
+import type { Front, Showcase } from "../lib/idle/front";
+import { MAX_FAVORITES, PROFILE_ART_PATH, PROFILE_CARD_PATH, PROFILE_NAME_MAX, profilePlayer, profileUrl, summarizeCollection, type ProfileCard, type ProfileCardState, type ProfileLook, type PublicProfile } from "../lib/profile";
+import { FRAME_PRESETS, cardOutline, getCardTier } from "../lib/rarity";
 import { useMyCards } from "../lib/myCards";
 import type { Player } from "../lib/types";
 import { STREAK_BADGE_MIN } from "../lib/daily";
 import { easeOut, field, pill, primaryBtn } from "../lib/ui";
 import { cascade, useSettled } from "../lib/motion";
 import { CountUp, FillBar } from "../components/Motion";
+import { ErrorBoundary, LoadFailed } from "../components/ErrorBoundary";
+
+// o que vem do Cards Game só é baixado quando o perfil tem algo dele para mostrar
+const flair = () => import("../components/ProfileFlair");
+const ProfileCardDress = lazy(() => flair().then((m) => ({ default: m.ProfileCardDress })));
+const ProfileFrame = lazy(() => flair().then((m) => ({ default: m.ProfileFrame })));
+const ProfileTitle = lazy(() => flair().then((m) => ({ default: m.ProfileTitle })));
+// o painel de personalizar traz o progresso do jogo: só baixa quando a pessoa abre
+const ProfileStudio = lazy(() => import("../components/idle/ProfileStudio").then((m) => ({ default: m.ProfileStudio })));
+const ProfileShowcase = lazy(() => flair().then((m) => ({ default: m.ProfileShowcase })));
 
 const S = strings({
   pt: {
@@ -31,7 +44,7 @@ const S = strings({
     save: "Salvar carta", saving: "Salvando…", cancel: "Cancelar", unsaved: "Alterações não salvas.",
     loading: "Carregando perfil…", history: "Histórico de versões",
     edit: "Editar minha carta", create: "Montar minha carta", share: "Copiar link", copied: "Link copiado.", copyFailed: "Não foi possível copiar o link.",
-    file: "Ficha nº", stamp: "Jogador", artistStamp: "Artista", streak: (n: number) => `${n} dias de sequência`, streakHint: "Dias seguidos no resgate diário",
+    file: "Ficha nº", stamp: "Jogador", artistStamp: "Artista", streak: (n: number) => `${n} dias resgatados`, streakHint: "Dias no resgate diário",
     noCard: "Ainda não montou uma carta.", cards: "Coleção", noCards: "Nenhuma carta na coleção ainda.", redeem: "Resgatar carta",
     not_found: "Perfil não encontrado.",
     invalid_card: "Confira o nome, o herói e os atributos.", unavailable: "Não foi possível carregar agora.", login: "Entre para editar sua carta.",
@@ -51,7 +64,7 @@ const S = strings({
     save: "Save card", saving: "Saving…", cancel: "Cancel", unsaved: "Unsaved changes.",
     loading: "Loading profile…", history: "Version history",
     edit: "Edit my card", create: "Build my card", share: "Copy link", copied: "Link copied.", copyFailed: "Could not copy the link.",
-    file: "File no.", stamp: "Player", artistStamp: "Artist", streak: (n: number) => `${n}-day streak`, streakHint: "Days in a row on the daily reward",
+    file: "File no.", stamp: "Player", artistStamp: "Artist", streak: (n: number) => `${n} days claimed`, streakHint: "Days on the daily reward",
     noCard: "No card built yet.", cards: "Collection", noCards: "No cards in the collection yet.", redeem: "Redeem a card",
     not_found: "Profile not found.",
     invalid_card: "Check the name, hero and attributes.", unavailable: "Could not load right now.", login: "Sign in to edit your card.",
@@ -71,7 +84,7 @@ const S = strings({
     save: "Guardar carta", saving: "Guardando…", cancel: "Cancelar", unsaved: "Cambios sin guardar.",
     loading: "Cargando perfil…", history: "Historial de versiones",
     edit: "Editar mi carta", create: "Armar mi carta", share: "Copiar enlace", copied: "Enlace copiado.", copyFailed: "No se pudo copiar el enlace.",
-    file: "Ficha n.º", stamp: "Jugador", artistStamp: "Artista", streak: (n: number) => `${n} días de racha`, streakHint: "Días seguidos en la recompensa diaria",
+    file: "Ficha n.º", stamp: "Jugador", artistStamp: "Artista", streak: (n: number) => `${n} días reclamados`, streakHint: "Días en la recompensa diaria",
     noCard: "Todavía no armó una carta.", cards: "Colección", noCards: "Todavía no hay cartas en la colección.", redeem: "Canjear carta",
     not_found: "Perfil no encontrado.",
     invalid_card: "Revisa el nombre, el héroe y los atributos.", unavailable: "No se pudo cargar ahora.", login: "Inicia sesión para editar tu carta.",
@@ -105,8 +118,14 @@ function issueOf(error: unknown): Issue {
   return (ISSUES as string[]).includes(code) ? code as Issue : "unavailable";
 }
 
-/** `onArtist`: avisa se o perfil aberto é de artista, para o fundo do site ficar em grafite. */
-export function Profile({ userId, onOpenCard, onRedeem, onArtist }: { userId: string; onOpenCard: (id: string) => void; onRedeem: () => void; onArtist: (artist: boolean) => void }) {
+/** Leva a página até o que a aba do painel muda, para a prévia ficar à vista. */
+const reveal = (tab: StudioTab) => {
+  const at = tab === "marks" ? document.getElementById("profile-game") : tab === "fx" || tab === "mount" ? document.getElementById("profile-card") : null, behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  if (at) at.scrollIntoView({ behavior, block: "start" }); else scrollTo({ top: 0, behavior });
+};
+
+/** `onLook`: avisa como é o perfil aberto, para o fundo do site ficar em grafite (artista) ou dar lugar ao que a pessoa escolheu. */
+export function Profile({ userId, onOpenCard, onRedeem, onLook, onPlay }: { userId: string; onOpenCard: (id: string) => void; onRedeem: () => void; onLook: (look: ProfileLook) => void; /** Abre o Cards Game. */ onPlay: () => void }) {
   const t = useT(S);
   const { me, settings, heroArt } = useData();
   const [profile, setProfile] = useState<PublicProfile>();
@@ -114,6 +133,11 @@ export function Profile({ userId, onOpenCard, onRedeem, onArtist }: { userId: st
   const [editing, setEditing] = useState(false);
   const [copy, setCopy] = useState<"copied" | "copyFailed">();
   const cardRef = useRef<HTMLDivElement>(null);
+
+  // personalizar: a página mostra na hora o que a pessoa usa e, em `trial`, a peça que ela só está provando
+  const [styling, setStyling] = useState(false), [trial, setTrial] = useState<Front | null>(null);
+  const onShow = useCallback((idle: Showcase) => setProfile((p) => p && { ...p, idle }), []);
+  const stopStyling = useCallback(() => setStyling(false), []);
 
   const [version, setVersion] = useState(0);
   useEffect(() => {
@@ -127,11 +151,11 @@ export function Profile({ userId, onOpenCard, onRedeem, onArtist }: { userId: st
     return () => controller.abort();
   }, [userId, version]);
 
-  const isArtist = !!profile?.artist;
+  const isArtist = !!profile?.artist, worn = trial ?? profile?.idle?.front, bg = worn?.bg;
   useEffect(() => {
-    onArtist(isArtist);
-    return () => onArtist(false);
-  }, [isArtist, onArtist]);
+    onLook({ artist: isArtist, bg });
+    return () => onLook({ artist: false });
+  }, [isArtist, bg, onLook]);
 
   const share = () => {
     navigator.clipboard.writeText(location.origin + profileUrl(profile?.handle ?? userId))
@@ -147,19 +171,25 @@ export function Profile({ userId, onOpenCard, onRedeem, onArtist }: { userId: st
   // atrás da ficha: a arte própria da carta (artistas) ou, sem ela, a arte do herói
   const art = card?.art ?? (card && heroArt(card.hero));
   // ficha do dossiê: foto 3×4 com carimbo, número da ficha à máquina de escrever, nome em destaque
+  const front = worn ?? {};
+  // com moldura do jogo, a foto tem um tamanho só, para cair certa nos pontos dela
+  const photoSize = front.frame ? "w-20" : "w-16 sm:w-20";
+  const photo = profile.image
+    ? <img src={profile.image} alt="" className={`aspect-square object-cover grayscale-[0.35] ${photoSize}`} />
+    : <span aria-hidden="true" className={`flex aspect-square items-center justify-center bg-zinc-800 font-display text-2xl font-black text-dl-text ${photoSize}`}>{profile.name.charAt(0).toUpperCase()}</span>;
+  const plainPhoto = <div className="flex size-32 items-center justify-center">{photo}</div>;
+  // no perfil de artista o carimbo da ficha diz Artista, em rosa
+  const stamp = <span aria-hidden={!profile.artist} className={`dossier-stamp absolute rotate-[-14deg] ${front.frame ? "right-0 bottom-4" : "-right-4 bottom-1"} ${profile.artist ? "dossier-stamp-artist" : ""}`}>{profile.artist ? t.artistStamp : t.stamp}</span>;
   const identity = (
-    <div className="flex min-w-0 items-center gap-7">
-      <div className="relative shrink-0 -rotate-2 bg-dl-text p-1 shadow-[0_8px_20px_rgb(0_0_0/0.5)]">
-        {profile.image
-          ? <img src={profile.image} alt="" className="aspect-square w-16 object-cover grayscale-[0.35] sm:w-20" />
-          : <span aria-hidden="true" className="flex aspect-square w-16 items-center justify-center bg-zinc-800 font-display text-2xl font-black text-dl-text sm:w-20">{profile.name.charAt(0).toUpperCase()}</span>}
-        {/* no perfil de artista o carimbo da ficha diz Artista, em rosa */}
-        <span aria-hidden={!profile.artist} className={`dossier-stamp absolute -right-4 bottom-1 rotate-[-14deg] ${profile.artist ? "dossier-stamp-artist" : ""}`}>{profile.artist ? t.artistStamp : t.stamp}</span>
-      </div>
+    <div className={`flex min-w-0 items-center ${front.frame ? "gap-3" : "gap-7"}`}>
+      {front.frame
+        ? <div className="relative shrink-0"><ErrorBoundary fallback={plainPhoto}><Suspense fallback={plainPhoto}><ProfileFrame frame={front.frame}>{photo}</ProfileFrame></Suspense></ErrorBoundary>{stamp}</div>
+        : <div className="relative shrink-0 -rotate-2 bg-dl-text p-1 shadow-[0_8px_20px_rgb(0_0_0/0.5)]">{photo}{stamp}</div>}
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="font-typewriter text-xs tracking-[0.2em] text-zinc-300 uppercase">{t.file} {fileNo(profile.id)}</span>
         {/* nome do perfil um terço menor que o título das abas (pageTitle) */}
-        <h1 id="profile-title" className={`font-display text-2xl font-extrabold tracking-[0.11em] text-balance wrap-break-word ${profile.artist ? "text-dl-text" : "text-area"} uppercase title-depth sm:text-[2rem] lg:text-2xl`}>{profile.name}</h1>
+        <h1 id="profile-title" className={`font-display text-2xl font-extrabold tracking-[0.11em] text-balance wrap-break-word ${profile.artist && !front.ink ? "text-dl-text" : "text-area"} uppercase title-depth sm:text-[2rem] lg:text-2xl`}>{profile.name}</h1>
+        {front.title && <ErrorBoundary><Suspense><ProfileTitle title={front.title} /></Suspense></ErrorBoundary>}
         {profile.handle && <p className="truncate text-sm font-semibold text-zinc-300">@{profile.handle}</p>}
         {/* medalha discreta da sequência do resgate diário; some quando a sequência quebra */}
         {(profile.streak?.current ?? 0) >= STREAK_BADGE_MIN && (
@@ -168,14 +198,22 @@ export function Profile({ userId, onOpenCard, onRedeem, onArtist }: { userId: st
             {t.streak(profile.streak!.current)}
           </p>
         )}
-        {card && <p className="truncate text-sm text-zinc-400">{card.name === profile.name ? card.hero : `${card.name} · ${card.hero}`}</p>}
+        {card && <p className="truncate text-sm text-zinc-200 text-shadow-xs/60">{card.name === profile.name ? card.hero : `${card.name} · ${card.hero}`}</p>}
       </div>
     </div>
   );
 
+  const style = () => { setStyling(true); reveal("bg"); };
   const cardBlock = (
     <>
-      {card && <div ref={cardRef} className="w-fit max-w-full"><Card player={profilePlayer(card)} /></div>}
+      {card && (
+        <div id="profile-card" className={`max-w-full scroll-mt-20 ${front.mount ? "py-11" : front.fx ? "py-5" : ""}`}>
+        <div className="relative isolate w-fit max-w-full">
+          {tier && (front.fx || front.mount) && <ErrorBoundary><Suspense><ProfileCardDress fx={front.fx} mount={front.mount} outline={cardOutline(tier)} /></Suspense></ErrorBoundary>}
+          <div ref={cardRef}><Card player={profilePlayer(card)} /></div>
+        </div>
+        </div>
+      )}
       {card && tier ? (
         <div className="flex flex-wrap items-center justify-center gap-3">
           <span className="font-display text-4xl/none font-black text-dl-text tabular-nums">{calculateOVR(card.stats)}</span>
@@ -201,7 +239,7 @@ export function Profile({ userId, onOpenCard, onRedeem, onArtist }: { userId: st
   );
 
   return (
-    <section className="flex flex-col gap-6" aria-labelledby="profile-title">
+    <section className="flex flex-col gap-6" aria-labelledby="profile-title" style={front.ink ? { "--color-area": front.ink } as CSSProperties : undefined}>
       {editing && (
         <EditorDialog title={card ? t.edit : t.create} onClose={() => setEditing(false)}>
           <ProfileEditor
@@ -216,7 +254,8 @@ export function Profile({ userId, onOpenCard, onRedeem, onArtist }: { userId: st
         // atrás, a arte da carta (a própria ou a do herói), grande e na cor da raridade dela
         // no perfil de artista vira grade: ficha e cabeçalho da vitrine em cima, carta e faixa de cartas embaixo, alinhadas
         <div className={`relative isolate flex flex-col gap-6 ${profile.artist ? "lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-x-6" : "lg:flex-row"}`}>
-          {art && tier && (
+          {/* com um fundo escolhido, só ele aparece */}
+          {!front.bg && art && tier && (
             <div aria-hidden="true" className={`dossier-hero pointer-events-none absolute -top-28 -left-56 -z-10 size-176 ${profile.artist ? "dossier-hero-artist" : ""}`} style={{ "--hero-c": tier.c } as CSSProperties}>
               <img src={art.url} alt="" className="size-full object-cover object-top" style={card?.art ? { objectPosition: `${card.art.x ?? 50}% ${card.art.y ?? 50}%` } : undefined} />
             </div>
@@ -234,14 +273,16 @@ export function Profile({ userId, onOpenCard, onRedeem, onArtist }: { userId: st
                 <div className="w-full lg:max-w-96">{identity}</div>
                 {cardBlock}
               </div>
-              <Achievements ids={profile.cards} profileCard={!!profile.card} favorites={profile.favorites.length} streak={profile.streak} collapsible seenKey={owner ? `achievements-seen:${profile.id}` : undefined} />
+              <Achievements ids={profile.cards} profileCard={!!profile.card} favorites={profile.favorites.length} streak={profile.streak} game={profile.idle?.feats} collapsible seenKey={owner ? `achievements-seen:${profile.id}` : undefined} />
             </>
           )}
         </div>
       )}
 
+      {styling && owner && <ErrorBoundary fallback={<LoadFailed />}><Suspense><ProfileStudio onShow={onShow} onTry={setTrial} onTab={reveal} onClose={stopStyling} /></Suspense></ErrorBoundary>}
+      {(profile.idle || owner) && <ErrorBoundary><Suspense><ProfileShowcase show={profile.idle ?? null} owner={owner} onPlay={onPlay} onEdit={style} /></Suspense></ErrorBoundary>}
       {me?.admin && <ArtistAdminPanel userId={profile.id} onChanged={() => setVersion((v) => v + 1)} />}
-      {profile.artist && <Achievements ids={profile.cards} profileCard={!!profile.card} favorites={profile.favorites.length} streak={profile.streak} collapsible seenKey={owner ? `achievements-seen:${profile.id}` : undefined} />}
+      {profile.artist && <Achievements ids={profile.cards} profileCard={!!profile.card} favorites={profile.favorites.length} streak={profile.streak} game={profile.idle?.feats} collapsible seenKey={owner ? `achievements-seen:${profile.id}` : undefined} />}
       <ProfileFavorites ids={profile.cards} profileFavorites={profile.favorites} owner={owner} onOpenCard={onOpenCard} />
       <ProfileCards ids={profile.cards} profileFavorites={profile.favorites} owner={owner} onOpenCard={onOpenCard} onRedeem={onRedeem} />
     </section>
@@ -414,6 +455,7 @@ function ProfileEditor({ artist, onSaved, onCancel }: { artist: boolean; onSaved
   const locale = useLocale();
   const { me, heroNames } = useData();
   const label = useLabel();
+  const abbr = useT(STAT_ABBR);
   const [state, setState] = useState<ProfileCardState>();
   const [draft, setDraft] = useState<ProfileCard>();
   const [busy, setBusy] = useState(false);
@@ -512,7 +554,7 @@ function ProfileEditor({ artist, onSaved, onCancel }: { artist: boolean; onSaved
             </legend>
             <div className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
               {STAT_KEYS.map((k) => (
-                <Range key={k} label={k} value={card.stats[k]} min={1} max={99} onChange={(v) => update({ stats: { ...card.stats, [k]: v } })} />
+                <Range key={k} label={abbr[k]} value={card.stats[k]} min={1} max={99} onChange={(v) => update({ stats: { ...card.stats, [k]: v } })} />
               ))}
             </div>
           </fieldset>

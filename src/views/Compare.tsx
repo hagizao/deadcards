@@ -3,6 +3,7 @@ import { Picker, ScaledCard } from "../components/CardPicker";
 import { STAT_KEYS, getPlayerOvr, teamOf, useLabel } from "../lib/cards";
 import { useData } from "../lib/data";
 import { strings, useT } from "../lib/i18n";
+import { STAT_ABBR } from "../lib/statNames";
 import { getCardTier } from "../lib/rarity";
 import type { Stats } from "../lib/types";
 import { pill } from "../lib/ui";
@@ -68,6 +69,7 @@ const SIDES = [
 export function Compare({ onOpenCard }: { onOpenCard: (id: string) => void }) {
   const t = useT(S);
   const label = useLabel();
+  const abbr = useT(STAT_ABBR);
   const { players, teams, settings } = useData();
   const [ids, setIds] = useState(["", ""]);
   const selected = ids.map((id) => players.find((p) => p.id === id));
@@ -140,7 +142,7 @@ export function Compare({ onOpenCard }: { onOpenCard: (id: string) => void }) {
                   return (
                     <tr key={k}>
                       <Diff value={a} other={b} />
-                      <th className="p-2 text-xs text-zinc-400">{k}</th>
+                      <th className="p-2 text-xs text-zinc-400">{k === "OVR" ? k : abbr[k]}</th>
                       <Diff value={b} other={a} />
                     </tr>
                   );
@@ -165,6 +167,7 @@ function Diff({ value, other }: { value: number; other: number }) {
 }
 
 function Radar({ label, series }: { label: string; series: { name: string; stats: Stats }[] }) {
+  const abbr = useT(STAT_ABBR);
   const point = (i: number, value: number) => {
     const angle = i * Math.PI / 3 - Math.PI / 2;
     return [160 + Math.cos(angle) * value, 150 + Math.sin(angle) * value];
@@ -179,13 +182,13 @@ function Radar({ label, series }: { label: string; series: { name: string; stats
           return (
             <g key={k}>
               <line x1="160" y1="150" x2={endX} y2={endY} className="stroke-zinc-700" />
-              <text x={x} y={y + 4} textAnchor="middle" fontSize="12" fontWeight="700" className="fill-zinc-300">{k}</text>
+              <text x={x} y={y + 4} textAnchor="middle" fontSize="12" fontWeight="700" className="fill-zinc-300">{abbr[k]}</text>
             </g>
           );
         })}
         {series.map((s, i) => (
           <polygon key={i} points={STAT_KEYS.map((k, j) => point(j, s.stats[k]).join(",")).join(" ")} className={SERIES[i].shape} strokeWidth="2" strokeDasharray={i ? "5 3" : undefined}>
-            <title>{s.name}: {STAT_KEYS.map((k) => `${k} ${s.stats[k]}`).join(", ")}</title>
+            <title>{s.name}: {STAT_KEYS.map((k) => `${abbr[k]} ${s.stats[k]}`).join(", ")}</title>
           </polygon>
         ))}
       </svg>

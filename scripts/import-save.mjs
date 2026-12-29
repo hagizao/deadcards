@@ -49,7 +49,7 @@ for (const t of d.teams ?? []) {
   lines.push(`INSERT INTO teams (id, name, tag, region, logo_key, bg_json) VALUES (${sql(t.id)}, ${sql(t.name)}, ${sql(t.tag)}, ${sql(t.region || "Europa")}, ${sql(logoKey)}, ${t.bg ? json({ ...t.bg, imageUrl: "" }) : "NULL"}) ON CONFLICT(id) DO UPDATE SET name=excluded.name, tag=excluded.tag, region=excluded.region, logo_key=excluded.logo_key, bg_json=excluded.bg_json;`);
 }
 
-const EXTRA = ["footer", "footerSize", "footerColor", "special", "specialText", "frame", "variantOf", "inactive"];
+const EXTRA = ["footer", "footerSize", "footerColor", "special", "specialText", "frame", "skin", "variantOf", "inactive"];
 for (const p of d.players ?? []) {
   const extra = Object.fromEntries(EXTRA.filter((k) => p[k] !== undefined).map((k) => [k, p[k]]));
   if (p.art?.url) {

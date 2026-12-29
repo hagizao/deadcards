@@ -17,6 +17,9 @@ export function isMainCard(p: Player): boolean {
   return !p.variantOf || p.variantOf === p.id;
 }
 
+/** De quem é a carta: todas as versões de um jogador, com outro herói ou especiais, dão o mesmo valor. */
+export const personOf = (p: Player): string => p.variantOf || p.id;
+
 /** Carta de herói jogado: todos os atributos e o OVR ficam isso abaixo da carta de assinatura. */
 export const ALT_HERO_DROP = 2;
 

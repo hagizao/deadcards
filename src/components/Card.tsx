@@ -5,6 +5,7 @@ import { touch, useFxLevel, watchCard } from "../lib/perf";
 import type { ArtLayer, Player } from "../lib/types";
 import { getPlayerOvr, hexToRgba, teamOf, useLabel } from "../lib/cards";
 import { strings, useT } from "../lib/i18n";
+import { STAT_ABBR } from "../lib/statNames";
 import { getCardTier, ornamentSVG, particleSpecs, rarityStyleVars, ringSVG } from "../lib/rarity";
 import { useData } from "../lib/data";
 import { TeamLogo3D } from "./TeamLogo3D";
@@ -29,6 +30,7 @@ export function Card({ player, variant = "team", onOpen, signature, calm = !!onO
   const { teams, settings, heroArt } = useData();
   const t = useT(S);
   const label = useLabel();
+  const abbr = useT(STAT_ABBR);
   const team = teamOf(teams, player);
   const ovr = getPlayerOvr(player);
   const rk = getCardTier(player, settings.tierConfig!);
@@ -155,7 +157,7 @@ export function Card({ player, variant = "team", onOpen, signature, calm = !!onO
               <div className={`grid grid-cols-2 gap-x-5 ${editor ? "px-5" : "px-4"} card-txt-shadow gap-y-1.5 py-1`}>
                 {STAT_ORDER.map((k) => (
                   <div key={k} data-stat={k} className="flex items-center justify-between leading-none">
-                    <span className={`${editor ? "text-base" : "text-sm"} font-extrabold tracking-wider text-zinc-200`}>{k}</span>
+                    <span className={`${editor ? "text-base" : "text-sm"} font-extrabold tracking-wider text-zinc-200`}>{abbr[k]}</span>
                     <span className={`${editor ? "text-xl" : "text-lg"} font-black text-white`}>{player.stats[k]}</span>
                   </div>
                 ))}

@@ -4,6 +4,7 @@ import { favorite, profileArt, profileCard, publicProfile } from "./profile";
 import { cardLikes } from "./likes";
 import { artists, artistsByCard } from "./artists";
 import { ARTISTS_PATH } from "./lib/artists";
+import { cleanWardrobe } from "./lib/idle/wardrobe";
 import { handleOf } from "./handles";
 import { accountLink } from "./link";
 import { PROFILE_ART_PATH, PROFILE_CARD_PATH } from "./lib/profile";
@@ -12,6 +13,9 @@ import { artCredit, imgUrl, parse, playerFromRow } from "./rows";
 import { packTypes, packs } from "./packs";
 import { daily } from "./daily";
 import { DAILY_PATH } from "./lib/daily";
+import { idle, idleRanking, idleWidget } from "./idle";
+import { IDLE_PATH, RANK_PATH } from "./lib/idle/fair";
+import { WIDGET_PATH } from "./lib/idle/live";
 import { artSubmissions } from "./artSubmissions";
 import { isSharePath, sharePage } from "./share";
 import { ART_SUBMISSIONS_PATH } from "./lib/artSubmissions";
@@ -36,7 +40,7 @@ export interface Env {
 const IMAGE_TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "video/mp4": "mp4", "video/webm": "webm" };
 const UPLOAD_FOLDERS = ["players", "teams", "heroes", "home", "packs", "events"];
 const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
-const PLAYER_EXTRA = ["footer", "footerSize", "footerColor", "special", "specialText", "frame", "variantOf", "altHero", "inactive", "exclusive", "art"];
+const PLAYER_EXTRA = ["footer", "footerSize", "footerColor", "special", "specialText", "frame", "skin", "variantOf", "altHero", "inactive", "exclusive", "art"];
 const ID_RE = /^[\w-]{1,64}$/;
 
 const IMG_KEY = /^[a-z0-9/_.-]+$/i;
@@ -247,6 +251,9 @@ async function write(env: Env, request: Request, kind: string, id: string): Prom
       if (b.altHero !== true || b.variantOf === undefined) delete b.altHero;
       // exclusiva (fora dos packs) só com true; qualquer outro valor some
       if (b.exclusive !== true) delete b.exclusive;
+      const skin = cleanWardrobe(b.skin);
+      if (skin === null) return bad("armário inválido");
+      b.skin = skin;
       if (b.art && typeof b.art === "object") {
         const credit = artCredit((b.art as { credit?: unknown }).credit);
         if (credit === null) return bad("crédito da arte inválido: nome até 60 caracteres e link http(s)");
@@ -484,6 +491,9 @@ export default {
       if (!(await currentUser(env, request))?.admin) return bad("sem permissão", 403);
       return codes(env, request, url.pathname.slice("/api/codes/".length));
     }
+    if (url.pathname === IDLE_PATH) return idle(env, request);
+    if (url.pathname === RANK_PATH) return idleRanking(env, request);
+    if (url.pathname === WIDGET_PATH || url.pathname.startsWith(`${WIDGET_PATH}/`)) return idleWidget(env, request);
     if (url.pathname === DAILY_PATH || url.pathname.startsWith(`${DAILY_PATH}/`)) return daily(env, request, url.pathname.slice(DAILY_PATH.length + 1));
     if (url.pathname === "/api/packs" || url.pathname.startsWith("/api/packs/")) return packs(env, request, url.pathname.slice("/api/packs/".length));
     if (url.pathname === "/api/pack-types" || url.pathname.startsWith("/api/pack-types/")) {

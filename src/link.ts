@@ -1,5 +1,6 @@
 import { currentUser } from "./auth";
 import { handleOf } from "./handles";
+import { RESTART, xpAt } from "./lib/idle/level";
 import type { Env } from "./worker";
 
 export const LINK_PROVIDERS = ["twitch", "google"] as const;
@@ -84,6 +85,8 @@ export async function accountLink(env: Env, request: Request, step: string): Pro
 
   const now = new Date().toISOString();
   const noCard = "NOT EXISTS (SELECT 1 FROM profile_cards WHERE user_id = ?1)";
+  // recomeçar zera o xp da carta: cada recomeço conta o mínimo que ele pede, como em fair.ts
+  const fought = (save: "s" | "t") => `(SELECT TOTAL(IFNULL(json_extract(value, '$.xp'), 0) + IFNULL(json_extract(value, '$.again'), 0) * ?3) FROM json_each(${save}.save_json, '$.cards'))`;
   await env.DB.batch([
     env.DB.prepare("PRAGMA defer_foreign_keys = on"),
     // Moved logins get a fresh createdAt so the target's original first login still decides admin.
@@ -98,12 +101,20 @@ export async function accountLink(env: Env, request: Request, step: string): Pro
     // um pack por código por pessoa: o repetido fica na conta apagada e some com ela
     env.DB.prepare("UPDATE OR IGNORE user_packs SET user_id = ?1 WHERE user_id = ?2").bind(target, source),
     env.DB.prepare("UPDATE pack_openings SET user_id = ?1 WHERE user_id = ?2").bind(target, source),
-    // resgate diário: as duas com sequência viram uma (vale a mais recente, o maior recorde e a soma dos ciclos); senão a da outra vem inteira
+    // resgate diário: as duas com sequência viram uma (vale a maior, o maior recorde e a soma dos ciclos); senão a da outra vem inteira
     env.DB.prepare(`UPDATE daily_streaks AS t SET
-        streak = CASE WHEN s.last_day > t.last_day THEN s.streak WHEN s.last_day < t.last_day THEN t.streak ELSE MAX(t.streak, s.streak) END,
+        streak = MAX(t.streak, s.streak),
         last_day = MAX(t.last_day, s.last_day), best = MAX(t.best, s.best), cycles = t.cycles + s.cycles, updated_at = unixepoch()
       FROM daily_streaks AS s WHERE t.user_id = ?1 AND s.user_id = ?2`).bind(target, source),
     env.DB.prepare("UPDATE OR IGNORE daily_streaks SET user_id = ?1 WHERE user_id = ?2").bind(target, source),
+    // Cards Game: fica o save de quem lutou mais
+    env.DB.prepare(`DELETE FROM idle_saves AS t WHERE t.user_id = ?1 AND EXISTS (SELECT 1 FROM idle_saves s WHERE s.user_id = ?2
+      AND ${fought("s")} > ${fought("t")})`).bind(target, source, xpAt(RESTART.early)),
+    env.DB.prepare("UPDATE OR IGNORE idle_saves SET user_id = ?1 WHERE user_id = ?2").bind(target, source),
+    env.DB.prepare("UPDATE OR IGNORE idle_widgets SET user_id = ?1 WHERE user_id = ?2").bind(target, source),
+    // ranking do Cards Game: em cada semana fica a maior onda das duas
+    env.DB.prepare(`INSERT INTO idle_weeks (week, user_id, wave, at) SELECT week, ?1, wave, at FROM idle_weeks WHERE user_id = ?2
+      ON CONFLICT(week, user_id) DO UPDATE SET wave = excluded.wave, at = excluded.at WHERE excluded.wave > wave`).bind(target, source),
     // artista: o selo, as cartas com a arte e as curtidas dadas e recebidas vêm junto (o que repete fica e some com a conta apagada)
     env.DB.prepare("INSERT OR IGNORE INTO artists (user_id, created_at) SELECT ?1, created_at FROM artists WHERE user_id = ?2").bind(target, source),
     env.DB.prepare("UPDATE card_artists SET user_id = ?1 WHERE user_id = ?2").bind(target, source),

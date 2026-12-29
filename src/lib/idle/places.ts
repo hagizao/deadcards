@@ -1,0 +1,81 @@
+import type { BossKey, SetKey } from "./items";
+
+/**
+ * A jornada: dez locais em ordem, cada um com o seu chefão. Vencer o chefão da última onda abre o próximo.
+ * Fora dela há a caçada da semana e o infinito, que atravessa os dez cenários numa run só.
+ * Cada local é um trecho de uma mesma curva de dificuldade (`from` até `to`), e começa um pouco abaixo de onde o anterior terminou.
+ */
+export const SCENES = ["sewer", "square", "station", "theater", "chinatown", "lot", "avenue", "docks", "cemetery", "park"] as const;
+export type SceneKey = (typeof SCENES)[number];
+
+export type Place = { scene: SceneKey; /** Ondas até o chefão final. */ waves: number; boss: BossKey; from: number; to: number; /** O conjunto que mais cai ali. */ set: SetKey; /** Chefão da semana: não faz parte da jornada. */ hunt?: true; /** O infinito: troca de cenário a cada chefão. */ endless?: true };
+export const PLACES: readonly Place[] = [
+  { scene: "sewer", waves: 200, boss: "midboss", from: 1, to: 200, set: "rats" },
+  { scene: "square", waves: 200, boss: "walker", from: 140, to: 370, set: "baxter" },
+  { scene: "station", waves: 200, boss: "gator", from: 290, to: 455, set: "rats" },
+  { scene: "theater", waves: 200, boss: "cooke", from: 385, to: 540, set: "coven" },
+  { scene: "chinatown", waves: 200, boss: "dragon", from: 480, to: 640, set: "baxter" },
+  { scene: "lot", waves: 300, boss: "jersey", from: 570, to: 725, set: "coven" },
+  { scene: "avenue", waves: 300, boss: "pardoner", from: 660, to: 805, set: "baxter" },
+  { scene: "docks", waves: 300, boss: "adversary", from: 745, to: 870, set: "rats" },
+  { scene: "cemetery", waves: 300, boss: "lich", from: 815, to: 930, set: "coven" },
+  { scene: "park", waves: 300, boss: "king", from: 870, to: 1020, set: "baxter" },
+  { scene: "park", waves: 100, boss: "king", from: 800, to: 930, set: "rats", hunt: true },
+  { scene: "park", waves: 100, boss: "mother", from: 800, to: 930, set: "coven", hunt: true },
+  // o infinito é para quem já venceu tudo: começa na força da onda 250 da noite do Maelstrom e, na onda 100, já passou do fim dela
+  { scene: "sewer", waves: Infinity, boss: "midboss", from: 995, to: 1245, set: "rats", endless: true },
+];
+/** O último local: a noite do Maelstrom. */
+export const PARK = 9;
+/** Os dois chefões da semana, um em cada. */
+export const HUNTS = [10, 11] as const;
+/** O infinito: sempre da onda 1, com os dez cenários em ordem e o chefão de cada um na última onda dele. */
+export const ENDLESS = 12;
+/** Ondas de cada cenário do infinito, e quantas dão uma volta inteira. */
+export const LEG = 100;
+export const LAP = LEG * (PARK + 1);
+/** Em qual cenário do infinito cai esta onda, contando desde o começo. */
+export const legOf = (wave: number) => Math.floor((Math.max(1, wave) - 1) / LEG);
+/** O local de onde vêm cenário, inimigos, chefão e conjunto desta onda. Só no infinito ele muda no meio da run. */
+export const placeAt = (place: number, wave: number) => (place === ENDLESS ? legOf(wave) % (PARK + 1) : place);
+export const stageOf = (place: number, wave: number): Place => PLACES[placeAt(place, wave)];
+/** Quanto a mais caem os itens de Oracle para cima: 6% por local, e um pouco mais a cada cenário do infinito. Motivo para ir mais longe, sem virar o jogo. */
+export const luckAt = (place: number, wave: number) => (place === ENDLESS ? Math.min(2, 1.6 + 0.04 * legOf(wave)) : 1 + 0.06 * Math.min(PARK, place));
+/** O chefão do local aparece a cada tantas ondas, com um golpe a mais por vez, e inteiro na última. */
+export const BOSS_EVERY = 50;
+/** Em que parte do caminho até o próximo chefão o cenário muda: o lugar como ele é, algo errado no ar, e a vizinhança do chefão. */
+export const ACTS_AT = [0.36, 0.72] as const;
+
+/** A onda da curva de dificuldade: é ela que dá a força de inimigos, itens e almas. */
+export function curveAt(place: number, wave: number): number {
+  const { waves, from, to } = PLACES[place], span = Number.isFinite(waves) ? waves : LAP;
+  return Math.max(1, Math.round(from + ((to - from) * (Math.max(1, wave) - 1)) / (span - 1)));
+}
+
+// ---------- pontuação: um número só para "onde a pessoa chegou" ----------
+
+const OFFSETS = PLACES.slice(0, PARK + 2).map((_, i) => PLACES.slice(0, i).reduce((n, p) => n + p.waves, 0));
+/** Ondas somadas desde o começo da jornada. Vale para recorde, ranking e conquista. */
+export const scoreOf = (place: number, wave: number) => (OFFSETS[place] ?? 0) + wave;
+export function spotOf(score: number): { place: number; wave: number } {
+  let place = 0;
+  while (place < PARK && score > OFFSETS[place + 1]) place++;
+  return { place, wave: Math.min(PLACES[place].waves, Math.max(0, score - OFFSETS[place])) };
+}
+/** A pontuação de quem venceu o último local: a jornada acabou. */
+export const FINISHED = scoreOf(PARK + 1, 1);
+/** No ranking, o infinito continua de onde a jornada acaba. */
+export const endlessScore = (wave: number) => FINISHED + wave;
+/** Placar curto, "4-130": local e onda. */
+export const spotLabel = (score: number) => { const { place, wave } = spotOf(score); return `${place + 1}-${wave}`; };
+/** A maior onda da curva que cabe em quem chegou até aqui. */
+export const topCurve = (score: number) => { const { place, wave } = spotOf(score); return Math.max(wave ? curveAt(place, wave) : 0, ...PLACES.slice(0, place).map((p) => p.to)); };
+/** Onde a jornada alcança esta onda da curva pela primeira vez. */
+export function scoreAt(curve: number): number {
+  const place = Math.max(0, PLACES.slice(0, PARK).findIndex((p) => p.to >= curve)), at = curve > PLACES[PARK - 1].to ? PARK : place;
+  let wave = 1;
+  while (wave < PLACES[at].waves && curveAt(at, wave) < curve) wave++;
+  return scoreOf(at, wave);
+}
+/** Segundos que a tela de vitória do local espera antes de a run seguir sozinha. */
+export const HOLD = 15;

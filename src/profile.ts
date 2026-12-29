@@ -3,6 +3,8 @@ import { profileStreak } from "./daily";
 import { currentUser } from "./auth";
 import type { Env } from "./worker";
 import { sniffImage } from "./artSubmissions";
+import { showcaseOf } from "./lib/idle/front";
+import { parseSave } from "./lib/idle/save";
 import { MAX_FAVORITES, PROFILE_ART_MAX_BYTES, parseProfileCard, profileArtPrefix, type ProfileCard, type ProfileCardState, type PublicProfile } from "./lib/profile";
 
 const HISTORY_LIMIT = 20;
@@ -48,11 +50,12 @@ export async function publicProfile(env: Env, key: string): Promise<Response> {
   if (!/^@?[A-Za-z0-9._-]{1,64}$/.test(key)) return json({ code: "not_found" }, 404);
   const handle = key.replace(/^@/, "");
   const userId = await env.DB.prepare("SELECT user_id FROM profile_handles WHERE handle = ?").bind(handle).first<string>("user_id") ?? handle;
-  const [user, card, cards, favorites] = await env.DB.batch<{ name?: string; image?: string | null; handle?: string | null; snapshot?: string; player_id?: string }>([
+  const [user, card, cards, favorites, game] = await env.DB.batch<{ save_json?: string; name?: string; image?: string | null; handle?: string | null; snapshot?: string; player_id?: string }>([
     env.DB.prepare(`SELECT u.name, u.image, h.handle FROM "user" u LEFT JOIN profile_handles h ON h.user_id = u.id WHERE u.id = ?`).bind(userId),
     env.DB.prepare("SELECT snapshot FROM profile_cards WHERE user_id = ?").bind(userId),
     env.DB.prepare("SELECT player_id FROM user_cards WHERE user_id = ? ORDER BY redeemed_at DESC").bind(userId),
     favoritesQuery(env, userId),
+    env.DB.prepare("SELECT save_json FROM idle_saves WHERE user_id = ?").bind(userId),
   ]);
   const row = user.results[0];
   if (!row) return json({ code: "not_found" }, 404);
@@ -66,6 +69,7 @@ export async function publicProfile(env: Env, key: string): Promise<Response> {
     favorites: favorites.results.map((r) => r.player_id!),
     artist: await artistInfo(env, userId),
     streak: await profileStreak(env, userId),
+    idle: game.results[0] ? showcaseOf(parseSave(game.results[0].save_json!)) : null,
   };
   return Response.json(result, { headers: { "cache-control": "no-store" } });
 }

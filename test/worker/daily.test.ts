@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { SELF } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import { login } from "../helpers/fixtures";
-import { DAILY_CLAIM_PATH, DAILY_PATH, DAILY_REWARDS_PATH, dayKey, fuzzyChance, previousDay, type DailyClaim, type DailyStatus } from "../../src/lib/daily";
+import { DAILY_CLAIM_PATH, DAILY_PATH, DAILY_REWARDS_PATH, dayKey, fuzzyChance, type DailyClaim, type DailyStatus } from "../../src/lib/daily";
 
 const ADMIN = "190835130";
 const req = (cookie: string | undefined, path: string, method = "GET", body?: unknown) =>
@@ -34,7 +34,6 @@ describe("Resgate diário", () => {
   it("o dia vira à meia-noite de Brasília", () => {
     expect(dayKey(Date.UTC(2026, 0, 2, 2, 59))).toBe("2026-01-01");
     expect(dayKey(Date.UTC(2026, 0, 2, 3, 0))).toBe("2026-01-02");
-    expect(previousDay(Date.UTC(2026, 2, 1, 12))).toBe("2026-02-28");
   });
 
   it("chance em faixa: sempre verdade, sem o número exato", () => {
@@ -57,7 +56,7 @@ describe("Resgate diário", () => {
     expect((await claim(cookie)).status).toBe(404);
   });
 
-  it("um resgate por dia; ontem resgatado sobe a sequência, dia perdido volta ao 1", async () => {
+  it("um resgate por dia; quem falta continua de onde parou e nunca volta a zero", async () => {
     await setRewards([{ day: 10, packTypeId: "pack-semanal" }]);
     const { cookie, userId } = await login("fan");
     expect((await req(undefined, DAILY_CLAIM_PATH, "POST")).status).toBe(401);
@@ -72,10 +71,13 @@ describe("Resgate diário", () => {
     await rewind(userId, 1);
     expect((await claim(cookie)).body.status.me).toMatchObject({ streak: 2, best: 2 });
 
-    await rewind(userId, 2);
-    const before = (await (await req(cookie, DAILY_PATH)).json()) as DailyStatus;
-    expect(before.me).toMatchObject({ streak: 0, lost: 2, claimedToday: false, nextDay: 1, best: 2 });
-    expect((await claim(cookie)).body).toMatchObject({ day: 1, status: { me: { streak: 1, best: 2, lost: 0 } } });
+    for (const [i, gone] of [2, 7, 400].entries()) {
+      await rewind(userId, gone);
+      const before = (await (await req(cookie, DAILY_PATH)).json()) as DailyStatus;
+      expect(before.me).toMatchObject({ streak: 2 + i, claimedToday: false, nextDay: 3 + i });
+      expect((await claim(cookie)).body).toMatchObject({ day: 3 + i, status: { me: { streak: 3 + i, best: 3 + i } } });
+      expect((await claim(cookie)).status).toBe(409);
+    }
   });
 
   it("dia de marco dá o pack; depois do último marco o ciclo recomeça", async () => {
@@ -118,7 +120,7 @@ describe("Resgate diário", () => {
     expect(((await del.json()) as { code: string }).code).toBe("in_daily");
   });
 
-  it("o perfil público mostra a sequência e o recorde", async () => {
+  it("o perfil público mostra os dias resgatados, também de quem sumiu", async () => {
     await setRewards([{ day: 10, packTypeId: "pack-semanal" }]);
     const { cookie, userId } = await login("fan");
     await claim(cookie);
@@ -127,6 +129,6 @@ describe("Resgate diário", () => {
     const p = (await (await req(undefined, `/api/users/${userId}`)).json()) as { streak: unknown };
     expect(p.streak).toEqual({ current: 2, best: 2, cycles: 0 });
     await rewind(userId, 3);
-    expect(((await (await req(undefined, `/api/users/${userId}`)).json()) as { streak: unknown }).streak).toEqual({ current: 0, best: 2, cycles: 0 });
+    expect(((await (await req(undefined, `/api/users/${userId}`)).json()) as { streak: unknown }).streak).toEqual({ current: 2, best: 2, cycles: 0 });
   });
 });

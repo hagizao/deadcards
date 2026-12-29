@@ -1,7 +1,8 @@
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { useEffect, useId, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useId, useRef, useState } from "react";
 import { DataProvider, useData } from "./lib/data";
 import { FpsMeter } from "./components/FpsMeter";
+import { GameButton } from "./components/GameButton";
 import { gpuOff } from "./lib/perf";
 import { Home } from "./views/Home";
 import { Teams } from "./views/Teams";
@@ -18,13 +19,20 @@ import { Lab } from "./views/Lab";
 import { LANGS, LANG_LABEL, LangProvider, type Lang, strings, useLang, useT } from "./lib/i18n";
 import { Feedback } from "./views/Feedback";
 import { areaStyle, areaTier, type AreaKey } from "./lib/areas";
+import { PixelApple } from "./components/PixelApple";
 import { RitualBackground } from "./components/RitualBackground";
 import { Icon } from "./components/Icon";
+import { ErrorBoundary, LoadFailed } from "./components/ErrorBoundary";
 import { Profile } from "./views/Profile";
+import type { ProfileLook } from "./lib/profile";
 import { easeOut } from "./lib/ui";
 import { Settings } from "./views/Settings";
 import { ArtSubmit } from "./views/ArtSubmit";
 import { parseRoute, routePath, teamByKey, teamKey } from "./lib/route";
+
+const PixelBackdrop = lazy(() => import("./components/idle/PixelBackdrop"));
+const ProfileBackdrop = lazy(() => import("./components/ProfileFlair").then((m) => ({ default: m.ProfileBackdrop })));
+const Idle = lazy(() => import("./views/Idle").then((m) => ({ default: m.Idle })));
 
 const REPO = "https://github.com/hagizao/deadcards";
 
@@ -36,9 +44,9 @@ function GitHubIcon() {
   );
 }
 
-type Tab = "home" | "teams" | "tierlist" | "collection" | "redeem" | "compare" | "editor" | "privacy" | "terms" | "feedback" | "profile" | "art" | "settings";
+type Tab = "home" | "teams" | "tierlist" | "collection" | "redeem" | "compare" | "editor" | "privacy" | "terms" | "feedback" | "profile" | "art" | "settings" | "idle";
 // ordem da navegação: a tela nova entra pelo lado de quem está à frente ou atrás no menu
-const TAB_ORDER: Tab[] = ["home", "teams", "tierlist", "collection", "redeem", "compare", "profile", "art", "settings", "editor", "feedback", "privacy", "terms"];
+const TAB_ORDER: Tab[] = ["home", "idle", "teams", "tierlist", "collection", "redeem", "compare", "profile", "art", "settings", "editor", "feedback", "privacy", "terms"];
 const TABS = ["teams", "tierlist", "collection", "redeem", "compare"] as const;
 // aba -> área de cor (o perfil mostra a coleção da pessoa)
 const TAB_AREA: Partial<Record<Tab, AreaKey>> = { teams: "teams", tierlist: "tierlist", collection: "collection", redeem: "redeem", compare: "compare", profile: "collection" };
@@ -47,7 +55,7 @@ const NAV_ICON = { teams: "shield", tierlist: "bars", collection: "cards", redee
 
 const S = strings({
   pt: {
-    tabs: { teams: "Times", tierlist: "Tier List", collection: "Coleção", redeem: "Resgatar", compare: "Lab" },
+    game: "Cards Game", tabs: { teams: "Times", tierlist: "Tier List", collection: "Coleção", redeem: "Resgatar", compare: "Lab" },
     mainNav: "Navegação principal",
     projectLinks: "Links do projeto",
     language: "Idioma",
@@ -69,7 +77,7 @@ const S = strings({
     gpuAfter: ", então o site abriu no modo leve, sem animações. Para ver tudo, ative \"Usar aceleração gráfica quando disponível\" nas configurações do navegador e reabra-o.",
   },
   en: {
-    tabs: { teams: "Teams", tierlist: "Tier List", collection: "Collection", redeem: "Redeem", compare: "Lab" },
+    game: "Cards Game", tabs: { teams: "Teams", tierlist: "Tier List", collection: "Collection", redeem: "Redeem", compare: "Lab" },
     mainNav: "Main navigation",
     projectLinks: "Project links",
     language: "Language",
@@ -91,7 +99,7 @@ const S = strings({
     gpuAfter: ", so the site opened in light mode, without animations. To see everything, turn on \"Use graphics acceleration when available\" in your browser settings and restart it.",
   },
   es: {
-    tabs: { teams: "Equipos", tierlist: "Tier List", collection: "Colección", redeem: "Canjear", compare: "Lab" },
+    game: "Cards Game", tabs: { teams: "Equipos", tierlist: "Tier List", collection: "Colección", redeem: "Canjear", compare: "Lab" },
     mainNav: "Navegación principal",
     projectLinks: "Enlaces del proyecto",
     language: "Idioma",
@@ -255,7 +263,7 @@ function Shell() {
   // o endereço de entrada decide a tela: aba, perfil, time ou carta aberta (links compartilhados)
   const [start] = useState(() => parseRoute(location.pathname));
   const [profileId, setProfileId] = useState(start.profile);
-  const [artistProfile, setArtistProfile] = useState(false);
+  const [look, setLook] = useState<ProfileLook>({ artist: false });
   const [tab, setTab] = useState<Tab>(start.tab);
   // direção da troca de aba, derivada durante a renderização (padrão do React para "valor anterior")
   const [shown, setShown] = useState({ tab, dir: 0 });
@@ -308,7 +316,9 @@ function Shell() {
   return (
     <>
       {/* luz do fundo: a Home pega o azul de Times e Times fica no bege do site; as outras abas, a cor da área */}
-      <RitualBackground color={tab === "home" ? areaTier("teams").c : tab === "teams" ? undefined : TAB_AREA[tab] && areaTier(TAB_AREA[tab]).c} artist={tab === "profile" && artistProfile} />
+      {/* o jogo troca o ritual pela noite em pixel art */}
+      {/* no perfil, o fundo que a pessoa escolheu no jogo também toma o lugar dele */}
+      {tab === "idle" ? <ErrorBoundary key="idle" fallback={<RitualBackground />}><Suspense><PixelBackdrop /></Suspense></ErrorBoundary> : tab === "profile" && look.bg ? <ErrorBoundary key="profile" fallback={<RitualBackground />}><Suspense fallback={<div className="fixed inset-0 -z-10 bg-zinc-950" />}><ProfileBackdrop bg={look.bg} /></Suspense></ErrorBoundary> : <RitualBackground color={tab === "home" ? areaTier("teams").c : tab === "teams" ? undefined : TAB_AREA[tab] && areaTier(TAB_AREA[tab]).c} artist={tab === "profile" && look.artist} />}
       {/* cabeçalho sem caixa: no topo é transparente; rolando, uma sombra escura desce atrás dele para o menu seguir legível */}
       <header className="sticky top-0 z-40">
         <ScrollShade />
@@ -320,6 +330,8 @@ function Shell() {
             <span className="font-display text-xl font-black tracking-[0.2em] text-white uppercase title-depth sm:text-[2rem]">Cards<span className="text-dl-text">lock</span></span>
           </button>
           <nav className="hidden flex-1 items-center justify-center gap-1 xl:flex" aria-label={t.mainNav}>
+            {/* o jogo é a única entrada em pixel art do menu */}
+            <GameButton label={t.game} active={tab === "idle"} onClick={() => go("idle")} />
             {TABS.map((id) => (
               <button
                 key={id}
@@ -327,7 +339,7 @@ function Shell() {
                 data-nav={id}
                 onClick={() => go(id)}
                 aria-current={tab === id ? "page" : undefined}
-                className={`relative flex min-h-10 cursor-pointer items-center rounded-lg px-3 text-xl font-bold tracking-widest whitespace-nowrap uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-100 xl:px-4 ${tab === id ? "text-dl-black" : "text-zinc-300 hover:bg-zinc-100/10 hover:text-white"}`}
+                className={`relative flex min-h-10 cursor-pointer items-center rounded-lg px-2.5 text-lg font-bold tracking-wider whitespace-nowrap uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-100 ${tab === id ? "text-dl-black" : "text-zinc-300 hover:bg-zinc-100/10 hover:text-white"}`}
               >
                 {tab === id && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-lg bg-dl-text shadow-[0_0_18px_rgba(255,239,215,0.35)]" transition={{ type: "spring", stiffness: 380, damping: 30 }} />}
                 <span className="relative">{t.tabs[id]}</span>
@@ -346,7 +358,7 @@ function Shell() {
       {/* clip no eixo x na largura da janela (não na do conteúdo): a tela que entra deslizando de lado não cria rolagem
           horizontal no celular, e brilhos e névoas que passam da coluna somem no fade deles em vez de num corte reto */}
       <div className="overflow-x-clip">
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8" style={areaStyle(TAB_AREA[tab])}>
+      <main className={`mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 ${tab === "idle" ? "" : "sm:py-10"}`} style={areaStyle(TAB_AREA[tab])}>
         <motion.div
             key={tab}
             initial={{ opacity: 0, x: shown.dir * 24 }}
@@ -359,12 +371,13 @@ function Shell() {
             {tab === "collection" && <Collection onOpenCard={setSpotlight} />}
             {tab === "redeem" && <Redeem onOpenCard={setSpotlight} />}
             {tab === "compare" && <Lab sub={lab ?? "dream"} squad={squad} onSub={(s) => { setSquad(undefined); setLab(s === "compare" ? "compare" : undefined); }} onSquadEdit={() => setSquad(undefined)} onOpenCard={setSpotlight} />}
-            {tab === "profile" && profileId && <Profile key={profileId} userId={profileId} onOpenCard={setSpotlight} onRedeem={() => setTab("redeem")} onArtist={setArtistProfile} />}
+            {tab === "profile" && profileId && <Profile key={profileId} userId={profileId} onOpenCard={setSpotlight} onRedeem={() => setTab("redeem")} onLook={setLook} onPlay={() => setTab("idle")} />}
             {tab === "settings" && me && <Settings link={linkResult} />}
             {tab === "art" && me && <ArtSubmit />}
             {tab === "editor" && me?.admin && <Editor editId={editId} onEditId={setEditId} />}
             {(tab === "privacy" || tab === "terms") && <Legal page={tab} />}
             {tab === "feedback" && <Feedback />}
+            {tab === "idle" && <ErrorBoundary fallback={<LoadFailed />}><Suspense><Idle onOpenCard={setSpotlight} onProfile={me ? () => openProfile(me.handle ?? me.id) : undefined} /></Suspense></ErrorBoundary>}
           </motion.div>
       </main>
       </div>
@@ -396,6 +409,11 @@ function Shell() {
       </footer>
 
       <nav className="noir-glass-strong fixed inset-x-0 bottom-0 z-40 flex border-t border-zinc-200/15 pb-[env(safe-area-inset-bottom)] xl:hidden" aria-label={t.mainNav}>
+        <button type="button" data-nav="idle" onClick={() => go("idle")} aria-current={tab === "idle" ? "page" : undefined} aria-label={t.game}
+          className={`flex min-h-16 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-1 text-[10px] font-bold tracking-wider uppercase focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-zinc-100 ${tab === "idle" ? "text-dl-text" : "text-px-gold hover:text-dl-text"}`}>
+          <PixelApple className="size-6.5" />
+          <span className="max-w-full truncate px-0.5">Game</span>
+        </button>
         {TABS.map((id) => (
           <button
             key={id}

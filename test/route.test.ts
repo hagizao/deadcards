@@ -10,6 +10,12 @@ describe("rotas do site", () => {
     expect(parseRoute("/")).toEqual({ tab: "home" });
   });
 
+  it("o jogo mora em /game, e o /idle antigo continua abrindo", () => {
+    expect(parseRoute("/game")).toEqual({ tab: "idle" });
+    expect(parseRoute("/idle")).toEqual({ tab: "idle" });
+    expect(routePath({ tab: "idle" })).toBe("/game");
+  });
+
   it("endereço desconhecido ou inválido cai na Home", () => {
     expect(parseRoute("/nada")).toEqual({ tab: "home" });
     expect(parseRoute("/profile")).toEqual({ tab: "home" });
