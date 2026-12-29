@@ -172,6 +172,7 @@ export const AID = {
   /** Suporte: quanto a mais os companheiros ferem. */ command: 0.5,
   /** Frontline: quanto a menos os companheiros levam, e por quantos décimos o especial dele provoca. */ shelter: 0.45, taunt: 25,
   /** Flex: a proteção menor dele, que só vale sem um Frontline em pé. */ cover: 0.25,
+  /** Quem segura a primeira linha da formação: quanto a menos o golpe tira dele. Sem isto, o tanque rendia mais escondido atrás do Carry. */ hold: { Frontline: 0.55, Flex: 0.4 } as Record<string, number>,
   /** A cada segundo de luta, em parte da vida: o Frontline recupera a dele, e o Suporte a do time inteiro. */ recover: 0.012, tend: 0.008,
 };
 /** Quem uma joia faz o herói procurar: o mais distante, o de mais vida ou o quase caído. */
@@ -503,6 +504,7 @@ function hurt(sim: Sim, u: Unit, raw: number, crit = false, by?: Unit) {
   if (u.side === "hero") {
     u.hitAt = sim.tick;
     n = Math.min(n, u.maxHp * (ROLES[u.role]?.brunt ?? 0.4) * (dueling(sim) ? DUEL.hit : 1) * rageOf(sim, wrathAt(sim)));
+    if (u.line === 0) n *= 1 - (AID.hold[u.role] ?? 0);
     if (u.role !== "Frontline" && aided(sim, "Frontline")) n *= 1 - AID.shelter;
     // quem luta de perto cobre um pouco os de trás; com um Frontline em pé vale só a proteção dele
     else if (u.role !== "Flex" && aided(sim, "Flex")) n *= 1 - AID.cover;

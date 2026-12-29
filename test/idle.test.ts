@@ -437,7 +437,7 @@ describe("jogo idle: inimigos e atributos", () => {
       for (let i = 0; i < 2000 && sim.phase === "fight"; i++) { step(sim); const hit = sim.events.splice(0).find((e) => e.t === "damage" && e.side === "hero"); if (hit?.t === "damage") return hit.n / h.maxHp; }
       return 0;
     };
-    expect(worst("Frontline")).toBeCloseTo(0.3, 1);
+    expect(worst("Frontline")).toBeGreaterThan(0.1); expect(worst("Frontline")).toBeLessThan(0.2);
     expect(worst("Carry")).toBeGreaterThan(0.8);
     const sim = createSim(2, team());
     while (sim.phase !== "fight") step(sim);
