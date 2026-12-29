@@ -1,12 +1,12 @@
 /**
  * Níveis das cartas. A experiência é contada em minutos de luta, então a tabela diz direto quanto tempo cada nível pede:
- * o 10 sai em 3 horas, o 25 em 12, o 50 em 42, o 80 em 99 e o 100, que é o último, em 150.
+ * o 2 sai em 8 minutos, para a primeira run já dar um ponto, o 10 em 3 horas, o 25 em 12, o 50 em 42, o 80 em 99 e o 100, que é o último, em 150.
  */
 export const TOP_LEVEL = 100;
-/** Minutos de cada um dos primeiros níveis, do primeiro depois deles e quanto cada um custa a mais que o anterior. */
-const EASY = 20, FIRST = 25, STEP = 1.6044;
+/** Minutos dos dois primeiros níveis, de cada um até o 10, do primeiro depois deles e quanto cada um custa a mais que o anterior. */
+const START = [8, 12], EASY = 160 / 7, FIRST = 25, STEP = 1.6044;
 /** Experiência para sair do nível anterior e chegar neste. */
-export const levelCost = (level: number) => (level <= 1 ? 0 : level <= 10 ? EASY : FIRST + STEP * (level - 10));
+export const levelCost = (level: number) => (level <= 1 ? 0 : level <= 3 ? START[level - 2] : level <= 10 ? EASY : FIRST + STEP * (level - 10));
 const TOTAL = Array.from({ length: TOP_LEVEL + 1 }, () => 0);
 for (let l = 2; l <= TOP_LEVEL; l++) TOTAL[l] = TOTAL[l - 1] + levelCost(l);
 
