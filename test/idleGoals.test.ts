@@ -167,8 +167,8 @@ describe("níveis do baú", () => {
 
   it("contrato e baú pagam pouco no começo e param de crescer no fim da jornada", () => {
     const pays = (best: number) => Array.from({ length: 60 }, (_, d) => contractsOf(20_000 + d)).flat().map((c) => contractPay(c, best));
-    expect(Math.max(...pays(1))).toBeLessThanOrEqual(2000);
-    expect(Math.max(...pays(1020))).toBeLessThan(1_200_000);
+    expect(Math.max(...pays(1))).toBeLessThanOrEqual(4000);
+    expect(Math.max(...pays(1020))).toBeLessThan(2_400_000);
     for (const best of [1245, 1500, 9000]) { expect(pays(best)).toEqual(pays(1020)); expect(chestSouls(10, best)).toBe(chestSouls(10, 1020)); }
   });
 });

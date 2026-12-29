@@ -8,8 +8,8 @@ import { dayOf } from "./shop";
 
 /** Motivos para voltar: Baú de Aventura, contratos do dia, conquistas e a semana do ranking. Só dados e contas; quem paga é rewards.ts, e o servidor confere com as mesmas regras. */
 
-/** Almas por hora de luta de quem tem este recorde, medidas nas simulações. Todo prêmio sai daqui, para não ficar velho nem furar a economia. */
-export const hourly = (best: number) => 2000 * Math.pow(1.07, depth(Math.max(1, best)));
+/** A base dos prêmios, em almas, para quem tem este recorde: perto de um terço do que uma hora de luta rende nas simulações. Todo prêmio sai daqui, para não ficar velho nem furar a economia. */
+export const hourly = (best: number) => 4000 * Math.pow(1.07, depth(Math.max(1, best)));
 /** O mesmo, para prêmio: não passa do fim da jornada. No infinito quem paga mais é a luta, senão um contrato chegaria a dezenas de milhões. */
 const given = (best: number) => hourly(Math.min(best, PLACES[PARK].to));
 
@@ -19,8 +19,8 @@ const given = (best: number) => hourly(Math.min(best, PLACES[PARK].to));
 export const CHEST_ITEMS = 10;
 export const CHEST_EACH = 48;
 export const CHEST_FULL = CHEST_ITEMS * CHEST_EACH;
-/** Almas que vêm com cada item, em horas de luta: o baú cheio vale metade do tempo que levou. */
-const CHEST_PAY = 0.4;
+/** Almas que vêm com cada item, na medida de `hourly`: o baú cheio, de 8 horas, vale perto de uma hora de luta. */
+const CHEST_PAY = 0.3;
 /** `min`: minutos de aventura já guardados. `at`: até quando foram contados. `n`: quantas vezes já foi aberto. */
 export type Chest = { min: number; at: number; n: number };
 /** Minutos no baú agora. Ele enche com o time parado ou com o site fechado; lutando, o time não está lá fora. */

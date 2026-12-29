@@ -75,7 +75,7 @@ export function readPurse(raw: string | null | undefined): Purse {
  */
 export const SPAN = 36 * 60;
 /** Almas por minuto. Crescem com o recorde: um time forte rende até umas quinze vezes a média da onda dele. */
-export const soulsMax = (best: number) => Math.max(1500, (hourly(best) / 60) * 20);
+export const soulsMax = (best: number) => Math.max(1500, (hourly(best) / 60) * 10);
 
 /** Os três builds mais fortes que a pessoa podia montar com o que tem nos dois saves: quem trocou, vendeu ou recomeçou depois do recorde não é acusado. */
 function strongest(a: Save, b: Save): number {
@@ -113,7 +113,7 @@ function prizes(old: Save, next: Save, now: number, /** Minutos que o baú pode 
   if (next.chest && next.chest.n > (old.chest?.n ?? 0)) {
     items = chestItems(Math.max(0, held - next.chest.min));
     // o item também vale o que renderia desmanchado, e a peça rara vale mais
-    souls += chestSouls(items, next.best) + items * hourly(next.best) * 0.15;
+    souls += chestSouls(items, next.best) + items * hourly(next.best) * 0.075;
   }
   const d = next.daily, was = old.daily;
   if (d && d.day <= dayOf(now) + 1 && d.day >= (was?.day ?? 0)) {
