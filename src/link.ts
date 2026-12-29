@@ -1,6 +1,7 @@
 import { currentUser } from "./auth";
 import { handleOf } from "./handles";
 import { RESTART, xpAt } from "./lib/idle/level";
+import { ERA } from "./lib/idle/save";
 import type { Env } from "./worker";
 
 export const LINK_PROVIDERS = ["twitch", "google"] as const;
@@ -86,7 +87,7 @@ export async function accountLink(env: Env, request: Request, step: string): Pro
   const now = new Date().toISOString();
   const noCard = "NOT EXISTS (SELECT 1 FROM profile_cards WHERE user_id = ?1)";
   // recomeçar zera o xp da carta: cada recomeço conta o mínimo que ele pede, como em fair.ts
-  const fought = (save: "s" | "t") => `(SELECT TOTAL(IFNULL(json_extract(value, '$.xp'), 0) + IFNULL(json_extract(value, '$.again'), 0) * ?3) FROM json_each(${save}.save_json, '$.cards'))`;
+  const fought = (save: "s" | "t") => `(SELECT TOTAL(IFNULL(json_extract(value, '$.xp'), 0) + IFNULL(json_extract(value, '$.again'), 0) * ?3) FROM json_each(${save}.save_json, '$.cards') WHERE json_extract(${save}.save_json, '$.era') = ${ERA})`;
   await env.DB.batch([
     env.DB.prepare("PRAGMA defer_foreign_keys = on"),
     // Moved logins get a fresh createdAt so the target's original first login still decides admin.

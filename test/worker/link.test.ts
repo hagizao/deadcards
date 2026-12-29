@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { SELF } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { login, seedPlayer } from "../helpers/fixtures";
+import { ERA } from "../../src/lib/idle/save";
 
 const stats = { MIR: 60, MAC: 60, SUP: 60, MOV: 60, POL: 60, CON: 60 };
 
@@ -147,7 +148,7 @@ describe("juntar contas", () => {
 
   it("juntar contas fica com o save do Cards Game de quem lutou mais", async () => {
     const a = await login("conta-a", ["twitch"]), b = await login("conta-b", ["google"]);
-    const save = (xp: number) => JSON.stringify({ cards: { p1: { xp, tree: [] } } });
+    const save = (xp: number) => JSON.stringify({ era: ERA, cards: { p1: { xp, tree: [] } } });
     const put = (id: string, xp: number) => env.DB.prepare("INSERT INTO idle_saves (user_id, save_json, rev, updated_at) VALUES (?, ?, 'r', 1)").bind(id, save(xp)).run();
     await put(a.userId, 10); await put(b.userId, 900);
     const week = (id: string, n: number, wave: number) => env.DB.prepare("INSERT INTO idle_weeks (week, user_id, wave, at) VALUES (?, ?, ?, 1)").bind(n, id, wave).run();
@@ -159,9 +160,18 @@ describe("juntar contas", () => {
     expect(results).toEqual([{ week: 1, wave: 50 }, { week: 2, wave: 70 }, { week: 3, wave: 5 }]);
   });
 
+  it("progresso de antes de o jogo recomeçar não vence o de agora", async () => {
+    const a = await login("a"), b = await login("b", ["google"]);
+    const put = (id: string, save: object) => env.DB.prepare("INSERT INTO idle_saves (user_id, save_json, rev, updated_at) VALUES (?, ?, 'r', 1)").bind(id, JSON.stringify(save)).run();
+    const now = { era: ERA, cards: { p1: { xp: 5, tree: [] } } };
+    await put(a.userId, { cards: { p1: { xp: 9000, tree: [] } } }); await put(b.userId, now);
+    expect(await (await post("finish", `${b.cookie}; ${await start(a.cookie)}`, { confirm: true })).json()).toMatchObject({ merged: true });
+    expect(await ids("SELECT save_json AS v FROM idle_saves")).toEqual([JSON.stringify(now)]);
+  });
+
   it.each(["conta que fica", "conta que some"])("os recomeços contam como luta: vence o save com mais deles, na %s", async (where) => {
     const a = await login("a"), b = await login("b", ["google"]);
-    const reborn = JSON.stringify({ cards: { p1: { xp: 100, tree: [], again: 2 } } }), plain = JSON.stringify({ cards: { p1: { xp: 900, tree: [] } } });
+    const reborn = JSON.stringify({ era: ERA, cards: { p1: { xp: 100, tree: [], again: 2 } } }), plain = JSON.stringify({ era: ERA, cards: { p1: { xp: 900, tree: [] } } });
     const put = (id: string, save: string) => env.DB.prepare("INSERT INTO idle_saves (user_id, save_json, rev, updated_at) VALUES (?, ?, 'r', 1)").bind(id, save).run();
     const stays = where === "conta que fica";
     await put(a.userId, stays ? reborn : plain); await put(b.userId, stays ? plain : reborn);

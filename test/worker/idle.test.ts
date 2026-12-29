@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { SELF } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
-import { login } from "../helpers/fixtures";
+import { login, seedPlayer } from "../helpers/fixtures";
 import { IDLE_PATH, SPAN, cleanSave, unfair, type IdleGet } from "../../src/lib/idle/fair";
 import { newSave, type Save } from "../../src/lib/idle/save";
 
@@ -33,6 +33,19 @@ describe("Cards Game: progresso na conta", () => {
     expect((await put(cookie, card(500, ["MIR-root"]), "rev-00000001", "rev-00000002")).status).toBe(200);
     expect(await put(cookie, card(500, ["MIR-root"]), "rev-00000001", "rev-00000003")).toEqual({ status: 409, code: "stale" });
     expect((await get(cookie)).rev).toBe("rev-00000002");
+  });
+
+  it("o jogo recomeçou para todos: progresso de antes volta zerado, não é aceito de novo, e a coleção fica", async () => {
+    const { userId, cookie } = await login("veterano");
+    const old = { ...card(900), era: undefined, best: 60, far: 60, souls: 500 };
+    await env.DB.prepare("INSERT INTO idle_saves (user_id, save_json, rev, updated_at) VALUES (?, ?, 'rev-antiga1', 1)").bind(userId, JSON.stringify(old)).run();
+    await seedPlayer();
+    await env.DB.prepare("INSERT INTO user_cards (user_id, player_id) VALUES (?, 'p1')").bind(userId).run();
+    expect(await get(cookie)).toEqual({ user: userId, save: newSave(), rev: "rev-antiga1" });
+    // aba antiga ainda aberta: o que ela manda não entra
+    expect(await put(cookie, old, "rev-antiga1", "rev-00000001")).toEqual({ status: 400, code: "invalid" });
+    expect((await put(cookie, newSave(), "rev-antiga1", "rev-00000002")).status).toBe(200);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM user_cards WHERE user_id = ?").bind(userId).first("n")).toBe(1);
   });
 
   it("recusa ganho que não cabe no tempo, e aceita quando cabe", async () => {
