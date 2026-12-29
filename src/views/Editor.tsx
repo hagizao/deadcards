@@ -26,6 +26,7 @@ import { FINISH_LOOKS, FINISH_PRESETS, STAMP_MAX, resolveFinish, type PackFinish
 import { downloadBlob } from "../lib/cardImage";
 import { PACK_SOUNDS, hasPackFile, previewPackSound, renderPackSoundWav, type PackSoundId, type SoundHandle } from "../lib/packSounds";
 import { DEFAULT_PACK_ODDS, DEFAULT_RARITY_ODDS, PACK_KINDS, PACK_NAME_MAX, cardChances, chanceSummary, drawCard, packKind, packPool, type PackKind, type PackType, type RarityOf } from "../lib/packs";
+import { ErrorBoundary, LoadFailed } from "../components/ErrorBoundary";
 
 // o desenho dos 44 heróis é pesado: só baixa quando uma carta é aberta
 const Wardrobe = lazy(() => import("../components/Wardrobe"));
@@ -686,7 +687,7 @@ function PlayerForm({ editId, onEditId, versionOf, onNewVersion }: { editId: str
             <h3 className="text-[11px] font-bold tracking-[0.18em] text-zinc-400 uppercase">Armário do Cards Game</h3>
             <p className="text-sm text-pretty text-zinc-300">Como esta carta aparece dentro do jogo. Vale ao salvar a carta.</p>
           </div>
-          <Suspense fallback={<p role="status" className="text-sm text-zinc-300">Abrindo o armário…</p>}><Wardrobe card={d} onChange={(skin) => set({ skin })} /></Suspense>
+          <ErrorBoundary fallback={<LoadFailed />}><Suspense fallback={<p role="status" className="text-sm text-zinc-300">Abrindo o armário…</p>}><Wardrobe card={d} onChange={(skin) => set({ skin })} /></Suspense></ErrorBoundary>
         </section>
 
         <div className="space-y-3 border-l-2 border-amber-200/30 pl-4">

@@ -22,6 +22,7 @@ import { areaStyle, areaTier, type AreaKey } from "./lib/areas";
 import { PixelApple } from "./components/PixelApple";
 import { RitualBackground } from "./components/RitualBackground";
 import { Icon } from "./components/Icon";
+import { ErrorBoundary, LoadFailed } from "./components/ErrorBoundary";
 import { Profile } from "./views/Profile";
 import type { ProfileLook } from "./lib/profile";
 import { easeOut } from "./lib/ui";
@@ -317,7 +318,7 @@ function Shell() {
       {/* luz do fundo: a Home pega o azul de Times e Times fica no bege do site; as outras abas, a cor da área */}
       {/* o jogo troca o ritual pela noite em pixel art */}
       {/* no perfil, o fundo que a pessoa escolheu no jogo também toma o lugar dele */}
-      {tab === "idle" ? <Suspense><PixelBackdrop /></Suspense> : tab === "profile" && look.bg ? <Suspense fallback={<div className="fixed inset-0 -z-10 bg-zinc-950" />}><ProfileBackdrop bg={look.bg} /></Suspense> : <RitualBackground color={tab === "home" ? areaTier("teams").c : tab === "teams" ? undefined : TAB_AREA[tab] && areaTier(TAB_AREA[tab]).c} artist={tab === "profile" && look.artist} />}
+      {tab === "idle" ? <ErrorBoundary key="idle" fallback={<RitualBackground />}><Suspense><PixelBackdrop /></Suspense></ErrorBoundary> : tab === "profile" && look.bg ? <ErrorBoundary key="profile" fallback={<RitualBackground />}><Suspense fallback={<div className="fixed inset-0 -z-10 bg-zinc-950" />}><ProfileBackdrop bg={look.bg} /></Suspense></ErrorBoundary> : <RitualBackground color={tab === "home" ? areaTier("teams").c : tab === "teams" ? undefined : TAB_AREA[tab] && areaTier(TAB_AREA[tab]).c} artist={tab === "profile" && look.artist} />}
       {/* cabeçalho sem caixa: no topo é transparente; rolando, uma sombra escura desce atrás dele para o menu seguir legível */}
       <header className="sticky top-0 z-40">
         <ScrollShade />
@@ -376,7 +377,7 @@ function Shell() {
             {tab === "editor" && me?.admin && <Editor editId={editId} onEditId={setEditId} />}
             {(tab === "privacy" || tab === "terms") && <Legal page={tab} />}
             {tab === "feedback" && <Feedback />}
-            {tab === "idle" && <Suspense><Idle onOpenCard={setSpotlight} onProfile={me ? () => openProfile(me.handle ?? me.id) : undefined} /></Suspense>}
+            {tab === "idle" && <ErrorBoundary fallback={<LoadFailed />}><Suspense><Idle onOpenCard={setSpotlight} onProfile={me ? () => openProfile(me.handle ?? me.id) : undefined} /></Suspense></ErrorBoundary>}
           </motion.div>
       </main>
       </div>
