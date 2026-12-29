@@ -1,7 +1,8 @@
 import { useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { auraOf, drawAura } from "../lib/idle/aura";
+import { auraOf } from "../lib/idle/aura";
 import { BACKS, FACES, HATS, cosmetic, type LookKey } from "../lib/idle/cosmetics";
+import { editionOf, halo, wearOf } from "../lib/idle/edition";
 import { artOf } from "../lib/idle/heroes";
 import type { ArtPose } from "../lib/idle/heroes/kit";
 import { glow } from "../lib/idle/render";
@@ -43,12 +44,12 @@ function Preview({ card, pose }: { card: Player; pose: ArtPose }) {
       if (last !== p) { last = p; from = now; }
       const t = Math.max(0, now - from) / 1000;
       if (art) {
-        const step = poseAt(hero, p, still ? 0 : t), x = Math.round(W * 0.42 + step.x), y = Math.round(FOOT - step.y), aura = auraOf({ special, frame });
+        const step = poseAt(hero, p, still ? 0 : t), x = Math.round(W * 0.42 + step.x), y = Math.round(FOOT - step.y);
         const walk = p === "run" && !still ? t * 62 : 0;
         for (const l of sceneArt("sewer").layers) { const off = Math.floor(walk * l.speed) % l.img.width; for (let u = -off - 40; u < W; u += l.img.width) g.drawImage(l.img, u, FOOT - FLOOR); }
         g.fillStyle = "rgb(0 0 0 / 0.42)"; g.fillRect(x - art.wide, FOOT - 1, art.wide * 2, 3); g.fillRect(x - art.wide + 3, FOOT - 2, art.wide * 2 - 6, 5);
-        const s = artSprite(hero, step.pose, step.f, skin), halo = (front: boolean) => { if (aura) drawAura(g, glow, aura, x, y, art.tall, art.wide, still ? 1 : now / 1000, front); };
-        halo(false); g.drawImage(s.img, x - s.fx, y - s.fy); halo(true);
+        const s = artSprite(hero, step.pose, step.f, wearOf({ hero, special, skin })), around = halo(g, glow, { hero, edition: special, aura: auraOf({ special, frame }) }, x, y, art.tall, art.wide, still ? 1 : now / 1000, 1, step.pose === "special" && !still ? 1 : 0);
+        around.back(); g.drawImage(s.img, x - s.fx, y - s.fy); around.front(s);
         out.imageSmoothingEnabled = false; out.drawImage(c, 0, 0, W * 3, H * 3);
       }
       raf = requestAnimationFrame(loop);
@@ -99,7 +100,7 @@ export default function Wardrobe({ card, onChange }: { card: Player; onChange: (
   };
   const dye = (part: Part, v: string | undefined) => { const colors = { ...skin.colors, [part]: v }; if (!v) delete colors[part]; set({ colors }); };
   const clothes = (colors: Partial<Record<Part, string>>) => set({ colors: { ...skin.colors, ...Object.fromEntries(Object.entries(colors).filter(([k]) => parts[k as Part])) } });
-  const aura = auraOf(card);
+  const aura = auraOf(card), edition = editionOf(card.hero), base = { ...parts, ...(card.special && edition?.wear) };
   return (
     <div className="@container">
     <div className="grid gap-6 @3xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
@@ -117,15 +118,15 @@ export default function Wardrobe({ card, onChange }: { card: Player; onChange: (
             <button type="button" className={`${pick} ${tone(false)}`} onClick={() => clothes({ top: card.c1, sleeves: card.c1, legs: card.c2, detail: card.c2 })}>Cores da carta</button>
           </div>
           <div className="grid gap-x-6 @md:grid-cols-2">
-            {PARTS.filter((p) => parts[p]).map((p) => <Color key={p} label={PART_NAMES[p]} value={skin.colors?.[p]} base={parts[p]!} onChange={(v) => dye(p, v)} />)}
+            {PARTS.filter((p) => parts[p]).map((p) => <Color key={p} label={PART_NAMES[p]} value={skin.colors?.[p]} base={base[p]!} onChange={(v) => dye(p, v)} />)}
           </div>
         </fieldset>
         <Choice title="Cabeça" keys={HATS} value={skin.hat} color={skin.hatColor} base={skin.hat && cosmetic(skin.hat)?.color} onPick={(hat) => set({ hat, hatColor: undefined })} onColor={(hatColor) => set({ hatColor })} />
         <Choice title="Rosto" keys={FACES} value={skin.face} color={skin.faceColor} base={skin.face && cosmetic(skin.face)?.color} onPick={(face) => set({ face, faceColor: undefined })} onColor={(faceColor) => set({ faceColor })} />
         <Choice title="Costas" keys={BACKS} value={skin.back} color={skin.backColor} base={skin.back && cosmetic(skin.back)?.color} onPick={(back) => set({ back, backColor: undefined })} onColor={(backColor) => set({ backColor })} />
         <section className="flex flex-col gap-2">
-          <h4 className="text-sm font-bold text-zinc-100">Aura</h4>
-          <p className="text-sm text-zinc-300">{aura ? `Vem da borda da carta: ${FRAME_PRESETS[aura.style].name}, nas cores da borda. Trocou a borda, trocou a aura.` : "Só carta especial tem aura. Marque “Carta especial” e escolha a borda: a aura vem junto, na cor dela."}</p>
+          <h4 className="text-sm font-bold text-zinc-100">Skin especial</h4>
+          <p className="text-sm text-zinc-300">{edition ? (card.special ? "Esta carta entra no jogo com a skin do herói: roupa, brilho, cenário e o golpe especial próprios dele. As cores que você trocar aqui continuam valendo." : "Marque “Carta especial” para o herói entrar no jogo com a skin dele.") : aura ? `Vem da borda da carta: ${FRAME_PRESETS[aura.style].name}, nas cores da borda. Trocou a borda, trocou a aura.` : "Só carta especial tem aura. Marque “Carta especial” e escolha a borda: a aura vem junto, na cor dela."}</p>
         </section>
       </div>
     </div>

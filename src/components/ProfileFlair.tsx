@@ -2,8 +2,8 @@ import { useCallback, useMemo, useRef, type ReactNode } from "react";
 import { useData } from "../lib/data";
 import { useLocale, useT } from "../lib/i18n";
 import { useFxLevel } from "../lib/perf";
-import { drawAura } from "../lib/idle/aura";
 import { castOf, firstTeam, skinOf } from "../lib/idle/cast";
+import { halo } from "../lib/idle/edition";
 import type { CardFx, CardMount, PhotoFrame } from "../lib/idle/flair";
 import { FRAME_PAD, drawBg, drawFrame, drawFx, drawFxFront } from "../lib/idle/flairArt";
 import { drawMount, type Outline } from "../lib/idle/flairMount";
@@ -102,14 +102,18 @@ function TeamScene({ scene, skins, label }: { scene: SceneKey; skins: HeroSkin[]
   const draw = useCallback<Draw>((g, box, time, calm) => {
     const t = calm ? 0 : time, floor = box.h - 24, mid = Math.round(box.w / 2), step = Math.min(44, Math.round(box.w / 3.6));
     drawBg(g, box.w, box.h, t, scene);
-    // o primeiro da fila fica à frente, no meio
-    [[1, -step, 0], [2, step, 0], [0, 0, 8]].forEach(([i, dx, dy]) => {
+    // o primeiro da fila fica à frente, no meio; os cenários das cartas especiais entram antes de todos os bonecos
+    const stood = [[1, -step, 0], [2, step, 0], [0, 0, 8]].map(([i, dx, dy]) => {
       const skin = skins[i], x = mid + dx, y = floor + dy, art = artOf(skin.hero), wide = art?.wide ?? 10, tall = art?.tall ?? 36;
+      const around = halo(g, glow, skin, x, y, tall, wide, t + i * 3);
+      around.back();
+      return { i, skin, x, y, art, wide, around };
+    });
+    stood.forEach(({ i, skin, x, y, art, wide, around }) => {
       g.globalAlpha = 0.45; g.fillStyle = "#000"; g.fillRect(x - wide, y - 1, wide * 2, 3); g.fillRect(x - wide + 3, y - 2, wide * 2 - 6, 5); g.globalAlpha = 1;
-      if (skin.aura) drawAura(g, glow, skin.aura, x, y, tall, wide, t + i * 3, false);
       const spr = art && skin.hero ? artSprite(skin.hero, "idle", Math.floor(t * 4 + i * 1.3) % 4, skin.wear) : heroSprite(skin.look, "idle", Math.floor(t * 2.4 + i * 0.5));
       g.drawImage(spr.img, x - spr.fx, y - spr.fy);
-      if (skin.aura) drawAura(g, glow, skin.aura, x, y, tall, wide, t + i * 3, true);
+      around.front(art && spr);
     });
   }, [scene, skins]);
   return <div role="img" aria-label={label} className="relative h-84 overflow-hidden"><Scene draw={draw} /></div>;

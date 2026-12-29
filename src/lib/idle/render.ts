@@ -3,7 +3,8 @@ import { artOf } from "./heroes";
 import { FOE_FRAMES, foeArt, lookOf, type FoePose } from "./foeArt";
 import { claws, release, warn } from "./foeFx";
 import { isBig, isRare, planOf, type FoeSkill, type RareKey } from "./foes";
-import { drawAura, type Aura } from "./aura";
+import type { Aura } from "./aura";
+import { drawEditionStage, editionOf, halo } from "./edition";
 import { consolePanel, facts, HUD_H, notice, statsCorner, WIDE_H, waveCorner, wavePlate, type HudHero, type HudStats, type HudText } from "./hud";
 import { pixelLabel } from "./pixelLabel";
 import { SPECIALS, type Form } from "./specials";
@@ -20,7 +21,7 @@ import { ARM_COLOR, TREE, type Talent } from "./tree";
 
 const ROW_Y = [148, 158, 168];
 
-export type HeroSkin = { look: HeroLook; /** Herói do Deadlock da carta: com desenho pronto, ele substitui o boneco genérico. */ hero?: string; /** Cor do time, no anel do chão. */ ring: string; /** O que o armário da carta mudou no boneco. */ wear?: Dress; aura?: Aura };
+export type HeroSkin = { look: HeroLook; /** Herói do Deadlock da carta: com desenho pronto, ele substitui o boneco genérico. */ hero?: string; /** Cor do time, no anel do chão. */ ring: string; /** O que o armário da carta mudou no boneco. */ wear?: Dress; /** Carta especial: o herói entra com a skin dele. */ edition?: boolean; /** A aura da borda, para carta especial de herói sem skin. */ aura?: Aura };
 type Particle = { x: number; y: number; vx: number; vy: number; g: number; life: number; max: number; size: number; color: string; add?: boolean };
 type Float = { x: number; y: number; text: string; color: string; life: number; big: boolean; /** Palavra, na fonte do jogo. */ word?: boolean };
 type Shot = { x0: number; y0: number; x1: number; y1: number; life: number; max: number; color: string; kind: "bolt" | "bomb" | "crow" | "beam" | "zap" };
@@ -317,6 +318,11 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
       if (!opts.calm && Math.random() < dt * 26) add({ x: Math.random() * vw, y: GROUND + 24, vx: (Math.random() - 0.5) * 14, vy: -40 - Math.random() * 40, life: 1.8, max: 1.8, size: Math.random() < 0.3 ? 2 : 1, color: art.dust, add: true });
     }
     paints = paints.filter((p) => (p.life -= dt) > 0);
+    // carta especial soltando o golpe: o palco inteiro entra no clima da skin. Com dois ao mesmo tempo vale o que começou por último
+    if (!opts.calm && sim.phase === "fight") {
+      const [cast] = sim.units.flatMap((u) => { const s = seen.get(u.id), e = u.side === "hero" && !u.dead && skins[u.slot]?.edition ? editionOf(skins[u.slot].hero) : undefined; return e && s?.act?.pose === "special" ? [{ u, e, t: s.act.t, time: artFor(u)!.special.time }] : []; }).sort((a, b) => a.t - b.t);
+      if (cast) drawEditionStage(g, glow, cast.e, vw, VIEW_H, px(cast.u), ROW_Y[cast.u.row], time, cast.t / cast.time);
+    }
     paintAll(g, true);
 
     // poeira no ar, na cor do cenário
@@ -367,7 +373,19 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
     };
 
     const tick = Math.floor(time * 8), front = Math.max(...sim.units.filter((h) => h.side === "hero" && !h.dead).map((h) => h.x), -99);
-    for (const u of [...sim.units].sort((a, b) => a.row - b.row || a.id - b.id)) {
+    const line = [...sim.units].sort((a, b) => a.row - b.row || a.id - b.id);
+    // a skin ou a aura da carta especial vai com o corpo. Todos os cenários entram antes de todos os bonecos: o de um nunca cobre o vizinho.
+    // "menos efeitos" deixa parado; no golpe especial a skin cresce
+    const halos = new Map<number, ReturnType<typeof halo>>();
+    for (const u of line) {
+      const s = seen.get(u.id), skin = skins[u.slot];
+      if (u.side !== "hero" || u.dead || !s || !skin) continue;
+      const art = artFor(u), now = art && artFrame(u, s, art), cast = s.act?.pose === "special" && art && !opts.calm ? s.act.t / art.special.time : 0;
+      const around = halo(g, glow, sim.phase === "dead" ? {} : skin, px(u) + (now?.x ?? 0), ROW_Y[u.row] - (now?.y ?? 0), art?.tall ?? 36, art?.wide ?? 10, opts.calm ? u.slot + 1 : time + u.slot * 3, entrance > 0 ? Math.min(1, 1.2 - entrance) : 1, Math.max(0, Math.min(1, cast * 6, (1 - cast) * 4)));
+      halos.set(u.id, around);
+      around.back();
+    }
+    for (const u of line) {
       const s = seen.get(u.id);
       if (!s) continue;
       const x = px(u), y = ROW_Y[u.row], hop = s.hop > 0 ? Math.sin((s.hop / 0.3) * Math.PI) * 9 : 0;
@@ -423,17 +441,15 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
       const skin = skins[u.slot];
       if (!skin) continue;
       if (u.dead) { fallen(u, s, art && skin.hero ? artSprite(skin.hero, "attack2", 0, skin.wear) : heroSprite(skin.look, "down", 0), art?.tall ?? 36, art?.wide ?? 10, skin.ring); continue; }
-      const running = sim.phase === "walk" || u.moving, aura = skin.aura;
-      // a aura vai com o corpo, metade atrás e metade na frente; "menos efeitos" deixa ela parada
-      const halo = (front: boolean) => { if (aura && sim.phase !== "dead") drawAura(g, glow, aura, x + (now?.x ?? 0), y - (now?.y ?? 0), art?.tall ?? 36, art?.wide ?? 10, opts.calm ? u.slot : time + u.slot * 3, front, entrance > 0 ? Math.min(1, 1.2 - entrance) : 1); };
-      halo(false);
+      const running = sim.phase === "walk" || u.moving, around = halos.get(u.id)!;
       if (art && skin.hero) {
         if (!now) continue;
         // o brilho do equipamento fica na ponta da arma, na cor da raridade
         if (skin.look.glow && now.pose !== "special") glow(g, Math.round(x + art.muzzle[0] - 4), y + art.muzzle[1] + 4, 11, skin.look.glow, 0.45 + Math.sin(time * 4) * 0.12);
-        blit(artSprite(skin.hero, now.pose, now.f, skin.wear), x + now.x, y - now.y);
-        halo(true);
-        if (s.hurt > 0 && now.y < 4) blit(artSprite(skin.hero, now.pose, now.f, skin.wear), x + now.x, y - now.y, true, 0.4);
+        const spr = artSprite(skin.hero, now.pose, now.f, skin.wear);
+        blit(spr, x + now.x, y - now.y);
+        around.front(spr);
+        if (s.hurt > 0 && now.y < 4) blit(spr, x + now.x, y - now.y, true, 0.4);
         if (u.immortal > 0) { g.globalAlpha = 0.6; g.strokeStyle = "#ffffff"; g.lineWidth = 1; g.beginPath(); g.ellipse(Math.round(x), y - art.tall / 2, art.wide + 8, art.tall / 2 + 7, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
         if (u.form && u.shield > 0) guarded(g, u.form, x + now.x, y - now.y, art, time, Math.min(1, u.formFor / 6));
         if (u.fury > 0 && !opts.calm && Math.random() < dt * 14) add({ x: x - 12 + Math.random() * 24, y: y - Math.random() * art.tall, vy: -30, life: 0.5, max: 0.5, size: 2, color: Math.random() > 0.5 ? "#8ae04a" : "#e0ffb0" });
@@ -445,7 +461,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
       }
       const pose = swing ? "attack" : running ? "run" : "idle";
       blit(heroSprite(skin.look, pose, pose === "idle" ? Math.floor(time * 2.4 + u.slot * 0.5) : tick), x, y - hop, s.hurt > 0);
-      halo(true);
+      around.front();
       if (u.immortal > 0) { g.globalAlpha = 0.6; g.strokeStyle = "#ffffff"; g.lineWidth = 1; g.beginPath(); g.ellipse(Math.round(x), y - 18, 17, 25, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
       if (sim.phase !== "dead") bar(g, x, y - (skin.look.gear.head === "coven" ? 51 : skin.look.gear.head ? 47 : 39), 24, u.hp / u.maxHp, u.hp / u.maxHp < 0.3 ? "#ffb02e" : "#5fe08a");
     }
