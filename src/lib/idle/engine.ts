@@ -202,9 +202,6 @@ const casting = (h: Unit) => h.ability < CAST_TICKS || h.ability > cooldown(h) -
 // lá pela onda 450 a vida dos inimigos passa a subir mais que a força dos itens: sem isso, quem chegasse lá não caía nunca mais e as almas disparavam
 const hpAt = (wave: number) => 1.25 * Math.pow(1.05, depth(wave)) * Math.pow(1.1, Math.max(0, depth(wave) - DEEP));
 const DEEP = 40;
-// na jornada, fora os chefões, que já têm teto de dano, os inimigos ganham vida extra desde Times Square: sem ela, os locais do meio passavam em uma hora. O infinito não precisa: lá vale o DEEP
-const TOUGH = { from: 18, per: 1.012 };
-const toughAt = (wave: number) => Math.pow(TOUGH.per, Math.max(0, depth(wave) - TOUGH.from));
 const soulsAt = (wave: number) => Math.pow(1.07, depth(wave));
 
 /** A onda que conta para o cenário. No infinito, andando depois do chefão o time já está no lugar seguinte. */
@@ -309,7 +306,7 @@ const enemies = (sim: Sim) => sim.units.filter((u) => u.side === "enemy" && !u.d
 
 type FoeBase = { hp: number; atk: number; every: number; range: number; melee?: boolean; speed: number; skill?: FoeSkill };
 function addFoe(sim: Sim, kind: string, base: FoeBase, tier: Tier, i: number, boss = false): Unit {
-  const maxHp = Math.round(base.hp * hpAt(sim.curve) * (isBig(kind) || sim.place === ENDLESS ? 1 : toughAt(sim.curve)));
+  const maxHp = Math.round(base.hp * hpAt(sim.curve));
   const u: Unit = {
     ...blank, side: "enemy", kind, boss, tier, id: sim.nextId++, x: FIELD + 14 + i * 20, home: 0, row: boss ? 1 : (Math.round(i) * 2 + sim.wave) % 3,
     hp: maxHp, maxHp, atk: base.atk * hitAt(sim.place, sim.wave), every: base.every, cd: randInt(sim.rng, 2, 8), range: base.range, melee: !!base.melee, speed: base.speed,
