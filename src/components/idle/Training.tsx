@@ -39,7 +39,7 @@ type Part = (typeof PARTS)[number];
 const GIFT: Item = { uid: 1, def: "baxter:weapon", rarity: "oracle", wave: 1, lvl: 0 };
 type Draw = (g: CanvasRenderingContext2D, box: SceneBox, t: number, calm: boolean) => void;
 
-export function Training({ heroes, skins, names, home, onClose, onStart }: { heroes: HeroInfo[]; skins: HeroSkin[]; names: string[]; /** No Esconderijo, o fim do treino já começa a primeira run. */ home: boolean; onClose: () => void; onStart: () => void }) {
+export function Training({ heroes, skins, names, home, onClose, onStart, lent }: { /** Há carta emprestada no time, e a primeira fala avisa. */ lent: boolean; heroes: HeroInfo[]; skins: HeroSkin[]; names: string[]; /** No Esconderijo, o fim do treino já começa a primeira run. */ home: boolean; onClose: () => void; onStart: () => void }) {
   const t = useT(TRAINING), idle = useT(IDLE), less = usePrefs().calm, calm = !!useReducedMotion() || less;
   const [el, setEl] = useState<HTMLDialogElement | null>(null), box = useStageBox(true);
   useEffect(() => { el?.showModal(); }, [el]);
@@ -70,7 +70,7 @@ export function Training({ heroes, skins, names, home, onClose, onStart }: { her
   const pick = () => { setTaken(true); playSound("loot"); };
 
   const says: Record<Step, string> = {
-    team: t.team,
+    team: lent ? t.lent : t.team,
     road: ride ? t.road : t.prize,
     panel: t.panel[part],
     fight: taken ? t.doom : dropped ? t.drop : t.fight,

@@ -54,6 +54,8 @@ export type Outfit = { worn: Look[]; adorn: Worn[] };
 export type Save = {
   /** Uma carta e um equipamento por vaga: trocar o herói não mexe no equipamento da vaga. */
   team: string[]; gear: Gear[]; bag: Item[]; souls: number; /** A maior onda da curva de dificuldade já alcançada: dá a força da loja, da forja e do baú. */ best: number; uid: number;
+  /** As cartas sorteadas que a pessoa usa até juntar três jogadores (loan.ts). */
+  loan?: string[];
   /** Onde a jornada chegou (places.ts, `scoreOf`), o local escolhido para começar (sem ele, o mais longe) e se repete o local em vez de seguir viagem. */
   far?: number; at?: number; stay?: boolean;
   /** A maior onda do infinito. */
@@ -134,7 +136,8 @@ export function parseSave(raw: string | null): Save {
     const cap = (i: Item) => (i.lvl > LVL_MAX ? { ...i, lvl: LVL_MAX } : i);
     // save de antes dos locais: a jornada continua de onde a força do recorde estava
     const far = count(s.far) !== undefined ? Math.min(FINISHED, s.far!) : s.best > 0 ? scoreAt(s.best) : undefined, endless = (far ?? 0) >= FINISHED ? count(s.endless) : undefined, at = Number.isInteger(s.at) && s.at! >= 0 && s.at! <= spotOf(far ?? 0).place ? s.at : undefined;
-    const whole: Save = { ...s, far, at, endless, stay: s.stay === true || undefined, flair: cleanFlair(s.flair), seeds: count(s.seeds) && Math.min(SEEDS_MAX, s.seeds!), early: count(s.early) && Math.min(SEEDS_MAX, s.early!), crate: count(s.crate) && Math.min(CRATE_MAX, s.crate!), ...cleanGoals({ ...s, far, endless }), bag: s.bag.map(cap), vault: Array.isArray(s.vault) && s.vault.length ? s.vault.map(cap) : undefined, gear: s.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, cap(i)])) as Gear), iron: count(s.iron), shards: count(s.shards), deck: count(s.deck), pack, plan: tidyPlan(plan), outfit, rule, resets, jewels: jewels.length ? jewels : undefined, adorn: jewels.length ? adorn : undefined, shop, ...(s.cards && { cards: Object.fromEntries(cards) }), formation: fine ? f : undefined, ...(looks.length > 0 && { looks, worn }) };
+    const loan = Array.isArray(s.loan) && s.loan.length === TEAM_SIZE && s.loan.every((id) => typeof id === "string" && id.length <= 80) ? s.loan : undefined;
+    const whole: Save = { ...s, loan, far, at, endless, stay: s.stay === true || undefined, flair: cleanFlair(s.flair), seeds: count(s.seeds) && Math.min(SEEDS_MAX, s.seeds!), early: count(s.early) && Math.min(SEEDS_MAX, s.early!), crate: count(s.crate) && Math.min(CRATE_MAX, s.crate!), ...cleanGoals({ ...s, far, endless }), bag: s.bag.map(cap), vault: Array.isArray(s.vault) && s.vault.length ? s.vault.map(cap) : undefined, gear: s.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, cap(i)])) as Gear), iron: count(s.iron), shards: count(s.shards), deck: count(s.deck), pack, plan: tidyPlan(plan), outfit, rule, resets, jewels: jewels.length ? jewels : undefined, adorn: jewels.length ? adorn : undefined, shop, ...(s.cards && { cards: Object.fromEntries(cards) }), formation: fine ? f : undefined, ...(looks.length > 0 && { looks, worn }) };
     return { ...whole, front: cleanFront(whole) };
   } catch { return newSave(); }
 }

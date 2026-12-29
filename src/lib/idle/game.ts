@@ -33,7 +33,7 @@ export type View = {
   save: Save; /** Sobe a cada estilhaço que sai de um desmanche. */ lucky: number; /** A última leva de peças que o recorde abriu na forja; `n` sobe a cada uma. */ fresh: { n: number; pieces: Piece[] }; /** As últimas peças de perfil que caíram; `n` sobe a cada vez. */ gift: { n: number; ids: FlairId[] }; phase: Sim["phase"]; place: number; wave: number; scene: SceneKey; act: number; /** Onde a run termina a curva: a força do que está caindo. */ curve: number; /** Local recém-aberto, enquanto o aviso está na tela. */ opened: number | null; victory: Victory | null; heroes: HeroState[]; omen: boolean; /** Visita rara viva no palco. */ rare: RareKey | null;
   boss: { /** Chefão ou, no capitão, a família dele. */ key: string; hp: number; maxHp: number; shield: number; maxShield: number } | null;
   loot: Item[]; found: Found[]; run: Run; /** Segundos de luta e o placar de cada vaga nesta run. */ seconds: number; tally: Tally[];
-  away: AwayReport | null; paused: boolean; /** No Esconderijo, entre uma run e outra. */ home: boolean; /** O próximo alvo de onda desta run. */ goal: Goal;
+  away: AwayReport | null; paused: boolean; /** No Esconderijo, entre uma run e outra. */ home: boolean; /** As cartas da run que saiu, uma por vaga, até a volta ao Esconderijo. */ lineup: string[] | null; /** O próximo alvo de onda desta run. */ goal: Goal;
 };
 
 /** Fora da jornada: a caçada da semana e o infinito. */
@@ -68,6 +68,10 @@ export class Game {
   private view: View;
   /** Outro lugar assumiu este progresso: aqui o jogo para. */
   paused = false;
+  /** Falta escolher carta da coleção, ou ela ainda está chegando (loan.ts): até lá, nenhuma run começa, venha o pedido de onde vier. */
+  private owing = false;
+  /** O time da run em andamento, também o da que ficou no meio quando a página fechou. */
+  private lineup: string[] | null = loadRun<{ team?: string }>()?.team?.split(",") ?? null;
   /** O jogo abre no Esconderijo, e cada run começa por escolha da pessoa. */
   private home = true;
   /** Avisa quem salva na conta. `now` pede para não esperar: a run acabou ou a pessoa mudou algo. */
@@ -107,9 +111,15 @@ export class Game {
     const fresh = createSim(1, this.builds(), undefined, this.save.formation).units;
     this.sim.units = this.sim.units.filter((u) => u.side === "hero").map((u) => ({ ...fresh.find((f) => f.slot === u.slot), ...u }));
     this.run = old.run;
-    if (!this.over()) refit(this.sim, this.builds());
+    if (!this.over()) { this.enlist(); refit(this.sim, this.builds()); }
     this.push();
     return true;
+  }
+
+  /** Quem saiu para lutar fica no save: o perfil mostra este time, e as vagas não mudam sozinhas. */
+  private enlist() {
+    this.lineup = this.infos.map((h) => h.id);
+    this.save = { ...this.save, team: this.lineup.map((id) => (id.startsWith("recruit-") ? "" : id)) };
   }
 
   /** Vai para o Esconderijo. Com o time lutando, não sai de lá. */
@@ -117,6 +127,7 @@ export class Game {
   /** Time parado, pronto para a próxima run. */
   private rest() {
     this.home = true;
+    this.lineup = null;
     this.victory = null;
     // a página pode ter fechado com trocas preparadas e a run no meio
     this.save = applyPlan(this.save).save;
@@ -127,8 +138,9 @@ export class Game {
 
   /** Começa no local escolhido, na caçada da semana ou no infinito, que é sempre da onda 1. */
   start(mode?: Mode) {
-    if (this.paused || (mode === "endless" && !endlessOpen(this.save))) return;
+    if (this.paused || this.owing || (mode === "endless" && !endlessOpen(this.save))) return;
     this.save = settle(this.save, Date.now(), false);
+    this.enlist();
     this.home = false;
     this.sim = createSim(seed(), this.builds(), { place: mode === "hunt" ? huntPlace(Date.now()) : mode === "endless" ? ENDLESS : startPlace(this.save), ...(mode === "hunt" && { cap: Math.max(1, this.save.best) }) }, this.save.formation);
     this.sim.stay = this.save.stay;
@@ -204,6 +216,7 @@ export class Game {
     if (this.infos.length) this.rest();
     this.push();
   }
+  hold(owing: boolean) { this.owing = owing; }
   pause(on: boolean) { this.paused = on; this.push(); }
 
   /** Equipamento, cartas e formação só mudam com o time no acampamento. */
@@ -256,7 +269,7 @@ export class Game {
   /** Botão de teste: libera todos os itens. */
   devUnlock() { this.save = unlockAll(this.save); this.store(true); this.push(); }
   closeAway() { this.away = null; this.push(); }
-  restart() { this.save = { ...newSave(), team: this.save.team }; this.store(true); storeRun(null); this.rest(); this.push(); }
+  restart() { this.save = { ...newSave(), team: this.save.team, ...(this.save.loan && { loan: this.save.loan }) }; this.store(true); storeRun(null); this.rest(); this.push(); }
 
   /** Um quadro da tela: avança o motor o tanto certo e devolve o que aconteceu, para desenhar. */
   advance(dt: number): SimEvent[] {
@@ -413,7 +426,7 @@ export class Game {
       save: this.save, lucky: this.lucky, fresh: this.fresh, gift: this.gift, phase: sim.phase, place: sim.place, wave: Math.max(1, sim.wave + (sim.phase === "walk" ? 1 : 0)), scene: sceneOf(sim), act: actOf(sim), curve: sim.curve, opened: this.opened && this.opened.until > this.clock ? this.opened.place : null, victory: this.victory && { ...this.victory, left: Math.ceil(this.victory.left) }, omen: omenNow(sim), rare: rare && isRare(rare.kind) ? rare.kind : null,
       heroes: team.map((u) => ({ hp: Math.max(0, u.hp), maxHp: u.maxHp, dead: u.dead, back: u.back })),
       boss: foe ? { key: foe.kind, hp: foe.hp, maxHp: foe.maxHp, shield: foe.shield, maxShield: foe.maxShield } : null,
-      loot: this.loot.map((l) => l.item), found: this.found, run: { ...this.run }, seconds: sim.tick / TICKS_PER_SECOND, tally: sim.tally ?? [], paused: this.paused, home: this.home, goal: this.goal(), away: this.away && this.away.seconds >= 60 ? this.away : null,
+      loot: this.loot.map((l) => l.item), found: this.found, run: { ...this.run }, seconds: sim.tick / TICKS_PER_SECOND, tally: sim.tally ?? [], paused: this.paused, home: this.home, lineup: this.lineup, goal: this.goal(), away: this.away && this.away.seconds >= 60 ? this.away : null,
     };
   }
   private goal(): Goal {

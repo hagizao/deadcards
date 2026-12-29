@@ -38,12 +38,15 @@ import { useData } from "../lib/data";
 import { useLang, useLocale, useT } from "../lib/i18n";
 import { ENDLESS, spotLabel } from "../lib/idle/places";
 import { Game, quitCost, type HeroInfo, type Mode, type Run } from "../lib/idle/game";
-import { SEATS, castOf, firstTeam, skinOf } from "../lib/idle/cast";
+import { crewOf, drawLoan, lineupOf, peopleIn } from "../lib/idle/loan";
+import { LOAN } from "../lib/idle/loanText";
+import { LoanDialog, LoanNote } from "../components/idle/LoanDialog";
+import { SEATS, skinOf } from "../lib/idle/cast";
 import { setPrefs, usePrefs } from "../lib/idle/prefs";
 import { short } from "../lib/idle/render";
 import { levelOf, levelShare, pointsAt } from "../lib/idle/level";
 import { FORGE } from "../lib/idle/forge";
-import { equipBest, loadSave, trainedOf } from "../lib/idle/save";
+import { equipBest, loadSave, TEAM_SIZE, trainedOf } from "../lib/idle/save";
 import { seatIn } from "../lib/idle/swap";
 import { Sync } from "../lib/idle/sync";
 import { spent } from "../lib/idle/tree";
@@ -57,10 +60,12 @@ import { useMyCards } from "../lib/myCards";
  * O progresso fica neste navegador e, com login, na conta (lib/idle/sync.ts). Regras em lib/idle.
  */
 
+const NOBODY: ReadonlySet<string> = new Set();
+
 export function Idle({ onOpenCard, onProfile }: { onOpenCard: (id: string) => void; /** Vai para a página de perfil de quem está logado. */ onProfile?: () => void }) {
   const t = useT(IDLE);
-  const locale = useLocale();
-  const { players } = useData(), { owned } = useMyCards();
+  const locale = useLocale(), loan = useT(LOAN);
+  const { players, me } = useData(), { owned, failed } = useMyCards();
   const [game] = useState(() => new Game(loadSave()));
   const [sync] = useState(() => new Sync(game));
   useEffect(() => { sync.start(); return () => sync.stop(); }, [sync]);
@@ -81,7 +86,7 @@ export function Idle({ onOpenCard, onProfile }: { onOpenCard: (id: string) => vo
   // recolhido, sobra só a seta; com a gaveta aberta as abas voltam, porque são elas que a fecham
   const aside = drawer === "formation", big = useMedia("(min-width: 80rem)"), broad = useMedia("(min-width: 48rem)");
   const folded = prefs.folded && !drawer;
-  const [open, setOpen] = useState<"settings" | "giveUp" | "tree" | "shop" | "forge" | "goals" | "chest" | "rank" | "map" | "studio" | null>(null);
+  const [open, setOpen] = useState<"settings" | "giveUp" | "tree" | "shop" | "forge" | "goals" | "chest" | "rank" | "map" | "studio" | "loan" | null>(null);
   const [training, setTraining] = useState(false);
 
   const [sheet, setSheet] = useState<number | null>(null);
@@ -113,12 +118,21 @@ export function Idle({ onOpenCard, onProfile }: { onOpenCard: (id: string) => vo
     return () => removeEventListener("keydown", onKey);
   }, [drawer]);
 
-  const starters = useMemo(() => firstTeam(players), [players]);
-  const cards = useMemo(() => castOf(players, save.team, starters), [players, save.team, starters]);
-  // vaga sem carta (site sem dados) vira um recruta básico, para o jogo nunca ficar sem time
+  // sem resposta da conta ou da coleção não dá para dizer de quem é a carta
+  const mine = me ? (failed ? null : owned) : cloud === "guest" ? NOBODY : null, pending = !!me && !failed && !owned;
+  const { team: chosen, loan: lentIds } = save, picks = useMemo(() => ({ team: chosen, loan: lentIds }), [chosen, lentIds]);
+  const next = useMemo(() => crewOf(players, picks, mine), [players, picks, mine]);
+  // o time que saiu fica até a volta ao Esconderijo ou até a pessoa trocar uma carta no resumo da run
+  const { lineup } = view, away = !!lineup && (view.phase !== "dead" || lineup.join() === save.team.join());
+  const crew = useMemo(() => (away && lineup ? lineupOf(players, picks, mine, lineup) : next), [away, lineup, players, picks, mine, next]), { cards, lent } = crew;
+  useEffect(() => { if (!pending && !(mine && peopleIn(players, mine) >= TEAM_SIZE)) game.tidy((s) => drawLoan(players, s, mine ?? NOBODY)); }, [game, players, save, mine, pending, cloud]);
+  // se a coleção falhou, a pessoa joga com o time que tem em vez de ficar presa
+  const stuck = next.owing || pending;
+  useEffect(() => { game.hold(stuck); }, [game, stuck]);
+  // vaga sem carta segue como um lugar vazio, para o equipamento dela continuar à mão
   const heroes = useMemo(() => cards.map((p, i): HeroInfo => (p
     ? { id: p.id, name: p.name, position: p.position, stats: p.stats, hero: p.hero }
-    : { id: `recruit-${i}`, name: t.recruit, position: SEATS[i], stats: { MIR: 60, MAC: 60, SUP: 60, MOV: 60, POL: 60, CON: 60 } })), [cards, t.recruit]);
+    : { id: `recruit-${i}`, name: loan.vacant, position: SEATS[i], stats: { MIR: 60, MAC: 60, SUP: 60, MOV: 60, POL: 60, CON: 60 } })), [cards, loan.vacant]);
   useEffect(() => { game.setHeroes(heroes); }, [game, heroes]);
 
   const skins = useMemo(() => cards.map((p, i) => skinOf(p, i, save.gear[i], save.worn?.[i])), [cards, save.gear, save.worn]);
@@ -130,6 +144,7 @@ export function Idle({ onOpenCard, onProfile }: { onOpenCard: (id: string) => vo
   const fresh = !prefs.taught && typeof cloud === "string" && cloud !== "loading" && cloud !== "elsewhere" && !save.best && !save.souls && !Object.keys(save.cards ?? {}).length;
   const now = useNow(), prizes = waiting(save, now), chest = chestItems(chestAt(save.chest, now, !camp));
   const names = useMemo(() => heroes.map((h) => h.name), [heroes]);
+  const borrowed = names.filter((_, i) => lent[i]), loanNote = (className?: string) => borrowed.length > 0 && <LoanNote names={borrowed} className={className} onMore={() => setOpen("loan")} />;
   const levels = useMemo(() => heroes.map((h) => (h.id.startsWith("recruit-") ? undefined : levelOf(trainedOf(save, h.id).xp))), [heroes, save]);
   const shares = useMemo(() => heroes.map((h, i) => (levels[i] ? levelShare(trainedOf(save, h.id).xp) : undefined)), [heroes, levels, save]);
   // o widget do OBS de quem criou o link
@@ -140,9 +155,11 @@ export function Idle({ onOpenCard, onProfile }: { onOpenCard: (id: string) => vo
   // quantas peças lendárias já dá para forjar
   const smelted = Math.min(Math.floor((save.shards ?? 0) / FORGE.shards), Math.floor((save.iron ?? 0) / FORGE.iron));
   const openTree = (hero = picked.hero) => { setPicked((p) => ({ ...p, hero })); setOpen("tree"); };
-  /** Toda run sai pela Jornada: a pessoa escolhe para onde vai. */
-  const begin = () => { setDrawer(null); setOpen("map"); };
-  const travel = (to: number | Mode) => { setDrawer(null); setOpen(null); if (typeof to === "number") game.goTo(to); game.start(typeof to === "number" ? undefined : to); };
+  /** Toda run sai pela Jornada: a pessoa escolhe para onde vai. Antes da primeira com carta emprestada vem o aviso. */
+  const begin = () => { setDrawer(null); setOpen(stuck || (borrowed.length && !prefs.lent) ? "loan" : "map"); };
+  /** A coleção já dá um time: de volta ao Esconderijo, para escolher as cartas. */
+  const build = () => { game.goHome(); setDrawer(null); setOpen("loan"); };
+  const travel = (to: number | Mode) => { if (stuck) { begin(); return; } setDrawer(null); setOpen(null); if (typeof to === "number") game.goTo(to); game.start(typeof to === "number" ? undefined : to); };
   const fightAgain = () => { setDrawer(null); game.again(); };
   // no desktop o time abre numa tela grande; no celular ele já está embaixo do cenário
   const toTeam = () => { setShelf("all"); if (big) setDrawer(drawer === "team" ? null : "team"); else document.getElementById("idle-team")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
@@ -171,7 +188,7 @@ export function Idle({ onOpenCard, onProfile }: { onOpenCard: (id: string) => vo
   const team = useMemo(() => SEATS.map((_, i) => cards[i]?.id ?? ""), [cards]);
 
   // o resumo de quem voltou: em tela cheia ele fica por cima do palco, senão ninguém veria
-  const away = view.away && (
+  const report = view.away && (
     <div role="status" className={`pixel-panel isolate flex flex-wrap items-center justify-between gap-4 px-6 py-4 pixel-tan ${full ? "xl:absolute xl:inset-x-4 xl:bottom-4 xl:z-30" : ""}`}>
       <Wood />
       <p className="max-w-3xl font-pixel text-pixel text-pretty text-dl-text"><span className="text-px-gold">{t.away(Math.round(view.away.seconds / 60))}.</span> {t.awayText(view.away.items, short(view.away.souls), view.away.best)}{!!view.away.looks?.length && <span className="text-px-gold"> {t.look.away(view.away.looks.map((k) => t.looks[k]).join(", "))}</span>}{!!view.away.levels && <span className="text-px-gold"> {t.level.away(view.away.levels)}</span>}</p>
@@ -181,7 +198,7 @@ export function Idle({ onOpenCard, onProfile }: { onOpenCard: (id: string) => vo
 
   // os três heróis com os itens embaixo de cada um e, depois deles, tudo o que a pessoa tem
   const kit = (wide: boolean) => <>
-    <TeamPanel game={game} wide={wide} heroes={heroes} skins={skins} specials={cards.map((c) => !!c?.special)} view={view} picked={picked} onPick={(p) => { setPicked(p); setShelf(shelfOf(p.slot)); }} onTree={openTree} />
+    <TeamPanel game={game} wide={wide} heroes={heroes} skins={skins} specials={cards.map((c) => !!c?.special)} lent={lent} view={view} picked={picked} onPick={(p) => { setPicked(p); setShelf(shelfOf(p.slot)); }} onTree={openTree} />
     <Bag key={String(wide)} wide={wide} game={game} view={view} heroes={heroes} picked={picked} shelf={shelf} onShelf={setShelf} onPick={setPicked} onShop={() => setOpen("shop")} />
   </>;
 
@@ -193,11 +210,11 @@ export function Idle({ onOpenCard, onProfile }: { onOpenCard: (id: string) => vo
         <AccountNote state={cloud} />
       </header>
 
-      {!full && away}
+      {!full && report}
 
       {/* no desktop o jogo toma a largura toda, a formação fica numa gaveta que sai da borda dele e o time, numa tela grande; no celular os dois vêm embaixo */}
       <div ref={board} className={`flex flex-col gap-6 ${full ? "overflow-y-auto overscroll-contain bg-px-ink p-2 *:shrink-0" : "relative"} ${full === "window" ? "fixed inset-0 z-100" : ""}`}>
-        {full && away}
+        {full && report}
         {mini.win ? (
           <>
             <section data-stage className="pixel-panel isolate flex min-h-80 flex-col items-center justify-center gap-4 p-6 text-center pixel-tan xl:h-[clamp(36.75rem,calc(100dvh-12.5rem),46rem)]" aria-label={t.field}>
@@ -208,7 +225,7 @@ export function Idle({ onOpenCard, onProfile }: { onOpenCard: (id: string) => vo
             </section>
             <Mini win={mini.win}>
               <main className="relative h-dvh w-full bg-px-ink">
-                <Stage game={game} view={view} skins={skins} names={names} levels={levels} shares={shares} aside={false} full={false} mini />
+                <Stage game={game} view={view} skins={skins} names={names} levels={levels} shares={shares} aside={false} full={false} mini stuck={stuck ? loan.mini : undefined} />
                 <div className="absolute right-2 bottom-2 z-10 opacity-0 transition-opacity focus-within:opacity-100 hover:opacity-100 [main:hover>&]:opacity-100"><IconTab label={loud ? t.mini.mute : t.mini.sound} onClick={() => setPrefs({ sound: !loud, music: !loud, runMusic: !loud })}><Speaker on={loud} /></IconTab></div>
               </main>
             </Mini>
@@ -219,7 +236,7 @@ export function Idle({ onOpenCard, onProfile }: { onOpenCard: (id: string) => vo
         {/* no celular o fim da run vem logo abaixo do cenário, antes dos botões */}
         {camp && !view.home && !mini.win && (
           <div className={`flex xl:absolute xl:inset-y-0 xl:left-0 xl:z-10 xl:items-center xl:justify-center xl:p-4 ${aside ? "xl:right-156" : "xl:right-52"}`}>
-            <div className="w-full xl:flex xl:max-h-full xl:max-w-4xl"><RunReport view={view} skins={skins} names={names} points={free} heroes={heroes} onPoints={() => openTree()} onGear={() => { game.edit((s) => equipBest(s, heroes)); playSound("pop"); }} onHome={() => game.goHome()} onAgain={fightAgain} /></div>
+            <div className="w-full xl:flex xl:max-h-full xl:max-w-4xl"><RunReport view={view} skins={skins} names={names} points={free} heroes={heroes} onPoints={() => openTree()} onGear={() => { game.edit((s) => equipBest(s, heroes)); playSound("pop"); }} onHome={() => game.goHome()} onAgain={fightAgain} onBuild={next.owing ? build : undefined} /></div>
           </div>
         )}
         {view.victory && !mini.win && (
@@ -261,14 +278,14 @@ export function Idle({ onOpenCard, onProfile }: { onOpenCard: (id: string) => vo
           </SignPost>
         </div>
         <div className={`flex min-w-0 flex-col gap-6 motion-reduce:transition-none xl:absolute xl:inset-y-0 xl:right-0 xl:z-10 xl:w-124 xl:scrollbar-gutter-stable xl:overflow-y-auto xl:overscroll-contain xl:bg-px-ink/80 xl:p-4 xl:transition-[translate,opacity] xl:duration-200 xl:starting:translate-x-8 xl:starting:opacity-0 ${aside ? "" : "xl:hidden"}`}>
-          <div id="idle-team" className="scroll-mt-20"><FormationPanel game={game} view={view} cards={cards} heroes={heroes} onOpenCard={openCard} onSwap={setSwapping} /></div>
+          <div id="idle-team" className="scroll-mt-20"><FormationPanel game={game} view={view} cards={cards} lent={lent} note={loanNote("text-px-apple-dark")} heroes={heroes} onOpenCard={openCard} onSwap={setSwapping} /></div>
           {!big && <div className="flex min-w-0 flex-col gap-6">{kit(broad)}</div>}
         </div>
       </div>
 
       {drawer === "team" && <WoodDialog wide title={t.team} aside={<Purse view={view} />} onClose={() => setDrawer(null)}>{kit(true)}</WoodDialog>}
       {open === "settings" && <Settings link={cast} guest={guest} game={game} full={!!full} onFull={full ? leaveFull : goFull} onReset={() => game.restart()} onTraining={() => setTraining(true)} onClose={() => setOpen(null)} />}
-      {(fresh || training) && <Training heroes={heroes} skins={skins} names={names} home={view.home && !mini.win} onStart={begin} onClose={() => { setPrefs({ taught: true }); setTraining(false); }} />}
+      {(fresh || training) && <Training lent={borrowed.length > 0} heroes={heroes} skins={skins} names={names} home={view.home && !mini.win} onStart={begin} onClose={() => { setPrefs({ taught: true }); setTraining(false); }} />}
       {open === "tree" && <TreeDialog game={game} view={view} heroes={heroes} skins={skins} hero={picked.hero} onHero={(hero) => setPicked((p) => ({ ...p, hero }))} onClose={() => setOpen(null)} />}
       {open === "shop" && <ShopDialog game={game} view={view} onClose={() => setOpen(null)} />}
       {open === "forge" && <ForgeDialog game={game} view={view} onClose={() => setOpen(null)} />}
@@ -277,7 +294,7 @@ export function Idle({ onOpenCard, onProfile }: { onOpenCard: (id: string) => vo
       <PlaceToast opened={view.opened} />
       <FlairToast gift={view.gift} />
       {open === "studio" && <StudioDialog game={game} view={view} guest={guest} onProfile={onProfile && (() => { leaveFull(); void sync.flush().then(onProfile); })} onClose={() => setOpen(null)} />}
-      {open === "map" && <JourneyDialog game={game} view={view} onStart={travel} onClose={() => setOpen(null)} />}
+      {open === "map" && <JourneyDialog game={game} view={view} note={loanNote("text-px-gold")} onStart={travel} onClose={() => setOpen(null)} />}
       {open === "goals" && <GoalsDialog game={game} view={view} onClose={() => setOpen(null)} />}
       {open === "chest" && <ChestDialog game={game} view={view} onClose={() => setOpen(null)} />}
       {open === "rank" && <RankingDialog rank={rank} guest={guest} onClose={() => setOpen(null)} />}
@@ -296,8 +313,9 @@ export function Idle({ onOpenCard, onProfile }: { onOpenCard: (id: string) => vo
         </PixelDialog>
       )}
 
+      {open === "loan" && <LoanDialog crew={crew} skins={skins} players={players} owned={mine} guest={guest} onSwap={setSwapping} onReady={view.home ? () => setOpen("map") : undefined} onClose={() => { if (borrowed.length) setPrefs({ lent: true }); setOpen((o) => (o === "loan" ? null : o)); }} />}
       {swapping !== null && camp && (
-        <SwapDialog seat={swapping} info={heroes[swapping]} leaver={cards[swapping]} players={players} owned={owned} guest={guest} team={team} starters={starters} save={save} onClose={() => setSwapping(null)}
+        <SwapDialog seat={swapping} info={heroes[swapping]} leaver={cards[swapping]} players={players} owned={owned} guest={guest} team={team} save={save} onClose={() => setSwapping(null)}
           onPick={(id) => { game.edit((s) => ({ ...s, team: seatIn(team, swapping, id) })); setSwapping(null); }} />
       )}
     </div>

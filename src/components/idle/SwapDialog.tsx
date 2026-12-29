@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { getPlayerOvr, useLabel } from "../../lib/cards";
-import { personOf } from "../../lib/cardKinds";
 import { strings, useT } from "../../lib/i18n";
 import { SEATS, dutyOf } from "../../lib/idle/cast";
 import { heroPower } from "../../lib/idle/engine";
@@ -10,6 +9,7 @@ import { levelColor, levelOf } from "../../lib/idle/level";
 import { short } from "../../lib/idle/render";
 import { buildOf, trainedOf, type Save } from "../../lib/idle/save";
 import { choices, type Choice } from "../../lib/idle/swap";
+import { peopleIn } from "../../lib/idle/loan";
 import { IDLE } from "../../lib/idle/text";
 import type { Player } from "../../lib/types";
 import { ScaledCard } from "../CardPicker";
@@ -24,19 +24,19 @@ const S = strings({
     title: "Trocar carta", out: "Sai", in: "Entra", pick: "Escolha uma carta", list: "Sua coleção", search: "Buscar nome ou herói", role: "Função", sort: "Ordem", byLevel: "Nível", byOvr: "OVR",
     confirm: (n: string) => `Colocar ${n} no time`, move: (n: string) => `Trocar de lugar com ${n}`, inTeam: "No time", taken: "Jogador já no time", lent: "Emprestada", keep: "O equipamento fica na vaga. O nível vai com a carta. Cada jogador entra com uma carta só.",
     leaves: (n: string) => `${n} não está na sua coleção. Se sair do time, só volta quando você resgatar essa carta.`, loading: "Abrindo sua coleção...", failed: "Nenhuma carta com esse filtro.",
-    empty: "Sua coleção ainda tem poucas cartas. Enquanto isso, o time de saída fica emprestado.", redeem: "Resgatar cartas", guest: "Entre na sua conta para jogar com as cartas da sua coleção.", login: "Entrar", more: (n: number) => `Mostrar mais ${n}`,
+    empty: "Sua coleção ainda não tem três jogadores. Até lá, cartas emprestadas completam o time.", redeem: "Resgatar cartas", guest: "Entre na sua conta para jogar com as cartas da sua coleção.", login: "Entrar", more: (n: number) => `Mostrar mais ${n}`,
   },
   en: {
     title: "Change card", out: "Leaves", in: "Joins", pick: "Pick a card", list: "Your collection", search: "Search name or hero", role: "Role", sort: "Order", byLevel: "Level", byOvr: "OVR",
     confirm: (n: string) => `Put ${n} in the team`, move: (n: string) => `Swap places with ${n}`, inTeam: "In the team", taken: "Player already in", lent: "On loan", keep: "The gear stays in the slot. The level goes with the card. Each player joins with one card only.",
     leaves: (n: string) => `${n} is not in your collection. If it leaves the team, it only comes back once you redeem that card.`, loading: "Opening your collection...", failed: "No card matches this filter.",
-    empty: "Your collection is still small. Until it grows, the starting team is on loan.", redeem: "Redeem cards", guest: "Sign in to play with the cards in your collection.", login: "Sign in", more: (n: number) => `Show ${n} more`,
+    empty: "Your collection doesn't have three players yet. Until then, cards on loan complete the team.", redeem: "Redeem cards", guest: "Sign in to play with the cards in your collection.", login: "Sign in", more: (n: number) => `Show ${n} more`,
   },
   es: {
     title: "Cambiar carta", out: "Sale", in: "Entra", pick: "Elige una carta", list: "Tu colección", search: "Buscar nombre o héroe", role: "Función", sort: "Orden", byLevel: "Nivel", byOvr: "OVR",
     confirm: (n: string) => `Poner a ${n} en el equipo`, move: (n: string) => `Cambiar de lugar con ${n}`, inTeam: "En el equipo", taken: "Jugador ya en el equipo", lent: "Prestada", keep: "El equipamiento se queda en el puesto. El nivel va con la carta. Cada jugador entra con una sola carta.",
     leaves: (n: string) => `${n} no está en tu colección. Si sale del equipo, solo vuelve cuando canjees esa carta.`, loading: "Abriendo tu colección...", failed: "Ninguna carta con este filtro.",
-    empty: "Tu colección todavía tiene pocas cartas. Mientras tanto, el equipo inicial queda prestado.", redeem: "Canjear cartas", guest: "Inicia sesión para jugar con las cartas de tu colección.", login: "Entrar", more: (n: number) => `Mostrar ${n} más`,
+    empty: "Tu colección todavía no tiene tres jugadores. Hasta entonces, cartas prestadas completan el equipo.", redeem: "Canjear cartas", guest: "Inicia sesión para jugar con las cartas de tu colección.", login: "Entrar", more: (n: number) => `Mostrar ${n} más`,
   },
 });
 
@@ -47,10 +47,10 @@ const normalize = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLo
 /** Cartas por vez: cada uma é desenhada inteira, com arte e moldura. */
 const PAGE = 24;
 
-type Props = { seat: number; info: HeroInfo; leaver?: Player; players: Player[]; /** Cartas da conta; null para visitante ou enquanto chegam. */ owned: ReadonlySet<string> | null; guest: boolean; team: string[]; starters: string[]; save: Save; onPick: (id: string) => void; onClose: () => void };
+type Props = { seat: number; info: HeroInfo; leaver?: Player; players: Player[]; /** Cartas da conta; null para visitante ou enquanto chegam. */ owned: ReadonlySet<string> | null; guest: boolean; team: string[]; save: Save; onPick: (id: string) => void; onClose: () => void };
 
 /** O estojo de cartas, em tela cheia: a coleção com o nível embaixo de cada carta e, do lado, quem sai e quem entra. Nada muda até confirmar. */
-export function SwapDialog({ seat, info, leaver, players, owned, guest, team, starters, save, onPick, onClose }: Props) {
+export function SwapDialog({ seat, info, leaver, players, owned, guest, team, save, onPick, onClose }: Props) {
   const t = useT(IDLE), s = useT(S), role = useLabel();
   const [el, setEl] = useState<HTMLDialogElement | null>(null), box = useStageBox();
   useEffect(() => { el?.showModal(); }, [el]);
@@ -60,12 +60,12 @@ export function SwapDialog({ seat, info, leaver, players, owned, guest, team, st
   const [byOvr, setByOvr] = useState(false);
   const [limit, setLimit] = useState(PAGE);
   const loading = !owned && !guest;
-  const all = useMemo(() => choices(players, owned, team, starters, seat, save), [players, owned, team, starters, seat, save]);
+  const all = useMemo(() => choices(players, owned, team, seat, save), [players, owned, team, seat, save]);
   const q = normalize(query.trim());
   const found = all.filter((c) => (!position || dutyOf(c.card) === position) && (!q || normalize(`${c.card.name} ${c.card.hero}`).includes(q)));
   const list = byOvr ? [...found].sort((a, b) => Number(!!a.taken) - Number(!!b.taken) || getPlayerOvr(b.card) - getPlayerOvr(a.card)) : found;
   const entry = all.find((c) => c.card.id === picked), entering = entry?.card;
-  const few = !!owned && new Set(players.filter((p) => owned.has(p.id)).map(personOf)).size < 3;
+  const few = !!owned && peopleIn(players, owned) < 3;
   const strays = !!leaver && !guest && !!owned && !owned.has(leaver.id) && entry && entry.seat === undefined;
   // o poder já com o equipamento desta vaga, que é como a carta vai lutar
   const power = (card: HeroInfo) => short(heroPower(buildOf(save, card, seat)));

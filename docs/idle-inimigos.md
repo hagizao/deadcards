@@ -86,7 +86,7 @@ O grupo anda no passo do mais lento. O raro ataca sem esperar a vez, e o chefão
 - A próxima linha assume a frente. O corpo some e a alma dele segue o time com o número de ondas que faltam.
 - Ele volta com metade da vida depois de 3 ondas vencidas sem ele. Cada nova queda do mesmo herói custa uma onda a mais: 4, 5, 6.
 - Vencer um chefão traz todos de volta na hora.
-- Quem ficou de pé recebe 30% do dano para cada companheiro caído. Sem isso, o time durava menos que as 3 ondas.
+- Quem ficou de pé recebe 60% do dano para cada companheiro caído. Sem isso, o time durava menos que as 3 ondas.
 - Com os três no chão, a tentativa acaba.
 
 ## Atributos da carta

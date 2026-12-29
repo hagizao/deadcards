@@ -1,7 +1,7 @@
 import type { Stats } from "../types";
 import { activeSet, gearBonus, pick, rand, randInt, relicOf, rarityRank, rollBossLoot, rollItem, type BossRank, type Gear, type Item, type RelicKey, type Rng, type SetKey, depth, type BossKey } from "./items";
 import { type Hunt, BLOWS, BOSS_PLAN, CAPTAIN, FAMILIES, RARES, RETURNS, TIERS, camp, hostOf, isBig, isBlow, isRare, planOf, topTier, traitsOf, type Blow, type FamilyKey, type FoeSkill, type OldSkill, type Tier, type RareKey } from "./foes";
-import { ACTS_AT, BOSS_EVERY, ENDLESS, LAP, LEG, PARK, PLACES, curveAt, luckAt, stageOf, type Place, type SceneKey } from "./places";
+import { ACTS_AT, BOSS_EVERY, ENDLESS, LAP, LEG, PARK, PLACES, curveAt, hitAt, luckAt, stageOf, type Place, type SceneKey } from "./places";
 import { addPerks, perksOf, rollCosmetic, skillWorth, type Look, type LookKey, type Perks } from "./cosmetics";
 import { CLOCK, COMBO, JEWEL_WORTH, LOW, REST, jewelsOf, type Jewel, type JewelKey, type What, type When, type Worn } from "./jewels";
 import { strength, waveXp } from "./level";
@@ -153,7 +153,7 @@ export const orderOf = (team: { position: string }[], f?: Formation): number[] =
 /** Ondas vencidas sem ele até o herói voltar; cada nova queda custa uma a mais. */
 const RETURN_WAVES = 3;
 /** Quanto do dano ainda passa em quem ficou de pé, para cada companheiro caído: dá para segurar até ele voltar. */
-const LAST_STAND = 0.3;
+const LAST_STAND = 0.6;
 const URN_SIZE = 8;
 /** Distância entre as levas de uma onda, em vagas de 20 px. */
 const PACK_GAP = 13;
@@ -179,7 +179,7 @@ export type Seek = "far" | "strong" | "weak";
 
 type RoleMod = { hp: number; atk: number; every: number; range: number; melee?: boolean; splash?: boolean; taken?: number; /** Quanto da vida um golpe tira, no máximo: é o que faz do Frontline um tanque quando os inimigos já batem mais do que qualquer vida aguenta. */ brunt: number };
 const ROLES: Record<string, RoleMod> = {
-  Frontline: { hp: 2, atk: 0.8, every: 11, range: 26, melee: true, taken: 0.8, brunt: 0.14 },
+  Frontline: { hp: 2, atk: 0.8, every: 11, range: 26, melee: true, taken: 0.8, brunt: 0.3 },
   Flex: { hp: 1.7, atk: 1, every: 8, range: 26, melee: true, taken: 0.8, brunt: 0.38 },
   OffCarry: { hp: 1.2, atk: 0.97, every: 12, range: 230, splash: true, brunt: 0.6 },
   Carry: { hp: 0.75, atk: 1.05, every: 9, range: 240, brunt: 0.9 },
@@ -201,7 +201,6 @@ const casting = (h: Unit) => h.ability < CAST_TICKS || h.ability > cooldown(h) -
 // lá pela onda 450 a vida dos inimigos passa a subir mais que a força dos itens: sem isso, quem chegasse lá não caía nunca mais e as almas disparavam
 const hpAt = (wave: number) => 1.25 * Math.pow(1.05, depth(wave)) * Math.pow(1.1, Math.max(0, depth(wave) - DEEP));
 const DEEP = 40;
-const atkAt = (wave: number) => 0.009 * Math.pow(1.4, depth(wave));
 const soulsAt = (wave: number) => Math.pow(1.07, depth(wave));
 
 /** A onda que conta para o cenário. No infinito, andando depois do chefão o time já está no lugar seguinte. */
@@ -245,7 +244,7 @@ export function heroUnit(b: HeroBuild): Omit<Unit, "id" | "home" | "x" | "row"> 
   const gear = gearBonus(b.gear), perks = addPerks(perksOf(b.look), treePerks(b.tree)), talents = talentsOf(b.tree), jewels = jewelsOf(b.jewels), level = strength(b.level ?? 1, b.seeds), up = (k: keyof Perks) => 1 + (perks[k] ?? 0), apt = (arm: Arm) => 1 + mastery(b.tree, arm);
   // o preço dos poderes finais
   const pay = (k: Talent, cut: number) => (talents.includes(k) ? 1 - cut : 1), late = pay("interest", 0.1) * level;
-  const maxHp = Math.round((79 * s("CON", 2) + gear.hp) * role.hp * up("hp") * apt("CON") * level * pay("glass", 0.25) * pay("shadow", 0.05) * pay("rite", 0.05) * pay("ghost", 0.05));
+  const maxHp = Math.round((400 * s("CON", 2) + gear.hp) * role.hp * up("hp") * apt("CON") * level * pay("glass", 0.25) * pay("shadow", 0.05) * pay("rite", 0.05) * pay("ghost", 0.05));
   const relic = relicOf(b.gear.relic);
   return {
     ...blank, side: "hero", kind: "hero", role: b.position, hero: b.hero ?? "",
@@ -309,7 +308,7 @@ function addFoe(sim: Sim, kind: string, base: FoeBase, tier: Tier, i: number, bo
   const maxHp = Math.round(base.hp * hpAt(sim.curve));
   const u: Unit = {
     ...blank, side: "enemy", kind, boss, tier, id: sim.nextId++, x: FIELD + 14 + i * 20, home: 0, row: boss ? 1 : (Math.round(i) * 2 + sim.wave) % 3,
-    hp: maxHp, maxHp, atk: base.atk * atkAt(sim.curve), every: base.every, cd: randInt(sim.rng, 2, 8), range: base.range, melee: !!base.melee, speed: base.speed,
+    hp: maxHp, maxHp, atk: base.atk * hitAt(sim.place, sim.wave), every: base.every, cd: randInt(sim.rng, 2, 8), range: base.range, melee: !!base.melee, speed: base.speed,
     // o tier I não tem golpe próprio
     skill: base.skill ?? "", ability: boss ? 40 : randInt(sim.rng, 25, 70),
   };
@@ -414,6 +413,9 @@ function credit(sim: Sim, by: Unit | undefined, key: keyof Tally, n: number) {
 /** Quanto o time inteiro soma de uma habilidade. */
 const teamPerk = (sim: Sim, k: keyof Perks) => sim.units.reduce((n, u) => n + (u.perks?.[k] ?? 0), 0);
 
+/** Chance de item numa onda vencida e na queda de um inimigo raro. */
+const LOOT = { wave: 0.12, rare: 0.6 };
+
 /** Um item cai, e com ele a chance bem pequena de um cosmético. */
 function dropItem(sim: Sim, item: Omit<Item, "uid">, lucky = true) {
   sim.events.push({ t: "loot", item });
@@ -479,7 +481,7 @@ function kill(sim: Sim, u: Unit, swept = false) {
   }
   // sem o flautista, os dois ratos dele avançam
   if (u.kind === "rat" && u.tier === 3 && !u.boss && !swept) for (const lane of [-1, 1]) { const r = addHaunt(sim, "rat", 1, 0); place(r, u.line, lane); r.x = u.x + lane * 7; }
-  if (isRare(u.kind)) dropItem(sim, rollItem(sim.rng, earned(sim), stage(sim).set, luckAt(sim.place, sim.wave)));
+  if (isRare(u.kind) && rand(sim.rng) < LOOT.rare) dropItem(sim, rollItem(sim.rng, earned(sim), stage(sim).set, luckAt(sim.place, sim.wave)));
   // sem o chefão, os ajudantes somem
   if (u.boss) for (const e of enemies(sim)) kill(sim, e, true);
   sim.events.push({ t: "souls", n: Math.max(1, Math.round(base * 1.69 * soulsAt(earned(sim)) * (0.7 + 0.3 * sim.macro) * (1 + teamPerk(sim, "souls")) + (u.side === "enemy" ? (u.fed ?? 0) * 1.5 : 0))), id: u.id });
@@ -1117,7 +1119,7 @@ export function step(sim: Sim): void {
   } else {
     // a primeira onda vencida sempre solta algo: nenhuma run termina de mãos vazias
     // esse item garantido não sorteia cosmético, senão bastaria desistir e recomeçar sem parar
-    const lucky = rand(sim.rng) < 0.161;
+    const lucky = rand(sim.rng) < LOOT.wave;
     if (lucky || sim.entered === 1) dropItem(sim, rollItem(sim.rng, earned(sim), set, luck), lucky);
     for (const h of heroes(sim)) heal(sim, h, h.maxHp * 0.4);
   }

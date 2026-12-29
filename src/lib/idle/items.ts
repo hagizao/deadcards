@@ -41,8 +41,8 @@ export const relicOf = (item?: Item): RelicKey | null => (item?.def.startsWith("
 /** 0 = Initiate ... 5 = Eternus. */
 export const rarityRank = (k: RarityKey) => RARITY_KEYS.length - 1 - RARITY_KEYS.indexOf(k);
 const RARITY_MULT = [1, 1.15, 1.35, 1.6, 1.95, 2.4];
-/** Um Eternus é lendário: cai perto de uma vez a cada cem horas de luta. O caminho certo até ele é a forja. */
-const RARITY_ODDS = [48, 28, 14.5, 6.6, 2.893, 0.007];
+/** De Oracle para cima é achado: 4 em cada 100 itens das ondas. Um Eternus é lendário, e o caminho certo até ele é a forja. */
+const RARITY_ODDS = [52, 31, 13, 3.3, 0.697, 0.003];
 
 /** `luck` multiplica a chance de Oracle para cima. */
 const oddsAt = (luck: number) => RARITY_ODDS.map((o, i) => (i < 3 ? o : o * luck));
@@ -66,11 +66,13 @@ export function rollItem(r: Rng, wave: number, set?: SetKey, luck = 1, minRank =
   return drop(def, rollRarity(r, minRank, luck), wave);
 }
 
-/** O chefão sempre solta uma peça do conjunto do local, de Archon para cima, e às vezes uma relíquia. */
+/** A pior raridade que cada um solta: o capitão vem a cada poucas ondas, e um Archon certo por vez enchia a mochila de item bom. */
+const BOSS_MIN: Record<BossRank, number> = { captain: 1, big: 2, visitor: 2 };
+/** Quem fecha um trecho sempre solta uma peça do conjunto do local, a do chefão de Archon para cima, e às vezes uma relíquia. */
 export function rollBossLoot(r: Rng, boss: BossRank, set: SetKey, wave: number, luck = 1): Omit<Item, "uid">[] {
-  const [relic, odds] = boss === "captain" ? [pick(r, COMMON_RELICS), 0.4] as const : BOSS_RELIC[boss];
-  const loot = [drop(`${set}:${pick(r, SLOTS.slice(0, 4))}`, rollRarity(r, 2, luck), wave)];
-  if (rand(r) < odds) loot.push(drop(`relic:${relic}`, rollRarity(r, 2, luck), wave));
+  const [relic, odds] = boss === "captain" ? [pick(r, COMMON_RELICS), 0.3] as const : BOSS_RELIC[boss];
+  const loot = [drop(`${set}:${pick(r, SLOTS.slice(0, 4))}`, rollRarity(r, BOSS_MIN[boss], luck), wave)];
+  if (rand(r) < odds) loot.push(drop(`relic:${relic}`, rollRarity(r, BOSS_MIN[boss], luck), wave));
   return loot;
 }
 

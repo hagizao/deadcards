@@ -29,6 +29,21 @@ describe("Cards Game: ranking da semana", () => {
     expect(await wave(userId)).toBe(40);
   });
 
+  it("save da 1.26.0, sem empréstimo, abre inteiro, continua gravando e segue no ranking e no perfil", async () => {
+    const { userId, cookie } = await login("veterano");
+    const old = { ...newSave(), ...strong, team: [], best: 60, far: 60, souls: 900, week: { id: week(), best: 60 } };
+    await env.DB.prepare("INSERT INTO idle_saves (user_id, save_json, rev, updated_at) VALUES (?, ?, 'rev-00000001', ?)").bind(userId, JSON.stringify(old), Date.now() - 60_000).run();
+    await env.DB.prepare("INSERT INTO idle_weeks (user_id, week, wave, at) VALUES (?, ?, 60, ?)").bind(userId, week(), Date.now()).run();
+    const read = async () => ((await (await SELF.fetch(`http://test${IDLE_PATH}`, { headers: headers(cookie) })).json()) as { save: object }).save;
+    expect(await read()).toMatchObject({ best: 60, far: 60, souls: 900, cards: strong.cards });
+    expect((await rank(cookie)).me).toMatchObject({ wave: 60 });
+    const res = await SELF.fetch(`http://test${IDLE_PATH}`, { method: "PUT", headers: headers(cookie), body: JSON.stringify({ save: { ...old, loan: ["a", "b", "c"] }, base: "rev-00000001", rev: "rev-00000002" }) });
+    expect(res.status).toBe(200);
+    expect(await read()).toMatchObject({ souls: 900, cards: strong.cards, loan: ["a", "b", "c"] });
+    expect(await wave(userId)).toBe(60);
+    expect(((await (await SELF.fetch(`http://test/api/users/${userId}`)).json()) as { idle: unknown }).idle).toMatchObject({ far: 60 });
+  });
+
   it("onda que não cabe no tempo entra só até onde dá", async () => {
     const { userId, cookie } = await login("pulando");
     await put(cookie, 150, null, "rev-00000001");

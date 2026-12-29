@@ -48,7 +48,7 @@ export const COUNTS = ["waves", "bosses", "kills", "specials", "items", "upgrade
 export type Count = (typeof COUNTS)[number];
 /** Meta menor e maior de cada tarefa, e quantas horas de luta elas pagam. */
 const TASKS: Record<Count, readonly (readonly [goal: number, hours: number])[]> = {
-  waves: [[60, 0.6], [120, 1]], bosses: [[8, 0.6], [15, 1]], kills: [[400, 0.6], [800, 1]], specials: [[400, 0.5], [800, 0.9]], items: [[25, 0.5], [50, 1]], upgrades: [[3, 0.3], [6, 0.5]], chests: [[1, 0.3]],
+  waves: [[60, 0.6], [120, 1]], bosses: [[8, 0.6], [15, 1]], kills: [[400, 0.6], [800, 1]], specials: [[400, 0.5], [800, 0.9]], items: [[20, 0.5], [40, 1]], upgrades: [[3, 0.3], [6, 0.5]], chests: [[1, 0.3]],
 };
 export const CONTRACTS = 3;
 export type Contract = { key: Count; goal: number; hours: number };

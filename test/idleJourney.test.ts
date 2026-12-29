@@ -7,7 +7,7 @@ import { Game } from "../src/lib/idle/game";
 import { hourly, weekOf } from "../src/lib/idle/goals";
 import { RESTART, TOP_LEVEL, earlyPrice, levelOf, seedsFor, xpAt } from "../src/lib/idle/level";
 import { rareShare, rarityRank, rollItem } from "../src/lib/idle/items";
-import { ENDLESS, FINISHED, HUNTS, LAP, LEG, PARK, PLACES, curveAt, luckAt, scoreAt, scoreOf, spotLabel, spotOf, topCurve } from "../src/lib/idle/places";
+import { ENDLESS, FINISHED, HUNTS, LAP, LEG, PARK, PLACES, curveAt, hitAt, luckAt, scoreAt, scoreOf, spotLabel, spotOf, topCurve } from "../src/lib/idle/places";
 import { SEEDS_MAX, canRestart, restartCost, endlessOpen, farPlace, newSave, parseSave, seedsNow, startOver, startPlace, trainedOf, type Save } from "../src/lib/idle/save";
 
 const NOW = Date.UTC(2026, 11, 28, 15);
@@ -27,6 +27,14 @@ describe("jornada: locais", () => {
       expect(curveAt(i, PLACES[i].waves)).toBeGreaterThan(curveAt(i - 1, PLACES[i - 1].waves));
     }
     for (const i of [...PLACES.keys()]) for (let w = 2; w <= 100; w++) expect(curveAt(i, w)).toBeGreaterThanOrEqual(curveAt(i, w - 1));
+  });
+  it("o golpe dos inimigos sobe a cada onda, e cada local já começa acima de onde o anterior parou", () => {
+    for (let i = 0; i <= PARK; i++) {
+      for (let w = 2; w <= PLACES[i].waves; w++) expect(hitAt(i, w)).toBeGreaterThan(hitAt(i, w - 1));
+      expect(hitAt(i, PLACES[i].waves)).toBeGreaterThan(hitAt(i, 1) * 1.15);
+      if (i) expect(hitAt(i, 1)).toBeGreaterThan(hitAt(i - 1, PLACES[i - 1].waves) * 1.1);
+    }
+    expect(hitAt(ENDLESS, 1)).toBeGreaterThanOrEqual(hitAt(PARK, PLACES[PARK].waves)); expect(hitAt(ENDLESS, LAP * 2)).toBeGreaterThan(hitAt(ENDLESS, LAP) * 10);
   });
   it("a pontuação vai e volta entre número e lugar, e quem está mais longe sempre vale mais", () => {
     for (const [place, wave] of [[0, 1], [0, 200], [1, 1], [3, 130], [8, 300], [PARK, 1], [PARK, 300]]) expect(spotOf(scoreOf(place, wave))).toEqual({ place, wave });
