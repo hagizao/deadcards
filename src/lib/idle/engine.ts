@@ -203,7 +203,7 @@ const casting = (h: Unit) => h.ability < CAST_TICKS || h.ability > cooldown(h) -
 const hpAt = (wave: number) => 1.25 * Math.pow(1.05, depth(wave)) * Math.pow(1.1, Math.max(0, depth(wave) - DEEP));
 const DEEP = 40;
 // na jornada, fora os chefões, que já têm teto de dano, os inimigos ganham vida extra desde Times Square: sem ela, os locais do meio passavam em uma hora. O infinito não precisa: lá vale o DEEP
-const TOUGH = { from: 18, per: 1.02 };
+const TOUGH = { from: 18, per: 1.012 };
 const toughAt = (wave: number) => Math.pow(TOUGH.per, Math.max(0, depth(wave) - TOUGH.from));
 const soulsAt = (wave: number) => Math.pow(1.07, depth(wave));
 
