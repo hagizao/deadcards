@@ -202,6 +202,9 @@ const casting = (h: Unit) => h.ability < CAST_TICKS || h.ability > cooldown(h) -
 // lá pela onda 450 a vida dos inimigos passa a subir mais que a força dos itens: sem isso, quem chegasse lá não caía nunca mais e as almas disparavam
 const hpAt = (wave: number) => 1.25 * Math.pow(1.05, depth(wave)) * Math.pow(1.1, Math.max(0, depth(wave) - DEEP));
 const DEEP = 40;
+// na jornada, fora os chefões, que já têm teto de dano, os inimigos ganham vida extra desde Times Square: sem ela, os locais do meio passavam em uma hora. O infinito não precisa: lá vale o DEEP
+const TOUGH = { from: 18, per: 1.02 };
+const toughAt = (wave: number) => Math.pow(TOUGH.per, Math.max(0, depth(wave) - TOUGH.from));
 const soulsAt = (wave: number) => Math.pow(1.07, depth(wave));
 
 /** A onda que conta para o cenário. No infinito, andando depois do chefão o time já está no lugar seguinte. */
@@ -306,7 +309,7 @@ const enemies = (sim: Sim) => sim.units.filter((u) => u.side === "enemy" && !u.d
 
 type FoeBase = { hp: number; atk: number; every: number; range: number; melee?: boolean; speed: number; skill?: FoeSkill };
 function addFoe(sim: Sim, kind: string, base: FoeBase, tier: Tier, i: number, boss = false): Unit {
-  const maxHp = Math.round(base.hp * hpAt(sim.curve));
+  const maxHp = Math.round(base.hp * hpAt(sim.curve) * (isBig(kind) || sim.place === ENDLESS ? 1 : toughAt(sim.curve)));
   const u: Unit = {
     ...blank, side: "enemy", kind, boss, tier, id: sim.nextId++, x: FIELD + 14 + i * 20, home: 0, row: boss ? 1 : (Math.round(i) * 2 + sim.wave) % 3,
     hp: maxHp, maxHp, atk: base.atk * hitAt(sim.place, sim.wave), every: base.every, cd: randInt(sim.rng, 2, 8), range: base.range, melee: !!base.melee, speed: base.speed,
@@ -342,7 +345,7 @@ const VISIT = 0.12;
 /** Quanto a vida do chefão do local cresce além da curva: nas ondas altas o dano dos heróis dispara, e ele cairia antes de usar um golpe. */
 const longer = (curve: number) => Math.min(8, Math.exp(Math.max(0, curve - 200) / 100));
 /** Com o chefão do local em cena ninguém cai de uma vez: a parte da vida que ele pode perder por décimo de segundo, quanto disso acumula, e quanto do limite de um golpe vale contra os heróis, porque quase todo golpe dele pega vários. */
-const DUEL = { drain: 0.005, burst: 0.05, hit: 0.8, /** Em décimos de segundo: passado isto ele se enfurece, para a luta sempre acabar. */ rage: 60 * TICKS_PER_SECOND };
+const DUEL = { atk: 0.75, drain: 0.005, burst: 0.05, hit: 0.8, /** Em décimos de segundo: passado isto ele se enfurece, para a luta sempre acabar. */ rage: 60 * TICKS_PER_SECOND };
 const rageOf = (sim: Sim, from: number) => 1 + Math.max(0, sim.fightTicks - from) / 60;
 const isChief = (u: Unit) => u.boss && bossRank(u) === "big";
 const dueling = (sim: Sim) => enemies(sim).some(isChief);
@@ -355,7 +358,7 @@ function spawnBoss(sim: Sim) {
     const n = sim.wave / BOSS_EVERY, last = sim.wave >= waves, kind = !big ? "troubadour" : bigBoss(sim.place, sim.wave), plan = BOSS_PLAN[kind];
     // a cada volta ele vem mais forte e sabe mais um golpe; no fim do local, vem inteiro
     const might = !big ? 1 : last || whole || sim.place === PARK ? 1.6 : 0.9 + (0.5 * n * BOSS_EVERY) / waves;
-    u = addFoe(sim, kind, { ...plan, hp: plan.hp * might * (big ? longer(sim.curve) : 1) }, 3, 0, true);
+    u = addFoe(sim, kind, { ...plan, hp: plan.hp * might * (big ? longer(sim.curve) : 1), atk: plan.atk * (big ? DUEL.atk * Math.sqrt(might / 1.6) : 1) }, 3, 0, true);
     u.knows = !big || last || hunt || whole || sim.place === PARK ? plan.moves.length : Math.min(plan.moves.length, n);
     if (plan.shield) u.maxShield = u.shield = Math.round(u.maxHp * plan.shield);
   } else {

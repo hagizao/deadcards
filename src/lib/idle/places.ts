@@ -10,20 +10,20 @@ export type SceneKey = (typeof SCENES)[number];
 
 export type Place = { scene: SceneKey; /** Ondas até o chefão final. */ waves: number; boss: BossKey; from: number; to: number; /** Quanto tira um golpe do inimigo menor, na primeira e na última onda. */ hit: readonly [number, number]; /** O conjunto que mais cai ali. */ set: SetKey; /** Chefão da semana: não faz parte da jornada. */ hunt?: true; /** O infinito: troca de cenário a cada chefão. */ endless?: true };
 export const PLACES: readonly Place[] = [
-  { scene: "sewer", waves: 200, boss: "midboss", from: 1, to: 200, hit: [9, 85], set: "rats" },
-  { scene: "square", waves: 200, boss: "walker", from: 140, to: 370, hit: [110, 450], set: "baxter" },
-  { scene: "station", waves: 200, boss: "gator", from: 290, to: 455, hit: [600, 1400], set: "rats" },
-  { scene: "theater", waves: 200, boss: "cooke", from: 385, to: 540, hit: [1800, 4000], set: "coven" },
-  { scene: "chinatown", waves: 200, boss: "dragon", from: 480, to: 640, hit: [5000, 11000], set: "baxter" },
-  { scene: "lot", waves: 300, boss: "jersey", from: 570, to: 725, hit: [13000, 22000], set: "coven" },
-  { scene: "avenue", waves: 300, boss: "pardoner", from: 660, to: 805, hit: [27000, 38000], set: "baxter" },
-  { scene: "docks", waves: 300, boss: "adversary", from: 745, to: 870, hit: [45000, 60000], set: "rats" },
-  { scene: "cemetery", waves: 300, boss: "lich", from: 815, to: 930, hit: [70000, 85000], set: "coven" },
-  { scene: "park", waves: 300, boss: "king", from: 870, to: 1020, hit: [95000, 130000], set: "baxter" },
+  { scene: "sewer", waves: 200, boss: "midboss", from: 1, to: 200, hit: [14, 85], set: "rats" },
+  { scene: "square", waves: 200, boss: "walker", from: 140, to: 370, hit: [94, 520], set: "baxter" },
+  { scene: "station", waves: 200, boss: "gator", from: 290, to: 455, hit: [575, 1650], set: "rats" },
+  { scene: "theater", waves: 200, boss: "cooke", from: 385, to: 540, hit: [1820, 4600], set: "coven" },
+  { scene: "chinatown", waves: 200, boss: "dragon", from: 480, to: 640, hit: [5100, 11500], set: "baxter" },
+  { scene: "lot", waves: 300, boss: "jersey", from: 570, to: 725, hit: [12700, 22500], set: "coven" },
+  { scene: "avenue", waves: 300, boss: "pardoner", from: 660, to: 805, hit: [25000, 36500], set: "baxter" },
+  { scene: "docks", waves: 300, boss: "adversary", from: 745, to: 870, hit: [40500, 62000], set: "rats" },
+  { scene: "cemetery", waves: 300, boss: "lich", from: 815, to: 930, hit: [69000, 112000], set: "coven" },
+  { scene: "park", waves: 300, boss: "king", from: 870, to: 1020, hit: [124000, 215000], set: "baxter" },
   { scene: "park", waves: 100, boss: "king", from: 800, to: 930, hit: [80000, 130000], set: "rats", hunt: true },
   { scene: "park", waves: 100, boss: "mother", from: 800, to: 930, hit: [80000, 130000], set: "coven", hunt: true },
   // o infinito é para quem já venceu tudo: começa na força da onda 250 da noite do Maelstrom e, na onda 100, já passou do fim dela
-  { scene: "sewer", waves: Infinity, boss: "midboss", from: 995, to: 1245, hit: [135000, 4500000], set: "rats", endless: true },
+  { scene: "sewer", waves: Infinity, boss: "midboss", from: 995, to: 1245, hit: [300000, 6500000], set: "rats", endless: true },
 ];
 /** O último local: a noite do Maelstrom. */
 export const PARK = 9;
