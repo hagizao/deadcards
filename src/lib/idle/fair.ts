@@ -58,7 +58,7 @@ export const PURSE = {
   xp: [1.7, 20], waves: [10, 40], rank: [10, 40], /** Em minutos de luta de quem tem o recorde da pessoa. */ souls: [1, 8],
   items: [5.5, 40], /** Itens Ascendant. */ fine: [0.8, 14], /** Itens e cosméticos lendários achados na luta ou no baú. */ legend: [0.0015, 2.3], /** Estilhaços da sorte no desmanche. */ shards: [0.0006, 2],
   iron: [40, 500], looks: [0.25, 14], flair: [0.1, 8], /** Minutos do Baú de Aventura. */ chest: [1, CHEST_FULL],
-  kills: [160, 1500], bosses: [1.3, 25], drops: [5.5, 60], chests: [0.03, 6], contracts: [0.0025, 5], hunts: [0.05, 3],
+  kills: [160, 1500], bosses: [1.3, 25], drops: [5.5, 60], chests: [0.03, 6], /** Cabe quem cumpre os três de um dia e, virada a meia-noite, os três do outro. */ contracts: [0.0025, 7], hunts: [0.05, 3],
 } as const satisfies Record<string, readonly [perMinute: number, kept: number]>;
 type Coin = keyof typeof PURSE;
 export type Purse = Record<Coin, number>;

@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import { createSim, step } from "../src/lib/idle/engine";
 import { PURSE, cleanSave, judge, needed, readPurse, soulsMax, type Purse } from "../src/lib/idle/fair";
 import { FORGE } from "../src/lib/idle/forge";
-import { CHEST_FULL, weekOf } from "../src/lib/idle/goals";
+import { CHEST_FULL, contractsOf, weekOf } from "../src/lib/idle/goals";
 import type { Item } from "../src/lib/idle/items";
 import { FINISHED, scoreOf, spotOf } from "../src/lib/idle/places";
-import { claimAll, openChest, settle, tally } from "../src/lib/idle/rewards";
+import { claimAll, openChest, settle, tally, today } from "../src/lib/idle/rewards";
 import { addLook, addLoot, addXp, buildOf, equipBest, growPack, learn, newSave, scrap, storedOf, trainedOf, upgrade, type Save } from "../src/lib/idle/save";
+import { dayOf } from "../src/lib/idle/shop";
 import { TREE } from "../src/lib/idle/tree";
 
 const NOW = Date.UTC(2026, 11, 28, 15), MIN = 60_000, ids = ["a", "b", "c"];
@@ -79,9 +80,19 @@ describe("servidor: quem tenta trapacear", () => {
   });
   it("contrato e conquista já pagos não são pagos de novo", () => {
     const day = Math.floor((NOW - 3 * 3_600_000) / 86_400_000);
-    expect(spam(base, (s, i) => (i % 2 ? { ...s, daily: undefined } : { ...s, daily: { day, count: [0, 0, 0], paid: [0, 1, 2] } })).n).toBeLessThan(4);
+    expect(spam(base, (s, i) => (i % 2 ? { ...s, daily: undefined } : { ...s, daily: { day, count: [0, 0, 0], paid: [0, 1, 2] } })).n).toBeLessThan(5);
     const marked = { ...base, marks: { wave: 3 } };
     expect(judge(marked, { ...marked, marks: {} }, 5, NOW)).toBe("marks");
+  });
+  it("os contratos de um dia e, virada a meia-noite, os do outro passam juntos, e o que sobra disso não", () => {
+    const night = NOW + 12 * 60 * MIN - 5 * MIN, dawn = night + 10 * MIN;
+    const done = (s: Save, now: number): Save => ({ ...s, daily: { day: dayOf(now), count: contractsOf(dayOf(now)).map((c) => c.goal), paid: [] } });
+    expect(dayOf(dawn)).toBe(dayOf(night) + 1);
+    const late = done(base, night), paid = claimAll(late, night), first = judge(late, paid, 1, night, false, readPurse(null));
+    const early = done(today(paid, dawn), dawn), next = claimAll(early, dawn), second = judge(early, next, 10, dawn, false, first as Purse);
+    expect(next.life?.contracts).toBe(6);
+    expect([typeof first, typeof second]).toEqual(["object", "object"]);
+    expect(judge(next, { ...next, life: { ...next.life, contracts: 8 } }, 1, dawn, false, second as Purse)).toBe("life");
   });
   it("item raro não aparece à vontade, e o da forja pede estilhaços e ferro", () => {
     const item = (uid: number, rarity: Item["rarity"]): Item => ({ uid, def: "rats:weapon", rarity, wave: 50, lvl: 0 });
