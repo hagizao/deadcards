@@ -40,11 +40,6 @@ export const vaultOf = (s: Save): Item[] => s.vault ?? [];
 /** Tudo o que está guardado, fora o que o time veste. */
 export const storedOf = (s: Save): Item[] => [...vaultOf(s), ...s.bag];
 const KEY = "cardslock-idle-1";
-/**
- * A temporada do jogo. Subir este número zera o progresso de todo mundo de uma vez: save sem ele, ou com outro, é lido como novo no
- * navegador, na conta, no perfil e no ranking. As cartas da coleção não moram aqui e não mudam.
- */
-export const ERA = 2;
 
 /** Builds que cada carta guarda. */
 export const BUILDS = 3;
@@ -57,8 +52,6 @@ export type Plan = Partial<Record<Slot, number>>;
 /** Cosméticos e joias que cada vaga vai usar quando a run acabar. */
 export type Outfit = { worn: Look[]; adorn: Worn[] };
 export type Save = {
-  /** A temporada em que este progresso nasceu. */
-  era: number;
   /** Uma carta e um equipamento por vaga: trocar o herói não mexe no equipamento da vaga. */
   team: string[]; gear: Gear[]; bag: Item[]; souls: number; /** A maior onda da curva de dificuldade já alcançada: dá a força da loja, da forja e do baú. */ best: number; uid: number;
   /** Onde a jornada chegou (places.ts, `scoreOf`), o local escolhido para começar (sem ele, o mais longe) e se repete o local em vez de seguir viagem. */
@@ -100,7 +93,7 @@ export type Save = {
   chest?: Chest; daily?: Daily; life?: Life; /** Degraus já recebidos de cada conquista. */ marks?: Partial<Record<Mark, number>>; /** Melhor onda da semana, para o ranking. */ week?: Week;
 };
 
-export const newSave = (): Save => ({ era: ERA, team: [], gear: [{}, {}, {}], bag: [], souls: 0, best: 0, uid: 1, pack: 1 });
+export const newSave = (): Save => ({ team: [], gear: [{}, {}, {}], bag: [], souls: 0, best: 0, uid: 1, pack: 1 });
 
 /** Cartas com nível guardado: folga sobre o total que o site tem. */
 const CARDS_MAX = 2000;
@@ -113,7 +106,7 @@ export function parseSave(raw: string | null): Save {
   try {
     const s = JSON.parse(raw ?? "") as Save;
     const items = [...s.bag, ...(Array.isArray(s.vault) ? s.vault : []), ...s.gear.flatMap((g) => Object.values(g) as Item[])];
-    const ok = s.era === ERA && s.gear.length === TEAM_SIZE && Array.isArray(s.team) && [s.souls, s.best, s.uid].every(Number.isFinite) && items.every((i) => DEFS.has(i.def) && Number.isFinite(itemPower(i)));
+    const ok = s.gear.length === TEAM_SIZE && Array.isArray(s.team) && [s.souls, s.best, s.uid].every(Number.isFinite) && items.every((i) => DEFS.has(i.def) && Number.isFinite(itemPower(i)));
     if (!ok) return newSave();
     const f = s.formation, fine = f && FORMATIONS.includes(f.key) && (!f.order || (Array.isArray(f.order) && [...f.order].sort().join() === "0,1,2"));
     const looks = Array.isArray(s.looks) ? s.looks.filter((k) => cosmetic(k)) : [];
@@ -145,15 +138,11 @@ export function parseSave(raw: string | null): Save {
     return { ...whole, front: cleanFront(whole) };
   } catch { return newSave(); }
 }
-/** Havia neste navegador um progresso de outra temporada? É para avisar a pessoa, uma vez, que o jogo recomeçou. */
-export function wiped(): boolean {
-  try { const s = JSON.parse(localStorage.getItem(KEY) ?? "null") as Partial<Save> | null; return !!s && s.era !== ERA && (s.best ?? 0) > 0; } catch { return false; }
-}
 export const loadSave = () => { try { return parseSave(localStorage.getItem(KEY)); } catch { return newSave(); } };
 export const storeSave = (s: Save) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* sem storage: vale só até fechar */ } };
 
 // a luta em andamento fica separada do progresso: se não servir mais, só ela se perde
-const RUN_KEY = `cardslock-idle-run-${ERA}`;
+const RUN_KEY = "cardslock-idle-run-1";
 export const loadRun = <T>(): T | null => { try { return JSON.parse(localStorage.getItem(RUN_KEY) ?? "null") as T | null; } catch { return null; } };
 export const storeRun = (run: unknown) => { try { if (run) localStorage.setItem(RUN_KEY, JSON.stringify(run)); else localStorage.removeItem(RUN_KEY); } catch { /* sem storage: vale só até fechar */ } };
 

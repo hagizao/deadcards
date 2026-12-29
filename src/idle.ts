@@ -1,5 +1,5 @@
 import { currentUser } from "./auth";
-import { PURSE, RANK_TOP, SAVE_MAX, SPAN, cleanSave, headStart, judge, rankWeek, readPurse, type IdleGet, type IdlePut, type Ranking } from "./lib/idle/fair";
+import { PURSE, RANK_TOP, SAVE_MAX, SPAN, cleanSave, headStart, judge, readPurse, type IdleGet, type IdlePut, type Ranking } from "./lib/idle/fair";
 import { weekOf } from "./lib/idle/goals";
 import { LIVE_MAX, WIDGET_PATH, cleanLive, type Live, type WidgetGet } from "./lib/idle/live";
 import { newSave, parseSave } from "./lib/idle/save";
@@ -43,7 +43,7 @@ export async function idle(env: Env, request: Request): Promise<Response> {
   if (typeof purse === "string") return bad("ganho maior que o tempo jogado", 422, purse);
 
   // a semana entra no ranking aos poucos: nunca mais do que dá para subir desde a última gravação, contando do começo do local mais longe que já estava aberto
-  const week = weekOf(now), stored = rankWeek(now), from = headStart(before), was = await env.DB.prepare("SELECT wave FROM idle_weeks WHERE week = ? AND user_id = ?").bind(stored, user.id).first<number>("wave") ?? 0;
+  const week = weekOf(now), from = headStart(before), was = await env.DB.prepare("SELECT wave FROM idle_weeks WHERE week = ? AND user_id = ?").bind(week, user.id).first<number>("wave") ?? 0;
   const climb = readPurse(row?.purse_json).rank + (start ? 0 : minutes * PURSE.rank[0]), reach = Math.max(was, from), wave = save.week?.id === week ? Math.min(save.week.best, Math.floor(reach + climb)) : 0;
   purse.rank = Math.min(PURSE.rank[1], climb - Math.max(0, wave - reach));
 
@@ -52,7 +52,7 @@ export async function idle(env: Env, request: Request): Promise<Response> {
     ? await env.DB.prepare("UPDATE idle_saves SET save_json = ?, rev = ?, updated_at = ?, purse_json = ? WHERE user_id = ? AND rev = ?").bind(JSON.stringify(save), rev, now, JSON.stringify(purse), user.id, row.rev).run()
     : await env.DB.prepare("INSERT INTO idle_saves (user_id, save_json, rev, updated_at, purse_json) VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id) DO NOTHING").bind(user.id, JSON.stringify(save), rev, now, JSON.stringify(purse)).run();
   if (!done.meta.changes) return bad("o jogo foi salvo em outro lugar", 409, "stale");
-  if (wave > was) await env.DB.prepare("INSERT INTO idle_weeks (week, user_id, wave, at) VALUES (?, ?, ?, ?) ON CONFLICT(week, user_id) DO UPDATE SET wave = excluded.wave, at = excluded.at WHERE excluded.wave > wave").bind(stored, user.id, wave, now).run();
+  if (wave > was) await env.DB.prepare("INSERT INTO idle_weeks (week, user_id, wave, at) VALUES (?, ?, ?, ?) ON CONFLICT(week, user_id) DO UPDATE SET wave = excluded.wave, at = excluded.at WHERE excluded.wave > wave").bind(week, user.id, wave, now).run();
   return json({ ok: true });
 }
 
@@ -62,7 +62,7 @@ const shown = (name: string, handle: string | null) => { const [first, ...rest] 
 /** Os dez melhores da semana e, embaixo, a posição de quem está olhando. Aberto também para visitante. */
 export async function idleRanking(env: Env, request: Request): Promise<Response> {
   if (request.method !== "GET") return bad("método não aceito", 405, "method");
-  const user = await currentUser(env, request), week = rankWeek(Date.now());
+  const user = await currentUser(env, request), week = weekOf(Date.now());
   type Line = { user_id: string; name: string; handle: string | null; image: string | null; wave: number; at: number };
   const line = `SELECT w.user_id, u.name, h.handle, u.image, w.wave, w.at FROM idle_weeks w JOIN "user" u ON u.id = w.user_id LEFT JOIN profile_handles h ON h.user_id = w.user_id WHERE w.week = ?1`;
   const { results } = await env.DB.prepare(`${line} ORDER BY w.wave DESC, w.at, w.user_id LIMIT ?2`).bind(week, RANK_TOP).all<Line>();
@@ -75,7 +75,7 @@ export async function idleRanking(env: Env, request: Request): Promise<Response>
       me = { place: ahead + 1, name: shown(own.name, own.handle), image: own.image, wave: own.wave };
     }
   }
-  return json({ week: weekOf(Date.now()), top: results.map((r) => ({ name: shown(r.name, r.handle), image: r.image, wave: r.wave, me: r.user_id === user?.id })), me } satisfies Ranking);
+  return json({ week, top: results.map((r) => ({ name: shown(r.name, r.handle), image: r.image, wave: r.wave, me: r.user_id === user?.id })), me } satisfies Ranking);
 }
 
 /**

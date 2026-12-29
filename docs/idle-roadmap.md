@@ -8,7 +8,6 @@ Tempos medidos em 2026-12-29, depois do dano novo, com 8 simulações de 200 h: 
 
 - **Dano dos inimigos:** cada local tem a sua faixa, `hit` em `places.ts`: quanto tira o inimigo menor na primeira e na última onda. Vai de 9 a 85 no primeiro local e de 95 mil a 130 mil no último. Todo local começa pelo menos 10% acima de onde o anterior parou. O tier 2 bate 1,7 vez isso, o tier 3 bate 3 vezes, e capitães e chefões, de 3,5 para cima.
 - **Primeira run emprestada:** quem chega joga a primeira run com as cartas do time de saída. Depois dela só luta carta da coleção, e a run só começa com três jogadores diferentes (`loan.ts`).
-- **Temporada:** `ERA`, em `save.ts`, marca cada progresso. Subir o número zera o jogo de todos junto com o deploy (save, perfil e ranking), sem migration e sem tocar na coleção.
 
 | Nº | Local | Ondas | Trecho da curva | Aberto em (times equilibrados, simulados) |
 | --- | --- | --- | --- | --- |

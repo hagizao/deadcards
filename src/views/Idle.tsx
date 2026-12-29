@@ -46,7 +46,7 @@ import { setPrefs, usePrefs } from "../lib/idle/prefs";
 import { short } from "../lib/idle/render";
 import { levelOf, levelShare, pointsAt } from "../lib/idle/level";
 import { FORGE } from "../lib/idle/forge";
-import { equipBest, loadSave, trainedOf, wiped } from "../lib/idle/save";
+import { equipBest, loadSave, trainedOf } from "../lib/idle/save";
 import { seatIn } from "../lib/idle/swap";
 import { Sync } from "../lib/idle/sync";
 import { spent } from "../lib/idle/tree";
@@ -66,8 +66,6 @@ export function Idle({ onOpenCard, onProfile }: { onOpenCard: (id: string) => vo
   const t = useT(IDLE);
   const locale = useLocale(), loan = useT(LOAN);
   const { players, me } = useData(), { owned, failed } = useMyCards();
-  // lido antes de o jogo gravar o progresso novo por cima do antigo
-  const [wipe, setWipe] = useState(wiped);
   const [game] = useState(() => new Game(loadSave()));
   const [sync] = useState(() => new Sync(game));
   useEffect(() => { sync.start(); return () => sync.stop(); }, [sync]);
@@ -284,7 +282,7 @@ export function Idle({ onOpenCard, onProfile }: { onOpenCard: (id: string) => vo
 
       {drawer === "team" && <WoodDialog wide title={t.team} aside={<Purse view={view} />} onClose={() => setDrawer(null)}>{kit(true)}</WoodDialog>}
       {open === "settings" && <Settings link={cast} guest={guest} game={game} full={!!full} onFull={full ? leaveFull : goFull} onReset={() => game.restart()} onTraining={() => setTraining(true)} onClose={() => setOpen(null)} />}
-      {(fresh || training) && !wipe && <Training lent={!!borrowed} heroes={heroes} skins={skins} names={names} home={view.home && !mini.win} onStart={begin} onClose={() => { setPrefs({ taught: true }); setTraining(false); }} />}
+      {(fresh || training) && <Training lent={!!borrowed} heroes={heroes} skins={skins} names={names} home={view.home && !mini.win} onStart={begin} onClose={() => { setPrefs({ taught: true }); setTraining(false); }} />}
       {open === "tree" && <TreeDialog game={game} view={view} heroes={heroes} skins={skins} hero={picked.hero} onHero={(hero) => setPicked((p) => ({ ...p, hero }))} onClose={() => setOpen(null)} />}
       {open === "shop" && <ShopDialog game={game} view={view} onClose={() => setOpen(null)} />}
       {open === "forge" && <ForgeDialog game={game} view={view} onClose={() => setOpen(null)} />}
@@ -313,11 +311,6 @@ export function Idle({ onOpenCard, onProfile }: { onOpenCard: (id: string) => vo
       )}
 
       {open === "loan" && <LoanDialog cards={cards} skins={skins} players={players} owned={mine} guest={!me} onSwap={setSwapping} onReady={() => setOpen("map")} onClose={() => setOpen((o) => (o === "loan" ? null : o))} />}
-      {wipe && (
-        <PixelDialog title={loan.wiped} onClose={() => setWipe(false)}>
-          {(close) => <div className="flex flex-col items-start gap-5"><p className="text-pretty">{loan.wipedText}</p><p className="text-pretty text-px-gold">{loan.kept}</p><PixelButton gold className="px-5" onClick={close}>{loan.ok}</PixelButton></div>}
-        </PixelDialog>
-      )}
       {swapping !== null && camp && (
         <SwapDialog seat={swapping} info={heroes[swapping]} leaver={cards[swapping]} players={players} owned={owned} guest={guest} team={team} starters={save.best ? NONE : starters} save={save} onClose={() => setSwapping(null)}
           onPick={(id) => { game.edit((s) => ({ ...s, team: seatIn(team, swapping, id) })); setSwapping(null); }} />

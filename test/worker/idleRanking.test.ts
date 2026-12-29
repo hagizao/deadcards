@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { SELF } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import { login } from "../helpers/fixtures";
-import { IDLE_PATH, RANK_PATH, rankWeek, type Ranking } from "../../src/lib/idle/fair";
+import { IDLE_PATH, RANK_PATH, type Ranking } from "../../src/lib/idle/fair";
 import { weekOf } from "../../src/lib/idle/goals";
 import { FINISHED, scoreOf } from "../../src/lib/idle/places";
 import { newSave } from "../../src/lib/idle/save";
@@ -14,7 +14,7 @@ const week = () => weekOf(Date.now());
 const strong = { team: ["a", "b", "c"], uid: 100, cards: Object.fromEntries(["a", "b", "c"].map((id) => [id, { xp: 3000, tree: [] }])) };
 const put = (cookie: string, best: number, base: string | null, rev: string, id = week()) =>
   SELF.fetch(`http://test${IDLE_PATH}`, { method: "PUT", headers: headers(cookie), body: JSON.stringify({ save: { ...newSave(), ...strong, best, week: { id, best } }, base, rev }) });
-const wave = (userId: string) => env.DB.prepare("SELECT wave FROM idle_weeks WHERE user_id = ? AND week = ?").bind(userId, rankWeek(Date.now())).first<number>("wave");
+const wave = (userId: string) => env.DB.prepare("SELECT wave FROM idle_weeks WHERE user_id = ? AND week = ?").bind(userId, week()).first<number>("wave");
 
 const gear = [0, 1, 2].map((i) => Object.fromEntries(["weapon", "head", "chest", "boots"].map((k, j) => [k, { uid: i * 9 + j + 1, def: `rats:${k}`, rarity: "ascendant", wave: 1000, lvl: 60 }])));
 
@@ -59,15 +59,9 @@ describe("Cards Game: ranking da semana", () => {
     expect(await wave(userId)).toBe(FINISHED + 12);
   });
 
-  it("onda gravada antes de o jogo recomeçar para todos não aparece", async () => {
-    const { userId, cookie } = await login("antigo");
-    await env.DB.prepare("INSERT INTO idle_weeks (week, user_id, wave, at) VALUES (?, ?, 900, 1)").bind(week(), userId).run();
-    expect(await rank(cookie)).toMatchObject({ week: week(), top: [], me: null });
-  });
-
   it("mostra os dez primeiros e a posição de quem ficou de fora, sem sobrenome", async () => {
     const people = await Promise.all(Array.from({ length: 12 }, (_, i) => login(`rank${i}`)));
-    for (const [i, p] of people.entries()) await env.DB.prepare("INSERT INTO idle_weeks (week, user_id, wave, at) VALUES (?, ?, ?, ?)").bind(rankWeek(Date.now()), p.userId, i < 2 ? 100 : 100 - i, i).run();
+    for (const [i, p] of people.entries()) await env.DB.prepare("INSERT INTO idle_weeks (week, user_id, wave, at) VALUES (?, ?, ?, ?)").bind(week(), p.userId, i < 2 ? 100 : 100 - i, i).run();
     await env.DB.prepare('UPDATE "user" SET name = ? WHERE id = ?').bind("Maria Clara Souza", people[0].userId).run();
     const last = await rank(people[11].cookie);
     expect(last.top).toHaveLength(10);
