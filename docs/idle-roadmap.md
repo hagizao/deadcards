@@ -4,25 +4,27 @@ Escrito em 2026-12-27. As cinco etapas e a versão 1.0 foram construídas até 2
 
 ## Como ficou
 
-Tempos medidos em 2026-12-29, depois do dano novo, com 8 simulações de 200 h: 4 times, itens, melhorias, árvore por função, joias da loja, forja, baú e contratos. As tabelas de times e do infinito, mais abaixo, são de antes dele.
+Tempos medidos em 2026-12-29, depois do equilíbrio geral, em horas de luta: 6 simulações de 200 h de um jogador sem erros, com Frontline, Carry e Suporte de carta mediana, itens, melhorias, árvore, joias, forja, baú, contratos e recomeços. Gente de verdade vai mais devagar.
 
-- **Dano dos inimigos:** cada local tem a sua faixa, `hit` em `places.ts`: quanto tira o inimigo menor na primeira e na última onda. Vai de 9 a 85 no primeiro local e de 95 mil a 130 mil no último. Todo local começa pelo menos 10% acima de onde o anterior parou. O tier 2 bate 1,7 vez isso, o tier 3 bate 3 vezes, e capitães e chefões, de 3,5 para cima.
+- **Dano dos inimigos:** cada local tem a sua faixa, `hit` em `places.ts`: quanto tira o inimigo menor na primeira e na última onda. Vai de 14 a 85 no primeiro local e de 124 mil a 215 mil no último. Todo local começa 10% acima de onde o anterior parou, sem salto maior que isso. O tier 2 bate 1,7 vez isso, o tier 3 bate 3 vezes, e capitães e chefões, de 3,5 para cima.
+- **Quem segura a frente:** na primeira linha, a Frontline leva 55% menos dano e o Flex, 40% (`AID.hold`). Antes, pôr a Frontline na frente era a pior ordem do time.
+- **Chefões de local:** batem 60% do que batiam na primeira aparição e 75% na última.
 - **Cartas emprestadas:** até a coleção ter três jogadores diferentes, cartas sorteadas completam o time. O sorteio sai uma vez e fica no save (`loan`), entre as cartas principais: uma da frente, uma de dano e uma de suporte. Quem já jogava com o time de saída fica com as cartas que têm nível. Com três jogadores, só luta carta da coleção (`loan.ts`).
 
-| Nº | Local | Ondas | Trecho da curva | Aberto em (times equilibrados, simulados) |
+| Nº | Local | Ondas | Trecho da curva | Aberto em (time equilibrado, simulado) |
 | --- | --- | --- | --- | --- |
 | 1 | Esgoto da Broadway | 200 | 1 a 200 | início |
-| 2 | Times Square | 200 | 140 a 370 | 3 a 6 h |
-| 3 | Estação de trem | 200 | 290 a 455 | 12 a 19 h |
-| 4 | Teatro | 200 | 385 a 540 | 18 a 26 h |
-| 5 | Chinatown | 200 | 480 a 640 | 22 a 35 h |
-| 6 | Haunted Lot | 300 | 570 a 725 | 38 a 78 h |
-| 7 | Avenida do Oracle | 300 | 660 a 805 | 51 a 93 h |
-| 8 | Docas | 300 | 745 a 870 | 73 a 120 h |
-| 9 | Cemitério | 300 | 815 a 930 | 100 a 173 h |
-| 10 | Central Park | 300 | 870 a 1020 | a partir de 128 h; 6 de 8 não abriram em 200 h |
+| 2 | Times Square | 200 | 140 a 370 | 1 a 3 h |
+| 3 | Estação de trem | 200 | 290 a 455 | 4 a 8 h |
+| 4 | Teatro | 200 | 385 a 540 | 6 a 10 h |
+| 5 | Chinatown | 200 | 480 a 640 | 7 a 12 h |
+| 6 | Haunted Lot | 300 | 570 a 725 | 9 a 17 h |
+| 7 | Avenida do Oracle | 300 | 660 a 805 | 12 a 26 h |
+| 8 | Docas | 300 | 745 a 870 | 18 a 34 h |
+| 9 | Cemitério | 300 | 815 a 930 | 27 a 48 h |
+| 10 | Central Park | 300 | 870 a 1020 | 38 a 69 h |
 
-- **Chefão da semana:** curva de 800 a 930, aberto para todos desde a primeira run. Quem está no começo cai nas primeiras ondas; na simulação, a primeira vitória vem entre 170 e 180 h. Almas, experiência e itens lá valem no máximo o que a pessoa já alcançou na jornada, para não virar atalho.
+- **Chefão da semana:** curva de 800 a 930, aberto para todos desde a primeira run. Quem está no começo cai nas primeiras ondas; na simulação, a primeira vitória vem entre 43 e 61 h. Almas, experiência e itens lá valem no máximo o que a pessoa já alcançou na jornada, para não virar atalho.
 - **Duas vidas:** o Rei Oculto e a Arquimãe têm duas vidas em todo lugar em que aparecem. Quando a primeira acaba, a forma cai, o Patrono se refaz inteiro por 2,6 s sem levar dano e vira a segunda forma, com dois golpes novos (Pulso e Explosão do poço) e o golpe final. Cada vida é menor que a única de antes, então a luta dura quase o mesmo.
 - **Funções:** o time equilibrado é o mais forte. A Frontline aguenta mais, provoca os inimigos e se cura; o Suporte cura o time todo e deixa os outros mais fortes; o Flex cobre a frente quando não há Frontline; o Carry tem o maior dano e a menor vida.
 - **Inimigos com papel:** os de barra laranja caçam a retaguarda, a não ser que alguém os provoque; os de barra verde com uma cruz são curandeiros (16% dos bandos, a partir da onda 20) e dá para interromper a cura. Lobisomem, Ghoul e Spawn do tier 3 e o Simon Pardoner se curam um pouco a cada golpe.
@@ -31,28 +33,24 @@ Tempos medidos em 2026-12-29, depois do dano novo, com 8 simulações de 200 h: 
 
 ### Times na simulação
 
-Horas até abrir o local 10, sem joias nem lendários:
+Horas até abrir cada local, mediana de 2 simulações de 40 h (6 no primeiro time):
 
-| Time | Local 10 |
-| --- | --- |
-| Frontline, Carry e Suporte | 114 a 158 h |
-| Flex, Carry e Suporte | 169 h |
-| Frontline, OffCarry e Suporte | 162 a 202 h |
-| Dois da mesma função | passa de 190 h |
-| Três da mesma função | não chega em 200 h |
+| Time | Local 2 | Local 4 | Local 6 |
+| --- | --- | --- | --- |
+| Frontline, Carry e Suporte | 2 h | 9 h | 14 h |
+| Flex, Carry e Suporte | 3 h | 13 h | 23 h |
+| Frontline e dois Carrys | 3 h | 12 h | 23 h |
+| Duas Frontlines e um Carry | 3 h | 17 h | 22 h ou mais de 40 h |
+| Três Frontlines | 3 h | 19 h | 37 h ou mais de 40 h |
+| Sem Frontline nem Flex | 3 h | 25 h | passa de 40 h |
+| Três Suportes | 9 h | 31 h | 39 h ou mais de 40 h |
+| Três Carrys | 6 h | 36 h ou mais de 40 h | passa de 40 h |
 
 ### Modo infinito
 
 Os dez cenários numa run só, com o chefão do lugar a cada 100 ondas; na onda 1.000 já apareceram os dez. Depois a volta recomeça, com a força ainda subindo, e a Arquimãe divide a vez com o Rei Oculto no décimo lugar. Abre com a jornada inteira vencida: a onda 1 tem a força da onda 250 da Noite do Maelstrom, e na onda 100 já passou do fim dela (curva de 995 a 1.245 em mil ondas). No ranking da semana, fica acima de toda a jornada.
 
-Medido com 6 times simulados, 4 tentativas cada, sem joias, lendários nem recomeços:
-
-| Time | Maior onda no infinito |
-| --- | --- |
-| Ainda no local 9 | 1 a 5 |
-| Na Noite do Maelstrom, sem vencer | 1 a 100 |
-| Acabou de vencer (de 150 a 300 h) | 100 a 200 |
-| Mais de 100 h depois de vencer | 200 a 670 |
+Medido com 10 saves de 150 h da versão 1.26.1, em mais 20 h de luta, a média por run foi de 316 a 911 ondas. Em 200 h desde o começo, o recorde ficou entre 500 e 1.000.
 
 ### Itens melhores mais longe
 
@@ -63,8 +61,9 @@ A chance de um item comum ser de Oracle para cima cresce 6% por local: 4% no pri
 ### Versão 1.0
 
 - **Jornada:** toda run começa escolhendo o local. "Lutar de novo", no resumo, repete o que já estava escolhido, e a miniatura não pergunta.
+- **Níveis:** o 2 sai em 8 minutos, dentro da primeira run, e o 3 em 20. Do 10 em diante nada mudou.
 - **Recomeço:** de graça no nível 99. Antes disso, a partir do 50, custa muitas almas.
-- **Baú de aventura:** oito níveis pagos com almas, cada um com mais chance de item raro.
+- **Baú de aventura:** oito níveis pagos com almas, cada um com mais chance de item raro. Cheio, em 8 horas, vale perto de uma hora de luta.
 - **Perfil:** fundo em tela cheia no lugar do fundo do site, cenários novos, uma moldura por chefão (só o chefão dá, nunca a loja) e cor dos textos.
 - **Treino:** nove passos num palco com cortina, em que a pessoa mexe em cada coisa.
 - **Resgate diário do site:** faltar um dia não zera mais a contagem.
@@ -78,7 +77,7 @@ O navegador é quem luta, então o servidor confere cada gravação (`src/lib/id
 - Progresso trazido do navegador para a conta vale no máximo 36 horas de relógio.
 - O baú conta os minutos pelo relógio do servidor, e o ranking sobe aos poucos.
 
-Os tetos têm folga de propósito. Pouco mais de mil horas simuladas de jogo limpo, com três times de cartas 99 e um de cartas 60, passaram sem nenhuma recusa. O que sobra: quem forja um save com cuidado ainda ganha até o teto, perto do ritmo do time mais forte. Fechar isso pediria rodar a luta no servidor.
+Os tetos têm folga de propósito. Em mais de duas mil horas simuladas de jogo limpo, com cartas de 70 a 99, sobrou um caso de recusa: achar três lendários em poucas horas, sorte que apareceu em duas das simulações. O jogo segue no navegador e a conta volta a gravar em algumas horas. O que sobra: quem forja um save com cuidado ainda ganha até o teto, perto do ritmo do time mais forte. Fechar isso pediria rodar a luta no servidor.
 
 O que segue é a proposta original.
 
@@ -161,7 +160,7 @@ As 9 famílias de hoje vêm todas do Deadlock. Cada local mistura a dele com mai
 ### Regras
 
 - **Força:** cada local é um trecho da curva infinita que já está equilibrada. A onda 1 do local seguinte é mais fraca que o fim do anterior, para a troca não ser um muro.
-- **Ritmo alvo:** local 2 em cerca de 3 h de luta, local 5 em 40 h, local 10 em cerca de 400 h, já contando recomeços.
+- **Ritmo:** o alvo antigo (local 5 em 40 h, local 10 em 400 h) não vale mais. O medido é outro: local 5 em cerca de 10 h e local 10 em cerca de 60 h de um jogador sem erros. Se fica assim ou mais lento é decisão do Victor.
 - **Cenário:** muda a cada 100 ondas (hora do dia ou mais para dentro do lugar).
 - **Itens:** cada local tem um conjunto com mais chance de cair, para existir motivo de voltar.
 - **Fim do local:** o time segue direto para o próximo, sem parar a luta. Quem quiser juntar um conjunto marca "ficar aqui".

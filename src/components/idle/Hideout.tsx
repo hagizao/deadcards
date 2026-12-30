@@ -80,7 +80,7 @@ export function Hideout({ view, skins, heroes, free, full, rank, guest, ready, p
         <h2 className="font-pixel-display text-pixel-title text-dl-text">{goal ? menu.workshop : t.home.title}</h2>
         {goal ? <div><Purse view={view} /></div> : <>
           <p className="flex flex-wrap items-center gap-x-4"><span className="flex items-center gap-2 text-px-soul"><Soul />{save.souls.toLocaleString(locale)}</span><span className="text-px-gold">{save.far ? t.home.record(spotLabel(save.far)) : t.home.noRecord}</span></p>
-          {!!save.far && view.goal && <p className="max-sm:hidden">{t.goal[view.goal.kind](t.waves(view.goal.left))}</p>}
+          {!!save.far && view.goal && <p className="max-sm:hidden">{view.goal.left ? t.goal[view.goal.kind](t.waves(view.goal.left)) : t.goal.here}</p>}
         </>}
       </header>
 

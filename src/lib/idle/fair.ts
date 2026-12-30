@@ -6,7 +6,7 @@ import { FORGE } from "./forge";
 import { jewel } from "./jewels";
 import { jewelSale } from "./save";
 import { PRICE, SHARD_PRICE, dayOf, jewelPrice, stockOf } from "./shop";
-import { ENDLESS, FINISHED, HUNTS, PLACES, curveAt, scoreOf, spotOf, topCurve } from "./places";
+import { ENDLESS, FINISHED, HUNTS, PARK, PLACES, curveAt, scoreOf, spotOf, topCurve } from "./places";
 import { CHEST_EACH, CHEST_FULL, LIFE, MARKS, MARK_STEPS, chestItems, chestSouls, cratePaid, contractPay, contractsOf, hourly, markPay, markReached, weekOf } from "./goals";
 import { earlyPrice, levelOf, xpAt, RESTART } from "./level";
 import { SEEDS_MAX, TEAM_SIZE, VAULT_MAX, buildOf, newSave, packPaid, packRoom, PACK_MAX, parseSave, storedOf, type Save } from "./save";
@@ -53,13 +53,13 @@ export function cleanSave(raw: unknown): Save | null {
 export const headStart = (s: Save) => ((s.far ?? 0) >= FINISHED ? FINISHED : scoreOf(spotOf(s.far ?? 0).place, 0));
 /**
  * O saldo de cada ganho: quanto entra por minuto de relógio e até quanto sobra guardado de uma gravação para a outra. O ritmo tem folga
- * sobre o time mais forte medido nas simulações (8,6 ondas, 1,43 de experiência, 4,5 itens e 85 abates por minuto).
+ * sobre o time mais forte medido nas simulações (8,6 ondas, 1,43 de experiência, 4,5 itens e, com três de dano entre os ratos da Estação, 110 abates por minuto).
  */
 export const PURSE = {
   xp: [1.7, 20], waves: [10, 40], rank: [10, 40], /** Em minutos de luta de quem tem o recorde da pessoa. */ souls: [1, 8],
   items: [5.5, 40], /** Itens Ascendant. */ fine: [0.8, 14], /** Itens e cosméticos lendários achados na luta ou no baú. */ legend: [0.0015, 2.3], /** Estilhaços da sorte no desmanche. */ shards: [0.0006, 2],
   iron: [40, 500], looks: [0.25, 14], /** Joias achadas na luta. */ gems: [0.12, 8], flair: [0.1, 8], /** Minutos do Baú de Aventura. */ chest: [1, CHEST_FULL],
-  kills: [110, 1500], bosses: [1.3, 25], drops: [5.5, 60], chests: [0.03, 6], contracts: [0.0025, 5], hunts: [0.05, 3],
+  kills: [160, 1500], bosses: [1.3, 25], drops: [5.5, 60], chests: [0.03, 6], /** Cabe quem cumpre os três de um dia e, virada a meia-noite, os três do outro. */ contracts: [0.0025, 7], hunts: [0.05, 3],
 } as const satisfies Record<string, readonly [perMinute: number, kept: number]>;
 type Coin = keyof typeof PURSE;
 export type Purse = Record<Coin, number>;
@@ -76,7 +76,7 @@ export function readPurse(raw: string | null | undefined): Purse {
  */
 export const SPAN = 36 * 60;
 /** Almas por minuto. Crescem com o recorde: um time forte rende até umas quinze vezes a média da onda dele. */
-export const soulsMax = (best: number) => Math.max(1500, (hourly(best) / 60) * 20);
+export const soulsMax = (best: number) => Math.max(1500, (hourly(best) / 60) * 10);
 
 /** Os três builds mais fortes que a pessoa podia montar com o que tem nos dois saves: quem trocou, vendeu ou recomeçou depois do recorde não é acusado. */
 function strongest(a: Save, b: Save): number {
@@ -89,9 +89,11 @@ function strongest(a: Save, b: Save): number {
 }
 /**
  * O time enviado aguentaria esta onda da curva? Nas simulações, com cartas de 70 a 95 e três times, o logaritmo do poder acompanha a onda quase
- * em linha reta, e ninguém chegou com menos que e^(2,2 + 0,013 × onda). Aqui basta um terço disso.
+ * em linha reta: o menor de jogo limpo foi e^(1,87 + 0,013 × onda) na jornada e e^(0,76 + 0,013 × onda) no infinito. Aqui se pede um pouco menos.
+ * As horas param de subir na 1150: dali em diante quem barra é o poder.
  */
-const holds = (a: Save, b: Save, curve: number) => Math.log(strongest(a, b)) >= 1.1 + 0.013 * curve && fought(a, b) >= Math.exp(0.0058 * curve - 0.7) / 5 - 0.15;
+export const needed = (curve: number) => ({ power: (curve > PLACES[PARK].to ? 0.5 : 1.3) + 0.013 * curve, hours: Math.exp(0.0058 * Math.min(curve, 1150) - 0.7) / 5 - 0.15 });
+const holds = (a: Save, b: Save, curve: number) => { const { power, hours } = needed(curve); return Math.log(strongest(a, b)) >= power && fought(a, b) >= hours; };
 /**
  * Horas de luta que as cartas mostram: a experiência é contada em minutos. Quem foi mais rápido nas simulações levou 2 horas até a onda 200 da curva,
  * 10 até a 480, 100 até a 870 e 205 até a 1020; aqui basta um quinto, com dez minutos de folga no começo.
@@ -114,7 +116,7 @@ function prizes(old: Save, next: Save, now: number, /** Minutos que o baú pode 
   if (next.chest && next.chest.n > (old.chest?.n ?? 0)) {
     items = chestItems(Math.max(0, held - next.chest.min));
     // o item também vale o que renderia desmanchado, e a peça rara vale mais
-    souls += chestSouls(items, next.best) + items * hourly(next.best) * 0.15;
+    souls += chestSouls(items, next.best) + items * hourly(next.best) * 0.075;
   }
   const d = next.daily, was = old.daily;
   if (d && d.day <= dayOf(now) + 1 && d.day >= (was?.day ?? 0)) {

@@ -68,7 +68,7 @@ Dez locais em ordem, em `places.ts`. Vencer o chefão da última onda abre o pr�
 | Formação | Linhas |
 | --- | --- |
 | 1-1-1 | Em fila: Frontline, Flex, OffCarry, Carry e Suporte, se ninguém mudar a ordem |
-| 2-1 | Dois na frente, um atrás |
+| 2-1 | Dois na frente, um atrás. Com um Frontline ou Flex na frente, é a que vai mais longe |
 | 1-2 | Um na frente, dois atrás |
 
 **Inimigos**, sorteadas para cada acampamento:

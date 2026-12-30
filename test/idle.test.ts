@@ -22,7 +22,7 @@ import { INKS } from "../src/lib/idle/treeIcons";
 import { JEWELS, JEWEL_SLOTS, type Worn } from "../src/lib/idle/jewels";
 import { PRICE, dayOf, nextStock, stockOf, type Offer } from "../src/lib/idle/shop";
 import { cleanSave, soulsMax, unfair } from "../src/lib/idle/fair";
-import { VAULT_MAX, applyPlan, planBest, storedOf, unlockAll, buy, refusal, shelf, wearJewel, bagRoom, growPack, packCost, forget, learn, trainedOf, addLook, addLoot, equip, equipBest, newSave, parseSave, scrap, unequip, upgrade, wearLook, type Save } from "../src/lib/idle/save";
+import { VAULT_MAX, applyPlan, planBest, storedOf, unlockAll, buy, refusal, shelf, wearJewel, bagRoom, growCrate, growPack, packCost, forget, learn, trainedOf, addLook, addLoot, equip, equipBest, newSave, parseSave, scrap, unequip, upgrade, wearLook, type Save } from "../src/lib/idle/save";
 
 const stats = { MIR: 85, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 };
 const team = (gear: Gear[] = [{}, {}, {}]): HeroBuild[] =>
@@ -462,7 +462,7 @@ describe("jogo idle: inimigos e atributos", () => {
       for (let i = 0; i < 2000 && sim.phase === "fight"; i++) { h.brace = 0; step(sim); const hit = sim.events.splice(0).find((e) => e.t === "damage" && e.side === "hero"); if (hit?.t === "damage") return hit.n / h.maxHp; }
       return 0;
     };
-    expect(worst("Frontline")).toBeCloseTo(0.3, 1);
+    expect(worst("Frontline")).toBeGreaterThan(0.1); expect(worst("Frontline")).toBeLessThan(0.2);
     expect(worst("Carry")).toBeGreaterThan(0.8);
     const sim = createSim(2, team());
     while (sim.phase !== "fight") step(sim);
@@ -541,6 +541,17 @@ describe("jogo idle: relógio", () => {
     for (let i = 0; i < 6 && game.getSim().phase !== "dead"; i++) game.catchUp(8 * 3600);
     return game;
   };
+
+  it("o baú melhora com o time lutando, sem mexer na run", () => {
+    const game = new Game({ ...newSave(), souls: 150_000 });
+    game.setHeroes(team()); game.start();
+    for (let i = 0; i < 100; i++) game.advance(0.1);
+    const { phase, tick } = game.getSim(), { souls } = game.getView().save;
+    expect(phase).not.toBe("dead");
+    game.tidy(growCrate);
+    expect(game.getView().save).toMatchObject({ crate: 1, souls: souls - 150_000 });
+    expect(game.getSim()).toMatchObject({ phase, tick });
+  });
 
   it("depois de cair, o time espera a pessoa mandar ele de volta", () => {
     const game = down();

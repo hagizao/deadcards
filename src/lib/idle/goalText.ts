@@ -2,7 +2,7 @@ import type { Count, Mark } from "./goals";
 
 /** Textos do Baú de Aventura, dos contratos, das conquistas, do ranking, da arrumação da mochila e das builds, nas três línguas. Entram em `IDLE` por text.ts. */
 export type GoalText = {
-  goal: { record: (left: string) => string; boss: (left: string) => string; missed: (left: string) => string };
+  goal: { record: (left: string) => string; boss: (left: string) => string; /** O time está na onda do chefão. */ here: string; missed: (left: string) => string };
   chest: { title: string; short: string; count: (n: number, of: number) => string; next: (time: string) => string; full: string; open: string; what: string; got: string; souls: (n: string) => string; bag: string; /** Melhorias pagas. */ level: (n: number, of: number) => string; rare: (now: string, next?: string) => string; min: (tier: string) => string; grow: (cost: string) => string; top: string };
   goals: { tab: string; ready: (n: number) => string; title: string; today: string; resets: (left: string) => string; tasks: Record<Count, (n: string) => string>; claim: string; claimAll: string; paid: string; marks: string; mark: Record<Mark, (n: string) => string>; done: string; note: string };
   rank: { title: string; short: string; ends: (left: string) => string; you: string; empty: string; out: string; guest: string; failed: string; again: string; loading: string; rule: string; /** Linha de baixo do letreiro, curta. */ board: { guest: string; out: string; at: (place: string) => string } };
@@ -11,7 +11,7 @@ export type GoalText = {
 };
 
 const PT: GoalText = {
-  goal: { record: (l) => `${l} para o recorde`, boss: (l) => `${l} para o chefão`, missed: (l) => `Faltou pouco: ${l} para bater o recorde.` },
+  goal: { record: (l) => `${l} para o recorde`, boss: (l) => `${l} para o chefão`, here: "Chegou ao chefão, falta vencer", missed: (l) => `Faltou pouco: ${l} para bater o recorde.` },
   chest: { title: "Baú de Aventura", short: "Baú", count: (n, of) => `${n}/${of} itens`, next: (m) => `Falta ${m} de site fechado`, full: "Baú cheio", open: "Abrir o baú", what: "Só enche com o site fechado: quando você sai, seus heróis vão buscar itens e almas. Cabem 10 itens, e ele enche em 8 horas. Com o jogo aberto, quem rende é a luta.", got: "O que o time trouxe", souls: (n) => `+${n} almas`, bag: "O que não coube na mochila foi para o inventário.", level: (n, of) => `Nível do baú ${n}/${of}`, rare: (a, b) => `Oracle ou melhor: ${a}${b ? ` → ${b}` : ""}`, min: (x) => `Só sai ${x} para cima`, grow: (c) => `Melhorar por ${c}`, top: "O baú está no nível máximo." },
   goals: {
     tab: "Contratos", ready: (n) => `${n} ${n === 1 ? "pronto" : "prontos"}`, title: "Contratos e conquistas", today: "Contratos de hoje", resets: (l) => `Trocam em ${l}`, claim: "Receber", claimAll: "Receber tudo", paid: "Recebido", marks: "Conquistas", done: "Completa", note: "Contrato pronto e não recebido é pago sozinho quando o dia vira.",
@@ -23,7 +23,7 @@ const PT: GoalText = {
   builds: { title: "Builds guardadas", slot: (n) => `Build ${n}`, empty: "Vazia", save: "Guardar aqui", over: "Trocar pela atual", use: "Usar", useFor: (s) => `Usar por ${s}`, on: "Em uso", hint: "Guarde até três árvores desta carta. Trocar conta como um reset e custa o mesmo.", points: (n) => `${n} ${n === 1 ? "ponto" : "pontos"}` },
 };
 const EN: GoalText = {
-  goal: { record: (l) => `${l} to your best`, boss: (l) => `${l} to the boss`, missed: (l) => `So close: ${l} short of a new best.` },
+  goal: { record: (l) => `${l} to your best`, boss: (l) => `${l} to the boss`, here: "Boss reached, now beat it", missed: (l) => `So close: ${l} short of a new best.` },
   chest: { title: "Adventure Chest", short: "Chest", count: (n, of) => `${n}/${of} items`, next: (m) => `${m} more with the site closed`, full: "Chest full", open: "Open the chest", what: "It only fills while the site is closed: when you leave, your heroes go out for items and souls. It holds 10 items and fills in 8 hours. With the game open, the fight is what pays.", got: "What the team brought", souls: (n) => `+${n} souls`, bag: "Whatever did not fit in the backpack went to the inventory.", level: (n, of) => `Chest level ${n}/${of}`, rare: (a, b) => `Oracle or better: ${a}${b ? ` → ${b}` : ""}`, min: (x) => `Only ${x} and up`, grow: (c) => `Upgrade for ${c}`, top: "The chest is at its top level." },
   goals: {
     tab: "Contracts", ready: (n) => `${n} ready`, title: "Contracts and achievements", today: "Today's contracts", resets: (l) => `New ones in ${l}`, claim: "Claim", claimAll: "Claim all", paid: "Claimed", marks: "Achievements", done: "Complete", note: "A finished contract you did not claim is paid when the day turns.",
@@ -35,7 +35,7 @@ const EN: GoalText = {
   builds: { title: "Saved builds", slot: (n) => `Build ${n}`, empty: "Empty", save: "Save here", over: "Replace with current", use: "Use", useFor: (s) => `Use for ${s}`, on: "In use", hint: "Save up to three trees for this card. Switching counts as a reset and costs the same.", points: (n) => `${n} ${n === 1 ? "point" : "points"}` },
 };
 const ES: GoalText = {
-  goal: { record: (l) => `${l} para el récord`, boss: (l) => `${l} para el jefe`, missed: (l) => `Faltó poco: ${l} para superar el récord.` },
+  goal: { record: (l) => `${l} para el récord`, boss: (l) => `${l} para el jefe`, here: "Llegó al jefe, falta vencerlo", missed: (l) => `Faltó poco: ${l} para superar el récord.` },
   chest: { title: "Cofre de Aventura", short: "Cofre", count: (n, of) => `${n}/${of} objetos`, next: (m) => `Falta ${m} con el sitio cerrado`, full: "Cofre lleno", open: "Abrir el cofre", what: "Solo se llena con el sitio cerrado: cuando sales, tus héroes van a buscar objetos y almas. Caben 10 objetos y se llena en 8 horas. Con el juego abierto, lo que rinde es la pelea.", got: "Lo que trajo el equipo", souls: (n) => `+${n} almas`, bag: "Lo que no cupo en la mochila fue al inventario.", level: (n, of) => `Nivel del cofre ${n}/${of}`, rare: (a, b) => `Oracle o mejor: ${a}${b ? ` → ${b}` : ""}`, min: (x) => `Solo sale ${x} o mejor`, grow: (c) => `Mejorar por ${c}`, top: "El cofre está en el nivel máximo." },
   goals: {
     tab: "Contratos", ready: (n) => `${n} ${n === 1 ? "listo" : "listos"}`, title: "Contratos y logros", today: "Contratos de hoy", resets: (l) => `Cambian en ${l}`, claim: "Recibir", claimAll: "Recibir todo", paid: "Recibido", marks: "Logros", done: "Completo", note: "Un contrato listo sin recibir se paga solo cuando cambia el día.",

@@ -69,7 +69,7 @@ function Crate({ game, view }: { game: Game; view: View }) {
       <div aria-hidden className="flex gap-1.5">{CRATE.slice(1).map((x, i) => <span key={x.price} className={`h-3 w-6 max-sm:w-5 ${i < level ? "bg-px-gold" : "bg-px-rim"}`} />)}</div>
       <p>{c.rare(share(now), next && share(next))}</p>
       {(next ?? now).min > 0 && <p style={{ color: tier.c }}>{c.min(t.tier(tier))}</p>}
-      {cost === null ? <p className="text-px-dim">{c.top}</p> : <PixelButton disabled={view.save.souls < cost || view.paused} onClick={() => { game.edit(growCrate); playSound("cosmetic"); }}><Soul />{c.grow(cost.toLocaleString(locale))}</PixelButton>}
+      {cost === null ? <p className="text-px-dim">{c.top}</p> : <PixelButton disabled={view.save.souls < cost || view.paused} onClick={() => { game.tidy(growCrate); playSound("cosmetic"); }}><Soul />{c.grow(cost.toLocaleString(locale))}</PixelButton>}
     </section>
   );
 }

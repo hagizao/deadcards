@@ -29,7 +29,7 @@ export function Stage({ game, view, skins, names, levels, shares, menu = false, 
   const t = useT(IDLE), trove = useTrove();
   const less = usePrefs().calm, calm = !!useReducedMotion() || less;
   const ref = useRef<HTMLCanvasElement>(null);
-  const { goal: aim } = view, goal = aim && t.goal[aim.kind](t.waves(aim.left));
+  const { goal: aim } = view, goal = aim && (aim.left ? t.goal[aim.kind](t.waves(aim.left)) : t.goal.here);
   const live = useRef({ skins, names, levels, shares, menu, goal });
   useEffect(() => { live.current = { skins, names, levels, shares, menu, goal }; }, [skins, names, levels, shares, menu, goal]);
 

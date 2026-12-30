@@ -2,14 +2,14 @@ import { COSMETICS } from "./cosmetics";
 import { depth, pick, rand, type Rng } from "./items";
 import { JEWELS } from "./jewels";
 import { levelOf } from "./level";
-import { ENDLESS, HUNTS, LEG, PARK, PLACES, endlessScore, scoreOf, spotOf, topCurve } from "./places";
+import { BOSS_EVERY, ENDLESS, HUNTS, LEG, PARK, PLACES, endlessScore, scoreOf, spotOf, topCurve } from "./places";
 import type { Save } from "./save";
 import { dayOf } from "./shop";
 
 /** Motivos para voltar: Baú de Aventura, contratos do dia, conquistas e a semana do ranking. Só dados e contas; quem paga é rewards.ts, e o servidor confere com as mesmas regras. */
 
-/** Almas por hora de luta de quem tem este recorde, medidas nas simulações. Todo prêmio sai daqui, para não ficar velho nem furar a economia. */
-export const hourly = (best: number) => 2000 * Math.pow(1.07, depth(Math.max(1, best)));
+/** A base dos prêmios, em almas, para quem tem este recorde: perto de um terço do que uma hora de luta rende nas simulações. Todo prêmio sai daqui, para não ficar velho nem furar a economia. */
+export const hourly = (best: number) => 4000 * Math.pow(1.07, depth(Math.max(1, best)));
 /** O mesmo, para prêmio: não passa do fim da jornada. No infinito quem paga mais é a luta, senão um contrato chegaria a dezenas de milhões. */
 const given = (best: number) => hourly(Math.min(best, PLACES[PARK].to));
 
@@ -19,8 +19,8 @@ const given = (best: number) => hourly(Math.min(best, PLACES[PARK].to));
 export const CHEST_ITEMS = 10;
 export const CHEST_EACH = 48;
 export const CHEST_FULL = CHEST_ITEMS * CHEST_EACH;
-/** Almas que vêm com cada item, em horas de luta: o baú cheio vale metade do tempo que levou. */
-const CHEST_PAY = 0.4;
+/** Almas que vêm com cada item, na medida de `hourly`: o baú cheio, de 8 horas, vale perto de uma hora de luta. */
+const CHEST_PAY = 0.2;
 /** `min`: minutos de aventura já guardados. `at`: até quando foram contados. `n`: quantas vezes já foi aberto. */
 export type Chest = { min: number; at: number; n: number };
 /** Minutos no baú. Ele só enche com o site fechado: `closed` soma o tempo desde a última conta, e com o jogo aberto vale só o que já estava lá. */
@@ -95,17 +95,13 @@ export function waiting(s: Save, now: number): number {
   return contractsOf(day).filter((c, i) => d && !d.paid.includes(i) && d.count[i] >= c.goal).length + MARKS.filter((k) => markReached(s, k) > (s.marks?.[k] ?? 0)).length;
 }
 
-/** O alvo da run: bater o recorde, se ele está neste local, ou chegar no chefão que fecha o local. `far` é o recorde de quando ela começou: o da jornada ou, no infinito, a maior onda dele. */
+/** O alvo da run: bater o recorde, se ele está neste local, ou chegar no próximo chefão marcado; com `left` 0, a run já está nele. `far` é o recorde de quando ela começou: o da jornada ou, no infinito, a maior onda dele. */
 export type Goal = { kind: "record" | "boss"; left: number; at: number };
 export function nextGoal(far: number, place: number, wave: number): Goal {
-  if (place === ENDLESS) {
-    if (far > 1 && wave <= far) return { kind: "record", left: far + 1 - wave, at: far + 1 };
-    const at = Math.ceil(Math.max(1, wave) / LEG) * LEG;
-    return { kind: "boss", left: at - wave, at };
-  }
-  const { waves, hunt } = PLACES[place], spot = spotOf(far);
+  const { waves, hunt } = PLACES[place], spot = spotOf(far), every = hunt ? waves : place === ENDLESS ? LEG : BOSS_EVERY, at = Math.ceil(Math.max(1, wave) / every) * every;
+  if (place === ENDLESS && far > 1 && wave <= far) return { kind: "record", left: far + 1 - wave, at: far + 1 };
   if (!hunt && spot.place === place && spot.wave > 1 && spot.wave < waves && wave <= spot.wave) return { kind: "record", left: spot.wave + 1 - wave, at: scoreOf(place, spot.wave + 1) };
-  return { kind: "boss", left: waves - wave, at: waves };
+  return { kind: "boss", left: at - wave, at };
 }
 
 // ---------- chefão da semana ----------

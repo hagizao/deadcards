@@ -176,6 +176,7 @@ export const AID = {
   /** Suporte: quanto a mais os companheiros ferem. */ command: 0.5,
   /** Frontline: quanto a menos os companheiros levam, e por quantos décimos o especial dele provoca. */ shelter: 0.45, taunt: 25,
   /** Flex: a proteção menor dele, que só vale sem um Frontline em pé. */ cover: 0.25,
+  /** Quem segura a primeira linha da formação: quanto a menos o golpe tira dele. Sem isto, o tanque rendia mais escondido atrás do Carry. */ hold: { Frontline: 0.55, Flex: 0.4 } as Record<string, number>,
   /** A cada segundo de luta, em parte da vida: o Frontline recupera a dele, e o Suporte a do time inteiro. */ recover: 0.012, tend: 0.008,
 };
 /** Quem uma joia faz o herói procurar: o mais distante, o de mais vida ou o quase caído. */
@@ -363,7 +364,7 @@ const VISIT = 0.12;
 /** Quanto a vida do chefão do local cresce além da curva: nas ondas altas o dano dos heróis dispara, e ele cairia antes de usar um golpe. */
 const longer = (curve: number) => Math.min(8, Math.exp(Math.max(0, curve - 200) / 100));
 /** Com o chefão do local em cena ninguém cai de uma vez: a parte da vida que ele pode perder por décimo de segundo, quanto disso acumula, e quanto do limite de um golpe vale contra os heróis, porque quase todo golpe dele pega vários. */
-const DUEL = { drain: 0.005, burst: 0.05, hit: 0.8, /** Em décimos de segundo: passado isto ele se enfurece, para a luta sempre acabar. */ rage: 60 * TICKS_PER_SECOND };
+const DUEL = { atk: 0.75, drain: 0.005, burst: 0.05, hit: 0.8, /** Em décimos de segundo: passado isto ele se enfurece, para a luta sempre acabar. */ rage: 60 * TICKS_PER_SECOND };
 const rageOf = (sim: Sim, from: number) => 1 + Math.max(0, sim.fightTicks - from) / 60;
 const isChief = (u: Unit) => u.boss && bossRank(u) === "big";
 const dueling = (sim: Sim) => enemies(sim).some(isChief);
@@ -376,7 +377,7 @@ function spawnBoss(sim: Sim) {
     const n = sim.wave / BOSS_EVERY, last = sim.wave >= waves, kind = !big ? "troubadour" : bigBoss(sim.place, sim.wave), plan = BOSS_PLAN[kind];
     // a cada volta ele vem mais forte e sabe mais um golpe; no fim do local, vem inteiro
     const might = !big ? 1 : last || whole || sim.place === PARK ? 1.6 : 0.9 + (0.5 * n * BOSS_EVERY) / waves;
-    u = addFoe(sim, kind, { ...plan, hp: plan.hp * might * (big ? longer(sim.curve) : 1) }, 3, 0, true);
+    u = addFoe(sim, kind, { ...plan, hp: plan.hp * might * (big ? longer(sim.curve) : 1), atk: plan.atk * (big ? DUEL.atk * Math.sqrt(might / 1.6) : 1) }, 3, 0, true);
     u.knows = !big || last || hunt || whole || sim.place === PARK ? plan.moves.length : Math.min(plan.moves.length, n);
     if (plan.shield) u.maxShield = u.shield = Math.round(u.maxHp * plan.shield);
   } else {
@@ -529,6 +530,7 @@ function hurt(sim: Sim, u: Unit, raw: number, crit = false, by?: Unit) {
   if (u.side === "hero") {
     u.hitAt = sim.tick;
     n = Math.min(n, u.maxHp * (ROLES[u.role]?.brunt ?? 0.4) * (dueling(sim) ? DUEL.hit : 1) * rageOf(sim, wrathAt(sim)));
+    if (u.line === 0) n *= 1 - (AID.hold[u.role] ?? 0);
     if (u.role !== "Frontline" && aided(sim, "Frontline")) n *= 1 - AID.shelter;
     // quem luta de perto cobre um pouco os de trás; com um Frontline em pé vale só a proteção dele
     else if (u.role !== "Flex" && aided(sim, "Flex")) n *= 1 - AID.cover;

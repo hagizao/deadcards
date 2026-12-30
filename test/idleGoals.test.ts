@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { cleanSave, judge, unfair, type Purse } from "../src/lib/idle/fair";
 import { CHEST_EACH, CHEST_FULL, CHEST_ITEMS, CONTRACTS, CRATE, CRATE_MAX, cratePrice, chestSouls, contractPay, contractsOf, markPay, nextGoal, waiting, weekEnd, weekOf } from "../src/lib/idle/goals";
 import { rareShare, rarityRank, type Item } from "../src/lib/idle/items";
-import { ENDLESS, PARK } from "../src/lib/idle/places";
+import { ENDLESS, HUNTS, PARK } from "../src/lib/idle/places";
 import { claimAll, claimContract, claimMark, openChest, settle, tally, today } from "../src/lib/idle/rewards";
 import { applyPlan, addLoot, buildCost, equip, growCrate, newSave, planSwap, ruled, saveBuild, scrap, toggleLock, trainedOf, useBuild as applyBuild, type Save } from "../src/lib/idle/save";
 import { dayOf } from "../src/lib/idle/shop";
@@ -74,10 +74,13 @@ describe("contratos e conquistas", () => {
     expect(unfair(s, { ...s, life: { kills: 1e6 } }, 1, NOON)).toBe("life");
     expect(waiting(claimAll(s, NOON), NOON)).toBe(0);
   });
-  it("a próxima meta é o recorde deste local e, passado ele, o chefão que o fecha", () => {
+  it("a próxima meta é o recorde deste local e, passado ele, o próximo chefão marcado", () => {
     expect(nextGoal(40, 0, 35)).toEqual({ kind: "record", left: 6, at: 41 });
-    expect(nextGoal(40, 0, 41)).toEqual({ kind: "boss", left: 159, at: 200 });
-    expect(nextGoal(0, PARK, 120)).toEqual({ kind: "boss", left: 180, at: 300 });
+    expect(nextGoal(40, 0, 41)).toEqual({ kind: "boss", left: 9, at: 50 });
+    expect(nextGoal(0, PARK, 120)).toEqual({ kind: "boss", left: 30, at: 150 });
+    expect(nextGoal(0, 0, 200)).toEqual({ kind: "boss", left: 0, at: 200 });
+    // a caçada só tem o chefão da última onda
+    expect(nextGoal(0, HUNTS[0], 31)).toEqual({ kind: "boss", left: 69, at: 100 });
     // no infinito valem o recorde dele e o próximo chefão de passagem
     expect(nextGoal(140, ENDLESS, 120)).toEqual({ kind: "record", left: 21, at: 141 });
     expect(nextGoal(140, ENDLESS, 160)).toEqual({ kind: "boss", left: 40, at: 200 });
@@ -167,8 +170,8 @@ describe("níveis do baú", () => {
 
   it("contrato e baú pagam pouco no começo e param de crescer no fim da jornada", () => {
     const pays = (best: number) => Array.from({ length: 60 }, (_, d) => contractsOf(20_000 + d)).flat().map((c) => contractPay(c, best));
-    expect(Math.max(...pays(1))).toBeLessThanOrEqual(2000);
-    expect(Math.max(...pays(1020))).toBeLessThan(1_200_000);
+    expect(Math.max(...pays(1))).toBeLessThanOrEqual(4000);
+    expect(Math.max(...pays(1020))).toBeLessThan(2_400_000);
     for (const best of [1245, 1500, 9000]) { expect(pays(best)).toEqual(pays(1020)); expect(chestSouls(10, best)).toBe(chestSouls(10, 1020)); }
   });
 });
