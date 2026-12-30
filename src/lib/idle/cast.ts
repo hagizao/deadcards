@@ -11,15 +11,6 @@ import { rarityOf } from "./view";
 
 /** O elenco: quais cartas estão no time e como cada uma aparece em pixel. O jogo e a vitrine do perfil usam daqui. */
 export const SEATS = ["Frontline", "Carry", "Suporte"];
-/** Para que lado cada herói puxa. É só um guia para achar a carta na troca: na luta vale a posição da carta. */
-const DUTY: Record<string, readonly string[]> = {
-  Frontline: ["Abrams", "Apollo", "Bebop", "Billy", "Calico", "Graves", "Mo & Krill", "Rat King", "Shiv", "Silver", "Victor", "Warden", "Yamato"],
-  Carry: ["Deadman Danny", "Drifter", "Grey Talon", "Haze", "Holliday", "Infernus", "Lady Geist", "Lash", "Mina", "Mirage", "Paradox", "Pocket", "Seven", "Venator", "Violet", "Vyper", "Wraith"],
-  Suporte: ["Baba", "Celeste", "Dynamo", "Ivy", "Kelvin", "McGinnis", "Nurse Harrow", "Paige", "Rem", "Sinclair", "Solomon", "The Doorman", "Vindicta", "Viscous"],
-};
-/** A função do herói da carta. Herói novo, ainda fora da lista, segue a posição dela. */
-export const dutyOf = (p: Pick<Player, "hero" | "position">): string =>
-  SEATS.find((s) => DUTY[s].includes(p.hero)) ?? (SEATS.includes(p.position) ? p.position : p.position === "OffCarry" ? "Carry" : "Frontline");
 const SKINS = ["#f0c39a", "#d99a6c", "#a86b45", "#7a4a32", "#f3d3b8", "#9fb8c9"];
 const HAIRS = ["#2a1c1a", "#5a3420", "#a8662f", "#d9b25a", "#8c2f2a", "#e8e2da", "#3d4a78"];
 const SHADOW = "#1d1d23";
