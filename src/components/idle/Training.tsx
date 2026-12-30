@@ -111,7 +111,7 @@ export function Training({ heroes, skins, names, home, onClose, onStart, lent }:
   const cheer = useCallback<Draw>((g, box, time, still) => drawCheer(g, box.w, box.h, still ? 0 : time, { skins, calm: still }), [skins]);
 
   return (
-    <dialog ref={setEl} onClose={() => { onClose(); if (go.current) onStart(); }} aria-label={t.title} data-loose={box && ""} style={box && { ...box, height: `min(42rem, ${box.maxHeight}px)` }} className="pixel-panel m-auto hidden h-[min(42rem,94dvh)] max-h-none w-[min(56rem,calc(100vw-1.5rem))] max-w-none flex-col overflow-hidden bg-px-ink p-0 font-pixel text-pixel text-dl-text pixel-tan backdrop:bg-black/80 open:flex">
+    <dialog ref={setEl} onClose={() => { onClose(); if (go.current) onStart(); }} aria-label={t.title} data-cover data-loose={box && ""} style={box && { ...box, height: `min(42rem, ${box.maxHeight}px)` }} className="pixel-panel m-auto hidden h-[min(42rem,94dvh)] max-h-none w-[min(56rem,calc(100vw-1.5rem))] max-w-none flex-col overflow-hidden bg-px-ink p-0 font-pixel text-pixel text-dl-text pixel-tan backdrop:bg-black/80 open:flex">
       <header className="relative isolate z-10 flex shrink-0 items-center gap-4 px-4 pt-3 pb-7">
         <Texture draw={beam} />
         <h2 className="font-pixel-display text-pixel-title text-px-gold text-shadow-pixel max-sm:sr-only">{t.title}</h2>
@@ -177,7 +177,7 @@ export function Training({ heroes, skins, names, home, onClose, onStart, lent }:
           </div>
         )}
         {/* a cortina abre a cada cena nova */}
-        {!calm && [0, 1].map((side) => <span key={`${step}${side}`} aria-hidden className={`pointer-events-none absolute inset-y-0 w-1/2 training-curtain ${side ? "right-0" : "left-0"}`} style={{ "--away": side ? "101%" : "-101%" } as CSSProperties} />)}
+        {!calm && <Curtain key={step} />}
       </div>
 
       <footer className="grid shrink-0 grid-cols-[5.25rem_minmax(0,1fr)] items-center gap-x-4 gap-y-3 bg-px-panel p-4 sm:grid-cols-[5.25rem_minmax(0,1fr)_auto]">
@@ -188,6 +188,13 @@ export function Training({ heroes, skins, names, home, onClose, onStart, lent }:
       </footer>
     </dialog>
   );
+}
+
+/** A cortina de cada cena. Ela sai da página pelo relógio, e não pelo fim da animação: num navegador que parou de animar, ela ficava fechada na frente do treino. */
+function Curtain() {
+  const [shut, setShut] = useState(true);
+  useEffect(() => { const timer = setTimeout(() => setShut(false), 480); return () => clearTimeout(timer); }, []);
+  return shut && [0, 1].map((side) => <span key={side} aria-hidden className={`pointer-events-none absolute inset-y-0 w-1/2 training-curtain ${side ? "right-0" : "left-0"}`} style={{ "--away": side ? "101%" : "-101%" } as CSSProperties} />);
 }
 
 const beam: Draw = (g, box, time, calm) => drawBeam(g, box.w, box.h, time, calm);
@@ -298,9 +305,8 @@ function Fight({ heroes, skins, names, calm, part, doomed = false, onDrop = stil
     const renderer = createRenderer(el, { calm, text: { hud, boss: (kind: string) => bossName(idle, kind), theft: (n: string) => n, skills: idle.skills, exposed: idle.exposed, cut: idle.cut, taunt: idle.taunt, rebirth: idle.rebirth, returned: idle.returned, level: idle.level.up, omen: idle.omen, rares: idle.rares } });
     const sim = createSim(7, heroes.map((h) => ({ ...h, gear: {} })));
     sim.bossAt = 99;
-    let raf = 0, last = performance.now(), debt = 0, ticks = 0, doom = 0, ended = 0, dropped = panel;
-    const loop = (now: number) => {
-      raf = requestAnimationFrame(loop);
+    let raf = 0, last = performance.now(), debt = 0, ticks = 0, doom = 0, ended = 0, left = false, dropped = panel;
+    const play = (now: number) => {
       const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)), { doomed, onDrop, onFall } = live.current;
       last = now;
       debt += dt * 13;
@@ -325,10 +331,14 @@ function Fight({ heroes, skins, names, calm, part, doomed = false, onDrop = stil
       for (const e of events) { const key = soundOf(e, mine); if (key) playSound(key); if (e.t === "loot" && !dropped) { dropped = true; onDrop(); } }
       renderer.frame(sim, events, dt, live.current.skins, { best: "1-1", souls: 0, names: live.current.names, levels: panel ? [12, 12, 12] : [], shares: [0.65, 0.4, 0.8] });
       if (sim.phase === "dead" && !ended) ended = now;
-      if (ended && now - ended > 1600) { cancelAnimationFrame(raf); onFall(); }
+      if (ended && now - ended > 1600 && !left) { left = true; onFall(); }
     };
+    let drawn = performance.now();
+    const loop = (now: number) => { raf = requestAnimationFrame(loop); drawn = performance.now(); play(now); };
     raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
+    // navegador que parou de desenhar: o relógio toca a luta, e o treino chega ao fim do mesmo jeito
+    const backup = setInterval(() => { const now = performance.now(); if (now - drawn > 400) play(now); }, 80);
+    return () => { cancelAnimationFrame(raf); clearInterval(backup); };
   }, [heroes, calm, idle, panel]);
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
   useEffect(() => {

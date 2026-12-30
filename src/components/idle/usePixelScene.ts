@@ -24,8 +24,8 @@ export function usePixelScene(ref: RefObject<HTMLCanvasElement | null>, /** Altu
     return () => watch.disconnect();
   }, [ref, tall, wide]);
   useEffect(() => {
-    const g = ref.current?.getContext("2d");
-    if (!g || !box) return;
+    const el = ref.current, g = el?.getContext("2d");
+    if (!el || !g || !box) return;
     g.imageSmoothingEnabled = false;
     if (still) { draw(g, box, 0, calm); return; }
     let raf = 0, last = 0;
@@ -35,6 +35,8 @@ export function usePixelScene(ref: RefObject<HTMLCanvasElement | null>, /** Altu
       // cenário calmo não precisa de mais que isto; com menos efeitos ele quase para
       if (now - last < (calm ? 500 : every)) return;
       last = now;
+      // o treino cobre a página toda: o que está atrás dele não gasta desenho
+      if (!el.closest("dialog") && document.querySelector("dialog[data-cover][open]")) return;
       g.imageSmoothingEnabled = false;
       draw(g, box, (now - start.current) / 1000, calm);
     };
