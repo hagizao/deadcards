@@ -1,6 +1,6 @@
-import { COSMETICS, type LookKey } from "./cosmetics";
+import { COSMETICS, cosmetic, type LookKey } from "./cosmetics";
 import { FLAIR_POOL, type FlairId } from "./flair";
-import { SET_KEYS, SLOTS, relicsAt, gearPrice, pick, rand, type Item, type Rng } from "./items";
+import { SET_KEYS, SLOTS, relicsAt, gearPrice, slotOf, pick, rand, type Item, type Rng } from "./items";
 import { JEWELS, jewel, type JewelKey, type JewelSlot } from "./jewels";
 import { RARITY_KEYS } from "../rarityBands";
 
@@ -26,6 +26,8 @@ export const SHARD_PRICE = 3_000_000;
 
 export type Offer = { id: string; rank: number; price: number } & (
   | { kind: "jewel"; key: JewelKey } | { kind: "look"; key: LookKey } | { kind: "gear"; def: string } | { kind: "shard" } | { kind: "flair"; key: FlairId });
+/** A vaga em que a oferta é usada. Estilhaço e enfeite de perfil não têm. */
+export const offerSlot = (o: Offer) => (o.kind === "gear" ? slotOf(o) : o.kind === "jewel" ? jewel(o.key)?.slot : o.kind === "look" ? cosmetic(o.key)?.slot : undefined);
 
 function rollRank(r: Rng) {
   let x = rand(r) * 100;

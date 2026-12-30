@@ -4,7 +4,7 @@ import { useT } from "../../lib/i18n";
 import { COSMETICS, isLookSlot, rivalOf, seatOf, type LookSlot } from "../../lib/idle/cosmetics";
 import { FAVOR, heroPower } from "../../lib/idle/engine";
 import type { Game, HeroInfo, View } from "../../lib/idle/game";
-import { rarityRank, SLOTS, activeSet, itemPower, setOf, slotOf, type Item, type Slot } from "../../lib/idle/items";
+import { rarityRank, SLOTS, itemPower, slotOf, type Item, type Slot } from "../../lib/idle/items";
 import { jewelIcon } from "../../lib/idle/jewelArt";
 import { JEWELS, isJewelSlot, type JewelSlot } from "../../lib/idle/jewels";
 import { MENU } from "../../lib/idle/menuText";
@@ -18,7 +18,6 @@ import { lookTier, rankTier, rarityOf, shelfOf, slotFrame, type Filter } from ".
 import { STAT_NAMES } from "../../lib/statNames";
 import { BulkDialog, Purse } from "./BulkDialog";
 import { LookSheet } from "./Closet";
-import { Effect } from "./Effect";
 import { PieceCell, type Piece } from "./Collection";
 import { carry, holdStill } from "./drag";
 import { FullDialog } from "./FullDialog";
@@ -28,7 +27,7 @@ import { JewelSheet } from "./JewelBox";
 import { Row, Sheet } from "./NewsDialog";
 import { PackDialog } from "./PackDialog";
 import { ItemName, PixelButton } from "./pixel";
-import { HeroSwitch, Tabs, type TeamTab } from "./Tabs";
+import { HeroSwitch, Tabs, type ShopTab, type TeamTab } from "./Tabs";
 import { HeroPanel, type Pick } from "./TeamPanel";
 import { Paper } from "./Texture";
 
@@ -39,10 +38,10 @@ const Bound = () => <svg viewBox="0 0 5 5" aria-hidden className="absolute right
  * O time, um herói por vez: ele de um lado, com as vagas em volta, o inventário no meio, em folhas por tipo de peça, e a ficha do que foi escolhido.
  * Com uma vaga escolhida, a folha mostra só o que serve nela, pelo nome e do melhor para o pior.
  */
-export function TeamDialog({ game, view, heroes, skins, specials, lent, hero, onHero, free, onGo, onSheet, onShop, onClose }: { game: Game; view: View; heroes: HeroInfo[]; skins: HeroSkin[]; /** Quais cartas são especiais, e quais são emprestadas. */ specials: boolean[]; lent: boolean[]; hero: number; onHero: (i: number) => void; /** Pontos de habilidade por gastar. */ free: number; onGo: (to: TeamTab) => void; onSheet: () => void; onShop: () => void; onClose: () => void }) {
+export function TeamDialog({ game, view, heroes, skins, specials, lent, hero, onHero, free, trade, onGo, onSheet, onShop, onClose }: { game: Game; view: View; heroes: HeroInfo[]; skins: HeroSkin[]; /** Quais cartas são especiais, e quais são emprestadas. */ specials: boolean[]; lent: boolean[]; hero: number; onHero: (i: number) => void; /** Pontos de habilidade por gastar. */ free: number; /** Aberta pela loja: as abas são as dela, e já começa na vaga da oferta escolhida. */ trade?: { slot?: Pick["slot"]; badge: number; onGo: (to: ShopTab) => void }; onGo: (to: TeamTab) => void; onSheet: () => void; onShop: () => void; onClose: () => void }) {
   const t = useT(IDLE), m = useT(MENU), names = useT(STAT_NAMES);
   const { save } = view, camp = view.phase === "dead", info = heroes[hero], gear = save.gear[hero];
-  const [picked, setPicked] = useState<Pick | null>(null), [filter, setFilter] = useState<Filter>("all"), [sub, setSub] = useState<"bulk" | "pack" | null>(null);
+  const [picked, setPicked] = useState<Pick | null>(trade?.slot ? { slot: trade.slot } : null), [filter, setFilter] = useState<Filter>(trade?.slot ? shelfOf(trade.slot) : "all"), [sub, setSub] = useState<"bulk" | "pack" | null>(null);
   const list = useRef<HTMLDivElement>(null), count = useMemo(() => copies(save), [save]);
   const aim = (slot: Pick["slot"]) => {
     setPicked({ slot }); setFilter(shelfOf(slot));
@@ -93,7 +92,7 @@ export function TeamDialog({ game, view, heroes, skins, specials, lent, hero, on
 
   return (
     <FullDialog title={m.team} onClose={onClose} rest={!picked || bare}
-      bar={<><Tabs at="items" badge={{ skills: free }} onGo={onGo} /><HeroSwitch heroes={heroes} skins={skins} save={save} hero={hero} onHero={onHero} /></>}
+      bar={<>{trade ? <Tabs shop at="items" badge={{ forge: trade.badge }} onGo={trade.onGo} /> : <Tabs at="items" badge={{ skills: free }} onGo={onGo} />}<HeroSwitch heroes={heroes} skins={skins} save={save} hero={hero} onHero={onHero} /></>}
       side={<>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-shadow-pixel"><Purse view={view} /></div>
         {picked ? <Picked key={hero} game={game} view={view} heroes={heroes} hero={hero} picked={picked} items={items} onShop={onShop} bound={bound} /> : (
@@ -106,7 +105,6 @@ export function TeamDialog({ game, view, heroes, skins, specials, lent, hero, on
                 </div>
               ))}
             </dl>
-            <SetNote gear={gear} />
             <p className="text-pretty text-px-paper-dim">{m.choose(info.name)}</p>
           </Paper>
         )}
@@ -147,14 +145,6 @@ export function TeamDialog({ game, view, heroes, skins, specials, lent, hero, on
 
 const Amount = ({ n }: { n: number }) => <span className="font-pixel text-pixel text-px-paper-dim">{n}</span>;
 
-/** O conjunto que o herói está montando e o que ele dá. */
-function SetNote({ gear }: { gear: Partial<Record<Slot, Item>> }) {
-  const t = useT(IDLE), on = activeSet(gear), sets = Object.values(gear).flatMap((i) => (i && setOf(i)) || []), of = (k: string) => sets.filter((s) => s === k).length;
-  const lead = on ?? [...sets].sort((a, b) => of(b) - of(a))[0];
-  if (!lead) return null;
-  return <><p className="sr-only">{t.sets[lead]}, {on ? t.setOn : t.setCount(of(lead))}.</p><Effect title={t.effect.set(t.sets[lead])} text={t.setBonus[lead]} note={t.setCount(Math.min(3, of(lead)))} /></>;
-}
-
 /** Uma peça pelo nome, como no Jornal. `note` é quanto o herói ganha ou perde de poder com ela. */
 function Tile({ icon, color, name, tier, note, on, locked, planned, shade, onClick, onDoubleClick, onPointerDown }: { icon: string; color: string; name: ReactNode; tier: string; note?: number; on: boolean; locked?: boolean; planned?: string; /** Só a silhueta: a pessoa não tem. */ shade?: boolean; onClick: () => void; onDoubleClick: () => void; onPointerDown: (e: PointerEvent<HTMLElement>) => void }) {
   const t = useT(IDLE);
@@ -193,7 +183,7 @@ function Picked({ game, view, heroes, hero, picked, items, bound, onShop }: { ga
     )}
     {worn ? <>
       <h3 className="text-shadow-pixel">{t.wearing(info.name, t.slots[slot])}</h3>
-      <ItemSheet item={worn} sameSet={!!open && slot !== "relic" && setOf(open.item) === setOf(worn)} save={save} camp={camp} note={camp ? undefined : t.locked} onLock={() => game.tidy((s) => toggleLock(s, worn.uid))} onUpgrade={() => game.edit((s) => improve(s, worn.uid, Date.now()))}>
+      <ItemSheet item={worn} save={save} camp={camp} note={camp ? undefined : t.locked} onLock={() => game.tidy((s) => toggleLock(s, worn.uid))} onUpgrade={() => game.edit((s) => improve(s, worn.uid, Date.now()))}>
         <PixelButton disabled={!camp} onClick={() => game.edit((s) => unequip(s, hero, slot))}>{t.remove}</PixelButton>
       </ItemSheet>
     </> : !open && <Bare who={info.name} slot={t.slots[slot]} />}

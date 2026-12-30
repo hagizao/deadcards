@@ -10,7 +10,7 @@ import { useCaster } from "../components/idle/useCaster";
 import { MENU } from "../lib/idle/menuText";
 import { MoreDialog, Tile } from "../components/idle/MoreDialog";
 import { TeamDialog } from "../components/idle/TeamDialog";
-import type { TeamTab } from "../components/idle/Tabs";
+import type { ShopTab, TeamTab } from "../components/idle/Tabs";
 import { useTrove } from "../components/idle/useTrove";
 import { useRanking } from "../components/idle/useRanking";
 import { CHEST_ITEMS, chestAt, chestItems, waiting } from "../lib/idle/goals";
@@ -27,6 +27,7 @@ import { RunReport } from "../components/idle/RunReport";
 import { FlairToast, PieceToast, PlaceToast, ShardToast } from "../components/idle/ShardToast";
 import { Settings } from "../components/idle/Settings";
 import { ShopDialog } from "../components/idle/ShopDialog";
+import { offerSlot, type Offer } from "../lib/idle/shop";
 import { Stage } from "../components/idle/Stage";
 import { StudioDialog } from "../components/idle/StudioDialog";
 import { SwapDialog } from "../components/idle/SwapDialog";
@@ -92,7 +93,9 @@ export function Idle({ onOpenCard, onProfile }: { onOpenCard: (id: string) => vo
 
   // recolhido, sobra só a seta
   const big = useMedia("(min-width: 80rem)"), { folded } = prefs;
-  const [open, setOpen] = useState<"settings" | "giveUp" | "tree" | "shop" | "forge" | "goals" | "chest" | "rank" | "map" | "studio" | "loan" | "news" | "builds" | "team" | "formation" | "more" | "beasts" | null>(null);
+  const [open, setOpen] = useState<"settings" | "giveUp" | "tree" | "shop" | "forge" | "goals" | "chest" | "rank" | "map" | "studio" | "loan" | "news" | "builds" | "team" | "trade" | "formation" | "more" | "beasts" | null>(null);
+  /** A oferta escolhida na loja: continua escolhida quando a pessoa vai comparar com o time e volta. */
+  const [wish, setWish] = useState<Offer | null>(null);
   const [training, setTraining] = useState(false);
 
   const [sheet, setSheet] = useState<number | null>(null);
@@ -167,6 +170,9 @@ export function Idle({ onOpenCard, onProfile }: { onOpenCard: (id: string) => vo
   /** Fecha só a tela que pediu: ao trocar de aba, a que sai não derruba a que entra. */
   const leave = (from: NonNullable<typeof open>) => setOpen((o) => (o === from ? null : o));
   const toTab = (to: TeamTab) => setOpen(({ items: "team", skills: "tree", formation: "formation", builds: "builds" } as const)[to]);
+  const toStall = (to: ShopTab) => setOpen(to === "items" ? "trade" : to);
+  /** Sair da loja de vez larga a oferta. */
+  const leaveShop = (from: "shop" | "trade" | "forge") => { leave(from); setWish(null); };
   /** Toda run sai pela Jornada: a pessoa escolhe para onde vai. Antes da primeira com carta emprestada vem o aviso. */
   const begin = () => { setOpen(stuck || (borrowed.length && !prefs.lent) ? "loan" : "map"); };
   /** A coleção já dá um time: de volta ao Esconderijo, para escolher as cartas. */
@@ -282,7 +288,7 @@ export function Idle({ onOpenCard, onProfile }: { onOpenCard: (id: string) => vo
         </div>
       </div>
 
-      {open === "team" && <TeamDialog game={game} view={view} heroes={heroes} skins={skins} specials={cards.map((c) => !!c?.special)} lent={lent} hero={hero} onHero={setHero} free={free} onGo={toTab} onSheet={() => setProfile(hero)} onShop={() => setOpen("shop")} onClose={() => leave("team")} />}
+      {(open === "team" || open === "trade") && <TeamDialog key={open} trade={open === "trade" ? { slot: wish ? offerSlot(wish) : undefined, badge: smelted, onGo: toStall } : undefined} game={game} view={view} heroes={heroes} skins={skins} specials={cards.map((c) => !!c?.special)} lent={lent} hero={hero} onHero={setHero} free={free} onGo={toTab} onSheet={() => setProfile(hero)} onShop={() => setOpen("shop")} onClose={() => (open === "trade" ? leaveShop("trade") : leave("team"))} />}
       {open === "formation" && <FormationDialog game={game} view={view} cards={cards} lent={lent} note={loanNote("text-px-apple-dark")} heroes={heroes} free={free} onGo={toTab} onOpenCard={(id) => { setOpen(null); openCard(id); }} onSwap={setSwapping} onClose={() => leave("formation")} />}
       {open === "more" && <MoreDialog chest={chest} mini={canMini() && (!view.home || !!mini.win)} onPick={(to) => { if (to === "mini") { setOpen(null); openMini(); } else setOpen(to); }} onClose={() => leave("more")} />}
       {open === "settings" && <Settings link={cast} guest={guest} game={game} full={!!full} onFull={full ? leaveFull : goFull} onReset={() => game.restart()} onTraining={() => setTraining(true)} onClose={() => setOpen(null)} />}
@@ -290,8 +296,8 @@ export function Idle({ onOpenCard, onProfile }: { onOpenCard: (id: string) => vo
       {open === "tree" && <TreeDialog game={game} view={view} heroes={heroes} skins={skins} hero={hero} onHero={setHero} onGo={toTab} onClose={() => leave("tree")} />}
       {(open === "news" || open === "beasts") && <NewsDialog key={open} start={open === "beasts" ? "beasts" : "items"} save={save} onClose={() => setOpen(null)} />}
       {open === "builds" && <GuidesDialog game={game} save={save} heroes={heroes} signed={signed} free={free} onGo={toTab} onClose={() => leave("builds")} />}
-      {open === "shop" && <ShopDialog game={game} view={view} forge={smelted} onGo={setOpen} onClose={() => leave("shop")} />}
-      {open === "forge" && <ForgeDialog game={game} view={view} onGo={setOpen} onClose={() => leave("forge")} />}
+      {open === "shop" && <ShopDialog game={game} view={view} heroes={heroes} skins={skins} forge={smelted} wish={wish} onWish={setWish} onGo={toStall} onClose={() => leaveShop("shop")} />}
+      {open === "forge" && <ForgeDialog game={game} view={view} onGo={toStall} onClose={() => leaveShop("forge")} />}
       <ShardToast lucky={view.lucky} shards={save.shards ?? 0} />
       <PieceToast fresh={view.fresh} />
       <PlaceToast opened={view.opened} />

@@ -10,17 +10,18 @@ import { Arrow } from "./DrawerTab";
 import { PixelButton } from "./pixel";
 
 export type TeamTab = "items" | "skills" | "formation" | "builds";
-export type ShopTab = "shop" | "forge";
-const TEAM = ["items", "skills", "formation", "builds"] as const, SHOP = ["shop", "forge"] as const;
+/** `items` na loja é a tela do time, para comparar com o que a pessoa já tem. */
+export type ShopTab = "shop" | "forge" | "items";
+const TEAM = ["items", "skills", "formation", "builds"] as const, SHOP = ["shop", "forge", "items"] as const;
 
 /** As abas de cima das telas do time e da loja: cada uma abre a tela vizinha no lugar desta. */
-export function Tabs<K extends TeamTab | ShopTab>({ at, badge, onGo }: { at: NoInfer<K>; /** Aba com algo esperando a pessoa. */ badge?: Partial<Record<NoInfer<K>, number>>; onGo: (to: K) => void }) {
-  const m = useT(MENU), list = ((TEAM as readonly string[]).includes(at) ? TEAM : SHOP) as unknown as readonly K[];
+export function Tabs<K extends TeamTab | ShopTab>({ at, shop, badge, onGo }: { at: NoInfer<K>; /** As abas da loja, e não as do time. */ shop?: boolean; /** Aba com algo esperando a pessoa. */ badge?: Partial<Record<NoInfer<K>, number>>; onGo: (to: K) => void }) {
+  const m = useT(MENU), list = (shop ? SHOP : TEAM) as unknown as readonly K[];
   return (
-    <div role="group" aria-label={m[list === (SHOP as unknown) ? "shop" : "team"]} className="flex min-h-13 max-w-full items-center gap-2 max-sm:-my-2 max-sm:w-full max-sm:gap-1 max-sm:overflow-x-auto max-sm:py-2 max-sm:*:flex-auto max-sm:*:shrink-0 max-sm:*:px-1.5!">
+    <div role="group" aria-label={m[shop ? "shop" : "team"]} className="flex min-h-13 max-w-full items-center gap-2 max-sm:-my-2 max-sm:w-full max-sm:gap-1 max-sm:overflow-x-auto max-sm:py-2 max-sm:*:flex-auto max-sm:*:shrink-0 max-sm:*:px-1.5!">
       {list.map((k) => (
         <PixelButton key={k} pressed={k === at} className="relative" onClick={() => { if (k !== at) onGo(k); }}>
-          {m[k]}{!!badge?.[k] && <span className={`min-w-6 px-1 text-center leading-tight! text-shadow-none ${k === at ? "bg-px-ink text-px-gold" : "bg-px-gold text-px-ink"}`}>{badge[k]}</span>}
+          {shop && k === "items" ? m.team : m[k]}{!!badge?.[k] && <span className={`min-w-6 px-1 text-center leading-tight! text-shadow-none ${k === at ? "bg-px-ink text-px-gold" : "bg-px-gold text-px-ink"}`}>{badge[k]}</span>}
         </PixelButton>
       ))}
     </div>
