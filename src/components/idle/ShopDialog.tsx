@@ -6,7 +6,7 @@ import { flairIcon } from "../../lib/idle/flairArt";
 import type { Game, View } from "../../lib/idle/game";
 import { PLANK, drawBeam, drawCabinet, drawNiche } from "../../lib/idle/furnitureArt";
 import { FRONT, STALL, drawShopfront } from "../../lib/idle/hideoutArt";
-import { relicOf, setOf, slotOf } from "../../lib/idle/items";
+import { slotOf } from "../../lib/idle/items";
 import { jewelIcon } from "../../lib/idle/jewelArt";
 import { jewel } from "../../lib/idle/jewels";
 import { refusal, shelf } from "../../lib/idle/save";
@@ -15,6 +15,7 @@ import { playSound } from "../../lib/idle/sound";
 import { lookIcon } from "../../lib/idle/sprites";
 import { IDLE } from "../../lib/idle/text";
 import { nameOnPaper, rankTier } from "../../lib/idle/view";
+import { ItemEffects } from "./Effect";
 import { JewelEffect } from "./Jewel";
 import { ItemBonus, ItemIcon, ItemName, LegendTag, LookPerks, PixelButton, Shard, Soul } from "./pixel";
 import { Tabs, type ShopTab } from "./Tabs";
@@ -111,7 +112,7 @@ function OfferCard({ offer: o, best, why, on, onClick }: { offer: Offer; best: n
   return (
     <button type="button" aria-pressed={on} onClick={onClick} className="relative isolate flex min-h-52 w-full min-w-0 cursor-pointer flex-col text-center transition-[filter] hover:brightness-125 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 lg:min-h-38">
       <Texture draw={draw} />
-      <span className="absolute top-3 left-4 text-shadow-pixel max-sm:sr-only" style={{ color: `color-mix(in oklab, ${tier.c} 55%, var(--color-dl-text))` }}>{tier.name}</span>
+      <span className="absolute top-3 left-4 text-shadow-pixel max-sm:sr-only" style={{ color: `color-mix(in oklab, ${tier.c} 55%, var(--color-dl-text))` }}>{t.tier(tier)}</span>
       {/* a peça pousa no pedestal do desenho */}
       <span className="flex flex-1 items-end justify-center pb-3"><OfferIcon offer={o} best={best} className={`size-18 max-w-none lg:size-14 lg:[@media(min-height:1000px)]:size-18 ${gone ? "opacity-35 grayscale" : o.rank >= 4 ? "pixel-hover" : ""}`} /></span>
       <span className="flex shrink-0 flex-col items-center justify-center px-2 pt-1" style={{ height: PLANK * GRAIN }}>
@@ -124,17 +125,16 @@ function OfferCard({ offer: o, best, why, on, onClick }: { offer: Offer; best: n
 
 function Sheet({ offer: o, view, camp, onBuy }: { offer: Offer; view: View; camp: boolean; onBuy: () => void }) {
   const t = useT(IDLE), locale = useLocale(), { save } = view, tier = rankTier(o.rank), why = refusal(save, o), gem = o.kind === "jewel" ? jewel(o.key)! : null, item = o.kind === "gear" ? { ...gearOf(o, save.best), uid: 0 } : null;
-  const relic = item ? relicOf(item) : null, set = item && setOf(item);
   const kind = gem ? t.shop.kinds.jewel[gem.slot] : item ? `${t.shop.kinds.gear}, ${t.slots[slotOf(item)].toLocaleLowerCase(locale)}` : o.kind === "shard" ? t.forge.tab : o.kind === "flair" ? t.shop.kinds.flair[flair(o.key)!.kind] : t.shop.kinds.look;
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 sm:flex-row sm:items-start sm:gap-5">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain sm:h-full">
         <h3 className="font-pixel-display text-pixel-title text-balance" style={nameOnPaper(tier.c)}><OfferName offer={o} best={save.best} /></h3>
-        <p className="text-px-paper-dim">{kind}, {tier.name}</p>
+        <p className="text-px-paper-dim">{kind}, {t.tier(tier)}</p>
         {o.rank === 5 && o.kind !== "shard" && <LegendTag />}
         {item ? <>
           <p className="flex flex-wrap gap-x-4 empty:hidden"><ItemBonus item={item} /></p>
-          <p className="text-pretty">{relic ? t.relicText[relic] : set && `${t.sets[set]}, ${t.setCount(3)}: ${t.setBonus[set]}`}</p>
+          <ItemEffects item={item} />
         </> : <p className="text-pretty">{gem ? <JewelEffect jewel={gem} /> : o.kind === "look" ? <LookPerks look={cosmetic(o.key)!} /> : o.kind === "flair" ? t.studio.hint[flair(o.key)!.kind] : t.forge.shopShard}</p>}
         {why === "bought" && o.kind === "flair" && <p className="text-pretty text-px-apple-dark">{t.studio.saved}</p>}
         {why === "bought" && !camp && o.kind !== "shard" && o.kind !== "flair" && <p className="text-pretty text-px-apple-dark">{t.shop.wearLater}</p>}

@@ -177,8 +177,8 @@ export function drawConsole(g: G, w: number, h: number, team: number, seats: { x
   box(g, 0, team + 1, w, 1, INK); box(g, 0, team + 2, w, 1, BRASS); box(g, 0, team + 3, w, 1, "#8a5c26"); box(g, 0, team + 4, w, 1, INK);
 }
 /** Vitrine do herói escolhido: cortina na cor do time, lâmpada em cima e o tablado onde ele pisa. Devolve onde fica o pé. */
-export function drawStand(g: G, w: number, h: number, tint: string): { x: number; y: number } {
-  const cx = Math.round(w * 0.43), floor = h - 8, cloth = mix("#2a1216", tint, 0.34), lamp = mix(tint, "#ffd9a0", 0.55);
+export function drawStand(g: G, w: number, h: number, tint: string, cx = Math.round(w * 0.43)): { x: number; y: number } {
+  const floor = h - 6, cloth = mix("#2a1216", tint, 0.34), lamp = mix(tint, "#ffd9a0", 0.55);
   box(g, 0, 0, w, h, INK); box(g, 1, 1, w - 2, h - 2, "#8a5c26"); box(g, 1, 1, w - 2, 1, "#ffe6a8"); box(g, 1, 1, 1, h - 2, BRASS); box(g, 2, 2, w - 4, h - 4, INK);
   for (let x = 3; x < w - 3; x++) { const fold = Math.sin(x * 0.55) * 0.5 + Math.sin(x * 0.21 + 1) * 0.5, side = Math.abs(x - cx) / w; box(g, x, 3, 1, floor - 3, shade(cloth, fold * 0.16 - side * side * 0.9)); }
   mist(g, 3, 3, w - 6, 8, INK, 0.85, 0);

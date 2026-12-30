@@ -1,4 +1,5 @@
 import { PLAIN, cooldown, mend, power, spell, type Unit } from "./engine";
+import { LEGEND_N, RELIC_N } from "./items";
 import type { Perk, Perks } from "./cosmetics";
 import { SPECIALS, type Form } from "./specials";
 
@@ -19,11 +20,11 @@ const COUNTED: Perk[] = ["atk", "hp", "crit", "dodge", "haste", "magic", "care",
 
 export function heroSheet(u: Unit, team: Unit[]): Sheet {
   const has = (k: NonNullable<Unit["talents"]>[number]) => !!u.talents?.includes(k);
-  const hit = power(u) + (has("overflow") ? 0.4 * spell(u) : 0), crit = Math.min(1, u.crit), sharp = 1.8 + (u.perks?.sharp ?? 0);
+  const hit = power(u) + (has("overflow") ? 0.4 * spell(u) : 0), crit = Math.min(1, u.crit), sharp = 1.8 + (u.perks?.sharp ?? 0) + (u.relic === "headhunter" ? RELIC_N.headhunter : 0) + (u.legends?.includes("baxter:head") ? LEGEND_N["baxter:head"] : 0);
   const rate = 10 / u.every;
   let mean = 1 + crit * (sharp - 1);
   if (u.set === "baxter") mean = (mean * 5 + sharp * (1.15 + 0.35 * u.pool)) / 6;
-  if (u.relic === "luckyShot") mean *= 1.2 + 0.03 * u.relicRank;
+  if (u.relic === "luckyShot") mean *= 1 + RELIC_N.luckyShot;
   const s = SPECIALS[u.hero] ?? PLAIN[u.role] ?? PLAIN.Flex;
   const care = (k?: number, to = team) => (k ? (to.reduce((n, h) => n + mend(u, h) * (h.talents?.includes("frenzy") ? 0.7 : 1), 0) / Math.max(1, to.length)) * k : undefined);
   return {

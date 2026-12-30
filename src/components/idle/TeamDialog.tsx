@@ -4,7 +4,7 @@ import { useT } from "../../lib/i18n";
 import { COSMETICS, isLookSlot, rivalOf, seatOf, type LookSlot } from "../../lib/idle/cosmetics";
 import { FAVOR, heroPower } from "../../lib/idle/engine";
 import type { Game, HeroInfo, View } from "../../lib/idle/game";
-import { SLOTS, activeSet, itemPower, setOf, slotOf, type Item, type Slot } from "../../lib/idle/items";
+import { rarityRank, SLOTS, activeSet, itemPower, setOf, slotOf, type Item, type Slot } from "../../lib/idle/items";
 import { jewelIcon } from "../../lib/idle/jewelArt";
 import { JEWELS, isJewelSlot, type JewelSlot } from "../../lib/idle/jewels";
 import { MENU } from "../../lib/idle/menuText";
@@ -18,6 +18,7 @@ import { lookTier, rankTier, rarityOf, shelfOf, slotFrame, type Filter } from ".
 import { STAT_NAMES } from "../../lib/statNames";
 import { BulkDialog, Purse } from "./BulkDialog";
 import { LookSheet } from "./Closet";
+import { Effect } from "./Effect";
 import { PieceCell, type Piece } from "./Collection";
 import { carry, holdStill } from "./drag";
 import { FullDialog } from "./FullDialog";
@@ -122,10 +123,10 @@ export function TeamDialog({ game, view, heroes, skins, specials, lent, hero, on
               </> : (
                 <Row title={title} aside={<PixelButton onClick={() => { setFilter("all"); setPicked(null); }}>{m.all}</PixelButton>} grid="grid gap-3 xl:grid-cols-[repeat(auto-fill,minmax(17rem,1fr))]">
                   {fits.map(({ item, delta }) => (
-                    <Tile key={item.uid} icon={itemIcon(item.def, rarityOf(item.rarity).c)} color={rarityOf(item.rarity).c} name={<ItemName item={item} />} tier={rarityOf(item.rarity).name} on={picked?.uid === item.uid} onClick={() => setPicked({ slot: slotOf(item), uid: item.uid })} onDoubleClick={() => give(hero, item)} onPointerDown={lift(item)}
+                    <Tile key={item.uid} icon={itemIcon(item.def, rarityOf(item.rarity).c, rarityRank(item.rarity))} color={rarityOf(item.rarity).c} name={<ItemName item={item} />} tier={t.tier(rarityOf(item.rarity))} on={picked?.uid === item.uid} onClick={() => setPicked({ slot: slotOf(item), uid: item.uid })} onDoubleClick={() => give(hero, item)} onPointerDown={lift(item)}
                       note={relicTaken(save, hero, item) ? undefined : delta} locked={item.lock} planned={bound(item) >= 0 ? t.tidy.planned(heroes[bound(item)].name) : undefined} />
                   ))}
-                  {pieces.map((p) => <Tile key={`${p.slot}:${p.key}`} icon={p.icon} color={p.tier.c} name={p.name} tier={p.mine ? p.tier.name : isJewelSlot(p.slot) ? t.jewel.missing : t.look.missing} shade={!p.mine} on={picked?.key === p.key} onClick={() => setPicked({ slot: p.slot, key: p.key })} onDoubleClick={() => p.mine && dress(hero, p.slot, p.key)} onPointerDown={liftPiece(p)} />)}
+                  {pieces.map((p) => <Tile key={`${p.slot}:${p.key}`} icon={p.icon} color={p.tier.c} name={p.name} tier={p.mine ? t.tier(p.tier) : isJewelSlot(p.slot) ? t.jewel.missing : t.look.missing} shade={!p.mine} on={picked?.key === p.key} onClick={() => setPicked({ slot: p.slot, key: p.key })} onDoubleClick={() => p.mine && dress(hero, p.slot, p.key)} onPointerDown={liftPiece(p)} />)}
                   {!fits.length && !pieces.length && <li className="text-pretty">{t.none}</li>}
                 </Row>
               )}
@@ -151,7 +152,7 @@ function SetNote({ gear }: { gear: Partial<Record<Slot, Item>> }) {
   const t = useT(IDLE), on = activeSet(gear), sets = Object.values(gear).flatMap((i) => (i && setOf(i)) || []), of = (k: string) => sets.filter((s) => s === k).length;
   const lead = on ?? [...sets].sort((a, b) => of(b) - of(a))[0];
   if (!lead) return null;
-  return <p className="text-pretty"><span className={on ? "text-px-apple-dark" : ""}>{t.sets[lead]}, {on ? t.setOn : t.setCount(of(lead))}.</span> <span className="text-px-paper-dim">{t.setBonus[lead]}</span></p>;
+  return <><p className="sr-only">{t.sets[lead]}, {on ? t.setOn : t.setCount(of(lead))}.</p><Effect title={t.effect.set(t.sets[lead])} text={t.setBonus[lead]} note={t.setCount(Math.min(3, of(lead)))} /></>;
 }
 
 /** Uma peça pelo nome, como no Jornal. `note` é quanto o herói ganha ou perde de poder com ela. */

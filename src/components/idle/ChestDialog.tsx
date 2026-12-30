@@ -38,7 +38,7 @@ export function ChestDialog({ game, view, onClose }: { game: Game; view: View; o
               {haul.items.map((item) => { const tier = rarityOf(item.rarity), here = left.has(item.uid); return (
                 <li key={item.uid} className={`flex min-w-0 items-center gap-3 bg-px-well pr-3 ${here ? "" : "opacity-55"}`}>
                   <span className="flex size-11 shrink-0 items-center justify-center pixel-slot" {...slotFrame(tier.c)}><ItemIcon item={item} className="size-9" /></span>
-                  <span className="flex min-w-0 flex-col"><span className="truncate" style={{ color: tier.c }}><ItemName item={item} /></span><span className="truncate text-px-dim">{tier.name}, {t.foundAt(item.wave).toLocaleLowerCase(locale)}</span><span className={here ? "" : "text-px-dim"}>{here ? t.store.have(count.get(twin(item)) ?? 0) : t.store.gone}</span></span>
+                  <span className="flex min-w-0 flex-col"><span className="truncate" style={{ color: tier.c }}><ItemName item={item} /></span><span className="truncate text-px-dim">{t.tier(tier)}, {t.foundAt(item.wave).toLocaleLowerCase(locale)}</span><span className={here ? "" : "text-px-dim"}>{here ? t.store.have(count.get(twin(item)) ?? 0) : t.store.gone}</span></span>
                 </li>
               ); })}
             </ul>
@@ -68,7 +68,7 @@ function Crate({ game, view }: { game: Game; view: View }) {
       <h3 className="text-px-gold">{c.level(level, CRATE_MAX)}</h3>
       <div aria-hidden className="flex gap-1.5">{CRATE.slice(1).map((x, i) => <span key={x.price} className={`h-3 w-6 max-sm:w-5 ${i < level ? "bg-px-gold" : "bg-px-rim"}`} />)}</div>
       <p>{c.rare(share(now), next && share(next))}</p>
-      {(next ?? now).min > 0 && <p style={{ color: tier.c }}>{c.min(tier.name)}</p>}
+      {(next ?? now).min > 0 && <p style={{ color: tier.c }}>{c.min(t.tier(tier))}</p>}
       {cost === null ? <p className="text-px-dim">{c.top}</p> : <PixelButton disabled={view.save.souls < cost || view.paused} onClick={() => { game.edit(growCrate); playSound("cosmetic"); }}><Soul />{c.grow(cost.toLocaleString(locale))}</PixelButton>}
     </section>
   );

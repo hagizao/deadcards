@@ -1,9 +1,9 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useLocale, useT } from "../../lib/i18n";
 import { BEASTS, beastFacts, metOf, type Beast } from "../../lib/idle/beasts";
-import { CATALOG, CATS, defsOf, owns, type Entry } from "../../lib/idle/catalog";
+import { CATALOG, CATS, defsOf, owns, rankOf, type Entry } from "../../lib/idle/catalog";
 import { bossName, IDLE } from "../../lib/idle/text";
-import { SET_KEYS, RELIC_N, rarityRank, type Item, type RelicKey } from "../../lib/idle/items";
+import { SET_KEYS, type Item, type SetKey } from "../../lib/idle/items";
 import type { FamilyKey, RareKey } from "../../lib/idle/foes";
 import { jewelIcon } from "../../lib/idle/jewelArt";
 import { NEWS, type NewsCat } from "../../lib/idle/newsText";
@@ -11,9 +11,10 @@ import { spotOf } from "../../lib/idle/places";
 import { short } from "../../lib/idle/render";
 import type { Save } from "../../lib/idle/save";
 import { foeIcon, itemIcon, lookIcon } from "../../lib/idle/sprites";
-import { nameOnPaper, rankTier, slotFrame } from "../../lib/idle/view";
+import { LEGEND, nameOnPaper, rankTier, slotFrame } from "../../lib/idle/view";
 import { RARITY_KEYS } from "../../lib/rarityBands";
 import { FullDialog } from "./FullDialog";
+import { Effect, ItemEffects } from "./Effect";
 import { JewelEffect } from "./Jewel";
 import { ItemBonus, LookPerks, PixelButton } from "./pixel";
 import { Source } from "./Source";
@@ -25,19 +26,22 @@ const RANKS = [0, 1, 2, 3, 4, 5] as const;
 /** Nome de um item do catálogo. */
 function useEntryName() {
   const t = useT(IDLE);
-  return (e: Entry) => (e.kind === "piece" ? t.pieces[e.set][e.slot] : e.kind === "relic" ? t.relics[e.relic] : e.kind === "jewel" ? t.jewels[e.jewel.key] : t.looks[e.look.key]);
+  return (e: Entry) => (e.kind === "piece" ? t.pieces[e.set][e.slot][e.rank] : e.kind === "relic" ? t.relics[e.relic] : e.kind === "jewel" ? t.jewels[e.jewel.key] : t.looks[e.look.key]);
 }
-const iconOf = (e: Entry, rank: number) => (e.kind === "jewel" ? jewelIcon(e.jewel) : e.kind === "look" ? lookIcon(e.look) : itemIcon(e.def, rankTier(rank).c));
+const iconOf = (e: Entry) => (e.kind === "jewel" ? jewelIcon(e.jewel) : e.kind === "look" ? lookIcon(e.look) : itemIcon(e.def, rankTier(e.rank).c, e.rank));
 
 /** O Jornal: todos os itens do jogo, com o que cada um faz e onde achar, e o Bestiário com quem a pessoa já enfrentou. */
 export function NewsDialog({ save, start = "items", onClose }: { save: Save; /** Página em que ele abre. */ start?: "items" | "beasts"; onClose: () => void }) {
   const t = useT(IDLE), n = useT(NEWS), nameOf = useEntryName();
   const [page, setPage] = useState<"items" | "beasts">(start), [cat, setCat] = useState<NewsCat>("set"), [query, setQuery] = useState(""), [picked, setPicked] = useState<string | null>(null), [beast, setBeast] = useState<string | null>(null);
   const defs = useMemo(() => defsOf(save), [save]), met = useMemo(() => metOf(save), [save]);
-  const q = normalize(query.trim()), list = CATALOG.filter((e) => (q ? normalize(nameOf(e)).includes(q) : e.cat === cat));
-  // a loja do Deadlock separa por preço; aqui é pela raridade e, no equipamento, pelo conjunto
-  const rows: [string, Entry[], string?][] = q ? [[n.found(list.length), list]] : cat === "set" ? SET_KEYS.map((s) => [t.sets[s], list.filter((e) => e.kind === "piece" && e.set === s)]) : cat === "relic" ? [[n.cats.relic, list]]
-    : RANKS.map((r) => [rankTier(r).name, list.filter((e) => (e.kind === "jewel" ? e.jewel.rank : e.kind === "look" ? e.look.rank : -1) === r), rankTier(r).c]);
+  const q = normalize(query.trim()), list = CATALOG.filter((e) => (q ? normalize(nameOf(e)).includes(q) : cat === "legend" ? rankOf(e) === 5 : e.cat === cat));
+  // a loja do Deadlock separa por preço; aqui é pela raridade. Equipamento forma uma tabela por conjunto: uma coluna por vaga, uma linha por raridade
+  const kinds = [["set", n.cats.set], ["relic", n.cats.relic], ["jewel", t.shelf.jewel], ["look", t.look.title]] as const;
+  const rows: { title: string; items: Entry[]; color?: string; set?: SetKey }[] = q ? [{ title: n.found(list.length), items: list }]
+    : cat === "set" ? SET_KEYS.map((set) => ({ title: t.sets[set], set, items: list.filter((e) => e.kind === "piece" && e.set === set).sort((x, y) => rankOf(x) - rankOf(y)) }))
+    : cat === "legend" ? kinds.map(([kind, title]) => ({ title, color: LEGEND, items: list.filter((e) => (kind === "set" ? e.kind === "piece" : e.kind === kind)) }))
+    : RANKS.map((r) => ({ title: t.tier(rankTier(r)), color: rankTier(r).c, items: list.filter((e) => rankOf(e) === r) }));
   const entry = CATALOG.find((e) => e.id === picked), foe = BEASTS.find((b) => b.id === beast);
   return (
     <FullDialog title={n.title} onClose={onClose}
@@ -54,12 +58,9 @@ export function NewsDialog({ save, start = "items", onClose }: { save: Save; /**
               className="h-11 min-w-0 flex-1 basis-48 px-3 text-dl-text pixel-slot placeholder:text-px-dim focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100" />
           </div>
           <Sheet>
-            {rows.map(([title, items, color]) => items.length > 0 && (
-              <Row key={title} title={title} color={color} pairs={cat === "set" && !q} note={cat === "set" && !q ? `${n.pieces}: ${t.setBonus[SET_KEYS.find((s) => t.sets[s] === title)!]}` : undefined}>
-                {items.map((e) => {
-                  const rank = e.kind === "jewel" ? e.jewel.rank : e.kind === "look" ? e.look.rank : 2, mine = owns(save, defs, e);
-                  return <Tile key={e.id} name={nameOf(e)} note={mine ? n.have : n.lack} icon={iconOf(e, rank)} color={e.kind === "jewel" || e.kind === "look" ? rankTier(rank).c : undefined} on={picked === e.id} mark={mine} onClick={() => setPicked(e.id)} />;
-                })}
+            {rows.map(({ title, items, color, set }) => items.length > 0 && (
+              <Row key={title} title={title} color={color} pairs={!!set} note={set && t.setBonus[set]}>
+                {items.map((e) => { const mine = owns(save, defs, e); return <Tile key={e.id} tall={!!set} name={nameOf(e)} note={mine ? n.have : n.lack} icon={iconOf(e)} color={rankTier(rankOf(e)).c} on={picked === e.id} mark={mine} onClick={() => setPicked(e.id)} />; })}
               </Row>
             ))}
             {q && !list.length && <p role="status">{n.none}</p>}
@@ -82,24 +83,25 @@ export function NewsDialog({ save, start = "items", onClose }: { save: Save; /**
 /** A folha do jornal onde os itens ficam. */
 export const Sheet = ({ children }: { children: ReactNode }) => <Paper quiet seal="#57371c" className="shrink-0 gap-5! max-sm:px-4!">{children}</Paper>;
 
-export function Row({ title, color, note, pairs, grid, aside, children }: { /** Outra grade no lugar das fichas. */ grid?: string; /** No canto do título. */ aside?: ReactNode; /** Duas colunas largas: são quatro peças por conjunto. */ pairs?: boolean; title: string; color?: string; note?: string; children: ReactNode }) {
+export function Row({ title, color, note, pairs, grid, aside, children }: { /** Outra grade no lugar das fichas. */ grid?: string; /** No canto do título. */ aside?: ReactNode; /** Quatro colunas: uma por vaga do conjunto. */ pairs?: boolean; title: string; color?: string; note?: string; children: ReactNode }) {
+  const t = useT(IDLE);
   return (
     <section className="flex flex-col gap-3">
       <div className="flex flex-col border-b-2 border-px-paper-dim/50 pb-1">
         <h3 className="flex items-center gap-3 font-pixel-display text-pixel-title">{color && <span aria-hidden className="size-4 shrink-0 ring-2 ring-px-paper-ink" style={{ backgroundColor: color }} />}<span className="min-w-0 flex-1">{title}</span>{aside}</h3>
-        {note && <p className="text-pretty text-px-paper-dim">{note}</p>}
+        {note && <Effect title={t.effect.set(title)} text={note} />}
       </div>
-      <ul className={grid ?? `grid gap-3 ${pairs ? "grid-cols-4 sm:grid-cols-2" : "grid-cols-[repeat(auto-fill,minmax(3.75rem,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))]"}`}>{children}</ul>
+      <ul className={grid ?? `grid gap-3 ${pairs ? "grid-cols-4" : "grid-cols-[repeat(auto-fill,minmax(3.75rem,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))]"}`}>{children}</ul>
     </section>
   );
 }
 
 /** Um item ou inimigo na folha. No celular fica só o desenho, e o nome vem na ficha. */
-function Tile({ name, note, icon, color, on, mark, shade, big, onClick }: { name: ReactNode; /** Para o leitor de tela. */ note?: string; icon: string; color?: string; on: boolean; /** A pessoa já tem. */ mark?: boolean; /** Só a silhueta. */ shade?: boolean; big?: boolean; onClick: () => void }) {
+function Tile({ name, note, icon, color, on, mark, shade, big, tall, onClick }: { /** O nome embaixo do desenho, para coluna estreita. */ tall?: boolean; name: ReactNode; /** Para o leitor de tela. */ note?: string; icon: string; color?: string; on: boolean; /** A pessoa já tem. */ mark?: boolean; /** Só a silhueta. */ shade?: boolean; big?: boolean; onClick: () => void }) {
   return (
     <li className="flex min-w-0">
       <button type="button" aria-pressed={on} onClick={onClick} {...slotFrame(color, on)}
-        className={`relative flex min-h-15 w-full min-w-0 cursor-pointer items-center gap-3 p-1.5 text-left text-dl-text pixel-slot transition-[filter] hover:brightness-140 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-px-paper-ink active:brightness-90 max-sm:justify-center ${on ? "bg-px-face" : ""}`}>
+        className={`relative flex min-h-15 w-full min-w-0 cursor-pointer items-center p-1.5 text-dl-text pixel-slot transition-[filter] hover:brightness-140 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-px-paper-ink active:brightness-90 max-sm:justify-center ${tall ? "flex-col gap-1 text-center" : "gap-3 text-left"} ${on ? "bg-px-face" : ""}`}>
         <span className={`flex shrink-0 items-center justify-center ${big ? "size-20 max-sm:size-12" : "size-13.5 max-sm:size-12"}`}><img src={icon} alt="" className={`size-full object-contain pixelated ${shade ? "opacity-60 brightness-0 invert-50" : ""}`} /></span>
         <span className="min-w-0 text-balance wrap-break-word max-sm:sr-only">{name}{note && <span className="sr-only">, {note}</span>}</span>
         {mark && <svg viewBox="0 0 9 7" aria-hidden className="absolute top-1 right-1 h-3.5 fill-px-gold" shapeRendering="crispEdges"><path d="M7 0h2v2H8v1H7v1H6v1H5v1H4v1H3V6H2V5H1V4H0V2h2v1h1v1h1V3h1V2h1V1h1z" /></svg>}
@@ -110,31 +112,24 @@ function Tile({ name, note, icon, color, on, mark, shade, big, onClick }: { name
 
 const Fact = ({ name, children }: { name: string; children: ReactNode }) => <div className="flex flex-wrap items-baseline justify-between gap-x-4"><dt className="text-px-paper-dim">{name}</dt><dd className="min-w-0 text-pretty">{children}</dd></div>;
 
-/** O que o item faz, com os números na força do recorde da pessoa. Equipamento e relíquia mudam com a raridade, então dá para escolher qual ver. */
+/** O que o item faz, com os números na força do recorde da pessoa. */
 function EntrySheet({ entry: e, save, mine, name }: { entry: Entry; save: Save; mine: boolean; name: string }) {
-  const t = useT(IDLE), n = useT(NEWS), locale = useLocale(), fixed = e.kind === "jewel" ? e.jewel.rank : e.kind === "look" ? e.look.rank : null;
-  const [chosen, setChosen] = useState(2), rank = fixed ?? chosen, tier = rankTier(rank);
-  const pct = (v: number) => v.toLocaleString(locale, { style: "percent", maximumFractionDigits: 1 }), { place, wave } = spotOf(Math.max(1, save.far ?? 1));
+  const t = useT(IDLE), n = useT(NEWS), locale = useLocale(), rank = rankOf(e), tier = rankTier(rank);
+  const { place, wave } = spotOf(Math.max(1, save.far ?? 1));
   const item: Item | null = e.kind === "piece" || e.kind === "relic" ? { uid: 0, def: e.def, rarity: RARITY_KEYS[RARITY_KEYS.length - 1 - rank], wave: Math.max(1, save.best), lvl: 0 } : null;
-  const grows = (r: RelicKey) => { const v = RELIC_N[r](item ? rarityRank(item.rarity) : 0); return n.relic[r]({ n: r === "cheatDeath" || r === "piano" ? t.seconds((v / 10).toLocaleString(locale)) : pct(v) }); };
   return (
     <Paper seal={tier.c}>
       <div className="flex items-center gap-4">
-        <span className="flex size-18 shrink-0 items-center justify-center pixel-slot" {...slotFrame(tier.c)}><img src={iconOf(e, rank)} alt="" className="size-13.5 object-contain pixelated" /></span>
+        <span className="flex size-18 shrink-0 items-center justify-center pixel-slot" {...slotFrame(tier.c)}><img src={iconOf(e)} alt="" className="size-13.5 object-contain pixelated" /></span>
         <div className="flex min-w-0 flex-col gap-1">
           <h3 className="font-pixel-display text-pixel-title text-balance" style={nameOnPaper(tier.c)}>{name}</h3>
-          <p className="text-px-paper-dim">{tier.name}, {(e.kind === "piece" ? t.slots[e.slot] : e.kind === "relic" ? t.slots.relic : e.kind === "jewel" ? t.jewelSlots[e.jewel.slot] : t.lookSlots[e.look.slot]).toLocaleLowerCase(locale)}</p>
+          <p className="text-px-paper-dim">{t.tier(tier)}, {(e.kind === "piece" ? t.slots[e.slot] : e.kind === "relic" ? t.slots.relic : e.kind === "jewel" ? t.jewelSlots[e.jewel.slot] : t.lookSlots[e.look.slot]).toLocaleLowerCase(locale)}</p>
         </div>
       </div>
-      {fixed === null && (
-        <div role="group" aria-label={n.rarity} className="grid grid-cols-6 gap-2">
-          {RANKS.map((r) => <button key={r} type="button" aria-pressed={r === rank} aria-label={rankTier(r).name} title={rankTier(r).name} onClick={() => setChosen(r)} className={`h-11 cursor-pointer ring-4 transition-[filter] hover:brightness-120 focus-visible:outline-4 focus-visible:outline-offset-6 focus-visible:outline-px-paper-ink active:brightness-90 ${r === rank ? "ring-px-paper-ink" : "ring-px-paper-dim/40"}`} style={{ backgroundColor: rankTier(r).c }} />)}
-        </div>
-      )}
       {item && <p className="flex flex-wrap gap-x-4 font-pixel-display text-pixel-title text-px-apple-dark"><ItemBonus item={item} /></p>}
-      <p className="text-pretty">{e.kind === "piece" ? <>{t.sets[e.set]}. {n.pieces}: {t.setBonus[e.set]}</> : e.kind === "relic" ? <>{t.relicText[e.relic]} {grows(e.relic)}</> : e.kind === "jewel" ? <JewelEffect jewel={e.jewel} /> : <LookPerks look={e.look} />}</p>
+      {item ? <ItemEffects item={item} /> : <p className="text-pretty">{e.kind === "jewel" ? <JewelEffect jewel={e.jewel} /> : e.kind === "look" && <LookPerks look={e.look} />}</p>}
       {item && <p className="text-pretty text-px-paper-dim">{n.numbers(t.spot(place + 1, Math.max(1, wave)))}</p>}
-      <p className="text-pretty"><span className="text-px-apple-dark">{n.where}:</span> <Source entry={e} />{item && rank === 5 && ` ${n.from.forge}`}</p>
+      <p className="text-pretty"><span className="text-px-apple-dark">{n.where}:</span> <Source entry={e} /></p>
       <p className={mine ? "text-emerald-900" : "text-px-paper-dim"}>{mine ? n.have : n.lack}</p>
     </Paper>
   );

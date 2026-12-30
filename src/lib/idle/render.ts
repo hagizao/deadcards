@@ -475,8 +475,6 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
       const running = sim.phase === "walk" || u.moving, around = halos.get(u.id)!;
       if (art && skin.hero) {
         if (!now) continue;
-        // o brilho do equipamento fica na ponta da arma, na cor da raridade
-        if (skin.look.glow && now.pose !== "special") glow(g, Math.round(x + art.muzzle[0] - 4), y + art.muzzle[1] + 4, 11, skin.look.glow, 0.45 + Math.sin(time * 4) * 0.12);
         const spr = artSprite(skin.hero, now.pose, now.f, skin.wear);
         blit(spr, x + now.x, y - now.y);
         around.front(spr);

@@ -1,21 +1,24 @@
 import type { PointerEvent, ReactNode } from "react";
+import { useT } from "../../lib/i18n";
+import { IDLE } from "../../lib/idle/text";
 import { slotFrame } from "../../lib/idle/view";
 import { Paper } from "./Texture";
 
-export type Piece = { key: string; name: string; tier: { c: string; name: string }; icon: string; mine: boolean };
+export type Piece = { key: string; name: string; tier: { key: string; c: string; name: string }; icon: string; mine: boolean };
 
 /** Na tela grande do time: as peças guardadas tomam a largura e a ficha fica numa coluna estreita. */
 export const SHELF = "grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_29rem] gap-4 px-4 py-2";
 
 /** Joia ou cosmético na grade. A peça que falta aparece só na silhueta. */
 export function PieceCell({ piece: p, on, missing, onClick, onDoubleClick, onPointerDown }: { piece: Piece; on: boolean; missing: string; onClick: () => void; onDoubleClick?: () => void; /** Começa a arrastar. */ onPointerDown?: (e: PointerEvent<HTMLElement>) => void }) {
+  const t = useT(IDLE);
   return (
     <li className="flex">
       <button type="button" aria-pressed={on} title={p.mine ? p.name : undefined} onClick={onClick} onDoubleClick={() => p.mine && onDoubleClick?.()} onPointerDown={(e) => { if (p.mine) onPointerDown?.(e); }}
         className={`relative flex aspect-square w-full min-w-0 cursor-pointer items-center justify-center overflow-hidden pixel-slot transition-[filter] select-none [-webkit-touch-callout:none] hover:brightness-150 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 data-lifted:opacity-40 ${on ? "bg-px-face" : ""}`}
         {...slotFrame(p.tier.c, on, p.mine)}>
         <img src={p.icon} alt="" className={`size-11 max-w-none shrink-0 pixelated ${p.mine ? "" : "opacity-25 brightness-0 invert"}`} />
-        <span className="sr-only">{p.name}, {p.tier.name}{!p.mine && `, ${missing}`}</span>
+        <span className="sr-only">{p.name}, {t.tier(p.tier)}{!p.mine && `, ${missing}`}</span>
       </button>
     </li>
   );

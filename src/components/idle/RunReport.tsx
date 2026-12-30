@@ -111,7 +111,7 @@ export function RunReport({ view, skins, names, points, heroes, onPoints, onGear
             {run.looks.map(({ key, souls }, i) => { const { name, tier, icon } = trove(key); return (
               <li key={i} className="flex min-w-0 items-center gap-3">
                 <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden pixel-slot" {...slotFrame(tier.c)}><img src={icon} alt="" className="size-11 max-w-none pixelated" /></span>
-                <span className="flex min-w-0 flex-col"><span className="truncate" style={{ color: tier.c }}>{name}</span><span className="truncate text-px-dim">{souls ? t.look.again(souls.toLocaleString(locale)) : tier.name}</span></span>
+                <span className="flex min-w-0 flex-col"><span className="truncate" style={{ color: tier.c }}>{name}</span><span className="truncate text-px-dim">{souls ? t.look.again(souls.toLocaleString(locale)) : t.tier(tier)}</span></span>
               </li>
             ); })}
           </ul>
@@ -139,7 +139,7 @@ export function RunReport({ view, skins, names, points, heroes, onPoints, onGear
             {finds.map((item) => { const tier = rarityOf(item.rarity); return (
               <li key={item.uid} className="flex min-w-0 items-center gap-3">
                 <span className="flex size-11 shrink-0 items-center justify-center pixel-slot" {...slotFrame(tier.c)}><ItemIcon item={item} className="size-9" /></span>
-                <span className="flex min-w-0 flex-col"><span className="truncate" style={{ color: tier.c }}><ItemName item={item} /></span><span className="truncate text-px-dim">{tier.name}, {t.foundAt(item.wave).toLocaleLowerCase(locale)}</span></span>
+                <span className="flex min-w-0 flex-col"><span className="truncate" style={{ color: tier.c }}><ItemName item={item} /></span><span className="truncate text-px-dim">{t.tier(tier)}, {t.foundAt(item.wave).toLocaleLowerCase(locale)}</span></span>
               </li>
             ); })}
           </ul>

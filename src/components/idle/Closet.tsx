@@ -17,7 +17,7 @@ export function LookSheet({ game, view, heroes, hero, look, piece, wide }: { wid
       ? <PixelButton onClick={() => game.edit((s) => wearLook(s, hero, slot))}>{t.remove}</PixelButton>
       : <PixelButton gold onClick={() => game.edit((s) => wearLook(s, hero, slot, key))}>{t.look.wear}</PixelButton>)}>
       <p className="text-pretty" style={nameOnPaper(piece.tier.c)}>{piece.name}</p>
-      <p className="text-px-paper-dim">{piece.tier.name}, {t.look.odds(LOOK_ODDS[look.rank].toLocaleString(locale))}</p>
+      <p className="text-px-paper-dim">{t.tier(piece.tier)}, {t.look.odds(LOOK_ODDS[look.rank].toLocaleString(locale))}</p>
       {base && <p className="flex flex-wrap gap-x-3"><ItemBonus item={base} /></p>}
       <p className="text-pretty"><LookPerks look={look} /></p>
       {base && <p className="text-pretty text-px-paper-dim">{t.asGear.rule}{taken && piece.mine && !on && <> {t.asGear.swap(t.slots[seat].toLowerCase())}</>}</p>}

@@ -1,7 +1,7 @@
 import { mix, turned, type Brush, type Pt } from "../brush";
 import { ahead, at, boom, casings, dot, pellets, repeat, sculpt, volley, bullet, fist as hitFist, line, ring, slam, smooth, type Fx, type HeroArt, type Spot } from "./kit";
 import { dressed } from "../dye";
-import { covered, loaded, onBack, onChest, onFoot, onHead, onSling } from "./gear";
+import { covered, loaded, onBack, onChest, onFoot, onHead } from "./gear";
 
 /** Os quatro primeiros, com corpos próprios: gigante, arqueiro baixo, dupla e fantasma. */
 
@@ -66,7 +66,7 @@ function abramsBody(b: Brush, o: AbramsPose) {
   const C = dressed(AB, { coat: "top", coatIn: "top", pants: "legs", shoe: "shoes", shirt: "detail", tie: "detail", hair: "hair", skin: "skin" }, b.outfit);
   const dy = o.dy ?? 0, x = o.lean ?? 0, fl = o.flare ?? 0, sway = o.sway ?? 0;
   const spine = { x: x - 6, sh: -33 + (o.dy ?? 0), hip: -17 + (o.dy ?? 0), w: 16, sway: o.sway ?? 0, flare: o.flare ?? 0 };
-  if (b.outfit) { onSling(b, b.outfit.wear, spine); onBack(b, b.outfit.wear, spine); }
+  if (b.outfit) onBack(b, b.outfit.wear, spine);
   // cauda
   b.limb(-7, -13 + dy, -16, -7 + dy - fl, 1.4, 1.2, "#6d4a9c"); b.limb(-16, -7 + dy - fl, -20, -12 + dy - fl + sway, 1.2, 0.7, "#6d4a9c");
   // avesso do sobretudo atrás das pernas
@@ -183,7 +183,7 @@ function talonBody(b: Brush, o: TalonPose) {
   const C = dressed(GT, { tunic: "top", teal: "sleeves", pants: "legs", shoe: "shoes", cloth: "detail", apron: "detail", hair: "hair", skin: "skin" }, b.outfit);
   const dy = (o.dy ?? 0) - 5, x = o.lean ?? 0, sway = o.sway ?? 0, air = o.air ?? 0;
   const spine = { x: x - 2, sh: -23 + dy, hip: -11 + dy, w: 9, sway, flare: air };
-  if (b.outfit) { onSling(b, b.outfit.wear, spine); onBack(b, b.outfit.wear, spine); }
+  if (b.outfit) onBack(b, b.outfit.wear, spine);
   // aljava nas costas, com a coruja pousada nela: saem quando a carta veste outra peça ali
   if (!loaded(b.outfit?.wear)) {
     b.poly([[-15 + x, -25 + dy], [-6 + x, -27 + dy], [-3 + x, -11 + dy], [-12 + x, -9 + dy]], C.quiver);
@@ -288,7 +288,7 @@ function moBody(b: Brush, o: MoPose) {
   const dy = o.dy ?? 0, x = o.lean ?? 0, hd = o.head ?? 0;
   if (dy < 40) {
     const spine = { x: x - 8, sh: -29 + dy, hip: -9 + dy, w: 18, sway: hd, flare: 0 };
-    if (b.outfit) { onSling(b, b.outfit.wear, spine); onBack(b, b.outfit.wear, spine); }
+    if (b.outfit) onBack(b, b.outfit.wear, spine);
     legs(b, { far: 7, near: -7, hip: -9 + dy, r: 5, pants: C.pants, shoe: "#5b5058", stride: 4, shoeW: 9 }, o.phase ?? null);
     // braço de trás
     const [fex, fey, fhx, fhy] = o.far ?? [17, -15, 15, -5];
@@ -401,7 +401,6 @@ function vindictaBody(b: Brush, o: VindictaPose) {
   const C = dressed(VI, { coat: "top", collar: "detail", skirt: "legs", hair: "hair", hairIn: "hair", skin: "skin" }, b.outfit);
   const low = -4 - (o.up ?? 0), dy = low + 4, x = o.lean ?? 0, w = (i: number) => Math.sin(o.wave * Math.PI * 2 + i * 0.75) * (0.6 + i * 0.28), back = o.back ?? 0;
   const spine = { x, sh: -29 + dy, hip: -18 + dy, w: 7, sway: w(3), flare: back };
-  if (b.outfit) onSling(b, b.outfit.wear, spine);
   // trança enorme, ondulando como na água
   const node = (i: number): Pt => [-8 - i * (1.15 + back * 0.55) + x + w(i) * 0.4, -31 + i * (2.9 - back * 0.3) + dy + w(i) * 0.7];
   for (let i = 9; i >= 0; i--) { const [nx, ny] = node(i), r = i < 7 ? 3.7 - i * 0.1 : 2.8 - (i - 7) * 0.5; b.ball(nx, ny, r, r * 0.86, i % 2 ? C.hairIn : C.hair); }

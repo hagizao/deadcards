@@ -108,13 +108,13 @@ export function Stage({ game, view, skins, names, levels, shares, menu = false, 
           {view.found.map(({ id, key, souls }) => { const { name, tier, icon } = trove(key); return (
             <li key={`look${id}`} className="flex items-center gap-3 py-1 pr-3 pl-1 pixel-slot" {...slotFrame(tier.c)}>
               <span className="flex size-22 items-center justify-center overflow-hidden"><img src={icon} alt="" className="size-22 max-w-none pixelated" /></span>
-              <span className="flex flex-col font-pixel text-pixel"><span className="text-px-gold">{souls ? t.look.again(short(souls)) : t.look.fresh}</span><span style={{ color: tier.c }}>{name}</span><span className="text-dl-text">{tier.name}</span></span>
+              <span className="flex flex-col font-pixel text-pixel"><span className="text-px-gold">{souls ? t.look.again(short(souls)) : t.look.fresh}</span><span style={{ color: tier.c }}>{name}</span><span className="text-dl-text">{t.tier(tier)}</span></span>
             </li>
           ); })}
           {view.loot.map((item) => (
             <li key={item.uid} className="flex items-center gap-2 py-1 pr-3 pl-1 pixel-slot" {...slotFrame(rarityOf(item.rarity).c)}>
               <ItemIcon item={item} className="size-9" />
-              <span className="flex flex-col font-pixel text-pixel"><span style={{ color: rarityOf(item.rarity).c }}><ItemName item={item} /></span><span className="text-dl-text">{t.store.have(copiesOf(save, item.def).all)}</span></span>
+              <span className="flex flex-col font-pixel text-pixel"><span style={{ color: rarityOf(item.rarity).c }}><ItemName item={item} /></span><span className="text-dl-text">{t.store.have(copiesOf(save, item).all)}</span></span>
             </li>
           ))}
         </ul>

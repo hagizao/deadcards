@@ -28,9 +28,9 @@ const INKED = [[-2, 0], [2, 0], [0, -2], [0, 2], [-2, -2], [2, -2], [-2, 2], [2,
 export const legendsOn = (s: Save, hero: number) => [...Object.values(s.gear[hero] ?? {}).map((i) => i?.rarity === "eternus"), ...Object.values(s.adorn?.[hero] ?? {}).map((k) => jewel(k)?.rank === 5), ...Object.values(s.worn?.[hero] ?? {}).map((k) => cosmetic(k ?? "")?.rank === 5)].filter(Boolean).length;
 
 /** Os filtros do inventário, na ordem da tela. */
-export const SHELVES = ["all", "weapon", "head", "chest", "boots", "relic", "jewel", "face"] as const;
+export const SHELVES = ["all", "weapon", "head", "chest", "boots", "relic", "jewel", "face", "back"] as const;
 export type Shelf = (typeof SHELVES)[number];
 /** O que a grade do inventário mostra: um tipo de peça ou só um espaço de joia. */
 export type Filter = Shelf | JewelSlot;
-/** O filtro que mostra o que serve num espaço do herói. O chapéu fica com a cabeça, e a peça das costas, com as costas. */
-export const shelfOf = (slot: Slot | LookSlot | JewelSlot): Filter => (isLookSlot(slot) ? seatOf(slot) ?? "face" : slot);
+/** O filtro que mostra o que serve num espaço do herói. O chapéu fica com a cabeça. */
+export const shelfOf = (slot: Slot | LookSlot | JewelSlot): Filter => (isLookSlot(slot) ? seatOf(slot) ?? (slot as "face" | "back") : slot);

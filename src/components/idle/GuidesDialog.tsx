@@ -1,6 +1,6 @@
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { useT } from "../../lib/i18n";
-import { CATALOG, defsOf, owns } from "../../lib/idle/catalog";
+import { CATALOG, defsOf, owns, type Entry } from "../../lib/idle/catalog";
 import type { Game, HeroInfo } from "../../lib/idle/game";
 import { GUIDES_MAX, GUIDES_PATH, NAME_MAX, NOTE_MAX, POINTS_MAX, cleanPlan, dropGuide, dropNode, followGuide, nextNode, planOnly, putGuide, reachNode, readCode, type Guide, type Plan } from "../../lib/idle/guides";
 import { GUIDES, type GuidesText } from "../../lib/idle/guidesText";
@@ -174,7 +174,9 @@ function Sheet({ game, save, guide: x, signed, inTeam, learned, node, onShow, on
 /** As peças que a build pede: as que a pessoa já tem ficam marcadas, e as outras dizem onde achar. */
 function Pieces({ save, plan }: { save: Save; plan: Plan }) {
   const t = useT(IDLE), g = useT(GUIDES), defs = useMemo(() => defsOf(save), [save]);
-  const wants = CATALOG.filter((e) => (e.kind === "piece" ? e.set === plan.set : e.kind === "relic" ? e.relic === plan.relic : e.kind === "jewel" && (e.jewel.key === plan.neck || e.jewel.key === plan.ring))), piece = wants.find((e) => e.kind === "piece" && !owns(save, defs, e));
+  // de cada vaga do conjunto, a melhor peça que a pessoa já tem ou a de Archon
+  const best = (e: Extract<Entry, { kind: "piece" }>) => Math.max(-1, ...[0, 1, 2, 3, 4, 5].filter((r) => defs.has(`${e.def}:${r}`)));
+  const wants = CATALOG.filter((e) => (e.kind === "piece" ? e.set === plan.set && e.rank === (best(e) < 0 ? 2 : best(e)) : e.kind === "relic" ? e.relic === plan.relic : e.kind === "jewel" && (e.jewel.key === plan.neck || e.jewel.key === plan.ring))), piece = wants.find((e) => e.kind === "piece" && !owns(save, defs, e));
   return (
     <section className="flex flex-col gap-3 border-t-2 border-px-rim pt-4">
       <h3 className="text-px-gold">{g.pieces}{plan.set && `: ${t.sets[plan.set]}`}</h3>
@@ -183,10 +185,10 @@ function Pieces({ save, plan }: { save: Save; plan: Plan }) {
       {!wants.length && <p className="text-px-dim">{g.noPieces}</p>}
       <ul className="flex flex-col gap-3">
         {wants.map((e) => {
-          const mine = owns(save, defs, e), name = e.kind === "piece" ? t.pieces[e.set][e.slot] : e.kind === "relic" ? t.relics[e.relic] : e.kind === "jewel" ? t.jewels[e.jewel.key] : "";
+          const mine = owns(save, defs, e), name = e.kind === "piece" ? t.pieces[e.set][e.slot][e.rank] : e.kind === "relic" ? t.relics[e.relic] : e.kind === "jewel" ? t.jewels[e.jewel.key] : "";
           return (
             <li key={e.id} className="flex items-center gap-4">
-              <span className="flex size-13 shrink-0 items-center justify-center pixel-slot" style={{ "--px-edge": mine ? "var(--color-px-gold)" : undefined } as React.CSSProperties}><img src={e.kind === "jewel" ? jewelIcon(e.jewel) : itemIcon("def" in e ? e.def : "", rankTier(2).c)} alt="" className={`size-9 object-contain pixelated ${mine ? "" : "opacity-50"}`} /></span>
+              <span className="flex size-13 shrink-0 items-center justify-center pixel-slot" style={{ "--px-edge": mine ? "var(--color-px-gold)" : undefined } as React.CSSProperties}><img src={e.kind === "jewel" ? jewelIcon(e.jewel) : itemIcon("def" in e ? e.def : "", rankTier("rank" in e ? e.rank : 2).c, "rank" in e ? e.rank : 2)} alt="" className={`size-9 object-contain pixelated ${mine ? "" : "opacity-50"}`} /></span>
               <span className="flex min-w-0 flex-col"><span>{name}</span><span className={`text-pretty ${mine ? "text-px-gold" : "text-px-dim"}`}>{mine ? g.owned : e.kind === "piece" ? g.lack : <Source entry={e} />}</span></span>
             </li>
           );

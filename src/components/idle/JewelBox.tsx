@@ -21,7 +21,7 @@ export function JewelSheet({ game, view, heroes, hero, jewel: j, piece, wide, on
         {/* a joia custou caro e é uma só: pede confirmação */}
         {(["sell", "scrap"] as const).map((how) => { const out = jewelScrap(key, save), sure = asking === how; return <PixelButton key={how} onClick={() => { if (!sure) { setAsking(how); return; } game.edit((s) => dropJewel(s, key, how)); setAsking(null); }}>{sure ? t.store.yes : how === "sell" ? t.store.sell : t.scrap} <Soul />{(how === "sell" ? jewelSale(key, save) : out.souls).toLocaleString(locale)}{how === "scrap" && <> <Iron />{out.iron}{out.shards > 0 && <> <Shard />1</>}</>}</PixelButton>; })}</> : null}>
       <p className="text-pretty" style={nameOnPaper(piece.tier.c)}>{piece.name}</p>
-      <p className="text-px-paper-dim">{piece.tier.name}</p>
+      <p className="text-px-paper-dim">{t.tier(piece.tier)}</p>
       <p className="text-pretty"><JewelEffect jewel={j} /></p>
       {!piece.mine ? <p className="text-px-paper-dim">{t.jewel.missing}</p> : on ? <p className="text-px-paper-dim">{t.look.wearing}</p> : other >= 0 && <p className="text-pretty text-px-apple-dark">{t.look.wornBy(heroes[other].name)}</p>}
       {piece.mine && !camp && <p className="text-px-apple-dark">{t.locked}</p>}

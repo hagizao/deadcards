@@ -42,7 +42,7 @@ export function BulkDialog({ game, view, chest, tidy, from = chest ? "chest" : "
       <div role="group" aria-label={b.quick} className={ROW}>
         <span className="text-px-dim">{b.quick}</span>
         <PixelButton onClick={() => mark((i) => twice.has(i.uid))}>{b.repeats}</PixelButton>
-        {[0, 1, 2, 3].map((r) => <PixelButton key={r} onClick={() => mark((i) => rarityRank(i.rarity) <= r)}>{b.upTo(rankTier(r).name)}</PixelButton>)}
+        {[0, 1, 2, 3].map((r) => <PixelButton key={r} onClick={() => mark((i) => rarityRank(i.rarity) <= r)}>{b.upTo(t.tier(rankTier(r)))}</PixelButton>)}
         <PixelButton onClick={() => setMarked(new Set())}>{b.clear}</PixelButton>
       </div>
       {list.length ? <ul className={CELLS} aria-label={b.where[where]}>
@@ -66,7 +66,7 @@ function AutoRule({ game, view }: { game: Game; view: View }) {
         <label className="flex flex-1 flex-wrap items-center gap-x-3 gap-y-1">{t.tidy.rule}
           <select value={rule} aria-describedby={id} onChange={(e) => { const n = Number(e.target.value); game.tidy((s) => ({ ...s, rule: n || undefined })); }} className="min-h-11 min-w-36 flex-1 cursor-pointer bg-px-well px-3 font-pixel text-pixel text-dl-text pixel-slot hover:brightness-125 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100">
             <option value={0}>{t.tidy.off}</option>
-            {[...RARITY_KEYS].reverse().slice(0, RULE_MAX).map((k, i) => <option key={k} value={i + 1}>{t.tidy.upTo(rarityOf(k).name)}</option>)}
+            {[...RARITY_KEYS].reverse().slice(0, RULE_MAX).map((k, i) => <option key={k} value={i + 1}>{t.tidy.upTo(t.tier(rarityOf(k)))}</option>)}
           </select>
         </label>
         {weak.length > 0 && <PixelButton onClick={() => game.tidy((s) => scrap(s, weak))}>{rule ? t.tidy.now(weak.length) : t.scrapWeak(weak.length)}</PixelButton>}
