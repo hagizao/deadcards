@@ -52,9 +52,18 @@ Pedida e aprovada em 2026-12-29. Uma etapa por vez, nesta ordem.
 - **Tutorial:** o treino não depende mais da animação do navegador para passar de passo.
 - **Telas:** contratos na parede do Esconderijo, menu só com Ajustes, ficha nova, troca de carta com a origem do poder, e a Forja diz como conseguir Ferro e Estilhaços.
 
+## Terceira rodada de correções (2026-12-29)
+
+- **Habilidades:** o bônus de distrito saiu. Cada peça de Arcanist a Ascendant pode ter a própria habilidade; as de Initiate não têm. As três habilidades de distrito foram para o Arco de Caça, o Uniforme Municipal e o Colete Blindado.
+- **Itens novos:** 19 relíquias (pelo menos 5 por raridade), 18 cosméticos e 6 anéis, todos de Oracle para cima nos dois últimos.
+- **Contratos:** metas de 3 a 6 vezes maiores, tiradas do ritmo medido na simulação. A paga não mudou.
+- **Loja:** oferta por cima da vitrine, comparação com os três heróis e aba Time.
+- **Oficina:** tocar no time abre a tela Time.
+- **Palavras-chave:** dicionário em `src/lib/idle/keywords.ts`, usado por `Rich`.
+
 ## Ideia em conversa: carta própria dentro do jogo
 
-A pessoa cria uma carta com o herói favorito, que começa fraca e evolui jogando. Falta decidir o tamanho e as regras antes de construir.
+A pessoa cria uma carta com o herói favorito, que começa fraca e evolui jogando. A proposta foi lida e guardada: mexer depois.
 
 ## Para depois
 
