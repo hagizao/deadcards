@@ -46,9 +46,12 @@ export const cratePaid = (level: number) => CRATE.slice(0, level + 1).reduce((n,
 
 export const COUNTS = ["waves", "bosses", "kills", "specials", "items", "upgrades", "chests"] as const;
 export type Count = (typeof COUNTS)[number];
-/** Meta menor e maior de cada tarefa, e quantas horas de luta elas pagam. */
+/**
+ * Meta menor e maior de cada tarefa, e quantas horas de luta elas pagam. Saíram do ritmo medido na simulação, por hora: de 130 a 450 ondas, de 13 a 50 chefões,
+ * de 1.000 a 3.000 abates, uns 1.000 especiais e de 40 a 145 itens. A meta menor leva mais ou menos uma hora de um time do meio da jornada, e a maior, duas; a paga continua a mesma de quando eram curtos, para não encher a loja de almas.
+ */
 const TASKS: Record<Count, readonly (readonly [goal: number, hours: number])[]> = {
-  waves: [[60, 0.6], [120, 1]], bosses: [[8, 0.6], [15, 1]], kills: [[400, 0.6], [800, 1]], specials: [[400, 0.5], [800, 0.9]], items: [[20, 0.5], [40, 1]], upgrades: [[3, 0.3], [6, 0.5]], chests: [[1, 0.3]],
+  waves: [[300, 0.6], [600, 1]], bosses: [[35, 0.6], [70, 1]], kills: [[2500, 0.6], [5000, 1]], specials: [[1200, 0.6], [2400, 1]], items: [[100, 0.6], [200, 1]], upgrades: [[10, 0.3], [20, 0.5]], chests: [[1, 0.3]],
 };
 export const CONTRACTS = 3;
 export type Contract = { key: Count; goal: number; hours: number };
