@@ -44,6 +44,18 @@ Pedida e aprovada em 2026-12-29. Uma etapa por vez, nesta ordem.
 - **Tempo de jogo:** aparece em Ajustes. Conta com o jogo aberto ou lutando em outra aba. Quem já jogava começa com uma estimativa.
 - **Telas:** menu de cinco placas, Desistir à vista na luta, Time com um herói por vez, Oficina no Esconderijo e onda no topo do widget.
 
+## Correções depois do segundo teste (2026-12-29)
+
+- **Itens:** uma raridade por peça (72 peças), 12 peças e 5 relíquias lendárias com poder único. Goose para em 45% (30 ondas) e Sacrifice em 45% (15 inimigos). Peça antiga que virou outra continua na mochila, na mesma raridade.
+- **Raros:** oito no total, cada um a partir de um ponto da jornada: zumbi, Jack Saltador, lobisomem, Bloody Mary, Armadura do Museu, Homem-Mariposa, Maquinista Fantasma e Múmia do Obelisco.
+- **Baú de Aventura:** só enche com o site fechado.
+- **Tutorial:** o treino não depende mais da animação do navegador para passar de passo.
+- **Telas:** contratos na parede do Esconderijo, menu só com Ajustes, ficha nova, troca de carta com a origem do poder, e a Forja diz como conseguir Ferro e Estilhaços.
+
+## Ideia em conversa: carta própria dentro do jogo
+
+A pessoa cria uma carta com o herói favorito, que começa fraca e evolui jogando. Falta decidir o tamanho e as regras antes de construir.
+
 ## Para depois
 
 - Packs para os melhores da semana: quando o jogo terminar.

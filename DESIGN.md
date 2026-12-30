@@ -241,6 +241,12 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-29: Cards Game, Time: um herói por vez, com setas e rostos no topo. Herói à esquerda, inventário em papel no meio e a ficha da peça no couro à direita, como no Jornal. Itens, Habilidades, Formação e Builds são abas da mesma tela.
 - 2026-12-29: Cards Game, Oficina: segundo cenário do Esconderijo, à direita da loja. O time anda até lá. Forja, prensa do Jornal, quadro do Bestiário, planta das Builds, mesa da Formação e espelho do perfil são objetos clicáveis, cada um com sua placa.
 - 2026-12-29: Cards Game, widget: a onda fica no topo da tela.
+- 2026-12-29: Cards Game, itens: cada peça existe em uma raridade só, com nome e desenho próprios. Lendário é a única palavra para a raridade mais alta, e todo item lendário tem um poder só dele. A arma não aparece mais no boneco; costas é só cosmético.
+- 2026-12-29: Cards Game, texto de item: o efeito especial vem num quadro com faixa da cor da raridade e o número em destaque, para não passar batido.
+- 2026-12-29: Cards Game, ficha do herói: tela inteira com o herói grande no quadro, atributos com ícone e a origem de cada parte do poder em barras.
+- 2026-12-29: Cards Game, trocar carta: filtro pelas cinco funções e a conta de por que o poder sobe ou desce.
+- 2026-12-29: Cards Game, Esconderijo: tudo se abre pelo cenário, inclusive os contratos, num quadro na parede. O menu do lado fica só com Ajustes, e no celular os botões embaixo são só o que o cenário não mostra.
+- 2026-12-29: Cards Game, raros: oito lendas urbanas, cada uma com um golpe que toma o palco e o nome escrito em cima enquanto prepara. São visitas fortes e pouco frequentes, uma por onda no máximo.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.
