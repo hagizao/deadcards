@@ -6,7 +6,7 @@ import { FORGE } from "./forge";
 import { jewel } from "./jewels";
 import { jewelSale } from "./save";
 import { PRICE, SHARD_PRICE, dayOf, jewelPrice, stockOf } from "./shop";
-import { ENDLESS, FINISHED, HUNTS, PARK, PLACES, curveAt, scoreOf, spotOf, topCurve } from "./places";
+import { ENDLESS, FINISHED, HUNTS, PARK, PLACES, curveAt, scoreOf, spotOf, topCurve, xpAtPlace } from "./places";
 import { CHEST_EACH, CHEST_FULL, LIFE, MARKS, MARK_STEPS, chestItems, chestSouls, cratePaid, contractPay, contractsOf, hourly, markPay, markReached, weekOf } from "./goals";
 import { earlyPrice, levelOf, xpAt, RESTART } from "./level";
 import { SEEDS_MAX, TEAM_SIZE, VAULT_MAX, buildOf, newSave, packPaid, packRoom, PACK_MAX, parseSave, storedOf, type Save } from "./save";
@@ -53,10 +53,10 @@ export function cleanSave(raw: unknown): Save | null {
 export const headStart = (s: Save) => ((s.far ?? 0) >= FINISHED ? FINISHED : scoreOf(spotOf(s.far ?? 0).place, 0));
 /**
  * O saldo de cada ganho: quanto entra por minuto de relógio e até quanto sobra guardado de uma gravação para a outra. O ritmo tem folga
- * sobre o time mais forte medido nas simulações (8,6 ondas, 1,43 de experiência, 4,5 itens e, com três de dano entre os ratos da Estação, 110 abates por minuto).
+ * sobre o time mais forte medido nas simulações (8,6 ondas, de 1,3 de experiência no primeiro local a 2,4 no infinito, 4,5 itens e, com três de dano entre os ratos da Estação, 110 abates por minuto).
  */
 export const PURSE = {
-  xp: [1.7, 20], waves: [10, 40], rank: [10, 40], /** Em minutos de luta de quem tem o recorde da pessoa. */ souls: [1, 8],
+  /** Vezes o que rende o local mais longe da pessoa (`xpRate`). */ xp: [1.7, 20], waves: [10, 40], rank: [10, 40], /** Em minutos de luta de quem tem o recorde da pessoa. */ souls: [1, 8],
   items: [5.5, 40], /** Itens Ascendant. */ fine: [0.8, 14], /** Itens e cosméticos lendários achados na luta ou no baú. */ legend: [0.0015, 2.3], /** Estilhaços da sorte no desmanche. */ shards: [0.0006, 2],
   iron: [40, 500], looks: [0.25, 14], /** Joias achadas na luta. */ gems: [0.12, 8], flair: [0.1, 8], /** Minutos do Baú de Aventura. */ chest: [1, CHEST_FULL],
   kills: [160, 1500], bosses: [1.3, 25], drops: [5.5, 60], chests: [0.03, 6], /** Cabe quem cumpre os três de um dia e, virada a meia-noite, os três do outro. */ contracts: [0.0025, 7], hunts: [0.05, 3],
@@ -129,11 +129,13 @@ function prizes(old: Save, next: Save, now: number, /** Minutos que o baú pode 
   return { souls, items, contracts };
 }
 
+/** Quanto rende de experiência o melhor lugar em que a pessoa já luta. */
+const xpRate = (s: Save) => ((s.far ?? 0) >= FINISHED ? xpAtPlace(ENDLESS, Math.max(1, s.endless ?? 0), 0) : xpAtPlace(spotOf(s.far ?? 0).place, 1, 0)).worth;
 /** O que não fecha entre o save guardado e o novo, ou `null`. Recusado não se perde: o tempo passa e o mesmo save cabe. */
 export const unfair = (...args: Parameters<typeof judge>): string | null => { const got = judge(...args); return typeof got === "string" ? got : null; };
 /** Confere o save novo e devolve o saldo que sobra, ou o nome do que não fecha. */
 export function judge(before: Save, next: Save, minutes: number, now = Date.now(), /** Servidor local: os botões de teste da loja trocam o estoque, dão almas e liberam os itens, então isso passa. */ testing = false, purse = readPurse(null)): string | Purse {
-  const time = Math.max(0, Math.min(minutes, SPAN)), have = Object.fromEntries(COINS.map((k) => [k, purse[k] + time * PURSE[k][0]])) as Purse, left = { ...have };
+  const time = Math.max(0, Math.min(minutes, SPAN)), have = Object.fromEntries(COINS.map((k) => [k, purse[k] + time * PURSE[k][0] * (k === "xp" ? xpRate(next) : 1)])) as Purse, left = { ...have };
   /** Gasta do saldo. Diz se passou do que tinha. */
   const over = (k: Coin, n: number) => { left[k] -= Math.max(0, n); return !testing && left[k] < -1e-6; };
   // recomeçar do zero volta a contagem de itens: compara com o começo

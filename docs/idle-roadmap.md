@@ -32,6 +32,25 @@ Tempos medidos em 2026-12-30, com o equilíbrio geral e a habilidade própria do
 - **Estilhaços:** o desmanche ficou cinco vezes mais raro (Archon 1 em 50.000, Oracle 1 em 12.500, Ascendant 1 em 2.500). Em 200 h ele rende por volta de um estilhaço e meio, e os lendários que caem inteiros dão os outros. O certo vem do chefão da semana.
 - **Luta de chefão de local:** perto de 40 segundos (de 25 a 60), e mais no Rei Oculto, que tem duas vidas. Tem teto de dano por segundo para ele usar os golpes.
 
+### Experiência
+
+Até a 1.27.0 a experiência contava só o tempo de luta: de 70 a 100 por hora em qualquer local, então treinar para sempre no primeiro valia o mesmo que seguir viagem. Agora são três regras (`waveXp`, `xpAtPlace` e `xpKept`):
+
+- **Local:** o primeiro rende ×1, o segundo ×1,21, e cada um seguinte 0,06 a mais, até ×1,69 no décimo. O infinito vai de ×1,9 a ×2,2.
+- **Inimigos:** numa onda, tier 2 pesa 1,1, tier 3 e chefão 1,2 e raro 1,5. Onda de chefão continua valendo o dobro.
+- **Nível do local:** rende por inteiro até o nível 30 no primeiro, 40 no segundo e assim por diante; do oitavo em diante, até o 100. Acima disso o herói perde 5% por nível, até sobrar um décimo. Vale por herói: carta nova num time forte ganha tudo.
+
+Experiência por hora, medida em uma hora de luta por local:
+
+| Nível do time | Local 1 | Local 2 | Local 5 | Local 7 | Local 10 | Infinito |
+| --- | --- | --- | --- | --- | --- | --- |
+| 19 | 65 | 72 | | | | |
+| 47 | 11 | 57 | 98 | 100 | | |
+| 71 | 8 | 10 | 106 | 121 | | |
+| 100 | 8 | 10 | 11 | 59 | 135 | 143 |
+
+Seguindo viagem, o nível 100 vem entre 80 e 100 h de luta sem erros (antes, perto de 110 h). Só no primeiro local, a conta dá perto de 14 h até o nível 30, 77 h até o 50 e quase 900 h até o 100. A tabela de níveis não mudou: ninguém perde nível.
+
 ### Times na simulação
 
 Onda mais alta da curva em 30 h, em 4 simulações de cada time:

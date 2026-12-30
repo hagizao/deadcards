@@ -1,4 +1,5 @@
 import type { BossKey, SetKey } from "./items";
+import { TOP_LEVEL } from "./level";
 
 /**
  * A jornada: dez locais em ordem, cada um com o seu chefão. Vencer o chefão da última onda abre o próximo.
@@ -41,6 +42,15 @@ export const placeAt = (place: number, wave: number) => (place === ENDLESS ? leg
 export const stageOf = (place: number, wave: number): Place => PLACES[placeAt(place, wave)];
 /** Quanto a mais caem os itens de Oracle para cima: 6% por local, e um pouco mais a cada cenário do infinito. Motivo para ir mais longe, sem virar o jogo. */
 export const luckAt = (place: number, wave: number) => (place === ENDLESS ? Math.min(2, 1.6 + 0.04 * legOf(wave)) : 1 + 0.06 * Math.min(PARK, place));
+/**
+ * O que o local dá de experiência: quanto rende em relação ao primeiro, e até que nível rende por inteiro (`xpKept`). Sem isto, treinar para sempre no
+ * primeiro local valia o mesmo que seguir viagem. O segundo salta mais, porque quem chega nele cai mais vezes. O chefão da semana vale o local da jornada com a força a que a pessoa já chegou.
+ */
+export function xpAtPlace(place: number, wave: number, curve: number): { worth: number; full: number } {
+  if (place === ENDLESS) return { worth: Math.min(2.2, 1.9 + 0.03 * legOf(wave)), full: TOP_LEVEL };
+  const at = PLACES[place].hunt ? Math.max(0, PLACES.slice(0, PARK + 1).filter((p) => p.from <= curve).length - 1) : place;
+  return { worth: at ? 1.15 + 0.06 * at : 1, full: Math.min(TOP_LEVEL, 30 + 10 * at) };
+}
 /** O chefão do local aparece a cada tantas ondas, com um golpe a mais por vez, e inteiro na última. */
 export const BOSS_EVERY = 50;
 /** Em que parte do caminho até o próximo chefão o cenário muda: o lugar como ele é, algo errado no ar, e a vizinhança do chefão. */

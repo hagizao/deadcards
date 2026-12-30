@@ -3,10 +3,11 @@ import { useLocale, useT } from "../../lib/i18n";
 import type { Game, Mode, View } from "../../lib/idle/game";
 import { BOSS_PLAN } from "../../lib/idle/foes";
 import { huntOf, huntPlace, weekEnd } from "../../lib/idle/goals";
-import { ENDLESS, FINISHED, LAP, PARK, PLACES, luckAt, spotLabel, spotOf } from "../../lib/idle/places";
+import { ENDLESS, FINISHED, LAP, PARK, PLACES, curveAt, luckAt, spotLabel, spotOf, xpAtPlace } from "../../lib/idle/places";
 import { rareShare } from "../../lib/idle/items";
 import { usePrefs } from "../../lib/idle/prefs";
-import { endlessOpen, farPlace, startPlace } from "../../lib/idle/save";
+import { TOP_LEVEL, levelOf, xpKept } from "../../lib/idle/level";
+import { endlessOpen, farPlace, startPlace, trainedOf } from "../../lib/idle/save";
 import { drawPostcard, POSTCARD } from "../../lib/idle/postcard";
 import { playSound } from "../../lib/idle/sound";
 import { IDLE } from "../../lib/idle/text";
@@ -20,6 +21,12 @@ import { WoodDialog } from "./WoodDialog";
 const DAY = 86_400_000, STAGES = PLACES.slice(0, PARK + 1);
 /** A chance de item bom do local, "10,1%". */
 const useRare = () => { const locale = useLocale(); return (luck: number) => rareShare(luck).toLocaleString(locale, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }); };
+/** O que o local rende de experiência; se o time já passou do nível dele, quanto sobra para quem está mais alto. Nível 100 não tem mais o que ganhar e não conta. */
+function Lesson({ view, place }: { view: View; place: number }) {
+  const m = useT(IDLE).map, locale = useLocale(), { save } = view, { worth, full } = xpAtPlace(place, 1, curveAt(place, 1));
+  const kept = xpKept(Math.max(1, ...save.team.map((id) => levelOf(trainedOf(save, id).xp)).filter((l) => l < TOP_LEVEL)), full);
+  return <p className="flex flex-col"><span className="text-px-soul">{m.xp(worth.toLocaleString(locale, { maximumFractionDigits: 2 }), full < TOP_LEVEL ? full : null)}</span>{kept < 1 && <span className="text-pretty text-px-dim">{m.xpLow(kept.toLocaleString(locale, { style: "percent", maximumFractionDigits: 0 }))}</span>}</p>;
+}
 /** Para que lado o cartão novo entra: 1 vem da direita. */
 type Turn = 1 | -1;
 /** Num passo que dá a volta, ou no mesmo lugar, não faz nada além de trocar. */
@@ -66,6 +73,7 @@ function Stages({ game, view, camp, onStart }: { game: Game; view: View; camp: b
         {done && <><dt className="text-px-dim">{m.blows}</dt><dd className="text-pretty">{[...plan.moves, ...(plan.second ?? []), ...(plan.last ? [plan.last] : [])].map((k) => t.skills[k]).join(", ")}</dd></>}
       </dl>
       <p className="flex flex-wrap gap-x-6"><span className="text-px-gold">{m.rare(rare(luckAt(at, 1)))}</span><span className="text-px-dim">{m.set(t.sets[p.set])}</span></p>
+      <Lesson view={view} place={at} />
       <div className="flex flex-wrap gap-3 pt-1">
         <PixelButton className="flex-1 whitespace-nowrap max-sm:whitespace-normal" pressed={!!save.stay} title={m.stayHint} onClick={() => game.settleHere(!save.stay)}><Tick on={!!save.stay} />{m.stay}</PixelButton>
         {open ? <PixelButton key={at} gold focus={camp} className="min-h-14 flex-1 px-6 whitespace-nowrap" disabled={!camp} onClick={() => onStart(at)}>{t.home.start}</PixelButton>
@@ -93,6 +101,7 @@ function Extras({ view, camp, onStart }: { view: View; camp: boolean; onStart: (
       </> : <>
         <p className="text-pretty"><Rich>{e.text}</Rich></p>
         <p className="text-px-gold">{t.map.rare(`${rare(luckAt(ENDLESS, 1))} – ${rare(luckAt(ENDLESS, LAP * 2))}`)}</p>
+        <Lesson view={view} place={ENDLESS} />
         <p className="text-pretty text-px-dim"><Rich>{e.rank}</Rich></p>
       </>}
       <div className="mt-auto flex pt-1">

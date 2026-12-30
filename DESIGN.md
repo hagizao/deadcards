@@ -252,6 +252,7 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-29: Cards Game, sem bônus de distrito: cada peça tem a própria habilidade, e as mais fracas não têm nenhuma. O texto sai dos mesmos dados que a luta usa.
 - 2026-12-29: Cards Game, na loja a oferta escolhida abre por cima da vitrine do Mercador, com o que cada herói usa na mesma vaga; soltar a oferta traz a vitrine de volta. A loja ganhou a aba Time.
 - 2026-12-29: Cards Game, palavras do jogo (cegar, marcar, ult) têm sublinhado pontilhado e abrem uma caixa com a explicação no mouse, no foco ou no toque. Só a primeira de cada texto, para não poluir.
+- 2026-12-30: Cards Game, experiência: cada local rende mais que o anterior, inimigo forte vale mais e local fácil demais para o nível rende pouco. A tela Jornada mostra quanto o local rende e até que nível, e avisa quando ele já é fácil para o time. O tempo que falta para o próximo nível conta com isso.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.

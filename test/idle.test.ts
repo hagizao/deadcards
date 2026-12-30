@@ -10,7 +10,7 @@ import { ART_HEROES } from "../src/lib/idle/heroes";
 import { akin, dressed, dyer, paletteOf, redye } from "../src/lib/idle/dye";
 import { auraOf } from "../src/lib/idle/aura";
 import { BACKS, COSMETICS, FACES, HATS, LOOK_ODDS, WORTH, cosmetic, lookPrice, rollCosmetic, type LookKey, type Perk } from "../src/lib/idle/cosmetics";
-import { PLACES, SCENES } from "../src/lib/idle/places";
+import { ENDLESS, HUNTS, PARK, PLACES, SCENES, curveAt, xpAtPlace } from "../src/lib/idle/places";
 import { IDLE, bossName } from "../src/lib/idle/text";
 import { cleanWardrobe } from "../src/lib/idle/wardrobe";
 import { FRAME_PRESETS } from "../src/lib/rarity";
@@ -22,7 +22,7 @@ import { INKS } from "../src/lib/idle/treeIcons";
 import { JEWELS, JEWEL_SLOTS, type Worn } from "../src/lib/idle/jewels";
 import { PRICE, dayOf, nextStock, stockOf, type Offer } from "../src/lib/idle/shop";
 import { cleanSave, soulsMax, unfair } from "../src/lib/idle/fair";
-import { VAULT_MAX, applyPlan, planBest, storedOf, unlockAll, buy, refusal, shelf, wearJewel, bagRoom, growCrate, growPack, packCost, forget, learn, trainedOf, addLook, addLoot, equip, equipBest, newSave, parseSave, scrap, unequip, upgrade, wearLook, type Save } from "../src/lib/idle/save";
+import { VAULT_MAX, applyPlan, planBest, storedOf, unlockAll, buy, refusal, shelf, wearJewel, bagRoom, growCrate, growPack, packCost, forget, learn, trainedOf, addLook, addLoot, addXp, equip, equipBest, newSave, parseSave, scrap, unequip, upgrade, wearLook, type Save } from "../src/lib/idle/save";
 
 const stats = { MIR: 85, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 };
 const team = (gear: Gear[] = [{}, {}, {}]): HeroBuild[] =>
@@ -762,10 +762,24 @@ describe("jogo idle: níveis", () => {
     expect(strength(1)).toBe(1); expect(strength(100)).toBeCloseTo(1.495);
   });
   it("um minuto de luta vale perto de um de experiência, e time forte não fura o relógio", () => {
-    expect(waveXp(600, 1, false)).toBeCloseTo(0.9, 1);
-    expect(waveXp(600, 900, false)).toBeCloseTo(1.2);
-    expect(waveXp(99999, 1, false)).toBe(waveXp(900, 1, false));
-    expect(waveXp(600, 50, true)).toBe(2 * waveXp(600, 50, false));
+    expect(waveXp(600, false)).toBeCloseTo(0.9);
+    expect(waveXp(99999, false)).toBe(waveXp(900, false));
+    expect(waveXp(600, true)).toBe(2 * waveXp(600, false));
+    expect(waveXp(600, false, 1.5, 1.2)).toBeCloseTo(waveXp(600, false) * 1.8);
+  });
+  it("cada local rende mais experiência que o anterior, e o infinito mais que todos", () => {
+    const worth = [...Array(PARK + 1).keys(), ENDLESS].map((p) => xpAtPlace(p, 1, curveAt(p, 1)).worth);
+    for (let i = 1; i < worth.length; i++) expect(worth[i]).toBeGreaterThan(worth[i - 1]);
+    // o chefão da semana não vira atalho: vale o local a que a pessoa já chegou
+    expect(xpAtPlace(HUNTS[0], 1, 1)).toEqual(xpAtPlace(0, 1, 1));
+  });
+  it("herói forte demais para o local quase não ganha experiência nele, e continua ganhando mais adiante", () => {
+    const { full } = xpAtPlace(0, 1, 1), got = (level: number, place: number) => addXp({ ...newSave(), cards: { a: { xp: xpAt(level), tree: [] } } }, ["a"], 10, xpAtPlace(place, 1, curveAt(place, 1)).full).cards!.a.xp - xpAt(level);
+    expect([got(full, 0), got(full + 10, 0), got(80, 0), got(80, 6)].map((n) => Math.round(n))).toEqual([10, 5, 1, 10]);
+  });
+  it("na luta, a onda vencida diz até que nível o local rende por inteiro", () => {
+    const first = (place: number) => { const sim = createSim(3, team(), { place }); for (let i = 0; i < 20_000; i++) { for (const u of sim.units) if (u.side === "hero") { u.hp = u.maxHp; u.immortal = 2; } step(sim); const e = sim.events.splice(0).find((x) => x.t === "xp"); if (e) return e; } return null; };
+    expect(first(0)).toMatchObject({ full: 30 });
   });
   it("as três cartas ganham igual, e a do nível alto vence a de OVR maior", () => {
     const game = new Game(newSave());

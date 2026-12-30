@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useT } from "../../lib/i18n";
 import type { Game, HeroInfo, View } from "../../lib/idle/game";
 import { drawAstral, drawBeam, drawFrame, drawLeather, onPaper } from "../../lib/idle/furnitureArt";
-import { TOP_LEVEL, levelColor, levelOf, levelShare, pointsAt, xpAt } from "../../lib/idle/level";
+import { TOP_LEVEL, levelColor, levelOf, levelShare, pointsAt, xpAt, xpKept } from "../../lib/idle/level";
+import { curveAt, xpAtPlace } from "../../lib/idle/places";
 import { type HeroSkin } from "../../lib/idle/render";
-import { BUILDS, buildCost, forget, saveBuild, trainedOf, useBuild as applyBuild, type Trained } from "../../lib/idle/save";
+import { BUILDS, buildCost, forget, saveBuild, trainedOf, useBuild as applyBuild, startPlace, type Trained } from "../../lib/idle/save";
 import { playSound } from "../../lib/idle/sound";
 import { guideFor, nextNode, type Guide } from "../../lib/idle/guides";
 import { GUIDES } from "../../lib/idle/guidesText";
@@ -61,7 +62,7 @@ export function TreeDialog({ game, view, heroes, skins, hero, onHero, onGo, onCl
             <div className="flex flex-col gap-2 max-lg:order-2">
               <p className="flex items-baseline justify-between gap-3"><span className="truncate">{info.name}</span><span className="shrink-0" style={{ color: levelColor(level) }}>{t.level.name(level)}</span></p>
               <LevelBar xp={xp} />
-              <LevelLeft xp={xp} />
+              <LevelLeft xp={xp} place={startPlace(view.save)} />
               <p className={free > 0 ? "text-px-gold" : "text-px-dim"}>{free > 0 ? t.tree.free(free) : t.tree.none}</p>
               {/* só no servidor local, para montar uma árvore inteira na hora */}
               {import.meta.env.DEV && camp && <PixelButton onClick={() => game.devLevel()}>{t.test.level}</PixelButton>}
@@ -188,11 +189,11 @@ export function LevelBar({ xp, thin }: { xp: number; thin?: boolean }) {
   );
 }
 
-/** O que falta para o próximo nível, por extenso. */
-export function LevelLeft({ xp }: { xp: number }) {
-  const t = useT(IDLE);
+/** O que falta para o próximo nível, em tempo de luta no local em que a próxima run começa. */
+export function LevelLeft({ xp, place }: { xp: number; place: number }) {
+  const t = useT(IDLE), { worth, full } = xpAtPlace(place, 1, curveAt(place, 1)), pace = worth * xpKept(levelOf(xp), full);
   if (levelOf(xp) >= TOP_LEVEL) return <span className="block text-px-gold">{t.level.top}</span>;
-  return <span className="block text-px-dim">{t.level.next(countdown((xpAt(levelOf(xp) + 1) - xp) * 60_000))}</span>;
+  return <span className="block text-px-dim">{t.level.next(countdown(((xpAt(levelOf(xp) + 1) - xp) / pace) * 60_000))}</span>;
 }
 
 export function NodeSheet({ node, on }: { node: TreeNode; on: boolean }) {

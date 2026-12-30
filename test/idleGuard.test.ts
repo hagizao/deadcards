@@ -38,7 +38,7 @@ describe("servidor: quem joga limpo", () => {
             else if (e.t === "loot") { s = addLoot(s, e.item); did.items++; }
             else if (e.t === "cosmetic") s = addLook(s, e.key);
             else if (e.t === "jewel") s = addJewel(s, e.key);
-            else if (e.t === "xp") s = addXp(s, ids, e.n);
+            else if (e.t === "xp") s = addXp(s, ids, e.n, e.full);
             else if (e.t === "die") did.kills++;
             else if (e.t === "boss") did.bosses++;
           }
@@ -74,6 +74,11 @@ describe("servidor: quem tenta trapacear", () => {
     expect(spam(base, (s) => ({ ...s, cards: { a: { xp: (s.cards?.a.xp ?? 0) + 5, tree: [] } } }))).toEqual({ n: 4, why: "xp" });
     expect(spam(base, (s) => ({ ...s, souls: s.souls + soulsMax(100) }))).toMatchObject({ why: "souls" });
     expect(spam(base, (s) => ({ ...s, life: { bosses: (s.life?.bosses ?? 0) + 10 } }))).toEqual({ n: 2, why: "life" });
+  });
+  it("o teto de experiência cresce com o local alcançado", () => {
+    const gain = (s: Save, xp: number) => judge(s, { ...s, cards: { ...s.cards, a: { xp: (s.cards?.a?.xp ?? 0) + xp, tree: [] } } }, 60, NOW);
+    expect(gain(base, 140)).toBe("xp");
+    expect(typeof gain({ ...base, far: scoreOf(9, 1) }, 140)).toBe("object");
   });
   it("o baú não enche mais rápido que o relógio do servidor", () => {
     const open = (s: Save) => openChest({ ...s, chest: { min: CHEST_FULL, at: NOW, n: s.chest!.n } }, NOW).save;

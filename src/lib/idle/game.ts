@@ -376,7 +376,7 @@ export class Game {
     }
     for (const e of [...events]) if (e.t === "xp") {
       const team = this.infos.filter((h) => !h.id.startsWith("recruit-")).map((h) => h.id), was = this.levels();
-      s = this.save = addXp(s, team, e.n);
+      s = this.save = addXp(s, team, e.n, e.full);
       this.run.xp = (this.run.xp ?? 0) + e.n;
       const now = this.levels();
       this.run.now = now;
