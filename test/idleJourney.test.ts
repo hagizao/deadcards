@@ -267,7 +267,7 @@ describe("infinito", () => {
     expect(endlessOpen({ ...open, far: FINISHED - 1 })).toBe(false); expect(endlessOpen(open)).toBe(true);
     const shut = team(newSave()); shut.start("endless"); expect(shut.getView().home).toBe(true);
     const game = team(open); game.start("endless");
-    for (let i = 0; i < 6000 && (game.save.endless ?? 0) < 4; i++) { for (const u of game.getSim().units) { if (u.side === "hero") { u.hp = u.maxHp; u.immortal = 9; } else u.hp = Math.min(u.hp, 1); } game.advance(0.1); }
+    for (let i = 0; i < 6000 && (game.save.endless ?? 0) < 4; i++) { for (const u of game.getSim().units) { if (u.side === "hero") { u.hp = u.maxHp; u.immortal = 9; } else { u.hp = Math.min(u.hp, 1); u.shield = 0; } } game.advance(0.1); }
     expect(game.save).toMatchObject({ far: FINISHED, best: 1020, endless: 4, week: { best: FINISHED + 4 } });
     game.giveUp(); game.again();
     expect(game.getView().place).toBe(ENDLESS);
