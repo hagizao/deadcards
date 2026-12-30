@@ -1,7 +1,7 @@
 import { mix, type Brush, type Pt } from "../brush";
 import { cosmetic, type Back, type Face, type Hat } from "../cosmetics";
-import type { SetKey } from "../items";
 import type { Dress, Wardrobe } from "../wardrobe";
+import { BOOTS, COATS, HEADS } from "./suit";
 
 /** As peças de cabeça, rosto e costas, que servem em qualquer herói. A cor de cada uma está em cosmetics.ts. */
 
@@ -13,8 +13,8 @@ const base = (key: string) => cosmetic(key)?.color ?? "#888888";
 type BackArt = (b: Brush, c: string, o: Body & { ox: number; oy: number }) => void;
 /** Haste com contorno, para cabos e correias. */
 const rod = (b: Brush, x0: number, y0: number, x1: number, y1: number, r: number, c: string) => b.limb(x0, y0, x1, y1, r, r, c, true);
-const plate = (b: Brush, x: number, y: number, w: number, h: number, c: string) => { b.box(x - 1, y - 1, w + 2, h + 2, INK); b.box(x, y, w, h, c); b.box(x, y, w, 1, light(c)); b.box(x + w - 1, y + 1, 1, h - 1, deep(c)); };
-const poly = (b: Brush, pts: Pt[], c: string) => { const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cy = pts.reduce((a, p) => a + p[1], 0) / pts.length; b.poly(pts.map(([x, y]): Pt => [x + Math.sign(x - cx) * 1.2, y + Math.sign(y - cy) * 1.2]), INK, true); b.poly(pts, c); };
+export const plate = (b: Brush, x: number, y: number, w: number, h: number, c: string) => { b.box(x - 1, y - 1, w + 2, h + 2, INK); b.box(x, y, w, h, c); b.box(x, y, w, 1, light(c)); b.box(x + w - 1, y + 1, 1, h - 1, deep(c)); };
+export const poly = (b: Brush, pts: Pt[], c: string) => { const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cy = pts.reduce((a, p) => a + p[1], 0) / pts.length; b.poly(pts.map(([x, y]): Pt => [x + Math.sign(x - cx) * 1.2, y + Math.sign(y - cy) * 1.2]), INK, true); b.poly(pts, c); };
 
 const BACKS: Record<Back, BackArt> = {
   cape(b, c, { x, sh, hip, w, sway: s, flare: f }) {
@@ -54,6 +54,26 @@ const BACKS: Record<Back, BackArt> = {
   coffin(b, c, { ox, oy }) { poly(b, [[ox - 9, oy - 14], [ox - 1, oy - 14], [ox + 3, oy - 6], [ox, oy + 16], [ox - 10, oy + 16], [ox - 13, oy - 6]], c); b.limb(ox - 5, oy - 10, ox - 5, oy + 1, 0.8, 0.8, `!${GOLD}`); b.box(ox - 8, oy - 7, 7, 2, GOLD); for (const v of [6, 12]) b.box(ox - 11, oy + v, 11, 1, deep(c)); },
   arms(b, c, { ox, oy, sway: s }) { for (const [d, k, col] of [[5, -1, deep(c)], [0, 1, c]] as const) for (const [u, v, eu, ev] of [[-10, -11, -6, -23], [-14, 1, -21, -9]]) { const w = s * k; rod(b, ox + d, oy + 4, ox + u + d, oy + v + w, 1.1, col); b.limb(ox + u + d, oy + v + w, ox + eu + d, oy + ev + w, 0.9, 0.8, col, true); b.ball(ox + u + d, oy + v + w, 1.8, 1.8, GOLD, true); b.box(ox + eu + d - 2, oy + ev + w - 3, 1, 4, col); b.box(ox + eu + d + 2, oy + ev + w - 3, 1, 4, col); b.box(ox + eu + d, oy + ev + w - 1, 1, 1, "#ff5a4a"); } },
   crystals(b, c, { ox, oy, sway: s }) { for (const [u, v, h, w, col] of [[3, -5, 13, 2.4, deep(c)], [-2, -4, 21, 3, c], [-7, 0, 17, 2.8, light(c)], [-10, 6, 12, 2.4, c]] as const) { const tx = ox + u - h * 0.45, ty = oy + v - h + s * 0.4; poly(b, [[ox + u - w, oy + v + 2], [tx - w * 0.6, ty + 4], [tx - 1, ty], [tx + w, ty + 4], [ox + u + w, oy + v + 4]], col); b.box(tx, ty + 3, 1, h * 0.4, "#ffffff"); } },
+  anchor(b, c, { ox, oy }) { b.limb(ox - 4, oy - 12, ox - 4, oy + 14, 1.6, 1.6, c, true); b.limb(ox - 10, oy - 7, ox + 2, oy - 7, 1.1, 1.1, "#6a4028", true); b.ball(ox - 4, oy - 15, 3, 3, c, true); b.ball(ox - 4, oy - 15, 1.2, 1.2, `!${INK}`); b.limb(ox - 4, oy + 15, ox - 13, oy + 8, 1.7, 1, c, true); b.limb(ox - 4, oy + 15, ox + 5, oy + 8, 1.7, 1, c, true); poly(b, [[ox - 16, oy + 9], [ox - 13, oy + 3], [ox - 10, oy + 8]], light(c)); poly(b, [[ox + 2, oy + 8], [ox + 5, oy + 3], [ox + 8, oy + 9]], c); b.box(ox - 5, oy - 10, 1, 20, light(c)); },
+  streetlamp(b, c, { ox, oy, sway: s }) { rod(b, ox - 1, oy + 14, ox - 6, oy - 20, 0.9, "#4a5248"); b.limb(ox - 6, oy - 20, ox - 14, oy - 23, 0.8, 0.8, "#4a5248", true); const x = ox - 15, y = oy - 19 + s * 0.4; b.ball(x, y + 3, 7, 7, `!${mix(c, "#3a2a24", 0.62)}`); plate(b, x - 3, y - 2, 7, 9, "#4a5248"); b.box(x - 2, y, 5, 6, c); b.box(x - 1, y + 1, 3, 4, "#fff3c0"); poly(b, [[x - 4, y - 2], [x, y - 6], [x + 5, y - 2]], "#38403a"); },
+  phoenix(b, c, { ox, oy, sway: s }) {
+    for (const [dx, dy, far] of [[5, -3, true], [0, 0, false]] as const) for (let i = 5; i >= 0; i--) {
+      const a = 1.25 - i * 0.4 + s * 0.09 + (far ? 0.12 : 0), L = [20, 21, 18, 15, 12, 10][i], x = ox + dx - Math.cos(a) * L, y = oy + dy - Math.sin(a) * L;
+      b.limb(ox + dx, oy + dy, x, y, 2.2, 0.9, far ? deep(c) : i % 2 ? mix(c, "#ffd84a", 0.5) : c, true);
+      if (!far) { b.box(x - 1, y - 2 - (s > 0 ? i % 2 : 0), 2, 2, "#fff0a0"); b.box(x, y - 4, 1, 1, "#ffd84a"); }
+    }
+  },
+  tentacles(b, c, { ox, oy, sway: s }) { for (const [u, v, k, far] of [[-13, -17, 1, true], [-20, -6, -1, true], [-5, -22, -1, false], [-18, -13, 1, false], [-17, 6, -1, false]] as const) { const col = far ? deep(c) : c, mx = ox + u * 0.55, my = oy + v * 0.35 + 3, ex = ox + u + s * k, ey = oy + v - s * k; b.limb(ox, oy + 5, mx, my, 2.7, 2.2, col, true); b.limb(mx, my, ex, ey, 2.2, 1.3, col, true); b.limb(ex, ey, ex + 4 * k, ey - 3, 1.3, 0.7, col, true); if (!far) for (const q of [0.3, 0.6, 0.9]) b.box(mx + (ex - mx) * q, my + (ey - my) * q, 1, 1, "#ffc8e8"); } },
+  blades(b, c, { ox, oy, sway: s }) {
+    // sete lâminas soltas no ar, em leque, cada uma no próprio balanço
+    for (let i = 0; i < 7; i++) { const a = 2.75 - i * 0.36, r = 11 + (i % 2 ? s : -s) * 0.9, cx = ox + 1, cy = oy - 1, X = (d: number) => cx + Math.cos(a) * d, Y = (d: number) => cy - Math.sin(a) * d; b.limb(X(r), Y(r), X(r + 14), Y(r + 14), 1.5, 0.5, i % 2 ? mix(c, "#6ad8ff", 0.35) : c, true); b.limb(X(r + 1), Y(r + 1), X(r + 12), Y(r + 12), 0.4, 0.3, "!#ffffff"); b.ball(X(r), Y(r), 1.7, 1.7, GOLD, true); b.limb(X(r - 1), Y(r - 1), X(r - 4), Y(r - 4), 0.7, 0.7, "#3a2a50", true); }
+  },
+  portal(b, c, { ox, oy, sway: s }) {
+    // um rasgo redondo que gira atrás do herói, com faíscas sendo puxadas
+    const cx = ox - 4, cy = oy - 5; b.ball(cx, cy, 18, 19, c, true); b.ball(cx, cy, 16, 17, `!${mix(c, "#6af0ff", 0.45)}`); b.ball(cx, cy, 14, 15, `!${deep(c)}`); b.ball(cx, cy, 11, 12, "!#1a1030");
+    for (let arm = 0; arm < 3; arm++) for (let i = 0; i < 22; i++) { const a = arm * 2.09 + i * 0.17 + s * 0.35, r = 14 - i * 0.55; b.box(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 1.05, i < 9 ? 2 : 1, i < 9 ? 2 : 1, i < 5 ? "#c8f8ff" : i < 13 ? light(c) : c); }
+    for (const [u, v, k] of [[-22, -9, 1], [-19, 12, -1], [6, -25, 1], [-9, -27, -1]]) { b.box(cx + u + s * k, cy + v, 2, 2, light(c)); b.box(cx + u * 0.9 + s * k, cy + v * 0.9, 1, 1, "#ffffff"); }
+  },
   ghost(b, c, { ox, oy, sway: s }) { const gx = ox - 13, gy = oy - 14 + s * 1.6; b.limb(gx + 1, gy + 2, gx + 6, gy + 15, 5, 0.8, c, true); b.ball(gx, gy, 6, 6, c, true); b.box(gx - 2, gy - 1, 2, 3, INK); b.box(gx + 2, gy - 1, 2, 3, INK); b.box(gx, gy + 3, 2, 1, INK); b.limb(gx + 4, gy + 4, gx + 9, gy + 3 + s, 1.4, 1, c, true); b.box(gx - 4, gy - 4, 2, 1, "#ffffff"); },
   moon(b, c, { ox, oy, sway: s }) {
     // lua crescente enorme, com estrelas presas nela
@@ -67,70 +87,42 @@ export function onBack(b: Brush, wear: Dress, o: Body) {
   if (wear.back) BACKS[wear.back](b, wear.backColor ?? base(wear.back), { ...o, ...strap(o) });
 }
 const strap = (o: Body) => ({ ox: -o.w * 0.45 + o.x, oy: o.sh + 4 });
-/** Nas costas cabe uma coisa só, como na cabeça: cosmético, depois arma do equipamento, depois o que o herói já traz. */
-export const loaded = (wear?: Dress) => !!(wear?.back || wear?.kit?.weapon);
+/** Com um cosmético nas costas, o que o herói já traz ali sai. */
+export const loaded = (wear?: Dress) => !!wear?.back;
 /** Camisa do equipamento: com ela no corpo, a capa e o manto do herói saem. */
 export const shirted = (wear?: Dress) => !!wear?.kit?.chest;
-/** A arma do equipamento. Vai antes de tudo: o cabelo, o rabo e o casaco do herói ficam por cima dela. */
-export function onSling(b: Brush, wear: Dress, o: Body) {
-  const arm = wear.back ? undefined : wear.kit?.weapon, { ox, oy } = strap(o);
-  if (arm) SLUNG[arm.set](b, arm.rim, ox, oy);
-}
-
 // ---------- equipamento da mochila ----------
 
-/** A arma do conjunto vai presa nas costas: na mão fica a do herói, que é a dos golpes dele. */
-const SLUNG: Record<SetKey, (b: Brush, rim: string, ox: number, oy: number) => void> = {
-  baxter(b, rim, ox, oy) {
-    const at = (k: number): Pt => { const a = 2.1 + k * 2.6; return [ox + 3 + Math.cos(a) * 13, oy - 1 + Math.sin(a) * 15]; }, [x0, y0] = at(0), [x1, y1] = at(1);
-    b.limb(x0, y0, x1, y1, 0.4, 0.4, "!#cfc6b2");
-    for (const edge of [true, false]) for (let i = 0; i < 12; i++) b.limb(...at(i / 12), ...at((i + 1) / 12), 1.1, 1.1, edge ? "#8a5a2e" : "#a87440", edge);
-    for (const [x, y] of [[x0, y0], [x1, y1], at(0.5)]) b.box(x - 1, y - 1, 2, 3, rim);
-  },
-  rats(b, rim, ox, oy) {
-    rod(b, ox + 6, oy + 13, ox - 9, oy - 11, 0.9, "#8a5e38");
-    b.limb(ox - 17, oy - 5, ox - 10, oy - 12, 0.7, 1.6, "#aab0bd", true); b.limb(ox - 10, oy - 12, ox, oy - 15, 1.6, 0.7, "#aab0bd", true);
-    b.limb(ox - 15, oy - 8, ox - 10, oy - 13, 0.4, 0.4, "!#eef2f8"); b.box(ox - 11, oy - 13, 3, 3, rim);
-  },
-  coven(b, rim, ox, oy) {
-    rod(b, ox + 6, oy + 14, ox - 7, oy - 7, 0.9, "#9a6a3a");
-    poly(b, [[ox - 9, oy - 5], [ox - 4, oy - 8], [ox - 9, oy - 20], [ox - 18, oy - 14]], "#d9a441");
-    for (const [x, y] of [[-16, -14], [-13, -16], [-11, -18]]) b.limb(ox + x, oy + y, ox - 7, oy - 7, 0.3, 0.3, "!#a8742a");
-    b.limb(ox - 10, oy - 6, ox - 5, oy - 10, 0.9, 0.9, rim);
-  },
-};
-
-const CLOTH: Record<SetKey, string> = { baxter: "#6a4c30", rats: "#35605f", coven: "#5e3f86" }, BOOT: Record<SetKey, string> = { baxter: "#8a5630", rats: "#4a7a70", coven: "#e3b52f" };
-/** Casaco do conjunto, aberto na frente para a roupa do herói continuar à vista. `w` e `hw` são as meias larguras do ombro e do quadril. */
+/** Peça de tronco. `w` e `hw` são as meias larguras do ombro e do quadril. O casaco fica aberto na frente, para a roupa do herói continuar à vista. */
 export function onChest(b: Brush, wear: Dress, { x, sh, hip, w, hw, sway }: { x: number; sh: number; hip: number; w: number; hw: number; sway: number }) {
   const it = wear.kit?.chest;
   if (!it) return;
-  const c = CLOTH[it.set], tail = it.set === "rats" ? hip + 1 : hip * 0.45, l = -w + x, r = w + x, open = x + w * 0.05, shut = x + w * 0.6;
-  poly(b, [[l, sh + 1], [open, sh], [open - 1, hip], [x - 2, tail], [-hw - 3 + x - sway, tail], [-hw - 1 + x, hip]], c);
-  poly(b, [[shut, sh], [r, sh + 1], [hw + 1 + x, hip], [hw + 3 + x - sway, tail], [hw + x - 1, tail], [shut, hip]], deep(c));
-  if (it.set === "baxter") { for (let y = sh + 3; y < hip - 1; y += 3) b.box(open - 2, y, 1, 1, it.rim); b.limb(open - 1, sh + 1, open + 2, sh + 4, 1, 0.8, light(c)); }
-  if (it.set === "rats") { b.box(l + 1, hip - 2, r - l - 2, 2, "#8a5e38"); for (const u of [l + 2, x - 1, r - 5]) { b.box(u, hip - 2, 3, 4, "#c99a5b"); b.box(u, hip, 3, 1, "#6a4428"); } b.box(open + 1, hip - 2, 2, 2, it.rim); }
-  if (it.set === "coven") { b.box(l + 1, (sh + hip) / 2, open - l - 1, 2, "#ff9d2e"); b.box(shut, (sh + hip) / 2, r - shut - 1, 2, "#d87a1e"); b.box(-hw - 2 + x - sway, tail - 2, hw, 1, "#ff9d2e"); b.box(open - 4, sh + 2, 2, 2, it.rim); }
+  const { c, drop, shut: whole, trim, art } = COATS[it.set][it.rank], tail = hip + 1 + (hip * 0.45 - hip - 1) * drop, l = -w + x, r = w + x, open = x + w * 0.05, shut = x + w * 0.6;
+  if (whole) poly(b, [[l, sh + 1], [x - w * 0.4, sh], [x + w * 0.5, sh], [r, sh + 1], [hw + 1 + x, hip], [hw + 1 + drop * 2 + x - sway, tail], [-hw - 1 - drop * 2 + x - sway, tail], [-hw - 1 + x, hip]], c);
+  else {
+    poly(b, [[l, sh + 1], [open, sh], [open - 1, hip], [x - 2, tail], [-hw - 3 + x - sway, tail], [-hw - 1 + x, hip]], c);
+    poly(b, [[shut, sh], [r, sh + 1], [hw + 1 + x, hip], [hw + 3 + x - sway, tail], [hw + x - 1, tail], [shut, hip]], deep(c));
+  }
+  art?.(b, { l, r, x, sh, hip, tail, open, shut, hw, sway }, it.rim);
+  if (trim && drop > 1) b.box(-hw - 2 + x - sway, tail - 2, hw, 1, trim);
 }
-/** Ombreira do casaco, por cima do braço da frente: sem ela o braço cobriria quase tudo. */
+/** Ombreira, por cima do braço da frente: sem ela o braço cobriria quase tudo. Colete não tem. */
 export function onShoulder(b: Brush, wear: Dress, x: number, y: number, r: number) {
-  const it = wear.kit?.chest;
-  if (!it) return;
-  b.ball(x, y, r + 0.7, r + 0.5, CLOTH[it.set], true); b.box(x - r, y + r, r * 2, 1, it.set === "coven" ? "#ff9d2e" : it.rim);
+  const it = wear.kit?.chest, coat = it && COATS[it.set][it.rank];
+  if (!it || !coat?.arm) return;
+  b.ball(x, y, r + 0.7, r + 0.5, coat.arm, true); b.box(x - r, y + r, r * 2, 1, coat.trim ?? it.rim);
 }
-/** Bota do conjunto, do meio da canela até o pé. (kx, ky) é o joelho e (fx, fy) o pé. */
+/** Calçado, da canela até o pé. (kx, ky) é o joelho e (fx, fy) o pé. */
 export function onFoot(b: Brush, wear: Dress | undefined, kx: number, ky: number, fx: number, fy: number, r: number, w: number, near: boolean) {
   const it = wear?.kit?.boots;
   if (!it) return;
-  const far = (c: string) => (near ? c : mix(c, "#0d0916", 0.38)), c = far(BOOT[it.set]), mx = kx + (fx - kx) * 0.35, my = ky + (fy - 2 - ky) * 0.35;
-  b.limb(mx, my, fx, fy - 1, r + 0.3, r, c); b.box(fx - 2, fy - 2, w, 3, c); b.box(fx - 2, fy, w, 1, deep(c)); b.box(mx - r - 0.5, my - 1, r * 2 + 2, 2, far(it.rim));
+  const { c: own, high, sole, knee, art } = BOOTS[it.set][it.rank], far = (c: string) => (near ? c : mix(c, "#0d0916", 0.38)), c = far(own), mx = kx + (fx - kx) * high, my = ky + (fy - 2 - ky) * high;
+  if (high < 0.8) b.limb(mx, my, fx, fy - 1, r + 0.3, r, c);
+  b.box(fx - 2, fy - 2, w, 3, c); b.box(fx - 2, fy, w, 1, far(sole ?? deep(own)));
+  if (high < 0.8) b.box(mx - r - 0.5, my - 1, r * 2 + 2, 2, far(it.rim)); else b.box(fx - 1, fy - 2, 2, 1, far(it.rim));
+  if (knee) b.ball(mx, my - 1, r + 0.6, r + 0.4, far(knee), true);
+  art?.(b, { mx, my, fx, fy, w, r, far }, it.rim);
 }
-/** Chapéu do conjunto. */
-const HEADS: Record<SetKey, (b: Brush, rim: string, h: Head) => void> = {
-  baxter(b, rim, h) { HATS.fedora(b, "#7a5434", h); b.box(h.l + 1, h.t - 1, h.w - 2, 1, rim); b.limb(h.l + 2, h.t - 1, h.l - 2, h.t - 11, 1.1, 0.5, "#d8503e", true); },
-  rats(b, rim, h) { HATS.hardhat(b, "#98a0ae", h); b.box(h.r - 4, h.t - 4, 5, 5, INK); b.box(h.r - 3, h.t - 3, 4, 3, "#ffe77a"); b.box(h.r, h.t - 3, 1, 3, "#ffffff"); b.box(h.r - 3, h.t - 4, 4, 1, rim); },
-  coven(b, rim, h) { HATS.witch(b, "#6a479a", h); b.box(h.cx - 1, h.t - 2, 3, 3, INK); b.box(h.cx, h.t - 1, 2, 2, rim); },
-};
 /** Algo do armário ou da mochila cobre a cabeça: o chapéu do herói sai. */
 export const covered = (wear?: Dress) => !!(wear?.hat || wear?.kit?.head);
 
@@ -141,7 +133,7 @@ function features(rows: string[], full = rows) {
   return { top, eye: eyes < 0 ? Math.min(rows.length - 3, top + 4) : eyes, left, right };
 }
 /** A cabeça: lados, meio, topo do crânio, linha dos olhos e queixo. `f` é onde começa a frente do rosto. */
-type Head = { l: number; r: number; w: number; cx: number; t: number; e: number; n: number; f: number; s: number };
+export type Head = { l: number; r: number; w: number; cx: number; t: number; e: number; n: number; f: number; s: number };
 
 const FACES: Record<Face, (b: Brush, c: string, h: Head) => void> = {
   specs(b, c, { l, r, e, f }) { b.box(l + 1, e, f - l, 1, c); for (const x of [f - 1, r - 3]) { b.box(x, e - 1, 4, 4, c); b.box(x + 1, e, 2, 2, "#cfeaff"); } },
@@ -166,13 +158,19 @@ const FACES: Record<Face, (b: Brush, c: string, h: Head) => void> = {
   plague(b, c, { l, r, e, n, f }) { poly(b, [[l + 2, e - 3], [r, e - 3], [r + 9, e + 7], [r - 1, e + 5], [l + 3, n]], c); b.limb(r, e + 1, r + 7, e + 6, 0.4, 0.4, `!${light(c)}`); b.box(f, e - 1, 4, 4, GOLD); b.box(f + 1, e, 2, 2, "#e83a3a"); },
   skull(b, c, { l, r, e, n, f }) { poly(b, [[l + 1, e - 4], [r, e - 4], [r + 1, e + 3], [r - 1, n + 1], [l + 4, n + 1]], c); b.box(f - 1, e - 1, 3, 3, INK); b.box(r - 2, e - 1, 2, 3, INK); b.box(r - 4, e + 3, 1, 1, INK); for (let x = f; x < r; x += 2) b.box(x, n - 2, 1, 2, INK); },
   oni(b, c, { l, r, e, n, f }) { poly(b, [[l + 1, e - 4], [r, e - 4], [r + 2, e + 3], [r - 1, n + 2], [l + 3, n + 1]], c); for (const [x, d] of [[f - 1, -1], [r - 1, 1]]) b.limb(x, e - 4, x + d * 1.5, e - 9, 1.3, 0.5, GOLD, true); b.box(f, e, 2, 1, "#ffe84a"); b.box(r - 2, e, 2, 1, "#ffe84a"); b.box(f - 1, e - 2, 3, 1, INK); b.box(r - 2, e - 2, 2, 1, INK); b.box(f, n - 2, r - f + 1, 2, INK); b.box(f, n - 3, 1, 3, "#ffffff"); b.box(r - 1, n - 3, 1, 3, "#ffffff"); },
+  muzzle(b, c, { l, r, e, n, f }) { poly(b, [[f - 2, e + 1], [r, e], [r + 7, e + 3], [r + 6, e + 6], [f, n + 1]], c); b.box(r + 6, e + 2, 3, 2, INK); b.limb(f + 1, e + 5, r + 5, e + 6, 0.4, 0.4, `!${INK}`); b.box(r + 1, e + 6, 1, 2, "#ffffff"); b.box(r + 4, e + 6, 1, 2, "#ffffff"); b.box(f, e + 2, r - f + 2, 1, light(c)); b.limb(l, e, f - 1, e + 3, 0.6, 0.6, "!#5a3a24"); },
+  opera(b, c, { l, r, e, n, f }) { poly(b, [[l + 2, e - 4], [r, e - 4], [r + 1, e + 2], [f + 1, e + 4], [f - 1, n - 1], [l + 3, n - 1]], c); b.box(f, e, 2, 2, INK); b.box(r - 2, e, 2, 2, INK); b.box(f - 1, e - 2, 4, 1, GOLD); b.box(r - 2, e - 2, 3, 1, GOLD); b.box(l + 3, e + 3, 1, 3, GOLD); b.box(f - 2, e + 3, 1, 1, RED); },
+  dial(b, c, { l, r, e, f, s }) { b.box(l, e, r - l, 1, "#6a4028"); const x = f + 1.5, a = s * 0.6 - 0.9; b.ball(x, e + 0.5, 4.6, 4.6, c, true); b.ball(x, e + 0.5, 3.2, 3.2, "!#f8f0d8"); b.limb(x, e + 0.5, x + Math.cos(a) * 2.6, e + 0.5 + Math.sin(a) * 2.6, 0.4, 0.4, `!${INK}`); b.limb(x, e + 0.5, x, e - 1.4, 0.4, 0.4, `!${RED}`); for (const [u, v] of [[-6, 0], [4, -4], [-4, -4], [-4, 5], [4, 5]]) b.box(x + u, e + v, 2, 2, c); },
+  mothEyes(b, c, { l, r, e, f, s }) { b.box(l + 1, e - 2, r - l, 6, "#2a2230"); for (const x of [f - 1, r - 1]) { b.ball(x, e + 0.5, 3.4, 3.4, `!${mix(c, "#2a0a14", 0.5)}`); b.ball(x, e + 0.5, 2.5, 2.5, `!${c}`); b.box(x - 1, e - 1, 1, 1, "#ffffff"); b.box(x + 1, e + 1, 1, 1, "#ffb0a0"); } for (const [x, d] of [[f, -1], [r - 1, 1]]) { b.limb(x, e - 4, x + d * 3, e - 11 + s * 0.4, 0.5, 0.4, "#8a7a98", true); b.box(x + d * 3 - 1, e - 12 + s * 0.4, 3, 2, "#c8b8d8"); } },
+  abyss(b, c, { l, r, e, n, f, s }) { poly(b, [[l + 1, e - 5], [r, e - 5], [r + 1, e + 3], [r - 1, n + 1], [l + 3, n + 1]], "#120a26"); for (const [u, v, k] of [[1, -3, 1], [3, 4, -1], [6, -4, -1], [5, 5, 1], [2, 1, 1]]) b.box(l + u, e + v, 1, 1, s * k > 0 ? "#ffffff" : light(c)); for (const x of [f, r - 2]) { b.box(x - 1, e - 1, 4, 3, mix(c, "#120a26", 0.5)); b.box(x, e, 2, 1, "#ffffff"); } b.limb(l + 1, e - 5, l - 3, e - 9 + s, 1.2, 0.5, c); b.limb(l + 2, n, l - 3, n + 2 - s, 1.2, 0.5, c); b.limb(r, n - 1, r + 3, n + 3 + s, 1, 0.4, c); b.box(l + 1, e - 5, r - l, 1, c); },
+  thirdEye(b, c, { l, r, e, f, s }) { const x = (f + r) / 2, y = e - 4; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + s * 0.12, d = 6.5 + (i % 2) * 2; b.box(x + Math.cos(a) * d, y + Math.sin(a) * d, i % 2 ? 1 : 2, i % 2 ? 1 : 2, i % 2 ? "#ffffff" : c); } b.ball(x, y, 4.4, 3, INK); b.ball(x, y, 3.6, 2.2, "!#fff8e8"); b.ball(x, y, 1.9, 1.9, `!${c}`); b.box(x - 0.5, y - 1, 1, 2, INK); b.box(l + 1, e, r - l - 1, 1, INK); b.box(f, e + 2, 1, 3, c); b.box(r - 1, e + 2, 1, 2, c); },
   laser(b, c, { r, e, f, s }) { const L = 9 + s * 2; for (const [x, y] of [[r - 1, e]]) { b.box(x, y - 1, L + 4, 4, mix(c, "#3a0a1a", 0.35)); b.box(x, y, L + 6, 2, c); b.box(x, y, L + 2, 1, "#ffffff"); } b.box(f - 1, e - 1, r - f + 1, 4, mix(c, "#3a0a1a", 0.35)); b.box(f, e, r - f, 2, c); b.box(f + 1, e, r - f - 1, 1, "#ffffff"); },
 };
 
 const brim = (b: Brush, x0: number, x1: number, y: number, c: string) => { b.box(x0 - 1, y - 1, x1 - x0 + 2, 4, INK); b.box(x0, y, x1 - x0, 2, c); b.box(x0, y, x1 - x0, 1, light(c)); };
-const dome = (b: Brush, c: string, { l, r, t, cx }: Head, up = 3) => { b.poly([[l - 1, t + 3], [l, t - up + 2], [cx - 2, t - up - 1], [cx + 2, t - up - 1], [r, t - up + 2], [r + 1, t + 3]], INK, true); b.poly([[l, t + 3], [l + 1, t - up + 3], [cx - 2, t - up], [cx + 2, t - up], [r - 1, t - up + 3], [r, t + 3]], c); };
+export const dome = (b: Brush, c: string, { l, r, t, cx }: Head, up = 3) => { b.poly([[l - 1, t + 3], [l, t - up + 2], [cx - 2, t - up - 1], [cx + 2, t - up - 1], [r, t - up + 2], [r + 1, t + 3]], INK, true); b.poly([[l, t + 3], [l + 1, t - up + 3], [cx - 2, t - up], [cx + 2, t - up], [r - 1, t - up + 3], [r, t + 3]], c); };
 
-const HATS: Record<Hat, (b: Brush, c: string, h: Head) => void> = {
+export const HATS: Record<Hat, (b: Brush, c: string, h: Head) => void> = {
   cap(b, c, h) { const { cx, r, t } = h; dome(b, c, h, 2); b.box(cx, t + 2, r - cx + 4, 2, INK); b.box(cx, t + 1, r - cx + 4, 2, deep(c)); b.box(cx, t + 1, r - cx + 3, 1, light(c)); },
   beanie(b, c, h) { const { l, w, cx, t } = h; dome(b, c, h, 4); b.ball(cx, t - 6, 2, 2, CREAM, true); b.box(l - 1, t + 1, w + 2, 3, INK); b.box(l, t + 1, w, 2, light(c)); for (let x = l + 1; x < l + w; x += 2) b.box(x, t + 1, 1, 2, c); },
   bowler(b, c, h) { dome(b, c, h, 5); b.box(h.l + 1, h.t, h.w - 2, 1, RED); brim(b, h.l - 2, h.r + 2, h.t + 1, c); },
@@ -194,9 +192,24 @@ const HATS: Record<Hat, (b: Brush, c: string, h: Head) => void> = {
   antlers(b, c, { l, r, t }) { for (const [x, d] of [[l + 2, -1], [r - 3, 1]]) { for (const [u0, v0, u1, v1] of [[0, 1, 3, -5], [3, -5, 7, -8], [3, -5, 3, -12], [1, -2, 6, -3], [7, -8, 7, -13]]) b.limb(x + d * u0, t + v0, x + d * u1, t + v1, 1, 0.7, c, true); for (const [u0, v0, u1, v1] of [[0, 1, 3, -5], [3, -5, 7, -8]]) b.limb(x + d * u0, t + v0, x + d * u1, t + v1, 0.8, 0.6, c); } },
   witch(b, c, { l, r, w, cx, t, s }) { b.poly([[l, t + 2], [cx - 5 - s, t - 13], [r, t + 2]], INK, true); b.poly([[l + 1, t + 2], [cx - 3 - s, t - 11], [r - 1, t + 2]], c); b.limb(cx - 3 - s, t - 10, cx - 7 - s, t - 9, 1.2, 0.6, c); b.box(l + 1, t - 1, w - 2, 2, "#e8842a"); b.box(cx, t - 1, 2, 2, GOLD); brim(b, l - 3, r + 3, t + 1, c); },
   candles(b, c, { l, r, cx, t, s }) { b.limb(l, t + 2, r - 1, t + 2, 1.2, 1.2, GOLD, true); for (const [x, h, k] of [[l + 1, 4, 1], [cx - 0.5, 7, -1], [r - 2, 4, 1]]) { b.box(x - 1, t - h, 4, h + 2, INK); b.box(x, t - h + 1, 2, h, c); b.box(x, t - h - 3 + (s * k > 0 ? 0 : 1), 2, 3, "#ff9a2a"); b.box(x + (s * k > 0 ? 1 : 0), t - h - 4, 1, 3, "#fff0a0"); } },
+  pumpkin(b, c, { l, r, cx, t, e }) { const w = (r - l) / 2 + 2, y = t - 3; b.ball(cx - w * 0.45, y, w * 0.6, 6.4, deep(c), true); b.ball(cx + w * 0.45, y, w * 0.6, 6.4, c, true); b.ball(cx, y, w * 0.62, 6.8, c, true); b.box(cx - 1, y - 11, 3, 5, "#4a7a2a"); b.limb(cx + 1, y - 9, cx + 5, y - 8, 0.8, 0.5, "#6aa83a", true); for (const x of [cx - 4, cx + 2]) { b.box(x, y - 2, 3, 2, "#ffe84a"); b.box(x + 1, y - 3, 1, 1, "#ffe84a"); } b.box(cx - 4, y + 2, 9, 2, "#ffe84a"); b.box(cx - 2, y + 2, 1, 1, INK); b.box(cx + 2, y + 3, 1, 1, INK); b.box(l, Math.min(e - 2, t + 3), r - l, 1, deep(c)); },
+  gramophone(b, c, { l, r, cx, t, s }) { plate(b, l, t - 3, r - l, 5, "#6a4028"); b.box(l + 1, t - 4, r - l - 2, 1, INK); b.limb(cx - 2, t - 5, cx - 4, t - 10, 0.8, 0.8, c, true); poly(b, [[cx - 5, t - 10], [cx + 3, t - 19], [cx + 9, t - 13], [cx - 2, t - 8]], c); b.ball(cx + 6, t - 16, 3.6, 4.2, `!${deep(c)}`); b.ball(cx + 6, t - 16, 1.8, 2.2, `!${INK}`); b.box(cx - 1, t - 15, 5, 1, light(c)); for (const [u, v, k] of [[12, -20, 1], [15, -15, -1]]) { b.box(cx + u, t + v + s * k, 2, 2, CREAM); b.box(cx + u + 1, t + v - 3 + s * k, 1, 3, CREAM); } b.box(l + 2, t - 1, 2, 2, GOLD); },
+  medusa(b, c, { l, r, cx, t, s }) { for (const [x0, x1, y1, k, far] of [[l + 2, l - 5, -3, 1, 1], [r - 2, r + 5, -4, -1, 1], [l + 2, l - 3, -10, -1, 0], [cx - 1, cx - 3, -14, 1, 0], [cx + 1, cx + 4, -13, -1, 0], [r - 2, r + 3, -9, 1, 0]]) { const col = far ? deep(c) : c, mx = (x0 + x1) / 2 + s * k * 1.2, my = t + y1 * 0.45, ex = x1 - s * k * 0.6, ey = t + y1; b.limb(x0, t + 2, mx, my, 1.7, 1.5, col, true); b.limb(mx, my, ex, ey, 1.5, 1.2, col, true); b.ball(ex, ey, 2, 1.7, col, true); b.box(ex + (x1 > cx ? 1 : -1), ey - 1, 1, 1, "#ffe84a"); b.box(ex + (x1 > cx ? 2 : -3), ey + 1, 2, 1, RED); } b.limb(l, t + 2, r - 1, t + 2, 1.2, 1.2, c, true); },
+  cloud(b, c, { cx, t, s }) { const y = t - 9 + s * 0.5; for (const [u, v, k] of [[-7, 1, 4], [7, 1, 4], [-2, -2, 5.4], [4, -1, 4.4]]) b.ball(cx + u, y + v, k, k * 0.85, c, true); for (const [u, v, k] of [[-7, 1, 3.4], [7, 1, 3.4], [-2, -2, 4.8], [4, -1, 3.8]]) b.ball(cx + u, y + v, k, k * 0.8, `!${c}`); b.box(cx - 5, y - 5, 5, 1, light(c)); b.box(cx - 9, y - 1, 3, 1, light(c)); b.box(cx - 9, y + 3, 18, 1, deep(c)); if (s > -0.4) for (const [u, v] of [[0, 4], [-1, 6], [1, 7], [0, 9]]) b.box(cx + u, y + v, 2, 2, "#ffe84a"); for (const [u, k] of [[-7, 1], [6, -1]]) b.box(cx + u, y + 6 + (s * k > 0 ? 2 : 0), 1, 3, "#8ad8ff"); },
   pigeon(b, c, { cx, t, s }) { b.limb(cx - 4, t - 4, cx - 9, t - 3, 1.6, 0.8, deep(c), true); b.ball(cx - 1, t - 3, 5, 3.8, c, true); b.ball(cx + 3, t - 8 + s * 0.4, 2.6, 2.6, c, true); b.box(cx + 2, t - 6, 3, 2, "#4ac8a0"); b.box(cx + 1, t - 5, 3, 1, "#a86ae0"); b.box(cx + 4, t - 9 + s * 0.4, 1, 1, "#ff8a2a"); b.box(cx + 6, t - 8 + s * 0.4, 2, 1, "#f0c04a"); b.box(cx - 4, t - 3, 5, 2, deep(c)); b.box(cx - 1, t + 1, 1, 1, "#ff8a6a"); b.box(cx + 1, t + 1, 1, 1, "#ff8a6a"); },
   crown(b, c, { l, r, cx, t }) { const x0 = Math.round(l) - 1, w = Math.round(r) - x0 + 1, at = [0, Math.round(w / 2) - 1, w - 2]; b.box(x0 - 1, t - 2, w + 2, 5, INK); for (const u of at) b.box(x0 + u - 1, t - 7, 4, 6, INK); for (const [i, u] of at.entries()) { b.box(x0 + u, t - 5, 2, 5, c); b.box(x0 + u, t - 6, 2, 2, i === 1 ? "#4ad8ff" : "#e0283a"); } b.box(x0, t - 1, w, 3, c); b.box(x0, t - 1, w, 1, light(c)); b.box(cx - 1, t, 2, 1, "#e0283a"); },
   halo(b, c, { cx, t }) { for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2; b.box(cx + Math.cos(a) * 7 - 1, t - 6 + Math.sin(a) * 2, 2, 1, Math.sin(a) > 0 ? light(c) : c); } },
+  flames(b, c, { l, r, cx, t, s }) {
+    // a cabeça em chamas da cor do Patrono: três camadas que dançam
+    for (const [k, col] of [[1, deep(c)], [0.8, c], [0.5, mix(c, "#ffffff", 0.7)]] as const) for (const [u, h, d] of [[-1.25, 10, 1], [-0.65, 16, -1], [0.05, 19, 1], [0.7, 14, -1], [1.25, 11, 1]]) { const x = cx + u * ((r - l) / 2) * (0.55 + k * 0.45), w = 3.1 * k, H = h * k + s * d * 1.6; b.poly([[x - w, t + 3], [x - w * 0.8, t - H * 0.45], [x + s * d, t - H], [x + w * 0.8, t - H * 0.4], [x + w, t + 3]], col, true); }
+    for (const [u, v, k] of [[-8, -14, 1], [7, -17, -1], [2, -24, 1]]) b.box(cx + u, t + v + s * k * 2, 1, 2, light(c));
+  },
+  midnight(b, c, { cx, t, s }) {
+    // o mostrador inteiro atrás da cabeça, parado perto da meia-noite, com os ponteiros tremendo
+    const y = t - 9, R = 11; b.ball(cx, y, R + 1.5, R + 1.5, c, true); b.ball(cx, y, R - 0.5, R - 0.5, "!#1c1a3a"); for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; b.box(cx + Math.cos(a) * (R - 2.6) - 0.5, y + Math.sin(a) * (R - 2.6) - 0.5, i % 3 ? 1 : 2, i % 3 ? 1 : 2, i % 3 ? c : "#ffffff"); }
+    const a = -Math.PI / 2 - 0.14 + s * 0.07; b.limb(cx, y, cx + Math.cos(a) * 8, y + Math.sin(a) * 8, 0.6, 0.4, "!#ffffff"); b.limb(cx, y, cx + Math.cos(a - 0.5) * 5, y + Math.sin(a - 0.5) * 5, 0.8, 0.5, `!${light(c)}`); b.ball(cx, y, 1.4, 1.4, `!${RED}`);
+    poly(b, [[cx - 4, y - R - 1], [cx, y - R - 6], [cx + 4, y - R - 1]], c); b.box(cx - 0.5, y - R - 4, 1, 1, "#ffffff");
+  },
   apple(b, c, { cx, t, s }) {
     // a Maçã Amaldiçoada, mordida, com a fumaça verde da maldição
     for (const [u, v, k] of [[-8, -9, 1], [7, -12, -1], [-5, -17, -1], [9, -5, 1]]) { b.box(cx + u + s * k, t + v, 2, 2, "#4aff9a"); b.box(cx + u + s * k * 1.4, t + v - 3, 1, 1, "#c8ffe0"); }
@@ -212,7 +225,7 @@ export function onHead(b: Brush, wear: Dress, x: number, y: number, rows: string
   if (wear.face) FACES[wear.face](b, wear.faceColor ?? base(wear.face), h);
   if (wear.hat) HATS[wear.hat](b, wear.hatColor ?? base(wear.hat), h);
   // o cosmético ganha do equipamento: foi escolhido só pela aparência
-  else if (wear.kit?.head) HEADS[wear.kit.head.set](b, wear.kit.head.rim, h);
+  else if (wear.kit?.head) HEADS[wear.kit.head.set][wear.kit.head.rank](b, wear.kit.head.rim, h);
 }
 
 /** Cabeça de manequim, para a peça aparecer sozinha no ícone. */

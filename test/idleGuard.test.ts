@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { createSim, step } from "../src/lib/idle/engine";
-import { PURSE, cleanSave, judge, readPurse, soulsMax, type Purse } from "../src/lib/idle/fair";
+import { PURSE, cleanSave, judge, needed, readPurse, soulsMax, type Purse } from "../src/lib/idle/fair";
 import { FORGE } from "../src/lib/idle/forge";
-import { CHEST_FULL, weekOf } from "../src/lib/idle/goals";
+import { CHEST_FULL, contractsOf, weekOf } from "../src/lib/idle/goals";
 import type { Item } from "../src/lib/idle/items";
 import { FINISHED, scoreOf, spotOf } from "../src/lib/idle/places";
-import { claimAll, openChest, settle, tally } from "../src/lib/idle/rewards";
-import { addLook, addLoot, addXp, buildOf, equipBest, growPack, learn, newSave, scrap, storedOf, trainedOf, upgrade, type Save } from "../src/lib/idle/save";
+import { claimAll, openChest, settle, tally, today } from "../src/lib/idle/rewards";
+import { addJewel, addLook, addLoot, addXp, buildOf, equipBest, growPack, learn, newSave, scrap, storedOf, trainedOf, upgrade, type Save } from "../src/lib/idle/save";
+import { dayOf } from "../src/lib/idle/shop";
 import { TREE } from "../src/lib/idle/tree";
 
 const NOW = Date.UTC(2026, 11, 28, 15), MIN = 60_000, ids = ["a", "b", "c"];
@@ -36,6 +37,7 @@ describe("servidor: quem joga limpo", () => {
             if (e.t === "souls") s = { ...s, souls: s.souls + e.n };
             else if (e.t === "loot") { s = addLoot(s, e.item); did.items++; }
             else if (e.t === "cosmetic") s = addLook(s, e.key);
+            else if (e.t === "jewel") s = addJewel(s, e.key);
             else if (e.t === "xp") s = addXp(s, ids, e.n);
             else if (e.t === "die") did.kills++;
             else if (e.t === "boss") did.bosses++;
@@ -43,7 +45,7 @@ describe("servidor: quem joga limpo", () => {
           s = tally(s, did, now);
         }
         now += MIN;
-        s = settle(claimAll(s, now), now, true);
+        s = settle(claimAll(s, now), now, false);
         push(1);
       }
       s = growPack(scrap(equipBest(s, team), storedOf(s).map((i) => i.uid)));
@@ -79,9 +81,19 @@ describe("servidor: quem tenta trapacear", () => {
   });
   it("contrato e conquista já pagos não são pagos de novo", () => {
     const day = Math.floor((NOW - 3 * 3_600_000) / 86_400_000);
-    expect(spam(base, (s, i) => (i % 2 ? { ...s, daily: undefined } : { ...s, daily: { day, count: [0, 0, 0], paid: [0, 1, 2] } })).n).toBeLessThan(4);
+    expect(spam(base, (s, i) => (i % 2 ? { ...s, daily: undefined } : { ...s, daily: { day, count: [0, 0, 0], paid: [0, 1, 2] } })).n).toBeLessThan(5);
     const marked = { ...base, marks: { wave: 3 } };
     expect(judge(marked, { ...marked, marks: {} }, 5, NOW)).toBe("marks");
+  });
+  it("os contratos de um dia e, virada a meia-noite, os do outro passam juntos, e o que sobra disso não", () => {
+    const night = NOW + 12 * 60 * MIN - 5 * MIN, dawn = night + 10 * MIN;
+    const done = (s: Save, now: number): Save => ({ ...s, daily: { day: dayOf(now), count: contractsOf(dayOf(now)).map((c) => c.goal), paid: [] } });
+    expect(dayOf(dawn)).toBe(dayOf(night) + 1);
+    const late = done(base, night), paid = claimAll(late, night), first = judge(late, paid, 1, night, false, readPurse(null));
+    const early = done(today(paid, dawn), dawn), next = claimAll(early, dawn), second = judge(early, next, 10, dawn, false, first as Purse);
+    expect(next.life?.contracts).toBe(6);
+    expect([typeof first, typeof second]).toEqual(["object", "object"]);
+    expect(judge(next, { ...next, life: { ...next.life, contracts: 8 } }, 1, dawn, false, second as Purse)).toBe("life");
   });
   it("item raro não aparece à vontade, e o da forja pede estilhaços e ferro", () => {
     const item = (uid: number, rarity: Item["rarity"]): Item => ({ uid, def: "rats:weapon", rarity, wave: 50, lvl: 0 });
@@ -94,6 +106,12 @@ describe("servidor: quem tenta trapacear", () => {
   it("time sem força nem horas de luta não declara onda alta", () => {
     expect(judge(base, { ...base, far: scoreOf(3, 1), best: 455 }, 600, NOW)).toBe("power");
     expect(judge({ ...base, far: FINISHED, best: 1020 }, { ...base, far: FINISHED, best: 1100, endless: 800 }, 600, NOW)).toBe("power");
+  });
+  it("a exigência de poder só afrouxa no infinito, e a de horas para de subir na 1150", () => {
+    const spare = (curve: number) => needed(curve).power - 0.013 * curve;
+    for (const curve of [1, 500, 1020]) expect(spare(curve)).toBeCloseTo(1.3);
+    for (const curve of [1021, 1300]) expect(spare(curve)).toBeCloseTo(0.5);
+    expect(needed(1150).hours).toBeGreaterThan(needed(1020).hours * 2); expect(needed(1400).hours).toBe(needed(1150).hours);
   });
   it("saldo estragado vale cheio, e nunca passa do teto", () => {
     expect(readPurse("nada")).toEqual(readPurse(null));

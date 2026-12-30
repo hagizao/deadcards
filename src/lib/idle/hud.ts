@@ -8,9 +8,9 @@ import { canvas, type Sprite } from "./sprites";
 /** Painel do jogo, desenhado no próprio palco: a placa da onda em cima e, embaixo do chão, os heróis e os números da pessoa. */
 
 type G = CanvasRenderingContext2D;
-export type HudText = { wave: (n: number) => string; scenes: Record<SceneKey, string>; best: string; souls: string; waves: (n: number) => string; /** Nível por extenso e curto, para o palco estreito. */ level: (n: number) => string; lv: (n: number) => string };
+export type HudText = { wave: (n: number) => string; scenes: Record<SceneKey, string>; best: string; souls: string; /** Quanto falta para o herói voltar. */ secs: (n: number) => string; /** Nível por extenso e curto, para o palco estreito. */ level: (n: number) => string; lv: (n: number) => string };
 /** O que muda fora da luta e o motor não sabe. */
-export type HudStats = { /** Recorde já escrito, "4-130". */ best: string; souls: number; names: string[]; /** Nível da carta de cada vaga. */ levels?: (number | undefined)[]; /** Quanto falta para o próximo nível de cada uma, de 0 a 1. */ shares?: (number | undefined)[]; /** Parte da largura coberta pela gaveta aberta, de 0 a 1. */ covered?: number; /** Parte da largura embaixo do menu aberto, à direita: a luta e as plaquinhas dos heróis cabem no que sobra. */ menu?: number; /** O alvo da run, já escrito. */ goal?: string };
+export type HudStats = { /** Recorde já escrito, "4-130". */ best: string; souls: number; names: string[]; /** Nível da carta de cada vaga. */ levels?: (number | undefined)[]; /** Quanto falta para o próximo nível de cada uma, de 0 a 1. */ shares?: (number | undefined)[]; /** Parte da largura embaixo do menu aberto, à direita: a luta e as plaquinhas dos heróis cabem no que sobra. */ menu?: number; /** O alvo da run, já escrito. */ goal?: string };
 export type HudHero = { name: string; level?: number; share?: number; face: Sprite; tall: number; ring: string; hp: number; shield: number; charge: number; dead: boolean; back: number };
 
 /** Altura do painel de baixo: os três heróis e, sob eles, uma faixa com os números. */
@@ -48,9 +48,12 @@ export function wavePlate(g: G, vw: number, wave: number, scene: SceneKey, text:
   pixelLabel(g, text.scenes[scene], vw / 2, 26, "text", "#a8c4c2");
   if (every) road(g, vw / 2, 36, ((wave - 1) % every) / (every - 1));
 }
+/** Largura do caminho até o chefão, e a altura do alvo da run quando ele fica embaixo do caminho. */
+const ROAD = 84;
+export const GOAL_Y = 49;
 /** O caminho até o chefão: enche a cada onda, com um marco onde o cenário muda e a caveira no fim. */
 function road(g: G, cx: number, y: number, k: number) {
-  const w = 84, x = Math.round(cx - w / 2) - 4, near = k >= ACTS_AT[1];
+  const w = ROAD, x = Math.round(cx - w / 2) - 4, near = k >= ACTS_AT[1];
   box(g, x, y - 1, w, 4, INK); box(g, x + 1, y, w - 2, 2, "#2c3a40"); box(g, x + 1, y, (w - 2) * k, 2, near ? "#e0554a" : GOLD); box(g, x + 1, y, (w - 2) * k, 1, near ? "#ffa08a" : "#ffe6a8");
   for (const a of ACTS_AT) { const m = x + w * a; box(g, m - 2, y - 2, 4, 6, INK); box(g, m - 1, y - 1, 2, 4, k >= a ? "#ffe6a8" : "#5a6c72"); }
   const s = x + w + 4, c = near ? "#ffd8c8" : "#8a9a9e"; box(g, s - 5, y - 4, 10, 8, INK); box(g, s - 3, y - 5, 6, 11, INK); box(g, s - 4, y - 3, 8, 6, c); box(g, s - 3, y - 4, 6, 1, c); box(g, s - 2, y + 3, 4, 2, c); box(g, s - 3, y - 1, 2, 2, near ? "#c82a2a" : INK); box(g, s + 1, y - 1, 2, 2, near ? "#c82a2a" : INK);
@@ -89,7 +92,7 @@ export function consolePanel(g: G, vw: number, heroes: HudHero[], stats: HudStat
     if (level && !(tall && dim)) pixelLabel(g, level, tall ? bx : bx + bw - lw, tall ? top + 19 : top + 8, "text", dim ? "#cdb8aa" : levelColor(h.level!), 1, "left");
     // vida, carga e nível empilhados, com o contorno em comum; o do nível é o mais fino e segue com quem caiu, que também ganha experiência
     if (h.share !== undefined && h.level) bar(g, bx, top + 22 + row, bw, 4, h.share, levelColor(h.level), "#ffffff");
-    if (dim) { pixelLabel(g, fit(text.waves(h.back), "text", bw), bx, top + (tall ? 19 : 17), "text", "#ffcf7a", 1, "left"); return; }
+    if (dim) { pixelLabel(g, fit(text.secs(h.back), "text", bw), bx, top + (tall ? 19 : 17), "text", "#ffcf7a", 1, "left"); return; }
     bar(g, bx, top + 14 + row, bw, 5, h.hp, h.hp > 0.35 ? "#35b86c" : "#d0413c", h.hp > 0.35 ? "#8fe8a8" : "#ff9a84");
     if (h.shield > 0) box(g, bx + 1, top + 15 + row, (bw - 2) * Math.min(1, h.shield), 1, "#cfe4ff");
     // carga do especial; cheia, um brilho corre nela
@@ -111,16 +114,17 @@ export function facts(g: G, vw: number, y: number, stats: HudStats, text: HudTex
 }
 
 /** Números no canto do palco largo. Contra o chefão (`wave`), a barra dele pede espaço: some o nome de cada um e entra a onda. */
-export function statsCorner(g: G, stats: HudStats, text: HudText, fmt: (n: number) => string, wave: number) {
-  if (wave && stats.covered) return;
+export function statsCorner(g: G, stats: HudStats, text: HudText, fmt: (n: number) => string, wave: number, /** O centro do caminho até o chefão. */ cx: number, /** Há um aviso no alto do palco. */ busy: boolean) {
   const facts = [["best", text.best, stats.best, CREAM], ["souls", text.souls, fmt(stats.souls), "#8fffe0"]] as const;
   facts.forEach(([key, name, value, color], i) => {
     const y = 11 + i * 14;
     icon(g, key, 11, y);
     pixelLabel(g, value, 21, y, "text", color, 1, "left");
-    if (!wave && !stats.covered) pixelLabel(g, name, 25 + labelWidth(value, "text"), y, "text", "#d6e3e0", 1, "left");
+    if (!wave) pixelLabel(g, name, 25 + labelWidth(value, "text"), y, "text", "#d6e3e0", 1, "left");
   });
-  if (!wave && !stats.covered && stats.goal) pixelLabel(g, stats.goal, 5, 39, "text", "#ffd98a", 1, "left");
+  // texto comprido chega ao caminho até o chefão: desce uma linha, a que o aviso usa quando aparece
+  const long = !!stats.goal && 5 + labelWidth(stats.goal, "text") > cx - ROAD / 2 - 8;
+  if (!wave && stats.goal && !(long && busy)) pixelLabel(g, stats.goal, 5, long ? GOAL_Y : 39, "text", "#ffd98a", 1, "left");
   if (wave) pixelLabel(g, text.wave(wave), 5, 39, "text", CREAM, 1, "left");
 }
 

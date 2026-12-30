@@ -1,5 +1,5 @@
 import { pick, rand, type BossKey, type Rng } from "./items";
-import type { SceneKey } from "./places";
+import { SCENES, type SceneKey } from "./places";
 
 /**
  * Quem o time enfrenta: os Haunts da selva do Deadlock, nas famílias e nos tiers da wiki, e os raros.
@@ -90,6 +90,15 @@ export const BLOWS = {
   // a segunda vida dos Patronos, como na wiki: pulsos sem parar e a explosão lenta do poço, que amaldiçoa
   pulse: { windup: 7, hit: "all", n: 0.18, times: 3, gap: 5, wait: 1 },
   pit: { windup: 30, hit: "all", n: 1.1, wait: 2, sore: 70, weak: 25 },
+  // os raros: cada um tem um golpe só dele, que toma o palco
+  horde: { windup: 15, hit: "all", n: 0.5, times: 2, gap: 5, wait: 5, stun: 5, call: { kind: "risen", tier: 1, many: 2 } },
+  bluejump: { windup: 12, hit: "two", n: 0.7, times: 3, gap: 5, wait: 5, stun: 5 },
+  moonhunt: { windup: 13, hit: "weak", n: 0.55, times: 5, gap: 2, wait: 4, sore: 50, drink: 0.06 },
+  mirrors: { windup: 16, hit: "lines", n: 1.2, wait: 6, gap: 5, sore: 60 },
+  colossus: { windup: 18, hit: "two", n: 1.9, wait: 6, stun: 9 },
+  omen: { windup: 16, hit: "all", n: 0.32, times: 4, gap: 4, wait: 5, weak: 35 },
+  ghosttrain: { windup: 19, hit: "all", n: 0.36, times: 4, gap: 2, wait: 9, stun: 8 },
+  sandstorm: { windup: 16, hit: "all", n: 0.19, times: 8, gap: 3, wait: 4, weak: 25, sore: 40 },
   // o curandeiro de um bando
   patch: { windup: 12, hit: "front", n: 0, mend: 0.16 },
 } satisfies Record<string, Blow>;
@@ -154,12 +163,25 @@ export const TIERS: Record<Tier, { hp: number; atk: number; speed: number; souls
   3: { hp: 165, atk: 3, speed: 0.75, souls: 4.4 },
 };
 
-/** Visitas de vez em quando. O zumbi levanta uma vez; o lobisomem é o mais rápido, bate sem parar e se cura a cada mordida. */
-export const RARES = {
-  zombie: { hp: 2, atk: 1.2, every: 14, range: 18, melee: true, speed: 1.7, souls: 6, from: 4, chance: 0.07 },
-  werewolf: { hp: 3.4, atk: 1.15, every: 8, range: 20, melee: true, speed: 5.4, souls: 12, from: 14, chance: 0.05, leech: 0.05 },
+/**
+ * Visitas de vez em quando, sozinhas e bem mais fortes que um bando: cada uma chega mais adiante na jornada (`from`) e tem um golpe só dela.
+ * O zumbi levanta uma vez, o lobisomem se cura a cada mordida e a armadura chega de escudo.
+ */
+type Rare = { hp: number; atk: number; every: number; range: number; melee?: boolean; speed: number; souls: number; from: number; skill: FoeSkill; hunt?: Hunt; leech?: number; /** Parte da vida que vem de escudo. */ shield?: number };
+export const RARE_KEYS = ["zombie", "jack", "werewolf", "mary", "armor", "mothman", "conductor", "mummy"] as const;
+export type RareKey = (typeof RARE_KEYS)[number];
+export const RARES: Record<RareKey, Rare> = {
+  zombie: { hp: 2.6, atk: 1.3, every: 13, range: 18, melee: true, speed: 1.7, souls: 8, from: 4, skill: "horde" },
+  jack: { hp: 3.2, atk: 1.35, every: 10, range: 20, melee: true, speed: 5, souls: 10, from: 10, skill: "bluejump", hunt: "back" },
+  werewolf: { hp: 4.4, atk: 1.35, every: 8, range: 20, melee: true, speed: 5.4, souls: 15, from: 14, skill: "moonhunt", leech: 0.05 },
+  mary: { hp: 3.8, atk: 1.6, every: 14, range: 116, speed: 2.4, souls: 15, from: 22, skill: "mirrors", hunt: "support" },
+  armor: { hp: 5.2, atk: 1.9, every: 17, range: 26, melee: true, speed: 2.2, souls: 18, from: 32, skill: "colossus", shield: 0.3 },
+  mothman: { hp: 4.8, atk: 1.7, every: 12, range: 112, speed: 3.2, souls: 18, from: 42, skill: "omen", hunt: "weak" },
+  conductor: { hp: 5.6, atk: 1.8, every: 15, range: 108, speed: 2.2, souls: 20, from: 54, skill: "ghosttrain" },
+  mummy: { hp: 6.4, atk: 1.7, every: 14, range: 94, speed: 1.9, souls: 22, from: 66, skill: "sandstorm", leech: 0.02 },
 };
-export type RareKey = keyof typeof RARES;
+/** Chance de uma onda comum trazer um raro, e de quanto em quanto tempo ele solta o golpe, em décimos. */
+export const RARE_VISIT = { chance: 0.13, first: [22, 40], again: [55, 80] } as const;
 export const isRare = (kind: string): kind is RareKey => kind in RARES;
 
 /** Famílias de cada lugar: a primeira é a dona da casa, e aparece bem mais. */
@@ -177,6 +199,7 @@ const HOMES: Record<SceneKey, FamilyKey[]> = {
 };
 /** Quanto dos acampamentos é da dona da casa. */
 const HOST = 0.55;
+export const livesIn = (kind: FamilyKey) => SCENES.filter((s) => HOMES[s].includes(kind));
 export const hostOf = (scene: SceneKey) => HOMES[scene][0];
 
 /** Tamanho do acampamento: no começo só pequenos; os médios chegam por volta da onda 7 e os grandes, da 24. */

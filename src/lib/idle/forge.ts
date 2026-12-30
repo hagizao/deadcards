@@ -1,5 +1,5 @@
 import { COSMETICS, type LookKey } from "./cosmetics";
-import { RELICS, SET_KEYS, SLOTS, rand } from "./items";
+import { relicsAt, SET_KEYS, SLOTS, rand } from "./items";
 import { JEWELS, type JewelKey } from "./jewels";
 import { VAULT_MAX, addLook, keep, storedOf, vaultOf, type Save } from "./save";
 
@@ -12,7 +12,7 @@ const gear = (def: string): Piece => ({ id: def, kind: "gear", def });
 /** Toda peça lendária que existe. */
 export const FORGEABLE: Record<ForgeGroup, readonly Piece[]> = {
   gear: SET_KEYS.flatMap((set) => SLOTS.slice(0, 4).map((slot) => gear(`${set}:${slot}`))),
-  relic: RELICS.map((r) => gear(`relic:${r}`)),
+  relic: relicsAt(5).map((r) => gear(`relic:${r}`)),
   jewel: JEWELS.filter((j) => j.rank === 5).map((j) => ({ id: j.key, kind: "jewel", key: j.key })),
   look: COSMETICS.filter((c) => c.rank === 5).map((c) => ({ id: c.key, kind: "look", key: c.key })),
 };

@@ -31,15 +31,21 @@ export function SignPost({ pair, className = "", children }: { pair: boolean; cl
 }
 
 /** Placa pequena só com ícone, embaixo das outras. O nome aparece no balão e para o leitor de tela. */
-export const IconTab = ({ label, onClick, disabled, expanded, children }: { label: string; onClick: () => void; disabled?: boolean; /** Só para quem abre e fecha algo. */ expanded?: boolean; children: ReactNode }) => (
+export const IconTab = ({ label, onClick, disabled, expanded, tight, children }: { /** Menor, para três lado a lado na coluna do desktop. */ tight?: boolean; label: string; onClick: () => void; disabled?: boolean; /** Só para quem abre e fecha algo. */ expanded?: boolean; children: ReactNode }) => (
   <button type="button" aria-label={label} title={label} aria-expanded={expanded} disabled={disabled} onClick={onClick}
-    className="relative isolate flex size-11 shrink-0 cursor-pointer items-center justify-center transition-[filter] hover:brightness-125 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 disabled:cursor-not-allowed disabled:brightness-60">
+    className={`relative isolate flex ${tight ? "size-9" : "size-11"} shrink-0 cursor-pointer items-center justify-center transition-[filter] hover:brightness-125 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 disabled:cursor-not-allowed disabled:brightness-60`}>
     <Texture still draw={small} />
     {children}
   </button>
 );
-export const Gear = () => <svg viewBox="0 0 11 11" aria-hidden className="size-5.5 shrink-0 fill-dl-text" shapeRendering="crispEdges"><path fillRule="evenodd" d="M4 0h3v1h1v1h1V1h1v1h0v1H9v1h1v0h1v3h-1v1H9v1h1v1H9v0H8V9H7v2H4V9H3v1H2V9H1V8h1V7H0V4h2V3H1V2h1V1h1v1h1zM4 4v3h3V4z" /></svg>;
-export const Flag = () => <svg viewBox="0 0 11 11" aria-hidden className="size-5.5 shrink-0" shapeRendering="crispEdges"><path className="fill-dl-text" d="M1 0h2v11H1z" /><path className="fill-px-apple" d="M3 1h3v1h4v1H9v2h1v1H6V5H3z" /></svg>;
+export const Gear = ({ big }: { big?: boolean }) => <svg viewBox="0 0 11 11" aria-hidden className={`${big ? "size-9" : "size-5.5"} shrink-0 fill-dl-text`} shapeRendering="crispEdges"><path fillRule="evenodd" d="M4 0h3v1h1v1h1V1h1v1h0v1H9v1h1v0h1v3h-1v1H9v1h1v1H9v0H8V9H7v2H4V9H3v1H2V9H1V8h1V7H0V4h2V3H1V2h1V1h1v1h1zM4 4v3h3V4z" /></svg>;
+export const Flag = ({ big }: { big?: boolean }) => <svg viewBox="0 0 11 11" aria-hidden className={`${big ? "size-9" : "size-5.5"} shrink-0`} shapeRendering="crispEdges"><path className="fill-dl-text" d="M1 0h2v11H1z" /><path className="fill-px-apple" d="M3 1h3v1h4v1H9v2h1v1H6V5H3z" /></svg>;
+/** Folha com os números do herói. */
+export const SheetIcon = () => <svg viewBox="0 0 11 11" aria-hidden className="size-5.5 shrink-0" shapeRendering="crispEdges"><path className="fill-px-paper" d="M1 0h9v11H1z" /><path className="fill-px-apple" d="M2 1h3v3H2z" /><path className="fill-px-paper-dim" d="M6 1h3v1H6zM6 3h2v1H6zM2 5h7v1H2zM2 7h5v1H2zM2 9h6v1H2z" /></svg>;
+/** Jornal dobrado. */
+export const News = ({ big }: { big?: boolean }) => <svg viewBox="0 0 11 11" aria-hidden className={`${big ? "size-9" : "size-5.5"} shrink-0`} shapeRendering="crispEdges"><path className="fill-px-paper-dim" d="M8 3h3v7h-1v1H8z" /><path className="fill-px-paper" d="M0 0h9v11H1v-1H0z" /><path className="fill-px-ink" d="M1 1h7v2H1zM5 4h3v1H5zM5 6h3v1H5zM1 9h7v1H1z" /><path className="fill-px-apple" d="M1 4h3v4H1z" /></svg>;
+/** Prancheta com um caminho marcado: as builds. */
+export const Board = ({ big }: { big?: boolean }) => <svg viewBox="0 0 11 11" aria-hidden className={`${big ? "size-9" : "size-5.5"} shrink-0`} shapeRendering="crispEdges"><path className="fill-[#b98046]" d="M1 1h9v10H1z" /><path className="fill-px-paper" d="M2 3h7v7H2z" /><path className="fill-px-gold" d="M4 0h3v2H4z" /><path className="fill-[#3f8f62]" d="M3 4h1v1H3zM3 6h1v1H3zM3 8h1v1H3z" /><path className="fill-px-paper-dim" d="M5 4h3v1H5zM5 6h2v1H5zM5 8h3v1H5z" /></svg>;
 /** Seta do menu: para a direita recolhe, para a esquerda abre. */
 export const Arrow = ({ left }: { left?: boolean }) => <svg viewBox="0 0 11 11" aria-hidden className={`size-5.5 shrink-0 fill-dl-text ${left ? "-scale-x-100" : ""}`} shapeRendering="crispEdges"><path d="M3 0h2v1h1v1h1v1h1v1h1v3h-1v1h-1v1h-1v1h-1v1h-2v-2h1v-1h1v-1h1v-3h-1v-1h-1v-1h-1z" /></svg>;
 
@@ -78,7 +84,7 @@ export const Scroll = () => (
   </svg>
 );
 /** Barra de medalhas: o ranking. */
-export const Podium = () => <svg viewBox="0 0 11 11" aria-hidden className="size-5.5 shrink-0" shapeRendering="crispEdges"><path className="fill-px-gold" d="M4 2h3v9H4z" /><path className="fill-dl-text" d="M0 5h3v6H0z" /><path className="fill-[#d99a6c]" d="M8 7h3v4H8z" /></svg>;
+export const Podium = ({ big }: { big?: boolean }) => <svg viewBox="0 0 11 11" aria-hidden className={`${big ? "size-9" : "size-5.5"} shrink-0`} shapeRendering="crispEdges"><path className="fill-px-gold" d="M4 2h3v9H4z" /><path className="fill-dl-text" d="M0 5h3v6H0z" /><path className="fill-[#d99a6c]" d="M8 7h3v4H8z" /></svg>;
 /** Baú pequeno. */
 export const ChestIcon = ({ big }: { big?: boolean }) => <svg viewBox="0 0 11 11" aria-hidden className={`shrink-0 ${big ? "size-11" : "size-5.5"}`} shapeRendering="crispEdges"><path className="fill-[#b87a48]" d="M1 2h9v3H1zM0 6h11v4H0z" /><path className="fill-px-gold" d="M0 5h11v1H0zM5 5h1v3H5zM0 6h1v4H0zM10 6h1v4h-1z" /></svg>;
 
@@ -112,4 +118,6 @@ export const Backpack = () => (
 );
 
 /** Retrato emoldurado: o perfil da pessoa. */
-export const Portrait = () => <svg viewBox="0 0 11 11" aria-hidden className="size-5.5 shrink-0" shapeRendering="crispEdges"><path className="fill-px-gold" fillRule="evenodd" d="M0 0h11v11H0zM2 2v7h7V2z" /><path className="fill-dl-text" d="M4 3h3v3H4zM3 7h5v2H3z" /></svg>;
+export const Portrait = ({ big }: { big?: boolean }) => <svg viewBox="0 0 11 11" aria-hidden className={`${big ? "size-9" : "size-5.5"} shrink-0`} shapeRendering="crispEdges"><path className="fill-px-gold" fillRule="evenodd" d="M0 0h11v11H0zM2 2v7h7V2z" /><path className="fill-dl-text" d="M4 3h3v3H4zM3 7h5v2H3z" /></svg>;
+/** Três livros na estante: o resto do jogo. */
+export const Shelf = () => <svg viewBox="0 0 11 11" aria-hidden className="size-8.25 shrink-0" shapeRendering="crispEdges"><path className="fill-px-apple" d="M1 2h3v7H1z" /><path className="fill-px-paper" d="M4 1h2v8H4z" /><path className="fill-px-gold" d="M7 3h2v6H7z" /><path className="fill-[#b87a48]" d="M0 9h11v2H0z" /><path className="fill-px-ink" d="M1 4h3v1H1zM4 3h2v1H4zM7 5h2v1H7z" /></svg>;

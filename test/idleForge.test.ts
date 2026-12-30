@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { heroPower } from "../src/lib/idle/engine";
 import { cleanSave, unfair } from "../src/lib/idle/fair";
 import { FORGE, FORGEABLE, UNVEILS, forge, forgeStop, nextUnveil, openPieces, unveilOrder, unveiled } from "../src/lib/idle/forge";
-import { LVL_MAX, gearPrice, itemPower, rarityRank, scrapValue, sellValue, shardChance, smelt, upgradeCost, type Item } from "../src/lib/idle/items";
-import { JEWELS } from "../src/lib/idle/jewels";
+import { LVL_MAX, gearPrice, rarityRank, scrapValue, sellValue, shardChance, smelt, upgradeCost, type Item, settledRelic } from "../src/lib/idle/items";
+import { JEWELS, foundPrice } from "../src/lib/idle/jewels";
 import { openChest } from "../src/lib/idle/rewards";
-import { VAULT_MAX, addLook, copiesOf, dropJewel, equip, equipBest, jewelSale, newSave, parseSave, repeats, scrap, sell, shelf, smeltAll, stash, storedOf, unequip, upgrade, type Save } from "../src/lib/idle/save";
+import { VAULT_MAX, addJewel, addLook, copiesOf, dropJewel, equip, equipBest, jewelSale, newSave, parseSave, repeats, scrap, sell, shelf, smeltAll, stash, storedOf, unequip, upgrade, type Save } from "../src/lib/idle/save";
 import { PRICE, SHARD_PRICE, dayOf, jewelPrice, stockOf } from "../src/lib/idle/shop";
 import { RARITY_KEYS } from "../src/lib/rarityBands";
 
@@ -48,10 +49,19 @@ describe("vender e desmanchar", () => {
 describe("inventário", () => {
   const s: Save = { ...newSave(), uid: 50, bag: [item(1, "rats:head", 1), item(2, "rats:head", 3), item(3, "rats:head", 0, 10, { lock: true }), item(4, "relic:piano")], vault: [item(5, "rats:head", 2), item(6, "relic:piano", 5), item(7, "relic:piano", 5, 5)], gear: [{ head: item(8, "rats:head", 4) }, {}, {}] };
   it("repetidos: fica o mais forte de cada, e trancado e lendário nunca entram", () => {
-    expect(repeats(s).map((i) => i.uid).sort()).toEqual([1, 4, 5]);
-    const done = stash(scrap(s, repeats(s).map((i) => i.uid)));
-    expect(done.bag).toEqual([]); expect(uids(done)).toEqual([2, 3, 6, 7, 8]); expect(repeats(done)).toEqual([]);
-    expect(copiesOf(s, "rats:head")).toEqual({ team: 1, bag: 3, vault: 1, all: 5 });
+    // a mesma peça em outra raridade não é repetida: sobra uma de cada
+    expect(repeats(s)).toEqual([]);
+    const more: Save = { ...s, bag: [...s.bag, item(9, "rats:head", 3, 5), item(10, "relic:piano", 0, 20)] };
+    expect(repeats(more).map((i) => i.uid).sort()).toEqual([4, 9]);
+    const done = stash(scrap(more, repeats(more).map((i) => i.uid)));
+    expect(done.bag).toEqual([]); expect(uids(done)).toEqual([1, 10, 2, 3, 5, 6, 7, 8].sort((a, b) => a - b)); expect(repeats(done)).toEqual([]);
+    expect(copiesOf(s, item(1, "rats:head", 0))).toEqual({ team: 0, bag: 1, vault: 0, all: 1 });
+  });
+  it("joia achada na luta: repetida vira poucas almas, e vender não paga o preço da loja", () => {
+    const gem = JEWELS.find((j) => j.rank === 1)!, one = addJewel(newSave(), gem.key), two = addJewel(one, gem.key);
+    expect(one).toMatchObject({ jewels: [gem.key], gems: [gem.key], souls: 0 }); expect(two.jewels).toEqual([gem.key]); expect(two.souls).toBe(foundPrice(1));
+    expect(dropJewel(one, gem.key, "sell")).toMatchObject({ souls: foundPrice(1), jewels: [], gems: [] }); expect(foundPrice(1)).toBeLessThan(jewelSale(gem.key) / 100);
+    expect(parseSave(JSON.stringify(one)).gems).toEqual([gem.key]);
   });
   it("cheio, o que não cabe continua na mochila", () => {
     const full: Save = { ...newSave(), bag: [item(900, "rats:head", 0), item(901, "rats:head", 4)], vault: Array.from({ length: VAULT_MAX - 1 }, (_, i) => item(i + 1, "rats:boots")) }, next = stash(full);
@@ -61,8 +71,11 @@ describe("inventário", () => {
     expect(equip(s, 1, 5).gear[1].head?.uid).toBe(5);
     const swapped = equip(s, 0, 5); expect(swapped.vault!.map((i) => i.uid)).toContain(8); expect(unequip(s, 0, "head").vault!.map((i) => i.uid)).toContain(8);
     const team = ["Abrams", "Haze", "Kelvin"].map((hero) => ({ id: hero, name: hero, hero, position: "Carry", stats: { MIR: 80, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 } })), best = equipBest(s, team);
-    expect(uids(best)).toEqual(uids(s)); expect(best.gear.map((g) => itemPower(g.head!))).toEqual([8, 2, 5].map((u) => itemPower([...storedOf(s), s.gear[0].head!].find((i) => i.uid === u)!)));
-    expect(parseSave(JSON.stringify(best)).vault).toEqual(best.vault);
+    expect(uids(best)).toEqual(uids(s)); expect(best.gear.every((g) => g.head)).toBe(true);
+    // o primeiro herói fica com a que mais sobe o poder dele, contada a habilidade da peça
+    const heads = [...storedOf(s), s.gear[0].head!].filter((i) => i.def.endsWith(":head")), at = (head: Item) => heroPower({ ...team[0], gear: { head } });
+    expect(at(best.gear[0].head!)).toBe(Math.max(...heads.map(at)));
+    expect(parseSave(JSON.stringify(best)).vault).toEqual(best.vault!.map(settledRelic));
   });
   it("o baú com a mochila cheia guarda no inventário", () => {
     const full: Save = { ...newSave(), best: 50, uid: 100, bag: Array.from({ length: 10 }, (_, i) => item(i + 1, "rats:head", 4, 50)), chest: { min: 480, at: NOW, n: 0 } }, { save } = openChest(full, NOW);

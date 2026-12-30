@@ -14,14 +14,14 @@ export class Caster {
   private last: Live | null = null;
   constructor(game: Game) { this.game = game; }
 
-  /** A foto a mandar agora, ou nada. No Esconderijo não há run: o widget fica no fim da última. */
+  /** A foto a mandar agora, ou nada. */
   poll(now: number, look: LiveLook): Live | null {
     const { game } = this, view = game.getView(), sim = game.getSim();
     if (game.paused || !sim.units.length) return null;
     if (view.home) {
-      // foi para casa da tela de vitória do local, com o time de pé
-      if (this.last?.phase !== "run") return null;
-      return this.send(now, { ...this.last, ...look, phase: this.last.wait > 0 ? "won" : "off" }, "home");
+      // no Esconderijo o widget mostra o time descansando, e muda com a roupa e o recorde dele
+      const sign = ["rest", look.lang, look.best, look.names.join(), JSON.stringify(look.skins)].join();
+      return sign === this.sign ? null : this.send(now, { ...look, run: "rest", phase: "rest", wait: 0, sim: { ...sim, events: [] } }, sign);
     }
     if (sim !== this.sim) { this.sim = sim; this.run = crypto.randomUUID(); this.sign = ""; }
     const phase = sim.phase !== "dead" ? "run" : sim.won ? "won" : "lost", wait = view.victory ? Math.max(0, view.victory.left) : 0;

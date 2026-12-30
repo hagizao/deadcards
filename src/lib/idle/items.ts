@@ -17,29 +17,72 @@ export const SLOTS = ["weapon", "head", "chest", "boots", "relic"] as const;
 export type Slot = (typeof SLOTS)[number];
 export const SET_KEYS = ["baxter", "rats", "coven"] as const;
 export type SetKey = (typeof SET_KEYS)[number];
-/** Peças do mesmo conjunto que ativam o bônus. */
-export const SET_PIECES = 3;
 /** Um chefão por local, os dois da semana e o Troubadour, que visita qualquer lugar. */
 export const BOSSES = ["midboss", "walker", "gator", "cooke", "dragon", "jersey", "pardoner", "adversary", "lich", "king", "mother", "troubadour"] as const;
 export type BossKey = (typeof BOSSES)[number];
-export const RELICS = ["cheatDeath", "luckyShot", "echoShard", "piano", "sacrifice", "goose", "rejuvenator", "crowFeather"] as const;
-export type RelicKey = (typeof RELICS)[number];
+/** Cada relíquia existe em uma raridade só, de 0 (Initiate) a 5 (lendária). */
+export const RELIC_RANK = {
+  healingRite: 0, monsterRounds: 0, extraRegen: 0, highVelocity: 0, rustedBarrel: 0,
+  restorativeShot: 1, mysticBurst: 1, spiritStrike: 1, guardianWard: 1, rebuttal: 1,
+  luckyShot: 2, headhunter: 2, crowFeather: 2, fleetfoot: 2, coldFront: 2, suppressor: 2,
+  piano: 3, siphonBullets: 3, toxicBullets: 3, healingTempo: 3, veilWalker: 3, knockdown: 3,
+  leech: 4, unstoppable: 4, etherealShift: 4, inhibitor: 4, vampiricBurst: 4, berserker: 4,
+  cheatDeath: 5, echoShard: 5, sacrifice: 5, goose: 5, rejuvenator: 5, curse: 5, vortexWeb: 5,
+} as const;
+export type RelicKey = keyof typeof RELIC_RANK;
+export const RELICS = Object.keys(RELIC_RANK) as RelicKey[];
+/** Só o Troubadour solta esta. */
+const VISITOR_RELIC: RelicKey = "crowFeather";
+/** As relíquias de uma raridade que caem em qualquer lugar. */
+export const relicsAt = (rank: number) => RELICS.filter((r) => RELIC_RANK[r] === rank && r !== VISITOR_RELIC);
 /** Quem fecha um trecho do local (`big`), o capitão que aparece entre eles e o visitante. */
 export type BossRank = "big" | "captain" | "visitor";
-/** Relíquias que só o chefão solta, e a chance de cada uma. O capitão solta das comuns. */
-const BOSS_RELIC: Record<Exclude<BossRank, "captain">, [RelicKey, number]> = { big: ["rejuvenator", 0.35], visitor: ["crowFeather", 0.6] };
-export const COMMON_RELICS = RELICS.filter((r) => !Object.values(BOSS_RELIC).some(([relic]) => relic === r));
+/** Chance de cada um soltar uma relíquia, além da peça de conjunto. */
+const BOSS_RELIC: Record<BossRank, number> = { captain: 0.3, big: 0.35, visitor: 0.6 };
+/** O número de cada relíquia com regra própria; as outras ficam em powers.ts. A luta e os textos (gearText.ts) leem daqui. */
+export const RELIC_N = {
+  /** Vida no começo da onda. */ healingRite: 0.1, /** Dano a mais em quem não é chefão. */ monsterRounds: 0.1, /** Vida a cada 8 ataques. */ restorativeShot: 0.05, /** Força do especial. */ mysticBurst: 0.12,
+  /** Chance. */ luckyShot: 0.26, /** Dano a mais no crítico. */ headhunter: 0.25, /** Dano de cada corvo, em golpes comuns. */ crowFeather: 0.8, /** Décimos entre um piano e outro. */ piano: 120,
+  /** Vida do alvo por ataque; em chefão, um décimo. */ siphonBullets: 0.04, /** Parte do dano que volta como vida. */ leech: 0.12, /** Dano a menos. */ unstoppable: 0.12,
+  /** Décimos imortal. */ cheatDeath: 60, echoShard: 1, /** Dano a mais por inimigo devorado. */ sacrifice: 0.03, /** Dano a mais por onda. */ goose: 0.015, /** Vida com que o caído volta. */ rejuvenator: 1,
+} satisfies Partial<Record<RelicKey, number>>;
+export const PIANO_HIT = 1.2, MEND_HITS = 8;
+/** Até quantas vezes o bônus de dano destas soma numa run: sem isso, quem ia longe não caía mais. */
+export const STACK_MAX: Partial<Record<RelicKey, number>> = { goose: 30, sacrifice: 15 };
+
+/** Peça de conjunto lendária: cada uma tem um poder só dela. */
+export type PieceKey = `${SetKey}:${Exclude<Slot, "relic">}`;
+/** Uma peça e a raridade dela, de 0 a 5. */
+export type PieceId = `${PieceKey}:${number}`;
+export const LEGEND_N = {
+  /** Dano em todos, a cada 4 ataques. */ "baxter:weapon": 0.8, /** Dano a mais por golpe no mesmo alvo, e até quantos. */ "rats:weapon": 0.02, /** Décimos com ritmo maior depois do especial. */ "coven:weapon": 40,
+  /** Dano a mais no crítico. */ "baxter:head": 0.8, /** Décimos de atordoamento de cada bando que chega. */ "rats:head": 15, /** Especial de volta por abate. */ "coven:head": 0.1,
+  /** Escudo no começo da onda. */ "baxter:chest": 0.3, /** Golpe que volta em quem bate. */ "rats:chest": 0.35, /** Dano a menos com pouca vida. */ "coven:chest": 0.4,
+  /** Especial de volta por esquiva. */ "baxter:boots": 0.15, /** Parte da espera depois de cair. */ "rats:boots": 0.5, /** Vida por esquiva. */ "coven:boots": 0.06,
+} satisfies Record<PieceKey, number>;
+export const VOLLEY = 4, DRILL_MAX = 15, LAST_LEGS = 0.35;
 
 /** `def`: "baxter:head" para peça de conjunto, "relic:piano" para relíquia. `wave`: onda em que caiu, que dá a força. */
 export type Item = { uid: number; def: string; rarity: RarityKey; wave: number; lvl: number; /** Trancado: nunca é desmanchado. */ lock?: true };
 export type Gear = Partial<Record<Slot, Item>>;
 
-export const slotOf = (item: Item): Slot => (item.def.startsWith("relic:") ? "relic" : (item.def.split(":")[1] as Slot));
+export const slotOf = (item: Pick<Item, "def">): Slot => (item.def.startsWith("relic:") ? "relic" : (item.def.split(":")[1] as Slot));
 export const setOf = (item: Item): SetKey | null => (item.def.startsWith("relic:") || item.def.startsWith("look:") ? null : (item.def.split(":")[0] as SetKey));
 export const relicOf = (item?: Item): RelicKey | null => (item?.def.startsWith("relic:") ? (item.def.slice(6) as RelicKey) : null);
 
-/** 0 = Initiate ... 5 = Eternus. */
+/** 0 = Initiate ... 5 = Eternus, que dentro do jogo se chama lendário. */
 export const rarityRank = (k: RarityKey) => RARITY_KEYS.length - 1 - RARITY_KEYS.indexOf(k);
+const rarityAt = (rank: number) => RARITY_KEYS[RARITY_KEYS.length - 1 - rank];
+/** Os poderes lendários que este equipamento dá. */
+export const legendsOf = (gear: Gear): PieceKey[] => Object.values(gear).flatMap((i) => (i && legendOf(i)) || []);
+export const legendOf = (i: Item): PieceKey | null => (i.rarity === "eternus" && setOf(i) ? (i.def as PieceKey) : null);
+/** Item de quando toda relíquia existia em todas as raridades: vira uma relíquia da raridade dele, sempre a mesma para o mesmo item, aqui e no servidor. */
+export function settledRelic(i: Item): Item {
+  const relic = relicOf(i), rank = rarityRank(i.rarity);
+  if (!relic || RELIC_RANK[relic] === rank) return i;
+  const list = relicsAt(rank), r: Rng = { s: Math.imul(i.uid + 1, 0x6c8e9cf5) };
+  return { ...i, def: `relic:${pick(r, list)}` };
+}
 const RARITY_MULT = [1, 1.15, 1.35, 1.6, 1.95, 2.4];
 /** De Oracle para cima é achado: 4 em cada 100 itens das ondas. Um Eternus é lendário, e o caminho certo até ele é a forja. */
 const RARITY_ODDS = [52, 31, 13, 3.3, 0.697, 0.003];
@@ -53,26 +96,30 @@ export function rollRarity(r: Rng, minRank = 0, luck = 1): RarityKey {
   const odds = oddsAt(luck).map((o, i) => (i < minRank ? 0 : o));
   let x = rand(r) * odds.reduce((a, b) => a + b, 0);
   const rank = odds.findIndex((o) => (x -= o) < 0);
-  return RARITY_KEYS[RARITY_KEYS.length - 1 - Math.max(rank, minRank)];
+  return rarityAt(Math.max(rank, minRank));
 }
 
 const drop = (def: string, rarity: RarityKey, wave: number): Omit<Item, "uid"> => ({ def, rarity, wave, lvl: 0 });
 
 /** Quanto das peças de conjunto sai do conjunto do local. */
 const HOME_SET = 0.5;
-/** Item comum: 1 em 6 é relíquia, o resto é peça de conjunto, metade delas do conjunto do local. */
+/** Item comum: 1 em 6 é relíquia, o resto é peça de conjunto, metade delas do conjunto do local. A raridade decide qual relíquia é. */
 export function rollItem(r: Rng, wave: number, set?: SetKey, luck = 1, minRank = 0): Omit<Item, "uid"> {
-  const def = rand(r) < 1 / 6 ? `relic:${pick(r, COMMON_RELICS)}` : `${set && rand(r) < HOME_SET ? set : pick(r, SET_KEYS)}:${pick(r, SLOTS.slice(0, 4))}`;
+  if (rand(r) < 1 / 6) return rollRelic(r, wave, luck, minRank);
+  const def = `${set && rand(r) < HOME_SET ? set : pick(r, SET_KEYS)}:${pick(r, SLOTS.slice(0, 4))}`;
   return drop(def, rollRarity(r, minRank, luck), wave);
+}
+function rollRelic(r: Rng, wave: number, luck: number, minRank: number, visitor = false) {
+  const rarity = rollRarity(r, minRank, luck), rank = rarityRank(rarity);
+  return drop(`relic:${visitor && rank === RELIC_RANK[VISITOR_RELIC] ? VISITOR_RELIC : pick(r, relicsAt(rank))}`, rarity, wave);
 }
 
 /** A pior raridade que cada um solta: o capitão vem a cada poucas ondas, e um Archon certo por vez enchia a mochila de item bom. */
 const BOSS_MIN: Record<BossRank, number> = { captain: 1, big: 2, visitor: 2 };
 /** Quem fecha um trecho sempre solta uma peça do conjunto do local, a do chefão de Archon para cima, e às vezes uma relíquia. */
 export function rollBossLoot(r: Rng, boss: BossRank, set: SetKey, wave: number, luck = 1): Omit<Item, "uid">[] {
-  const [relic, odds] = boss === "captain" ? [pick(r, COMMON_RELICS), 0.3] as const : BOSS_RELIC[boss];
   const loot = [drop(`${set}:${pick(r, SLOTS.slice(0, 4))}`, rollRarity(r, BOSS_MIN[boss], luck), wave)];
-  if (rand(r) < odds) loot.push(drop(`relic:${relic}`, rollRarity(r, BOSS_MIN[boss], luck), wave));
+  if (rand(r) < BOSS_RELIC[boss]) loot.push(rollRelic(r, wave, luck, BOSS_MIN[boss], boss === "visitor"));
   return loot;
 }
 
@@ -101,11 +148,6 @@ export function gearBonus(gear: Gear): Bonus {
     for (const k of Object.keys(b) as (keyof Bonus)[]) sum[k] += b[k] ?? 0;
   }
   return sum;
-}
-
-/** O conjunto ativo: só um por herói, porque são 4 peças e o bônus pede 3. */
-export function activeSet(gear: Gear): SetKey | null {
-  return SET_KEYS.find((s) => Object.values(gear).filter((i) => i && setOf(i) === s).length >= SET_PIECES) ?? null;
 }
 
 /** Cada melhoria custa 8% a mais que a anterior, em cima de um preço que acompanha a onda do item. */

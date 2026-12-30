@@ -272,6 +272,18 @@ describe("infinito", () => {
     game.giveUp(); game.again();
     expect(game.getView().place).toBe(ENDLESS);
   });
+  it("vencido o chefão, o objetivo já aponta o próximo na caminhada", () => {
+    // [local, onda do chefão, ficar no local, objetivo na caminhada seguinte]
+    for (const [place, wave, stay, left, at] of [[0, 50, false, 49, 100], [0, 200, false, 49, 50], [0, 200, true, 49, 50], [PARK, 300, false, 49, 50], [ENDLESS, 100, false, 99, 200]] as const) {
+      const game = team({ ...open, stay: stay || undefined }); game.start(place === ENDLESS ? "endless" : undefined);
+      const sim = game.getSim(); sim.place = place; sim.wave = wave - 1; sim.bossAt = wave; sim.units = sim.units.filter((u) => u.side === "hero"); sim.stay = stay;
+      for (let i = 0; i < 60 && sim.wave < wave; i++) game.advance(0.1);
+      expect(game.getView().goal).toMatchObject({ left: 0 });
+      for (let i = 0; i < 6000 && sim.phase !== "walk"; i++) { for (const u of sim.units) { if (u.side === "hero") { u.hp = u.maxHp; u.immortal = 9; } else { u.hp = Math.min(u.hp, 1); u.shield = 0; } } game.advance(0.1); }
+      const { goal, phase } = game.getView();
+      expect(phase).toBe("walk"); expect(goal, `${place}-${wave}`).toEqual({ kind: "boss", left, at });
+    }
+  });
   it("a força do recorde também sobe por ele, e o servidor confere os dois juntos", () => {
     const deep: Save = { ...open, endless: 400, best: curveAt(ENDLESS, 400) };
     expect(cleanSave(deep)).toMatchObject({ endless: 400, best: deep.best });

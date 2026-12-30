@@ -1,7 +1,8 @@
-import { TICKS_PER_SECOND, actOf, bigEvery, createSim, omenNow, refit, sceneOf, step, type HeroBuild, type SceneKey, type Sim, type SimEvent, type Tally } from "./engine";
+import { TICKS_PER_SECOND, actOf, bigEvery, createSim, lineup, omenNow, refit, sceneOf, step, type HeroBuild, type SceneKey, type Sim, type SimEvent, type Tally } from "./engine";
 import { cosmetic, lookPrice, type LookKey } from "./cosmetics";
 import { BLOWS, isBig, isBlow, isRare, type FoeSkill, type RareKey, type Tier } from "./foes";
 import { UNVEILS, openPieces, unveiled, type Piece } from "./forge";
+import { meet } from "./beasts";
 import { itemPower, type Item } from "./items";
 import { flair, flairPrice, rollFlair, type FlairId } from "./flair";
 import { addFlair, bossMount, hasFlair, newTrophies } from "./front";
@@ -9,7 +10,8 @@ import { HOLD, ENDLESS, PARK, PLACES, endlessScore, scoreOf } from "./places";
 import { levelOf, xpAt } from "./level";
 import { huntOf, huntPlace, nextGoal, weekOf, type Count, type Goal } from "./goals";
 import { claimAll, openChest, settle, tally, today, type Haul } from "./rewards";
-import { addLook, addLoot, addXp, applyPlan, buildOf, ruled, buy, learn, restock, trainedOf, loadRun, newSave, storeRun, storeSave, unlockAll, endlessOpen, farPlace, startPlace, type Save } from "./save";
+import { addJewel, addLook, addLoot, addXp, applyPlan, buildOf, playedOf, ruled, buy, learn, restock, trainedOf, loadRun, newSave, storeRun, storeSave, unlockAll, endlessOpen, farPlace, startPlace, type Save } from "./save";
+import { foundPrice, jewel, type JewelKey } from "./jewels";
 
 /** Liga o motor ao progresso guardado: relógio, runs, itens que caem e o que a tela precisa saber. */
 
@@ -17,15 +19,17 @@ import { addLook, addLoot, addXp, applyPlan, buildOf, ruled, buy, learn, restock
 export const AWAY_MAX = 8 * 3600;
 
 export type HeroInfo = Omit<HeroBuild, "gear" | "look" | "jewels" | "level" | "tree" | "seeds">;
-export type HeroState = { hp: number; maxHp: number; dead: boolean; /** Ondas vencidas que faltam para voltar. */ back: number };
-export type AwayReport = { seconds: number; items: number; souls: number; best: number; looks?: LookKey[]; /** Níveis que as três cartas subiram, somados. */ levels?: number };
-/** Cosmético que acabou de cair; `souls` é o que ele virou quando era repetido. */
-export type Found = { id: number; key: LookKey; souls: number };
+export type HeroState = { hp: number; maxHp: number; dead: boolean; /** Segundos que faltam para voltar. */ back: number };
+export type AwayReport = { seconds: number; items: number; souls: number; best: number; looks?: Trove[]; /** Níveis que as três cartas subiram, somados. */ levels?: number };
+/** Cosmético ou joia que caiu na luta. */
+export type Trove = LookKey | `gem:${JewelKey}`;
+/** Peça que acabou de cair; `souls` é o que ele virou quando era repetido. */
+export type Found = { id: number; key: Trove; souls: number };
 /** O que a run rendeu. `finds` são os melhores itens que caíram, do mais forte para o mais fraco. */
 export type Run = { /** Quem ficou de pé quando o time caiu, o último golpe dele e quanto da vida faltava. */ by?: { key: string; /** Sem ele, a luta é de uma versão antiga. */ tier?: Tier; captain?: boolean; skill?: FoeSkill; left: number }; /** Local e onda de agora. */ place: number; to: number; /** Peças de perfil que caíram. */ flair?: FlairId[]; /** Venceu o chefão da semana, e se veio estilhaço com ele. */ won?: boolean; shard?: boolean; /** Local que esta run abriu. */ opened?: number; /** Itens com `uid` daqui para cima caíram nesta run. */ uid?: number; /** Ponto mais longe da jornada quando ela começou. */ far?: number; items: number; souls: number; bossDown: number; record?: boolean; /** A pessoa desistiu, em vez de o time cair. */ quit?: boolean; /** Almas que ficaram para trás na desistência. */ lost?: number; finds?: Item[]; /** Experiência que cada carta ganhou, em minutos. */ xp?: number; /** Nível de cada vaga quando a run começou e o de agora. */ from?: number[]; now?: number[]; looks?: Omit<Found, "id">[]; /** Itens que a regra da mochila desmanchou. */ scrapped?: number; /** Trocas preparadas que foram feitas quando ela acabou. */ swapped?: number };
 const FINDS = 4;
 /** Chefão do local vencido com a pessoa olhando: `next` é para onde a run vai (o mesmo, para quem escolheu ficar) e `left`, os segundos até seguir. */
-export type Victory = { place: number; next: number; /** Abriu um local pela primeira vez. */ first: boolean; items: Item[]; looks: LookKey[]; left: number };
+export type Victory = { place: number; next: number; /** Abriu um local pela primeira vez. */ first: boolean; items: Item[]; looks: Trove[]; left: number };
 /** Desistir custa metade das almas da run. O que a pessoa já tinha antes, os itens e o recorde não mudam. */
 export const quitCost = (run: Run) => Math.floor(run.souls / 2);
 const newRun = (place = 0): Run => ({ place, to: 1, items: 0, souls: 0, bossDown: 0, record: false, finds: [] });
@@ -93,13 +97,29 @@ export class Game {
     const first = !this.infos.length;
     this.infos = infos;
     // o tempo com o site fechado vai para o baú
-    if (first && infos.length) this.save = today(settle(this.save, Date.now(), false), Date.now());
+    if (first && infos.length) this.save = today(settle(this.save, Date.now(), true), Date.now());
     if (first && infos.length) { if (this.resume()) this.home = false; else this.rest(); }
     this.push();
   }
   builds = (): HeroBuild[] => this.infos.map((h, i) => buildOf(this.save, h, i));
+  /** O time como entraria na luta agora, com equipamento, nível e árvore: é o que a ficha mostra fora da run. */
+  muster = (infos = this.infos) => lineup(createSim(1, infos.map((h, i) => buildOf(this.save, h, i)), undefined, this.save.formation));
   private levels = () => this.infos.map((h) => levelOf(trainedOf(this.save, h.id).xp));
-  private store(now = false) { storeSave(this.save); this.onStore?.(this.save, now); }
+  /** Tempo de jogo desta visita, e a parte dele que ainda não entrou no progresso. */
+  private visit = 0;
+  private unsaved = 0;
+  private spend(seconds: number) { this.visit += seconds; this.unsaved += seconds; if (this.unsaved >= 60) this.store(); }
+  playtime() { return { total: playedOf(this.save) + this.unsaved, visit: this.visit }; }
+
+  private store(now = false) {
+    const whole = Math.floor(this.unsaved);
+    if (whole) { this.save = { ...this.save, played: playedOf(this.save) + whole }; this.unsaved -= whole; }
+    // com o jogo aberto o baú não enche: cada gravação zera o relógio dele. Antes de o time chegar, o tempo fechado ainda não foi contado
+    if (this.infos.length && !this.paused) this.save = settle(this.save, Date.now(), false);
+    storeSave(this.save); this.onStore?.(this.save, now);
+  }
+  /** A página vai fechar: daqui em diante é o baú que trabalha. */
+  shut() { if (this.infos.length && !this.paused) this.store(); }
 
   /** Recarregar a página volta para a última onda vencida, se o time ainda é o mesmo. */
   private resume(): boolean {
@@ -139,7 +159,6 @@ export class Game {
   /** Começa no local escolhido, na caçada da semana ou no infinito, que é sempre da onda 1. */
   start(mode?: Mode) {
     if (this.paused || this.owing || (mode === "endless" && !endlessOpen(this.save))) return;
-    this.save = settle(this.save, Date.now(), false);
     this.enlist();
     this.home = false;
     this.sim = createSim(seed(), this.builds(), { place: mode === "hunt" ? huntPlace(Date.now()) : mode === "endless" ? ENDLESS : startPlace(this.save), ...(mode === "hunt" && { cap: Math.max(1, this.save.best) }) }, this.save.formation);
@@ -208,7 +227,7 @@ export class Game {
 
   /** Troca o progresso inteiro pelo que veio da conta e volta para o Esconderijo. */
   adopt(save: Save) {
-    this.save = save = today(settle(save, Date.now(), false), Date.now());
+    this.save = save = today(settle(save, Date.now(), true), Date.now());
     this.paused = false;
     this.away = null;
     storeSave(save);
@@ -244,7 +263,7 @@ export class Game {
   /** Abre o baú e devolve o que veio, para mostrar. */
   chest(): Haul | null {
     if (this.paused) return null;
-    const { save, haul } = openChest(settle(this.save, Date.now(), !this.over()), Date.now());
+    const { save, haul } = openChest(settle(this.save, Date.now(), false), Date.now());
     if (haul) { this.save = save; this.store(true); this.push(); }
     return haul;
   }
@@ -269,12 +288,13 @@ export class Game {
   /** Botão de teste: libera todos os itens. */
   devUnlock() { this.save = unlockAll(this.save); this.store(true); this.push(); }
   closeAway() { this.away = null; this.push(); }
-  restart() { this.save = { ...newSave(), team: this.save.team, ...(this.save.loan && { loan: this.save.loan }) }; this.store(true); storeRun(null); this.rest(); this.push(); }
+  restart() { this.save = { ...newSave(), played: playedOf(this.save), team: this.save.team, ...(this.save.loan && { loan: this.save.loan }) }; this.store(true); storeRun(null); this.rest(); this.push(); }
 
   /** Um quadro da tela: avança o motor o tanto certo e devolve o que aconteceu, para desenhar. */
   advance(dt: number): SimEvent[] {
     this.clock += dt;
     if (!this.infos.length || this.paused) return [];
+    this.spend(dt);
     // caído, o time espera a pessoa mandar ele de volta
     if (this.victory) { this.debt = 0; if ((this.victory.left -= dt) <= 0) this.goOn(); }
     else if (!this.over()) {
@@ -286,7 +306,7 @@ export class Game {
     if (this.victory) this.opened = null;
     this.loot = this.loot.filter((l) => l.until > this.clock);
     this.found = this.found.filter((l) => l.until > this.clock);
-    if ((this.pushed += dt) > 0.15 || events.some((e) => e.t === "wipe" || e.t === "loot" || e.t === "cosmetic" || e.t === "level" || e.t === "boss" || e.t === "cleared")) this.push();
+    if ((this.pushed += dt) > 0.15 || events.some((e) => e.t === "wipe" || e.t === "loot" || e.t === "cosmetic" || e.t === "jewel" || e.t === "level" || e.t === "boss" || e.t === "cleared")) this.push();
     return events;
   }
 
@@ -300,13 +320,14 @@ export class Game {
     if (seconds <= 0 || !this.infos.length || this.paused || this.over()) return;
     // com a aba escondida isto roda aos poucos: o resumo da volta soma tudo
     const before = this.save, levels = this.levels().reduce((a, b) => a + b, 0), total = seconds;
-    const looks: LookKey[] = [];
+    const looks: Trove[] = [];
     let left = total * TICKS_PER_SECOND, items = 0;
     while (left > 0 && !this.over()) {
       step(this.sim);
       left--;
-      for (const e of this.collect()) { if (e.t === "loot") items++; else if (e.t === "cosmetic") looks.push(e.key); }
+      for (const e of this.collect()) { if (e.t === "loot") items++; else if (e.t === "cosmetic") looks.push(e.key); else if (e.t === "jewel") looks.push(`gem:${e.key}`); }
     }
+    this.spend(total - left / TICKS_PER_SECOND);
     this.loot = [];
     // longe da tela a viagem não espera
     this.victory = null;
@@ -362,12 +383,13 @@ export class Game {
       now.forEach((level, slot) => { if (level > was[slot]) events.push({ t: "level", slot, level }); });
       if (now.some((l, i) => l > was[i])) refit(this.sim, this.builds());
     }
-    for (const e of events) if (e.t === "cosmetic") {
-      const souls = s.looks?.includes(e.key) ? lookPrice(cosmetic(e.key)!) : 0;
-      s = addLook(s, e.key);
+    for (const e of events) if (e.t === "cosmetic" || e.t === "jewel") {
+      const gem = e.t === "jewel", key: Trove = gem ? `gem:${e.key}` : e.key, had = (gem ? s.jewels : s.looks) as readonly string[] | undefined;
+      const souls = !had?.includes(e.key) ? 0 : gem ? foundPrice(jewel(e.key)!.rank) : lookPrice(cosmetic(e.key)!);
+      s = gem ? addJewel(s, e.key) : addLook(s, e.key);
       this.run.souls += souls;
-      this.run.looks = [...(this.run.looks ?? []), { key: e.key, souls }];
-      this.found = [...this.found, { id: ++this.drops, key: e.key, souls, until: this.clock + 9 }].slice(-2);
+      this.run.looks = [...(this.run.looks ?? []), { key, souls }];
+      this.found = [...this.found, { id: ++this.drops, key, souls, until: this.clock + 9 }].slice(-2);
     }
     const { place, wave, beaten, curve } = this.sim, { hunt, endless } = PLACES[place], score = hunt || endless || !wave ? 0 : scoreOf(place, wave);
     if (wave) { this.run.place = place; this.run.to = wave; }
@@ -375,7 +397,7 @@ export class Game {
       if (e.t !== "cleared") continue;
       this.run.place = e.place;
       this.run.to = PLACES[e.place].waves;
-      if (!PLACES[e.place].hunt) this.victory = { place: e.place, next: this.sim.place, first: (s.far ?? 0) < scoreOf(e.place + 1, 1), items: got.sort((a, b) => itemPower(b) - itemPower(a)).slice(0, 3), looks: events.flatMap((l) => (l.t === "cosmetic" ? [l.key] : [])), left: HOLD };
+      if (!PLACES[e.place].hunt) this.victory = { place: e.place, next: this.sim.place, first: (s.far ?? 0) < scoreOf(e.place + 1, 1), items: got.sort((a, b) => itemPower(b) - itemPower(a)).slice(0, 3), looks: events.flatMap((l) => (l.t === "cosmetic" ? [l.key] : l.t === "jewel" ? [`gem:${l.key}` as const] : [])), left: HOLD };
       if (PLACES[e.place].hunt) {
         const now = huntOf(s, Date.now());
         this.run.won = true;
@@ -409,10 +431,10 @@ export class Game {
     const reached = endless && wave ? endlessScore(wave) : score;
     if (reached > 0 && !this.over() && (s.week?.id !== week || reached > s.week.best)) s = { ...s, week: { id: week, best: reached } };
     this.run.bossDown = beaten;
-    if (events.some((e) => e.t === "clear" || e.t === "wipe" || e.t === "cleared")) s = settle(s, Date.now(), true);
+    if (events.some((e) => e.t === "clear" || e.t === "wipe" || e.t === "cleared")) s = settle(s, Date.now(), false);
     // o time voltou: as trocas que a pessoa deixou preparadas acontecem agora
     if ((s.plan || s.outfit) && (events.some((e) => e.t === "wipe") || this.run.won)) { const { save, done } = applyPlan(s); s = save; if (done) this.run.swapped = done; }
-    this.save = s;
+    this.save = meet(s, this.sim.units);
     this.luck(before);
     if (events.some((e) => e.t === "clear" || e.t === "wipe")) { this.store(this.over()); storeRun({ sim: this.sim, run: this.run, team: this.infos.map((i) => i.id).join() }); }
     return events;
@@ -423,15 +445,17 @@ export class Game {
     const rare = sim.units.find((u) => !u.dead && isRare(u.kind));
     const team = sim.units.filter((u) => u.side === "hero").sort((a, b) => a.slot - b.slot);
     return {
-      save: this.save, lucky: this.lucky, fresh: this.fresh, gift: this.gift, phase: sim.phase, place: sim.place, wave: Math.max(1, sim.wave + (sim.phase === "walk" ? 1 : 0)), scene: sceneOf(sim), act: actOf(sim), curve: sim.curve, opened: this.opened && this.opened.until > this.clock ? this.opened.place : null, victory: this.victory && { ...this.victory, left: Math.ceil(this.victory.left) }, omen: omenNow(sim), rare: rare && isRare(rare.kind) ? rare.kind : null,
-      heroes: team.map((u) => ({ hp: Math.max(0, u.hp), maxHp: u.maxHp, dead: u.dead, back: u.back })),
+      save: this.save, lucky: this.lucky, fresh: this.fresh, gift: this.gift, phase: sim.phase, place: sim.place, wave: this.wave(), scene: sceneOf(sim), act: actOf(sim), curve: sim.curve, opened: this.opened && this.opened.until > this.clock ? this.opened.place : null, victory: this.victory && { ...this.victory, left: Math.ceil(this.victory.left) }, omen: omenNow(sim), rare: rare && isRare(rare.kind) ? rare.kind : null,
+      heroes: team.map((u) => ({ hp: Math.max(0, u.hp), maxHp: u.maxHp, dead: u.dead, back: Math.ceil(u.back / TICKS_PER_SECOND) })),
       boss: foe ? { key: foe.kind, hp: foe.hp, maxHp: foe.maxHp, shield: foe.shield, maxShield: foe.maxShield } : null,
       loot: this.loot.map((l) => l.item), found: this.found, run: { ...this.run }, seconds: sim.tick / TICKS_PER_SECOND, tally: sim.tally ?? [], paused: this.paused, home: this.home, lineup: this.lineup, goal: this.goal(), away: this.away && this.away.seconds >= 60 ? this.away : null,
     };
   }
+  /** A onda da tela: na caminhada já vale a seguinte. */
+  private wave() { return Math.max(1, this.sim.wave + (this.sim.phase === "walk" ? 1 : 0)); }
   private goal(): Goal {
     const far = this.save.far ?? 0, at = startPlace(this.save);
-    return this.home ? nextGoal(0, at, at === farPlace(this.save) ? Math.max(1, far - scoreOf(at, 0)) : 1) : nextGoal(this.run.far ?? far, this.sim.place, Math.max(1, this.sim.wave));
+    return this.home ? nextGoal(0, at, at === farPlace(this.save) ? Math.max(1, far - scoreOf(at, 0)) : 1) : nextGoal(this.run.far ?? far, this.sim.place, this.wave());
   }
   private push() { this.pushed = 0; this.view = this.snapshot(); for (const fn of this.listeners) fn(); }
 }

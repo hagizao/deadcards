@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Game } from "../src/lib/idle/game";
 import { loadSave, newSave, parseSave } from "../src/lib/idle/save";
 import { xpAt } from "../src/lib/idle/level";
-import { SEATS, castOf, dutyOf, firstTeam } from "../src/lib/idle/cast";
-import { ART_HEROES } from "../src/lib/idle/heroes";
-import { choices, seatIn } from "../src/lib/idle/swap";
+import { castOf, firstTeam } from "../src/lib/idle/cast";
+import { heroPower, type HeroBuild } from "../src/lib/idle/engine";
+import { choices, powerGap, seatIn } from "../src/lib/idle/swap";
 import { cleanSave } from "../src/lib/idle/fair";
 import { crewOf, drawLoan, lineupOf } from "../src/lib/idle/loan";
 import type { Player } from "../src/lib/types";
@@ -126,13 +126,13 @@ describe("cartas emprestadas", () => {
   });
 });
 
-describe("função do herói no filtro da troca", () => {
-  it("os 44 heróis estão na lista, e a posição da carta não muda a função deles", () => {
-    const count = SEATS.map((s) => ART_HEROES.filter((hero) => dutyOf({ hero, position: "Flex" }) === s).length);
-    expect(count).toEqual([13, 17, 14]);
-    for (const hero of ART_HEROES) expect(new Set(["Carry", "OffCarry", "Flex", "Frontline", "Suporte"].map((position) => dutyOf({ hero, position }))).size, hero).toBe(1);
-  });
-  it("herói novo segue a posição da carta", () => {
-    expect(["Carry", "OffCarry", "Flex", "Frontline", "Suporte"].map((position) => dutyOf({ hero: "Novo", position }))).toEqual(["Carry", "Carry", "Frontline", "Frontline", "Suporte"]);
+describe("de onde vem a diferença de poder", () => {
+  const stats = { MIR: 70, MAC: 70, SUP: 70, MOV: 70, POL: 70, CON: 70 }, low: HeroBuild = { id: "a", name: "a", position: "Carry", hero: "Haze", stats, gear: {}, level: 1, tree: [] };
+  it("as causas somam a diferença exata, e só entra o que mudou", () => {
+    const up = powerGap(low, { ...low, id: "b", level: 60 });
+    expect(up.by.level).toBe(up.to - up.from); expect(up.by.level).toBeGreaterThan(0); expect([up.by.tree, up.by.stats, up.by.role]).toEqual([0, 0, 0]);
+    const all: HeroBuild = { ...low, id: "c", position: "Suporte", hero: "Kelvin", level: 40, tree: ["CON-root", "CON-hub0"], stats: { ...stats, SUP: 95, CON: 90 } }, gap = powerGap(low, all);
+    expect(gap.from).toBe(heroPower(low)); expect(gap.to).toBe(heroPower(all)); expect(Object.values(gap.by).reduce((x, y) => x + y, 0)).toBe(gap.to - gap.from);
+    const back = powerGap(all, low); expect(back.by.level).toBe(-gap.by.level);
   });
 });

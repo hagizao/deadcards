@@ -1,8 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { useLocale, useT } from "../../lib/i18n";
-import type { Cosmetic, Perk, Perks as PerkSet } from "../../lib/idle/cosmetics";
 import { short } from "../../lib/idle/render";
-import { itemBonus, relicOf, setOf, slotOf, type Bonus, type Item } from "../../lib/idle/items";
+import { rarityRank, itemBonus, relicOf, setOf, slotOf, type Bonus, type Item } from "../../lib/idle/items";
 import { itemIcon } from "../../lib/idle/sprites";
 import { IDLE } from "../../lib/idle/text";
 import { rarityOf } from "../../lib/idle/view";
@@ -25,12 +24,12 @@ export function LegendTag() {
   const t = useT(IDLE);
   return <span className="flex w-fit items-center gap-2 bg-px-paper-ink px-1.5 whitespace-nowrap text-white"><svg viewBox="0 0 7 7" aria-hidden className="h-3.5 fill-white max-sm:hidden" shapeRendering="crispEdges"><path d="M3 0h1v2h1v1h2v1H5v1H4v2H3V5H2V4H0V3h2V2h1z" /></svg>{t.forge.legend}</span>;
 }
-export const ItemIcon = ({ item, className }: { item: Item; className: string }) => <img src={itemIcon(item.def, rarityOf(item.rarity).c)} alt="" className={`shrink-0 pixelated ${className}`} />;
+export const ItemIcon = ({ item, className }: { item: Item; className: string }) => <img src={itemIcon(item.def, rarityOf(item.rarity).c, rarityRank(item.rarity))} alt="" className={`shrink-0 pixelated ${className}`} />;
 
 export function ItemName({ item }: { item: Item }) {
   const t = useT(IDLE);
   const relic = relicOf(item), set = setOf(item), slot = slotOf(item);
-  return <>{relic ? t.relics[relic] : set && slot !== "relic" ? t.pieces[set][slot] : ""}{item.lvl > 0 && ` +${item.lvl}`}</>;
+  return <>{relic ? t.relics[relic] : set && slot !== "relic" ? t.pieces[set][slot][rarityRank(item.rarity)] : ""}{item.lvl > 0 && ` +${item.lvl}`}</>;
 }
 
 /** O que um equipamento soma, um número por atributo. */
@@ -38,14 +37,6 @@ export function ItemBonus({ item }: { item: Item }) {
   const t = useT(IDLE), locale = useLocale(), bonus = itemBonus(item);
   return <>{(Object.keys(bonus) as (keyof Bonus)[]).map((k) => { const v = bonus[k] ?? 0; return <span key={k}>+{v < 1 ? v.toLocaleString(locale, { style: "percent", maximumFractionDigits: 1 }) : short(v)} {t.stats[k]}</span>; })}</>;
 }
-
-/** O que um conjunto de efeitos faz, com os números dele. */
-export function Perks({ perks }: { perks: PerkSet }) {
-  const t = useT(IDLE), locale = useLocale();
-  return <>{(Object.entries(perks) as [Perk, number][]).map(([k, v]) => t.perks[k]((k === "regen" ? v * 10 : v).toLocaleString(locale, { style: "percent", maximumFractionDigits: 1 }))).join(" ")}</>;
-}
-
-export const LookPerks = ({ look }: { look: Cosmetic }) => <Perks perks={look.perks} />;
 
 /** Ferro Ixiano: um lingote. `big` é o tamanho das fichas. */
 export const Iron = ({ big }: { big?: boolean }) => (

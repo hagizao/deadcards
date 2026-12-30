@@ -1,6 +1,7 @@
 import { currentUser } from "./auth";
 import { PURSE, RANK_TOP, SAVE_MAX, SPAN, cleanSave, headStart, judge, readPurse, type IdleGet, type IdlePut, type Ranking } from "./lib/idle/fair";
 import { weekOf } from "./lib/idle/goals";
+import { GUIDES_PATH, cleanPlan, codeOf, readCode, type Plan } from "./lib/idle/guides";
 import { LIVE_MAX, WIDGET_PATH, cleanLive, type Live, type WidgetGet } from "./lib/idle/live";
 import { newSave, parseSave } from "./lib/idle/save";
 import type { Env } from "./worker";
@@ -109,4 +110,37 @@ export async function idleWidget(env: Env, request: Request): Promise<Response> 
   // sem link criado não há o que guardar; e a hora sempre avança, porque é por ela que o widget sabe que mudou
   const done = await env.DB.prepare("UPDATE idle_widgets SET live_json = ?, updated_at = MAX(updated_at + 1, ?) WHERE user_id = ?").bind(JSON.stringify(live), now, user.id).run();
   return done.meta.changes ? json({ ok: true }) : bad("link não existe", 404, "key");
+}
+
+/** Códigos que cada conta pode ter, e o tamanho máximo do que chega. */
+const CODES_MAX = 60, PLAN_BYTES = 6000;
+/** Builds por código. POST, com login, guarda uma e devolve o código dela; GET com o código no caminho mostra a build para qualquer um. */
+export async function idleBuilds(env: Env, request: Request): Promise<Response> {
+  const path = new URL(request.url).pathname.slice(GUIDES_PATH.length + 1);
+  if (request.method === "GET") {
+    const code = readCode(path);
+    const row = code && await env.DB.prepare(`SELECT b.build_json, u.name, h.handle FROM idle_builds b JOIN "user" u ON u.id = b.user_id LEFT JOIN profile_handles h ON h.user_id = b.user_id WHERE b.code = ?`).bind(code).first<{ build_json: string; name: string; handle: string | null }>();
+    const plan = row ? cleanPlan(JSON.parse(row.build_json)) : null;
+    return row && plan ? json({ code, plan, by: shown(row.name, row.handle) }) : bad("build não existe", 404, "code");
+  }
+  if (request.method !== "POST" || path) return bad("método não aceito", 405, "method");
+  const user = await currentUser(env, request);
+  if (!user) return bad("faça login", 401, "login");
+  if (Number(request.headers.get("content-length") ?? 0) > PLAN_BYTES * 2) return bad("build grande demais", 413, "size");
+  const text = await request.text();
+  if (text.length > PLAN_BYTES) return bad("build grande demais", 413, "size");
+  let plan: Plan | null = null;
+  try { plan = cleanPlan(JSON.parse(text)); } catch { /* recusada logo abaixo */ }
+  if (!plan) return bad("build inválida", 400, "invalid");
+  const build = JSON.stringify(plan), hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(user.id + build)));
+  // o código sai da própria build: pedir de novo devolve o mesmo. Se um já é de outra build, tenta os oito bytes seguintes
+  for (let i = 0; i < 4; i++) {
+    const code = codeOf(hash.slice(i * 8)), row = await env.DB.prepare("SELECT user_id, build_json FROM idle_builds WHERE code = ?").bind(code).first<{ user_id: string; build_json: string }>();
+    if (row) { if (row.user_id === user.id && row.build_json === build) return json({ code }); continue; }
+    // o limite entra na própria gravação, para dois pedidos juntos não passarem dele
+    const done = await env.DB.prepare("INSERT INTO idle_builds (code, user_id, build_json, created_at) SELECT ?1, ?2, ?3, ?4 WHERE (SELECT COUNT(*) FROM idle_builds WHERE user_id = ?2) < ?5 ON CONFLICT(code) DO NOTHING").bind(code, user.id, build, Date.now(), CODES_MAX).run();
+    if (done.meta.changes) return json({ code });
+    if ((await env.DB.prepare("SELECT COUNT(*) AS n FROM idle_builds WHERE user_id = ?").bind(user.id).first<number>("n") ?? 0) >= CODES_MAX) return bad("limite de códigos", 429, "limit");
+  }
+  return bad("tente de novo", 503, "code");
 }

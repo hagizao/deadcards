@@ -8,7 +8,7 @@ import { iconOf } from "./sprites";
  */
 type Art = readonly [metal: string, gem: string, map: string];
 const GOLD = "#dfa63e", SILVER = "#b4bccb", BRASS = "#b98a3c", COPPER = "#c8703e", IRON = "#7d8494", BLACK = "#4a4658";
-const ART: Record<JewelKey, Art> = {
+export const ART: Record<JewelKey, Art> = {
   twine: ["#b98d58", "#8a5632", ".mm.mm./mdmmmdm/.mdldm./..mmm../.m.d.m./m..m..d"],
   whistle: [SILVER, "#c8323a", "...ll.../mmmmmmml/mkkmmmmm/mmmmmmm./.mmgmm../..mmm..."],
   button: [IRON, "#4a8ac8", "..gggg../.ghhggs./ghkggkgs/ghggggss/ggkggkss/.gggsss./..ssss.."],
@@ -66,6 +66,12 @@ const ART: Record<JewelKey, Art> = {
   skull: [IRON, "#d8443a", ".wwwwww./wwwwwwwm/wkkwkkwm/wkgwkgwm/.wwkwwm./.wkwkwm."],
   bull: [IRON, "#8a4a34", "ww....ww/.wggggw./.gkggkg./.gggggs./..hggs../..mkkm../...mm..."],
   trophy: [GOLD, "#d8443a", "g.g..g.g/ggghhggg/lgmggmgd/lmmwwmmd/lmwkkwmd/.mmwwmd."],
+  fuse: [BLACK, "#ff7a2c", "......h./.....hg./....kg../..mmm.../.mlmmm../.mmmmd../..mdd..."],
+  tide: [SILVER, "#3a9ad8", "...hh.../..hwwg../.hwg.gg./.hgg..g./hgggg..g/ggggggsg/.sssss.."],
+  gasp: [SILVER, "#b8f0dc", "..hgg.../.hgggg../.gkgkg../.ggggg../.ggkgg../..gggg../...ss.s./.....s.."],
+  choir: [GOLD, "#ffd86a", "l..l..l./m.lml.m./mmmmmmmd/mhgmhgmd/mggmggmd/.dddddd."],
+  whirlpool: [BLACK, "#6a5af0", "..gggg../.ghhhgg./gh..hhgg/gh.w.hsg/ggh..hsg/.gghhsg./..ssgg.."],
+  dawn: [GOLD, "#ffb84a", "...h..../.h.h.h../..hhh.../hhwwwhh./..www.../.lwwwl../lmmmmmmd/.dddddd."],
   crow: [BLACK, "#ffb02c", "..dddd../.dkkkkd./dkghggkd/dkgkkgkd/.dkkkkd./..dddd.."],
   twins: [GOLD, "#48c8ff", ".hg..jj./hwggjwjj/hggsjjjj/ggssjjjj/.ss..jj."],
   fang: [IRON, "#c9b48a", "lmmmmmmd/.wwwwww./.www.wg./..ww.wg./..wg.g../...g...."],

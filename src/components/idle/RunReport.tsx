@@ -10,12 +10,11 @@ import { heroFace, short, type HeroSkin } from "../../lib/idle/render";
 import { PLACES, placeAt } from "../../lib/idle/places";
 import { LOAN } from "../../lib/idle/loanText";
 import { IDLE, bossName, runSpot } from "../../lib/idle/text";
-import { cosmetic } from "../../lib/idle/cosmetics";
-import { lookIcon } from "../../lib/idle/sprites";
-import { lookTier, rankTier, rarityOf, slotFrame } from "../../lib/idle/view";
+import { rankTier, rarityOf, slotFrame } from "../../lib/idle/view";
 import { usePrefs } from "../../lib/idle/prefs";
 import { askNotify, useNotifyPermission } from "./useFallAlert";
 import { ItemIcon, ItemName, PixelButton, Shard, Soul } from "./pixel";
+import { useTrove } from "./useTrove";
 import { OutcomeArt, Road } from "./Outcome";
 import { WoodPanel } from "./WoodDialog";
 
@@ -26,7 +25,7 @@ const Crown = () => <svg viewBox="0 0 9 7" aria-hidden className="h-3.5 w-4.5 sh
 
 /** O que aconteceu na run, quando o time cai: quanto rendeu, o que cada herói fez e os melhores achados. */
 export function RunReport({ view, skins, names, points, heroes, onPoints, onGear, onHome, onAgain, onBuild }: { /** O empréstimo acabou: em vez de lutar de novo, a pessoa monta o time dela. */ onBuild?: () => void; view: View; /** Pontos de habilidade livres. */ points: number; heroes: HeroInfo[]; onPoints: () => void; onGear: () => void; skins: HeroSkin[]; names: string[]; onHome: () => void; onAgain: () => void }) {
-  const t = useT(IDLE), r = t.report, loan = useT(LOAN);
+  const t = useT(IDLE), trove = useTrove(), r = t.report, loan = useT(LOAN);
   const locale = useLocale();
   const { run, seconds } = view, finds = run.finds ?? [], at = runSpot(t, run);
   const tally = names.map((_, i): Tally => view.tally[i] ?? { dealt: 0, healed: 0, taken: 0, kills: 0 });
@@ -109,10 +108,10 @@ export function RunReport({ view, skins, names, points, heroes, onPoints, onGear
         <div className="flex flex-col gap-3 border-t-2 border-px-rim pt-3 @3xl:first:border-t-0 @3xl:first:pt-0">
           <h3 className="text-px-gold">{t.look.found}</h3>
           <ul className="grid gap-x-4 gap-y-3 sm:grid-cols-2 @3xl:grid-cols-1">
-            {run.looks.map(({ key, souls }, i) => { const look = cosmetic(key)!, tier = lookTier(look); return (
+            {run.looks.map(({ key, souls }, i) => { const { name, tier, icon } = trove(key); return (
               <li key={i} className="flex min-w-0 items-center gap-3">
-                <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden pixel-slot" {...slotFrame(tier.c)}><img src={lookIcon(look)} alt="" className="size-11 max-w-none pixelated" /></span>
-                <span className="flex min-w-0 flex-col"><span className="truncate" style={{ color: tier.c }}>{t.looks[key]}</span><span className="truncate text-px-dim">{souls ? t.look.again(souls.toLocaleString(locale)) : tier.name}</span></span>
+                <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden pixel-slot" {...slotFrame(tier.c)}><img src={icon} alt="" className="size-11 max-w-none pixelated" /></span>
+                <span className="flex min-w-0 flex-col"><span className="truncate" style={{ color: tier.c }}>{name}</span><span className="truncate text-px-dim">{souls ? t.look.again(souls.toLocaleString(locale)) : t.tier(tier)}</span></span>
               </li>
             ); })}
           </ul>
@@ -140,7 +139,7 @@ export function RunReport({ view, skins, names, points, heroes, onPoints, onGear
             {finds.map((item) => { const tier = rarityOf(item.rarity); return (
               <li key={item.uid} className="flex min-w-0 items-center gap-3">
                 <span className="flex size-11 shrink-0 items-center justify-center pixel-slot" {...slotFrame(tier.c)}><ItemIcon item={item} className="size-9" /></span>
-                <span className="flex min-w-0 flex-col"><span className="truncate" style={{ color: tier.c }}><ItemName item={item} /></span><span className="truncate text-px-dim">{tier.name}, {t.foundAt(item.wave).toLocaleLowerCase(locale)}</span></span>
+                <span className="flex min-w-0 flex-col"><span className="truncate" style={{ color: tier.c }}><ItemName item={item} /></span><span className="truncate text-px-dim">{t.tier(tier)}, {t.foundAt(item.wave).toLocaleLowerCase(locale)}</span></span>
               </li>
             ); })}
           </ul>

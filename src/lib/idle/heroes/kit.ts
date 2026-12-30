@@ -1,6 +1,6 @@
 import { mix, turned, type Brush, type Pt } from "../brush";
 import { dyer, paletteOf } from "../dye";
-import { covered, loaded, onBack, onChest, onFoot, onHead, onShoulder, onSling, shirted } from "./gear";
+import { covered, loaded, onBack, onChest, onFoot, onHead, onShoulder, shirted } from "./gear";
 
 /**
  * Peças comuns dos heróis em pixel: o corpo articulado, as armas e os efeitos dos golpes.
@@ -15,7 +15,7 @@ type G = CanvasRenderingContext2D;
 type Paint = (g: G, k: number) => void;
 /** O que um golpe pode fazer no palco. `k` do paint vai de 0 a 1 ao longo da vida do efeito. */
 export type Fx = {
-  calm: boolean; width: number;
+  calm: boolean; /** Fundo transparente: nada de escurecer o palco inteiro por cima. */ open?: boolean; width: number;
   burst: (x: number, y: number, color: string, n: number, force?: number, opts?: { g?: number; add?: boolean }) => void;
   paint: (life: number, draw: Paint, layer?: "under" | "over") => void;
   glow: (g: G, x: number, y: number, r: number, color: string, a: number) => void;
@@ -130,7 +130,6 @@ export function figure(b: Brush, rig: Rig, o: Pose) {
   };
   const worn = b.outfit?.wear, bare = shirted(worn), pack = loaded(worn) || (bare && r.packCape) ? undefined : r.pack, cloak = bare ? undefined : r.cloak;
   const spine = { x: p.x, sh: p.sh, hip: p.hip, w: r.w, sway: p.sway, flare: p.flare };
-  if (worn) onSling(b, worn, spine);
   on(true); if (!r.packOver) pack?.(b, p); cloak?.back?.(b, p); r.back?.(b, p); if (r.packOver) pack?.(b, p); off();
   // por cima do cabelo, do rabo e do casaco: senão a peça some atrás de quem tem trança ou manto
   if (worn) onBack(b, worn, spine);

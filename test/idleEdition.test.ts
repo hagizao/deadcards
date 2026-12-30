@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { skinOf } from "../src/lib/idle/cast";
-import { editionOf, sceneTurn, wearOf } from "../src/lib/idle/edition";
+import { editionOf, fightHalo, sceneTurn, wearOf } from "../src/lib/idle/edition";
 import { kitOf } from "../src/lib/idle/editions/kit";
 import { ART_HEROES, artOf } from "../src/lib/idle/heroes";
 import { partsOf } from "../src/lib/idle/sprites";
@@ -40,6 +40,14 @@ describe("skin da carta especial", () => {
     for (const surge of [0, 1]) for (let t = 0; t < 9; t += 0.37) { const k = kitOf(g, () => {}, e.c, 0, 0, art.tall, art.wide, t, 1, surge); e.back(k); e.front?.(k); }
     expect(rects.length).toBeGreaterThan(100);
     expect(rects.every((r) => r.every(Number.isFinite))).toBe(true);
+  });
+
+  it.each(ART_HEROES)("%s: na luta tem a própria aura, sem o cenário", (hero) => {
+    const e = editionOf(hero)!, art = artOf(hero)!, back = vi.spyOn(e, "back"), rects: number[][] = [];
+    const g = { fillStyle: "", globalAlpha: 1, globalCompositeOperation: "", save() {}, restore() {}, fillRect: (...r: number[]) => rects.push(r) } as unknown as CanvasRenderingContext2D;
+    for (const surge of [0, 1]) for (let t = 0; t < 6; t += 0.5) { const h = fightHalo(g, () => {}, e, 0, 0, art.tall, art.wide, t, 1, surge); h.back(); h.front(); }
+    expect(rects.length).toBeGreaterThan(20); expect(rects.every((r) => r.every(Number.isFinite))).toBe(true); expect(back).not.toHaveBeenCalled();
+    back.mockRestore();
   });
 
   it("só entra na carta especial, e aí a aura da borda não vem junto", () => {

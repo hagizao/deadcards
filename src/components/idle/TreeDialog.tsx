@@ -3,13 +3,18 @@ import { useLocale, useT } from "../../lib/i18n";
 import type { Game, HeroInfo, View } from "../../lib/idle/game";
 import { drawAstral, drawBeam, drawFrame, drawLeather, onPaper } from "../../lib/idle/furnitureArt";
 import { TOP_LEVEL, levelColor, levelOf, levelShare, pointsAt, xpAt } from "../../lib/idle/level";
-import { heroFace, type HeroSkin } from "../../lib/idle/render";
+import { type HeroSkin } from "../../lib/idle/render";
 import { BUILDS, buildCost, forget, saveBuild, trainedOf, useBuild as applyBuild, type Trained } from "../../lib/idle/save";
 import { playSound } from "../../lib/idle/sound";
-import { IDLE } from "../../lib/idle/text";
+import { guideFor, nextNode, type Guide } from "../../lib/idle/guides";
+import { GUIDES } from "../../lib/idle/guidesText";
+import { IDLE, nodeName } from "../../lib/idle/text";
 import { ARM_COLOR, ARM_KEYS, TREE, barrier, mastery, resetCost, resetPrice, spent, talentsOf, treeNode, treePerks, type Arm, type TreeNode } from "../../lib/idle/tree";
 import { REACH, nodeArt, nodeSize, treeMap, type Look } from "../../lib/idle/treeArt";
-import { PixelButton, Perks, pixelBtn, Soul } from "./pixel";
+import { HeroSwitch, Tabs, type TeamTab } from "./Tabs";
+import { MENU } from "../../lib/idle/menuText";
+import { PixelButton, pixelBtn, Soul } from "./pixel";
+import { PerkText, Rich } from "./Effect";
 import { Restart } from "./Restart";
 import { Paper, Texture } from "./Texture";
 import { countdown } from "./useNow";
@@ -26,37 +31,27 @@ const MAX_ZOOM = 1.5;
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Árvore de habilidades em tela cheia: o mapa para arrastar e aproximar e, ao lado (embaixo no celular), a ficha do que foi escolhido. */
-export function TreeDialog({ game, view, heroes, skins, hero, onHero, onClose }: { game: Game; view: View; heroes: HeroInfo[]; skins: HeroSkin[]; hero: number; onHero: (i: number) => void; onClose: () => void }) {
-  const t = useT(IDLE);
+export function TreeDialog({ game, view, heroes, skins, hero, onHero, onGo, onClose }: { game: Game; view: View; heroes: HeroInfo[]; skins: HeroSkin[]; hero: number; onHero: (i: number) => void; onGo: (to: TeamTab) => void; onClose: () => void }) {
+  const t = useT(IDLE), m = useT(MENU);
   const [el, setEl] = useState<HTMLDialogElement | null>(null), box = useStageBox();
   useEffect(() => { el?.showModal(); }, [el]);
-  const [picked, setPicked] = useState<string | null>(null), [goal, setGoal] = useState<{ arm: Arm } | null>(null);
+  const [picked, setPicked] = useState<string | null>(null), [goal, setGoal] = useState<{ arm: Arm } | { node: string } | null>(null);
   const info = heroes[hero], recruit = info.id.startsWith("recruit-"), { xp, tree } = trainedOf(view.save, info.id), level = levelOf(xp), points = pointsAt(level), free = points - spent(tree), camp = view.phase === "dead";
   const node = picked ? treeNode(picked) : undefined, why = node && barrier(tree, node, points);
+  const guide = guideFor(view.save, info.hero);
   const learn = () => { if (node && !why && !recruit) { game.teach(info.id, node.id); playSound("loot"); } };
   return (
     <dialog ref={setEl} onClose={onClose} aria-label={t.tree.title} data-loose={box && ""} style={box} className={`m-0 hidden size-full max-h-none max-w-none flex-col bg-px-ink p-0 font-pixel text-pixel text-dl-text pixel-tan backdrop:bg-black/70 open:flex ${box ? "pixel-panel overflow-hidden" : ""}`}>
-      <header className="relative isolate z-10 flex flex-wrap items-center gap-x-6 gap-y-3 px-3 pt-3 pb-7 sm:px-4">
+      <header className="relative isolate z-10 flex flex-wrap items-center gap-x-5 gap-y-3 px-3 pt-3 pb-7 sm:px-4">
         <Texture draw={beam} />
-        <h2 className="font-pixel-display text-pixel-title text-px-gold text-shadow-pixel max-sm:sr-only">{t.tree.title}</h2>
-        <div className="flex min-w-0 flex-1 gap-3" role="group" aria-label={t.team}>
-          {heroes.map((h, i) => {
-            const own = trainedOf(view.save, h.id), l = levelOf(own.xp), left = pointsAt(l) - spent(own.tree), on = i === hero;
-            return (
-              <button key={i} type="button" aria-pressed={on} aria-label={`${h.name}, ${t.level.name(l)}, ${t.tree.free(left)}`} onClick={() => { onHero(i); }}
-                className={`relative flex min-h-11 min-w-0 cursor-pointer items-center gap-3 pixel-slot transition-[filter] hover:brightness-130 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 ${left > 0 ? "pr-7" : "pr-3"} ${on ? "bg-px-face" : ""}`} style={{ "--px-edge": on ? "var(--color-px-gold)" : undefined } as React.CSSProperties}>
-                <img src={heroFace(skins[i])} alt="" className="h-12 w-10.5 shrink-0 pixelated" style={{ backgroundColor: `color-mix(in oklab, ${skins[i].ring} 55%, var(--color-px-well))` }} />
-                <span className="flex min-w-0 flex-col text-left"><span className="truncate max-md:sr-only">{h.name}</span><span style={{ color: levelColor(l) }}><span className="max-md:hidden">{t.level.name(l)}</span><span aria-hidden className="md:hidden">{l}</span></span></span>
-                {left > 0 && <span aria-hidden className="absolute -top-2 -right-2 min-w-6 bg-px-gold px-1 text-center text-px-ink">{left}</span>}
-              </button>
-            );
-          })}
-        </div>
-        <PixelButton onClick={() => el?.close()}>{t.close}</PixelButton>
+        <h2 className="font-pixel-display text-pixel-title text-px-gold text-shadow-pixel max-sm:flex-1">{m.team}</h2>
+        <Tabs at="skills" badge={{ skills: heroes.reduce((n, h) => { const own = trainedOf(view.save, h.id); return n + (h.id.startsWith("recruit-") ? 0 : pointsAt(levelOf(own.xp)) - spent(own.tree)); }, 0) }} onGo={onGo} />
+        <HeroSwitch heroes={heroes} skins={skins} save={view.save} hero={hero} onHero={onHero} />
+        <PixelButton className="ml-auto max-sm:order-first" onClick={() => el?.close()}>{t.close}</PixelButton>
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <TreeView key={info.id} tree={tree} points={points} picked={picked} onPick={setPicked} goal={goal} />
+        <TreeView key={info.id} tree={tree} points={points} picked={picked} onPick={setPicked} goal={goal} wanted={guide && nextNode(guide, tree)} />
 
         <aside className="relative isolate flex max-h-[46%] shrink-0 flex-col lg:max-h-none lg:w-md xl:w-sm 2xl:w-md">
           <Texture still draw={leather} />
@@ -74,28 +69,40 @@ export function TreeDialog({ game, view, heroes, skins, hero, onHero, onClose }:
             </div>
 
             <Paper seal={node ? ARM_COLOR[node.arm] : "#d9a040"} className="shrink-0">
-              {node ? <NodeSheet node={node} on={why === "owned"} /> : <p className="text-pretty">{t.tree.pick}</p>}
+              {node ? <NodeSheet node={node} on={why === "owned"} /> : <p className="text-pretty"><Rich paper>{t.tree.pick}</Rich></p>}
               {node && why === "owned" && <p className="text-px-paper-dim">{t.tree.learned}</p>}
               {node && why && why !== "owned" && <p className="text-pretty text-px-apple-dark">{why === "points" ? t.tree.missing(node.cost - free) : t.tree.blocked[why]}</p>}
               {node && why !== "owned" && <PixelButton gold disabled={!!why} onClick={learn}>{t.tree.learn(t.tree.points(node.cost))}</PixelButton>}
             </Paper>
 
+            {guide && <Guided guide={guide} tree={tree} onShow={(id) => { setPicked(id); setGoal({ node: id }); }} />}
             <Arms tree={tree} onGo={(arm) => setGoal({ arm })} />
             {tree.length > 0 && (
               <div className="flex flex-col gap-3 border-t-2 border-px-rim pt-4 max-lg:order-3">
                 <h3 className="text-px-dim">{t.tree.sum}</h3>
                 {talentsOf(tree).length > 0 && <ul className="flex flex-wrap gap-x-4 text-px-gold">{talentsOf(tree).map((k) => <li key={k}>{t.talents[k][0]}</li>)}</ul>}
-                <p className="text-pretty"><Perks perks={treePerks(tree)} /></p>
+                <p className="text-pretty"><PerkText perks={treePerks(tree)} /></p>
               </div>
             )}
             <Builds key={info.id} game={game} card={info.id} own={trainedOf(view.save, info.id)} camp={camp} souls={view.save.souls} paid={view.save.resets ?? 0} />
             <Restart key={`again${info.id}`} game={game} card={info.id} name={info.name} save={view.save} camp={camp} />
-            <p className="mt-auto text-pretty text-px-dim max-lg:order-5">{t.tree.hint}</p>
+            <p className="mt-auto text-pretty text-px-dim max-lg:order-5"><Rich>{t.tree.hint}</Rich></p>
           </>}
           </div>
         </aside>
       </div>
     </dialog>
+  );
+}
+
+/** A build que este herói segue: o que já foi aprendido dela e a próxima. */
+function Guided({ guide, tree, onShow }: { guide: Guide; tree: string[]; onShow: (id: string) => void }) {
+  const t = useT(IDLE), g = useT(GUIDES), next = nextNode(guide, tree), left = guide.tree.filter((id) => !tree.includes(id)).length;
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 pixel-slot max-lg:order-1" style={{ "--px-edge": "var(--color-px-gold)" } as React.CSSProperties}>
+      <span className="flex min-w-40 flex-1 flex-col"><span className="wrap-break-word text-px-gold">{g.following}: {guide.name}</span><span className="text-pretty">{next ? g.nextIs(nodeName(t, treeNode(next)!)) : left ? g.astray : g.done}</span></span>
+      {next && <PixelButton label={`${g.show}: ${nodeName(t, treeNode(next)!)}`} onClick={() => onShow(next)}>{g.show}</PixelButton>}
+    </div>
   );
 }
 
@@ -188,7 +195,7 @@ export function LevelLeft({ xp }: { xp: number }) {
   return <span className="block text-px-dim">{t.level.next(countdown((xpAt(levelOf(xp) + 1) - xp) * 60_000))}</span>;
 }
 
-function NodeSheet({ node, on }: { node: TreeNode; on: boolean }) {
+export function NodeSheet({ node, on }: { node: TreeNode; on: boolean }) {
   const t = useT(IDLE), talent = node.talent && t.talents[node.talent], perk = Object.keys(node.perks)[0] as keyof typeof t.small, color = ARM_COLOR[node.arm];
   return (
     <>
@@ -199,15 +206,15 @@ function NodeSheet({ node, on }: { node: TreeNode; on: boolean }) {
           <p className="text-px-paper-dim">{t.arms[node.arm]}, {t.kinds[node.kind].toLowerCase()}</p>
         </div>
       </div>
-      <p className="text-pretty">{talent ? talent[1] : <Perks perks={node.perks} />}</p>
-      {talent?.[2] && <p className="text-pretty text-px-apple-dark">{t.tree.price}: {talent[2]}</p>}
+      <p className="text-pretty">{talent ? <Rich paper>{talent[1]}</Rich> : <PerkText paper perks={node.perks} />}</p>
+      {talent?.[2] && <p className="text-pretty text-px-apple-dark">{t.tree.price}: <Rich paper>{talent[2]}</Rich></p>}
     </>
   );
 }
 
 type Pose = { x: number; y: number; k: number };
-function TreeView({ tree, points, picked, onPick, goal }: { tree: string[]; points: number; picked: string | null; onPick: (id: string) => void; /** Braço que a lista ao lado pediu para mostrar. */ goal: { arm: Arm } | null }) {
-  const t = useT(IDLE);
+export function TreeView({ tree, points, picked, onPick, onPress, wanted, goal }: { /** Só no clique, e não ao andar com as setas. */ onPress?: (id: string) => void; /** A próxima da build que o herói segue. */ wanted?: string | null; tree: string[]; points: number; picked: string | null; onPick: (id: string) => void; /** Braço ou habilidade que a ficha ao lado pediu para mostrar. */ goal: { arm: Arm } | { node: string } | null }) {
+  const t = useT(IDLE), g = useT(GUIDES);
   const box = useRef<HTMLDivElement>(null), world = useRef<HTMLDivElement>(null), wood = useRef<HTMLCanvasElement>(null);
   const pose = useRef<Pose>({ x: 0, y: 0, k: 0 });
   const fit = useCallback(() => { const b = box.current!; return Math.min(b.clientWidth, b.clientHeight) / (REACH * 2 + 190); }, []);
@@ -262,7 +269,7 @@ function TreeView({ tree, points, picked, onPick, goal }: { tree: string[]; poin
 
   useEffect(() => {
     if (!goal) return;
-    const hub = treeNode(`${goal.arm}-hub1`)!, k = Math.max(pose.current.k, 0.5);
+    const hub = treeNode("arm" in goal ? `${goal.arm}-hub1` : goal.node)!, k = Math.max(pose.current.k, 0.5);
     place({ k, x: -hub.x * k, y: -hub.y * k }, true);
   }, [goal, place]);
   /** Traz o nó para perto do meio quando ele está fora da vista. */
@@ -295,13 +302,14 @@ function TreeView({ tree, points, picked, onPick, goal }: { tree: string[]; poin
           );
         })}
         {TREE.map((n) => {
-          const look = states.get(n.id)!, size = nodeSize(n.kind), name = n.talent ? t.talents[n.talent][0] : n.name ? t.named[n.name] : t.small[Object.keys(n.perks)[0] as keyof typeof t.small];
+          const look = states.get(n.id)!, size = nodeSize(n.kind), name = nodeName(t, n);
           return (
-            <button key={n.id} type="button" data-node={n.id} tabIndex={n.id === focusable ? 0 : -1} aria-pressed={picked === n.id} aria-label={`${name}, ${t.arms[n.arm]}, ${t.tree.cost(n.cost)}, ${t.tree.state[look]}`} title={name}
-              onClick={() => { onPick(n.id); show(n); }} onKeyDown={(e) => onKey(e, n)}
+            <button key={n.id} type="button" data-node={n.id} tabIndex={n.id === focusable ? 0 : -1} aria-pressed={picked === n.id} aria-label={`${name}, ${t.arms[n.arm]}, ${t.tree.cost(n.cost)}, ${t.tree.state[look]}${wanted === n.id ? `, ${g.next}` : ""}`} title={name}
+              onClick={() => { onPick(n.id); onPress?.(n.id); show(n); }} onKeyDown={(e) => onKey(e, n)}
               className={`absolute flex -translate-1/2 cursor-pointer items-center justify-center transition-[filter,scale] duration-150 before:absolute before:-inset-2.5 hover:scale-110 hover:brightness-130 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:scale-95 motion-reduce:transition-none ${picked === n.id ? "z-10 scale-115 drop-shadow-[0_0_0_#fff]" : ""}`}
               style={{ left: n.x, top: n.y, width: size, height: size }}>
               {look === "ready" && <span aria-hidden className="absolute -inset-2 animate-pulse opacity-70 motion-reduce:animate-none" style={{ background: `radial-gradient(closest-side, ${ARM_COLOR[n.arm]}, transparent)` }} />}
+              {wanted === n.id && <span aria-hidden className="absolute -inset-3.5 animate-pulse border-4 border-dashed border-px-gold motion-reduce:animate-none" />}
               {picked === n.id && <span aria-hidden className="absolute -inset-2 border-4 border-dl-text" />}
               <img src={nodeArt(n, look)} alt="" draggable={false} className="relative size-full pixelated" />
             </button>

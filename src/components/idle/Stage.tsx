@@ -11,13 +11,12 @@ import { playSound, soundOf } from "../../lib/idle/sound";
 import { ENDLESS, PLACES, spotLabel } from "../../lib/idle/places";
 import { stageText } from "../../lib/idle/stageText";
 import { IDLE, bossName, runSpot } from "../../lib/idle/text";
-import { lookTier, rarityOf, slotFrame } from "../../lib/idle/view";
-import { cosmetic } from "../../lib/idle/cosmetics";
-import { lookIcon } from "../../lib/idle/sprites";
+import { rarityOf, slotFrame } from "../../lib/idle/view";
 import { bagRoom, copiesOf } from "../../lib/idle/save";
 import { Backpack } from "./DrawerTab";
 import { PackDialog } from "./PackDialog";
 import { Iron, ItemIcon, ItemName, PixelButton, Shard } from "./pixel";
+import { useTrove } from "./useTrove";
 
 /** Largura das placas do menu, com o respiro delas. */
 const MENU = 144;
@@ -26,13 +25,13 @@ const MENU = 144;
  * O palco, numa moldura de pixel. Onda, vida, carga do especial, almas e recorde são desenhados
  * nele, em pixels (lib/idle/hud.ts); aqui ficam a versão para leitor de tela e o acampamento, que tem botão.
  */
-export function Stage({ game, view, skins, names, levels, shares, aside, menu = false, full, mini, stuck, onHero }: { /** Na janelinha, o que dizer quando a run não pode começar por ali. */ stuck?: string; game: Game; view: View; skins: HeroSkin[]; names: string[]; aside: boolean; /** Placas do menu abertas por cima do palco, à direita. */ menu?: boolean; /** Nível da carta de cada vaga; recruta não tem. */ levels: (number | undefined)[]; /** Quanto da barra de nível já encheu, de 0 a 1. */ shares: (number | undefined)[]; /** Em tela cheia, o palco toma a altura toda. */ full: boolean; /** Na janelinha por cima dos outros programas: toma ela inteira, com os números maiores. */ mini?: boolean; /** Clicou num herói da barra: abre a ficha da vaga dele. */ onHero?: (slot: number) => void }) {
-  const t = useT(IDLE);
+export function Stage({ game, view, skins, names, levels, shares, menu = false, full, mini, stuck, onHero }: { /** Na janelinha, o que dizer quando a run não pode começar por ali. */ stuck?: string; game: Game; view: View; skins: HeroSkin[]; names: string[]; /** Placas do menu abertas por cima do palco, à direita. */ menu?: boolean; /** Nível da carta de cada vaga; recruta não tem. */ levels: (number | undefined)[]; /** Quanto da barra de nível já encheu, de 0 a 1. */ shares: (number | undefined)[]; /** Em tela cheia, o palco toma a altura toda. */ full: boolean; /** Na janelinha por cima dos outros programas: toma ela inteira, com os números maiores. */ mini?: boolean; /** Clicou num herói da barra: abre a ficha da vaga dele. */ onHero?: (slot: number) => void }) {
+  const t = useT(IDLE), trove = useTrove();
   const less = usePrefs().calm, calm = !!useReducedMotion() || less;
   const ref = useRef<HTMLCanvasElement>(null);
-  const { goal: aim } = view, goal = aim && t.goal[aim.kind](t.waves(aim.left));
-  const live = useRef({ skins, names, levels, shares, aside, menu, goal });
-  useEffect(() => { live.current = { skins, names, levels, shares, aside, menu, goal }; }, [skins, names, levels, shares, aside, menu, goal]);
+  const { goal: aim } = view, goal = aim && (aim.left ? t.goal[aim.kind](t.waves(aim.left)) : t.goal.here);
+  const live = useRef({ skins, names, levels, shares, menu, goal });
+  useEffect(() => { live.current = { skins, names, levels, shares, menu, goal }; }, [skins, names, levels, shares, menu, goal]);
 
   useEffect(() => {
     const el = ref.current;
@@ -52,7 +51,7 @@ export function Stage({ game, view, skins, names, levels, shares, aside, menu = 
       const heroes = sim.units;
       for (const e of events) { const key = soundOf(e, (id) => heroes.some((u) => u.id === id && u.side === "hero")); if (key) playSound(key); }
       const { far, endless, souls } = game.save;
-      renderer.frame(sim, events, dt, live.current.skins, { best: sim.place === ENDLESS ? String(endless ?? 0) : spotLabel(far ?? 0), souls, names: live.current.names, levels: live.current.levels, shares: live.current.shares, goal: live.current.goal ?? undefined, covered: live.current.aside && win.matchMedia("(min-width: 80rem)").matches ? 496 / el.clientWidth : 0, menu: live.current.menu && win.matchMedia("(min-width: 80rem)").matches ? MENU / el.clientWidth : 0 });
+      renderer.frame(sim, events, dt, live.current.skins, { best: sim.place === ENDLESS ? String(endless ?? 0) : spotLabel(far ?? 0), souls, names: live.current.names, levels: live.current.levels, shares: live.current.shares, goal: live.current.goal ?? undefined, menu: live.current.menu && win.matchMedia("(min-width: 80rem)").matches ? MENU / el.clientWidth : 0 });
       raf = win.requestAnimationFrame(loop);
     };
     raf = win.requestAnimationFrame(loop);
@@ -106,16 +105,16 @@ export function Stage({ game, view, skins, names, levels, shares, aside, menu = 
 
       {!camp && !view.victory && (
         <ul className="absolute top-1/3 left-3 flex flex-col gap-3" aria-live="polite">
-          {view.found.map(({ id, key, souls }) => { const look = cosmetic(key)!, tier = lookTier(look); return (
+          {view.found.map(({ id, key, souls }) => { const { name, tier, icon } = trove(key); return (
             <li key={`look${id}`} className="flex items-center gap-3 py-1 pr-3 pl-1 pixel-slot" {...slotFrame(tier.c)}>
-              <span className="flex size-22 items-center justify-center overflow-hidden"><img src={lookIcon(look)} alt="" className="size-22 max-w-none pixelated" /></span>
-              <span className="flex flex-col font-pixel text-pixel"><span className="text-px-gold">{souls ? t.look.again(short(souls)) : t.look.fresh}</span><span style={{ color: tier.c }}>{t.looks[key]}</span><span className="text-dl-text">{tier.name}</span></span>
+              <span className="flex size-22 items-center justify-center overflow-hidden"><img src={icon} alt="" className="size-22 max-w-none pixelated" /></span>
+              <span className="flex flex-col font-pixel text-pixel"><span className="text-px-gold">{souls ? t.look.again(short(souls)) : t.look.fresh}</span><span style={{ color: tier.c }}>{name}</span><span className="text-dl-text">{t.tier(tier)}</span></span>
             </li>
           ); })}
           {view.loot.map((item) => (
             <li key={item.uid} className="flex items-center gap-2 py-1 pr-3 pl-1 pixel-slot" {...slotFrame(rarityOf(item.rarity).c)}>
               <ItemIcon item={item} className="size-9" />
-              <span className="flex flex-col font-pixel text-pixel"><span style={{ color: rarityOf(item.rarity).c }}><ItemName item={item} /></span><span className="text-dl-text">{t.store.have(copiesOf(save, item.def).all)}</span></span>
+              <span className="flex flex-col font-pixel text-pixel"><span style={{ color: rarityOf(item.rarity).c }}><ItemName item={item} /></span><span className="text-dl-text">{t.store.have(copiesOf(save, item).all)}</span></span>
             </li>
           ))}
         </ul>

@@ -56,7 +56,7 @@ export function Studio({ game, view, guest, onTry, onTab }: { game: Game; view: 
         {!onTry && <Preview front={trying ? { ...front, [kind!]: open!.key } : front} trying={trying} />}
         <div role="status" className={`flex ${onTry ? `max-lg:py-2 lg:min-h-24 ${open || guest ? "" : "max-lg:hidden"}` : "min-h-34"} flex-col gap-2 p-4 pixel-slot`}>
           {open && kind ? <>
-            <p className="flex flex-wrap gap-x-3"><span style={{ color: open.rank === undefined ? "var(--color-px-gold)" : rankTier(open.rank).c }}>{open.name}</span>{open.rank !== undefined && <span className="text-px-dim">{rankTier(open.rank).name}</span>}</p>
+            <p className="flex flex-wrap gap-x-3"><span style={{ color: open.rank === undefined ? "var(--color-px-gold)" : rankTier(open.rank).c }}>{open.name}</span>{open.rank !== undefined && <span className="text-px-dim">{t.tier(rankTier(open.rank))}</span>}</p>
             <p className="text-pretty text-px-dim">{open.own ? (front[kind] === open.key ? s.using : s.yours) : `${s.locked}. ${open.how}.`}</p>
             {open.legend && !open.own && (
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2">

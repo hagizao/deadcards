@@ -29,17 +29,17 @@ describe("Cards Game: widget do OBS", () => {
     expect(view.sim!.tick).toBe(mine.tick); expect(pose(view.sim!)).toEqual(pose(mine));
   });
 
-  it("no Esconderijo não manda nada; na run manda no começo, a cada minuto e no fim", () => {
+  it("no Esconderijo manda o time descansando; na run manda no começo, a cada minuto e no fim", () => {
     const game = open(), cast = new Caster(game);
-    expect(cast.poll(0, look)).toBeNull();
+    expect(cast.poll(0, look)?.phase).toBe("rest");
     game.start();
     const first = cast.poll(1000, look)!;
     expect(first.phase).toBe("run"); expect(cast.poll(2000, look)).toBeNull();
     expect(cast.poll(61_500, look)?.run).toBe(first.run);
     game.getSim().phase = "dead";
     expect(cast.poll(62_000, look)).toMatchObject({ phase: "lost", run: first.run }); expect(cast.poll(200_000, look)).toBeNull();
-    // em casa, o widget fica na tela da última run
-    game.goHome(); expect(game.getView().home).toBe(true); expect(cast.poll(201_000, look)).toBeNull();
+    // em casa, o widget mostra o time descansando e só recebe outra foto se algo dele mudar
+    game.goHome(); expect(game.getView().home).toBe(true); expect(cast.poll(201_000, look)?.phase).toBe("rest"); expect(cast.poll(300_000, look)).toBeNull(); expect(cast.poll(300_500, { ...look, best: "1-9" })?.best).toBe("1-9");
     game.start();
     expect(cast.poll(202_000, look)!.run).not.toBe(first.run);
   });
@@ -68,7 +68,7 @@ describe("Cards Game: widget do OBS", () => {
     expect(late.sim!.tick - from).toBe(300);
   });
 
-  it("vencer o local segura a run; ir para casa dali deixa a vitória na tela, e fechar a página, a pausa", () => {
+  it("vencer o local segura a run; ir para casa dali mostra o descanso, e fechar a página, a pausa", () => {
     const game = open(), cast = new Caster(game), view = new Viewer(), sim = () => game.getSim();
     game.start();
     sim().wave = 199; sim().bossAt = 200;
@@ -80,6 +80,6 @@ describe("Cards Game: widget do OBS", () => {
     const { tick } = view.sim!; view.advance(5); expect(view.sim!.tick).toBe(tick); expect(view.phase).toBe("run");
     expect(cast.leave(look)?.phase).toBe("off");
     game.retire();
-    view.take(sent(cast.poll(12_000, look)), 0); expect(view.phase).toBe("won"); expect(cast.poll(90_000, look)).toBeNull(); expect(cast.leave(look)).toBeNull();
+    view.take(sent(cast.poll(12_000, look)), 0); expect(view.phase).toBe("rest"); expect(cast.poll(90_000, look)).toBeNull(); expect(cast.leave(look)).toBeNull();
   });
 });

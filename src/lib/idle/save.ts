@@ -1,15 +1,17 @@
 import { FORMATIONS, heroPower, type Formation, type HeroBuild } from "./engine";
 import { COSMETICS, LOOK_SLOTS, cosmetic, rivalOf, seatOf, lookPrice, type Look, type LookKey, type LookSlot } from "./cosmetics";
-import { JEWELS, JEWEL_SLOTS, jewel, type JewelKey, type JewelSlot, type Worn } from "./jewels";
+import { JEWELS, JEWEL_SLOTS, foundPrice, jewel, type JewelKey, type JewelSlot, type Worn } from "./jewels";
 import { RESTART, earlyPrice, levelOf, pointsAt, seedsFor } from "./level";
 import { CRATE_MAX, cratePrice, cleanGoals, type Hunt, type Chest, type Daily, type Life, type Mark, type Week } from "./goals";
 import { addFlair, cleanFlair, cleanFront, hasFlair, type Front } from "./front";
 import { FLAIRS, type FlairId } from "./flair";
+import { cleanMet } from "./beasts";
+import { cleanGuides, type Guide } from "./guides";
 import { dayOf, gearOf, jewelPrice, stockOf, type Offer } from "./shop";
 import { FINISHED, PARK, scoreAt, spotOf } from "./places";
 import { barrier, resetCost, treeNode, validTree } from "./tree";
 import { RARITY_KEYS } from "../rarityBands";
-import { IRON, LVL_MAX, RELICS, SELL, SET_KEYS, SLOTS, SMELT, gearPrice, itemPower, rand, rarityRank, relicOf, sellValue, setOf, shardChance, slotOf, smelt, upgradeCost, type Gear, type Item, type SetKey, type Slot, type Smelt } from "./items";
+import { IRON, LVL_MAX, RELICS, SELL, SET_KEYS, SLOTS, SMELT, gearPrice, itemPower, rand, rarityRank, relicOf, sellValue, shardChance, slotOf, smelt, upgradeCost, type Gear, type Item, type Slot, type Smelt, RELIC_RANK, settledRelic } from "./items";
 
 /** Progresso do jogo. Fica sempre neste navegador e, com login, também na conta (sync.ts e src/idle.ts). */
 export const TEAM_SIZE = 3;
@@ -78,18 +80,22 @@ export type Save = {
   looks?: LookKey[]; worn?: Look[];
   /** Nível e árvore de cada carta que já lutou, pelo id dela. */
   cards?: Record<string, Trained>;
-  /** Colares e anéis comprados, um de cada, e os que cada vaga usa. Também ficam fora da mochila. */
-  jewels?: JewelKey[]; adorn?: Worn[];
+  /** Colares e anéis, um de cada, e os que cada vaga usa. Também ficam fora da mochila. `gems` são os achados na luta, que valem menos na venda. */
+  jewels?: JewelKey[]; adorn?: Worn[]; gems?: JewelKey[];
   /** Peças de perfil que a pessoa tem, e o que ela está usando nele (front.ts). */
   flair?: FlairId[]; front?: Front;
   /** O que já foi comprado na loja de hoje. `salt` é o botão de teste, que só existe no servidor local. */
   shop?: { day: number; salt?: number; bought: string[] };
+  /** Segundos com o jogo aberto ou lutando em outra aba. */
+  played?: number;
   /** Trocas esperando a run acabar, uma lista por vaga. */
   plan?: Plan[]; outfit?: Outfit;
   /** Desmanchar sozinho o que cair abaixo desta raridade (1 a 5); sem isso, nada. */
   rule?: number;
   /** Resets de árvore já pagos, somando todas as cartas: cada um encarece o próximo. */
   resets?: number;
+  /** Inimigos que a pessoa já enfrentou, para o Bestiário (beasts.ts). */ met?: string[];
+  /** As builds criadas ou copiadas de alguém, e qual delas cada herói segue (guides.ts). */ guides?: Guide[]; follow?: Record<string, string>;
   /** Nível da mochila. */
   pack?: number;
   chest?: Chest; daily?: Daily; life?: Life; /** Degraus já recebidos de cada conquista. */ marks?: Partial<Record<Mark, number>>; /** Melhor onda da semana, para o ranking. */ week?: Week;
@@ -103,17 +109,31 @@ const CARDS_MAX = 2000;
 const RESETS_MAX = 1000;
 const DEFS = new Set([...SET_KEYS.flatMap((s) => SLOTS.slice(0, 4).map((k) => `${s}:${k}`)), ...RELICS.map((r) => `relic:${r}`)]);
 
+/** Save de quando toda relíquia existia em todas as raridades: cada uma vira uma da raridade dela, e a repetida no time vai para o inventário. */
+function settle(s: Save): Save {
+  const own = new Set<string>(), spare: Item[] = [], fix = (list: Item[]) => list.map(settledRelic);
+  const gear = s.gear.map((g): Gear => {
+    if (!g.relic) return g;
+    const relic = settledRelic(g.relic);
+    if (!own.has(relic.def)) { own.add(relic.def); return { ...g, relic }; }
+    spare.push(relic);
+    return { ...g, relic: undefined };
+  }).map((g) => Object.fromEntries(Object.entries(g).filter(([, i]) => i)) as Gear);
+  const vault = [...fix(Array.isArray(s.vault) ? s.vault : []), ...spare];
+  return { ...s, gear, bag: fix(s.bag), ...(vault.length && { vault }) };
+}
+
 /** Save quebrado ou de um formato antigo recomeça do zero, em vez de derrubar a tela. */
 export function parseSave(raw: string | null): Save {
   try {
-    const s = JSON.parse(raw ?? "") as Save;
+    const s = settle(JSON.parse(raw ?? "") as Save);
     const items = [...s.bag, ...(Array.isArray(s.vault) ? s.vault : []), ...s.gear.flatMap((g) => Object.values(g) as Item[])];
     const ok = s.gear.length === TEAM_SIZE && Array.isArray(s.team) && [s.souls, s.best, s.uid].every(Number.isFinite) && items.every((i) => DEFS.has(i.def) && Number.isFinite(itemPower(i)));
     if (!ok) return newSave();
     const f = s.formation, fine = f && FORMATIONS.includes(f.key) && (!f.order || (Array.isArray(f.order) && [...f.order].sort().join() === "0,1,2"));
     const looks = Array.isArray(s.looks) ? s.looks.filter((k) => cosmetic(k)) : [];
     // cosmético estranho some sozinho, sem levar o resto do progresso junto
-    // na cabeça e nas costas só cabe uma coisa: em save de antes disso, fica o equipamento, e o cosmético volta para a coleção
+    // na cabeça só cabe uma coisa: em save de antes disso, fica o equipamento, e o cosmético volta para a coleção
     const lookOn = (list: unknown, free: boolean) => { const used = new Set<string>(); return s.gear.map((g, i): Look => Object.fromEntries(LOOK_SLOTS.map((k) => [k, (list as Look[] | undefined)?.[i]?.[k]] as const).filter(([k, v]) => v && looks.includes(v) && cosmetic(v)!.slot === k && !used.has(v) && used.add(v) && (free || !g[seatOf(k)!])))); };
     const worn = lookOn(s.worn, false);
     // árvore que não fecha mais (o mapa mudou) devolve os pontos; a experiência fica
@@ -123,6 +143,7 @@ export function parseSave(raw: string | null): Save {
         return [id, { xp: c.xp, tree: kept(c.tree) ?? [], ...(Number.isInteger(c.again) && c.again! > 0 && { again: c.again }), ...(builds.some((b) => b?.length) && { builds }) }] as const;
       });
     const jewels = Array.isArray(s.jewels) ? [...new Set(s.jewels.filter((k) => jewel(k)))] : [];
+    const gems = Array.isArray(s.gems) ? jewels.filter((k) => s.gems!.includes(k)) : [];
     const jewelsOn = (list: unknown) => { const used = new Set<string>(); return s.gear.map((_, i): Worn => Object.fromEntries(JEWEL_SLOTS.map((k) => [k, (list as Worn[] | undefined)?.[i]?.[k]] as const).filter(([k, v]) => v && jewels.includes(v) && jewel(v)!.slot === k && !used.has(v) && used.add(v)))); };
     const adorn = jewelsOn(s.adorn), outfit = s.outfit && Array.isArray(s.outfit.worn) && Array.isArray(s.outfit.adorn) ? { worn: lookOn(s.outfit.worn, true), adorn: jewelsOn(s.outfit.adorn) } : undefined;
     const shop = s.shop && Number.isInteger(s.shop.day) && Array.isArray(s.shop.bought) ? { day: s.shop.day, ...(Number.isInteger(s.shop.salt) && { salt: s.shop.salt }), bought: s.shop.bought.filter((id) => typeof id === "string" && id.length < 32).slice(0, 8) } : undefined;
@@ -137,7 +158,7 @@ export function parseSave(raw: string | null): Save {
     // save de antes dos locais: a jornada continua de onde a força do recorde estava
     const far = count(s.far) !== undefined ? Math.min(FINISHED, s.far!) : s.best > 0 ? scoreAt(s.best) : undefined, endless = (far ?? 0) >= FINISHED ? count(s.endless) : undefined, at = Number.isInteger(s.at) && s.at! >= 0 && s.at! <= spotOf(far ?? 0).place ? s.at : undefined;
     const loan = Array.isArray(s.loan) && s.loan.length === TEAM_SIZE && s.loan.every((id) => typeof id === "string" && id.length <= 80) ? s.loan : undefined;
-    const whole: Save = { ...s, loan, far, at, endless, stay: s.stay === true || undefined, flair: cleanFlair(s.flair), seeds: count(s.seeds) && Math.min(SEEDS_MAX, s.seeds!), early: count(s.early) && Math.min(SEEDS_MAX, s.early!), crate: count(s.crate) && Math.min(CRATE_MAX, s.crate!), ...cleanGoals({ ...s, far, endless }), bag: s.bag.map(cap), vault: Array.isArray(s.vault) && s.vault.length ? s.vault.map(cap) : undefined, gear: s.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, cap(i)])) as Gear), iron: count(s.iron), shards: count(s.shards), deck: count(s.deck), pack, plan: tidyPlan(plan), outfit, rule, resets, jewels: jewels.length ? jewels : undefined, adorn: jewels.length ? adorn : undefined, shop, ...(s.cards && { cards: Object.fromEntries(cards) }), formation: fine ? f : undefined, ...(looks.length > 0 && { looks, worn }) };
+    const whole: Save = { ...s, played: count(s.played), gems: gems.length ? gems : undefined, loan, far, at, endless, stay: s.stay === true || undefined, met: cleanMet(s.met), ...cleanGuides(s.guides, s.follow), flair: cleanFlair(s.flair), seeds: count(s.seeds) && Math.min(SEEDS_MAX, s.seeds!), early: count(s.early) && Math.min(SEEDS_MAX, s.early!), crate: count(s.crate) && Math.min(CRATE_MAX, s.crate!), ...cleanGoals({ ...s, far, endless }), bag: s.bag.map(cap), vault: Array.isArray(s.vault) && s.vault.length ? s.vault.map(cap) : undefined, gear: s.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, cap(i)])) as Gear), iron: count(s.iron), shards: count(s.shards), deck: count(s.deck), pack, plan: tidyPlan(plan), outfit, rule, resets, jewels: jewels.length ? jewels : undefined, adorn: jewels.length ? adorn : undefined, shop, ...(s.cards && { cards: Object.fromEntries(cards) }), formation: fine ? f : undefined, ...(looks.length > 0 && { looks, worn }) };
     return { ...whole, front: cleanFront(whole) };
   } catch { return newSave(); }
 }
@@ -186,6 +207,11 @@ export function keep(s: Save, drop: Omit<Item, "uid">, vault = false): Save {
 export function addLook(s: Save, key: LookKey): Save {
   return s.looks?.includes(key) ? gain(s, { souls: lookPrice(cosmetic(key)!), iron: IRON[cosmetic(key)!.rank], shards: cosmetic(key)!.rank === 5 ? 1 : 0 }) : { ...s, looks: [...(s.looks ?? []), key] };
 }
+/** Guarda uma joia achada na luta. A repetida vira almas e ferro. */
+export function addJewel(s: Save, key: JewelKey): Save {
+  const { rank } = jewel(key)!;
+  return s.jewels?.includes(key) ? gain(s, { souls: foundPrice(rank), iron: IRON[rank], shards: 0 }) : { ...s, jewels: [...(s.jewels ?? []), key], gems: [...(s.gems ?? []), key] };
+}
 /** Veste a peça em um herói (se outro estava com ela, sai de lá) ou, sem peça, esvazia o lugar. O equipamento que ocupava o espaço volta para o inventário. */
 export function wearLook(s: Save, hero: number, slot: LookSlot, key?: LookKey): Save {
   if (key && (!s.looks?.includes(key) || cosmetic(key)!.slot !== slot)) return s;
@@ -226,7 +252,7 @@ export function buy(s: Save, id: string, now: number): Save {
 /** Botão de teste: todos os cosméticos e joias, a mochila no último nível, minério para a forja e um Eternus de cada equipamento no inventário. Nada do que a pessoa tem sai. */
 export function unlockAll(s: Save): Save {
   const have = new Set([...storedOf(s), ...s.gear.flatMap((g) => Object.values(g) as Item[])].filter((i) => i.rarity === "eternus").map((i) => i.def));
-  const more = [...DEFS].filter((def) => !have.has(def)).slice(0, Math.max(0, VAULT_MAX - vaultOf(s).length)).map((def, i): Item => ({ uid: s.uid + i, def, rarity: "eternus", wave: Math.max(1, s.best), lvl: 0 }));
+  const more = [...DEFS].filter((def) => !have.has(def) && (RELIC_RANK[def.slice(6) as keyof typeof RELIC_RANK] ?? 5) === 5).slice(0, Math.max(0, VAULT_MAX - vaultOf(s).length)).map((def, i): Item => ({ uid: s.uid + i, def, rarity: "eternus", wave: Math.max(1, s.best), lvl: 0 }));
   return { ...s, pack: PACK_MAX, looks: COSMETICS.map((c) => c.key), flair: [...FLAIRS.filter((f) => f.kind === "bg" || f.kind === "fx").map((f) => f.id), "mount:mother"], jewels: JEWELS.map((j) => j.key), vault: [...vaultOf(s), ...more], iron: Math.max(s.iron ?? 0, 50_000), shards: Math.max(s.shards ?? 0, 9), uid: s.uid + more.length };
 }
 /** Botão de teste: outro estoque para o mesmo dia. */
@@ -241,10 +267,10 @@ export function addXp(s: Save, ids: string[], n: number): Save {
 }
 /** O cosmético no lugar do equipamento luta como um da raridade dele, na força do recorde: não envelhece, mas também não sobe de nível nem conta para conjunto. */
 export const lookItem = (key: LookKey, best: number): Item | null => { const c = cosmetic(key), seat = c && seatOf(c.slot); return c && seat ? { uid: -1, def: `look:${seat}`, rarity: RARITY_KEYS[RARITY_KEYS.length - 1 - c.rank], wave: Math.max(1, best), lvl: 0 } : null; };
-/** O equipamento com o chapéu e a peça das costas no lugar deles. */
+/** O equipamento com o chapéu no lugar dele. */
 export function dressed(gear: Gear, look: Look | undefined, best: number): Gear {
-  const hat = look?.hat && !gear.head && lookItem(look.hat, best), back = look?.back && !gear.weapon && lookItem(look.back, best);
-  return hat || back ? { ...gear, ...(hat && { head: hat }), ...(back && { weapon: back }) } : gear;
+  const hat = look?.hat && !gear.head && lookItem(look.hat, best);
+  return hat ? { ...gear, head: hat } : gear;
 }
 /** Uma vaga pronta para lutar: a carta com o equipamento, os cosméticos, o nível e a árvore dela. */
 export const buildOf = (s: Save, info: Omit<HeroBuild, "gear" | "look" | "jewels" | "level" | "tree" | "seeds">, i: number): HeroBuild => {
@@ -271,6 +297,8 @@ export function startOver(s: Save, card: string): Save {
   const now = trainedOf(s, card), seeds = (s.seeds ?? 0) + seedsNow(s, card), cost = restartCost(s, card)!;
   return { ...s, souls: s.souls - cost, ...(cost && { early: (s.early ?? 0) + 1 }), ...(seeds && { seeds }), cards: { ...s.cards, [card]: { ...now, xp: 0, tree: [], again: (now.again ?? 0) + 1 } } };
 }
+/** Tempo de jogo, em segundos. Quem jogava antes do medidor começa pelo que a experiência das cartas mostra, que é contada em minutos de luta. */
+export const playedOf = (s: Save) => s.played ?? Math.round(Math.max(0, ...Object.values(s.cards ?? {}).map((c) => c.xp)) * 60);
 export function learn(s: Save, card: string, id: string): Save {
   const now = trainedOf(s, card), node = treeNode(id);
   if (!node || barrier(now.tree, node, pointsAt(levelOf(now.xp)))) return s;
@@ -336,35 +364,38 @@ export function sell(s: Save, uids: readonly number[]): Save {
   const { save, gone } = take(s, uids);
   return gone.length ? { ...save, souls: save.souls + gone.reduce((a, i) => a + sellValue(i), 0) } : s;
 }
-/** Repetidos: de cada item guardado fica o mais forte. Trancado, preparado e lendário nunca entram, e o que o time veste não conta. */
+/** O que conta como igual: a mesma peça na mesma raridade. */
+export const twin = (i: Pick<Item, "def" | "rarity">) => `${i.def}|${i.rarity}`;
+/** Repetidos: de cada item guardado, em cada raridade, fica o mais forte. Trancado, preparado e lendário nunca entram, e o que o time veste não conta. */
 export function repeats(s: Save): Item[] {
   const best = new Map<string, Item>();
-  for (const i of storedOf(s)) { const b = best.get(i.def); if (!b || itemPower(i) > itemPower(b)) best.set(i.def, i); }
-  return storedOf(s).filter((i) => best.get(i.def) !== i && !i.lock && !planned(s, i.uid) && i.rarity !== "eternus");
+  for (const i of storedOf(s)) { const b = best.get(twin(i)); if (!b || itemPower(i) > itemPower(b)) best.set(twin(i), i); }
+  return storedOf(s).filter((i) => best.get(twin(i)) !== i && !i.lock && !planned(s, i.uid) && i.rarity !== "eternus");
 }
 /** Passa a mochila para o inventário, os mais fortes primeiro. O que não couber fica nela. */
 export function stash(s: Save): Save {
   const room = Math.max(0, VAULT_MAX - vaultOf(s).length), order = [...s.bag].sort((a, b) => itemPower(b) - itemPower(a)), go = order.slice(0, room);
   return go.length ? { ...s, bag: s.bag.filter((i) => !go.includes(i)), vault: [...vaultOf(s), ...go] } : s;
 }
-/** Quantos deste item a pessoa tem, e onde estão. */
-export const copiesOf = (s: Save, def: string) => { const n = (list: Item[]) => list.filter((i) => i.def === def).length, team = n(s.gear.flatMap((g) => Object.values(g))), bag = n(s.bag), vault = n(vaultOf(s)); return { team, bag, vault, all: team + bag + vault }; };
+/** Quantos deste item a pessoa tem, e onde estão. A mesma peça em outra raridade é outro item. */
+export const copiesOf = (s: Save, item: Pick<Item, "def" | "rarity">) => { const n = (list: Item[]) => list.filter((i) => twin(i) === twin(item)).length, team = n(s.gear.flatMap((g) => Object.values(g))), bag = n(s.bag), vault = n(vaultOf(s)); return { team, bag, vault, all: team + bag + vault }; };
 /** A mesma conta para todos de uma vez, para as grades. */
 export function copies(s: Save): Map<string, number> {
   const all = new Map<string, number>();
-  for (const i of [...storedOf(s), ...s.gear.flatMap((g) => Object.values(g))]) all.set(i.def, (all.get(i.def) ?? 0) + 1);
+  for (const i of [...storedOf(s), ...s.gear.flatMap((g) => Object.values(g))]) all.set(twin(i), (all.get(twin(i)) ?? 0) + 1);
   return all;
 }
 
 /** Joia vendida ou desmanchada: ela sai da coleção e de quem a usava. */
-export const jewelSale = (key: JewelKey) => Math.round(jewelPrice(key) * SELL);
+export const jewelSale = (key: JewelKey, s?: Pick<Save, "gems">) => (s?.gems?.includes(key) ? foundPrice(jewel(key)!.rank) : Math.round(jewelPrice(key) * SELL));
+const jewelDust = (key: JewelKey, s?: Pick<Save, "gems">) => Math.round((jewelSale(key, s) / SELL) * SMELT);
 /** O sorteio sai da joia e de quantos itens a pessoa já teve. */
-const jewelSmelt = (s: Save, key: JewelKey): Smelt => { const { rank } = jewel(key)!, r = { s: Math.imul(s.uid + 1, 0x27d4eb2f) ^ JEWELS.findIndex((j) => j.key === key) }; rand(r); return { souls: Math.round(jewelPrice(key) * SMELT), iron: IRON[rank], shards: rand(r) < shardChance(rank) ? 1 : 0 }; };
-export const jewelScrap = (key: JewelKey) => ({ souls: Math.round(jewelPrice(key) * SMELT), iron: IRON[jewel(key)!.rank], shards: jewel(key)!.rank === 5 ? 1 : 0 });
+const jewelSmelt = (s: Save, key: JewelKey): Smelt => { const { rank } = jewel(key)!, r = { s: Math.imul(s.uid + 1, 0x27d4eb2f) ^ JEWELS.findIndex((j) => j.key === key) }; rand(r); return { souls: jewelDust(key, s), iron: IRON[rank], shards: rand(r) < shardChance(rank) ? 1 : 0 }; };
+export const jewelScrap = (key: JewelKey, s?: Pick<Save, "gems">) => ({ souls: jewelDust(key, s), iron: IRON[jewel(key)!.rank], shards: jewel(key)!.rank === 5 ? 1 : 0 });
 export function dropJewel(s: Save, key: JewelKey, how: "sell" | "scrap"): Save {
   if (!s.jewels?.includes(key)) return s;
-  const left: Save = { ...s, jewels: s.jewels.filter((k) => k !== key), adorn: s.adorn?.map((w) => Object.fromEntries(Object.entries(w).filter(([, k]) => k !== key))) };
-  return how === "sell" ? { ...left, souls: s.souls + jewelSale(key) } : gain(left, jewelSmelt(s, key));
+  const left: Save = { ...s, jewels: s.jewels.filter((k) => k !== key), ...(s.gems && { gems: s.gems.filter((k) => k !== key) }), adorn: s.adorn?.map((w) => Object.fromEntries(Object.entries(w).filter(([, k]) => k !== key))) };
+  return how === "sell" ? { ...left, souls: s.souls + jewelSale(key, s) } : gain(left, jewelSmelt(s, key));
 }
 
 export const toggleLock = (s: Save, uid: number): Save => {
@@ -421,9 +452,8 @@ export function upgrade(s: Save, uid: number): Save {
 }
 
 /**
- * Melhor equipamento que cabe: por herói, compara "o mais forte em cada espaço" com cada conjunto de 3 peças fechado
- * (o bônus de conjunto entra na conta do poder) e fica com o que der mais poder. Depois veste, também pelo poder, o chapéu e a peça
- * das costas que ganharem do equipamento, o rosto, o colar e o anel.
+ * Melhor equipamento que cabe: por herói, a peça que dá mais poder em cada vaga. Depois veste, também pelo poder, o chapéu
+ * que ganhar do equipamento, o rosto, as costas, o colar e o anel.
  */
 export function equipBest(s: Save, heroes: Omit<HeroBuild, "gear" | "look" | "jewels" | "level" | "tree">[]): Save {
   // a conta começa sem chapéu, costas, rosto e joias: eles são escolhidos no fim
@@ -434,18 +464,14 @@ export function equipBest(s: Save, heroes: Omit<HeroBuild, "gear" | "look" | "je
     // a relíquia que a pessoa escolheu fica: o efeito dela não aparece no número de poder
     const kept = s.gear[hero].relic;
     const reserved = new Set(s.gear.flatMap((g, i) => (i > hero && g.relic ? [g.relic.uid, g.relic.def] : [])));
-    const best = (slot: Slot, set?: SetKey) =>
-      pool.filter((i) => slotOf(i) === slot && (!set || setOf(i) === set) && !taken.has(i.def) && (slot !== "relic" || (!reserved.has(i.uid) && !reserved.has(i.def)))).sort((x, y) => itemPower(y) - itemPower(x))[0];
-    const relic = kept ?? best("relic");
-    const options = [undefined, ...SET_KEYS].flatMap((set) => {
-      const full = SLOTS.slice(0, 4).map((k) => [k, best(k, set)] as const);
-      if (!set) return [full];
-      if (full.filter(([, i]) => i).length < 3) return [];
-      // uma das quatro peças pode ser de fora do conjunto
-      return [full.map(([k, i]) => [k, i ?? best(k)] as const), ...full.filter(([, i]) => i).map(([free]) => full.map(([k, i]) => [k, k === free ? best(k) : i ?? best(k)] as const))];
-    });
-    const made = options.map((o): Gear => Object.fromEntries([...o, ["relic", relic] as const].filter(([, i]) => i)));
-    const won = made.reduce((a, g) => (heroPower({ ...b, gear: g }) > heroPower({ ...b, gear: a }) ? g : a));
+    const fits = (slot: Slot) => pool.filter((i) => slotOf(i) === slot && !taken.has(i.def) && (slot !== "relic" || (!reserved.has(i.uid) && !reserved.has(i.def))));
+    // vaga por vaga, a peça que deixa o herói mais forte: a habilidade dela entra na conta
+    const won: Gear = {};
+    for (const slot of SLOTS) {
+      const own = slot === "relic" && kept ? [kept] : fits(slot);
+      let top = -1;
+      for (const i of own) { const p = heroPower({ ...b, gear: { ...won, [slot]: i } }); if (p > top || (p === top && itemPower(i) > itemPower(won[slot]!))) { top = p; won[slot] = i; } }
+    }
     const used = Object.values(won);
     pool = pool.filter((i) => !used.includes(i));
     if (won.relic) taken.add(won.relic.def);
@@ -458,7 +484,7 @@ export function equipBest(s: Save, heroes: Omit<HeroBuild, "gear" | "look" | "je
     for (const slot of LOOK_SLOTS) {
       const seat = seatOf(slot), bare = { ...gear[hero] };
       if (seat) delete bare[seat];
-      // o rosto não disputa com nada: qualquer peça é melhor que nenhuma, mesmo a que não muda o poder
+      // o rosto e as costas não disputam com nada: qualquer peça é melhor que nenhuma, mesmo a que não muda o poder
       let top = seat ? power(look, jewels) + 1 : 0, won: LookKey | undefined;
       for (const c of COSMETICS) if (c.slot === slot && s.looks?.includes(c.key) && !used.has(c.key)) { const p = power({ ...look, [slot]: c.key }, jewels, bare); if (p >= top) { top = p; won = c.key; } }
       if (!won) continue;

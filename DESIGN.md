@@ -230,6 +230,28 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-29: Cards Game, dano: o golpe dos inimigos deixou de ser quase zero no começo e sempre no teto no fim. Começa em 5 ou mais, cresce a cada onda, e cada local começa acima do fim do anterior. Inimigo maior bate bem mais.
 - 2026-12-29: Cards Game, itens: caem um pouco menos, e de Oracle para cima bem menos (de 9,5% para 4% no primeiro local). O capitão, que vem a cada poucas ondas, não garante mais um Archon.
 - 2026-12-29: Cards Game, cartas emprestadas: até a coleção ter três jogadores, cartas sorteadas uma vez completam o time. O aviso abre antes da primeira run e volta por um botão na Jornada e na formação, e cada carta emprestada leva a palavra no time. Com três jogadores, a run só sai com cartas da coleção; vaga vazia aparece como sombra, nunca como um boneco qualquer.
+- 2026-12-29: Cards Game, ult: dispara assim que carrega. Quem luta de perto dá um dash até o inimigo e aguenta metade do golpe no caminho; a cura que sobra vira um escudo pequeno.
+- 2026-12-29: Cards Game, cartas especiais na luta: sem cenário, que fica só no perfil. Cada uma tem a própria aura atrás do herói e a ult nas cores da skin, sem força a mais.
+- 2026-12-29: Cards Game, widget do OBS: fundo transparente, só a rua e os bonecos. Time caído perde a cor e ganha uma faixa; pausado, o time descansa no Esconderijo com o recorde.
+- 2026-12-29: Cards Game, Jornal e Bestiário: folha de jornal no armário de madeira, com uma aba por categoria e a ficha no couro ao lado. Inimigo não enfrentado é só uma silhueta.
+- 2026-12-29: Cards Game, Builds: o plano de um herói, montado no próprio mapa da árvore e passado por um código de oito letras. A próxima habilidade ganha uma moldura tracejada dourada.
+- 2026-12-29: Cards Game, menu: Jornal, Builds, ranking, perfil, ajustes e desistir são placas pequenas, três por linha, para a coluna caber na janela. No celular, Jornal e Builds são placas grandes.
+- 2026-12-29: Cards Game, menu: volta a ter só cinco placas grandes (Jornada, Time, Loja, Contratos e Mais). O resto mora em Mais ou numa aba da tela a que pertence. Substitui a coluna de placas pequenas.
+- 2026-12-29: Cards Game, desistir: durante a luta entra uma sexta placa, com bandeira vermelha e listras de aviso. No celular é um botão de largura inteira. Antes ninguém reconhecia o botão.
+- 2026-12-29: Cards Game, Time: um herói por vez, com setas e rostos no topo. Herói à esquerda, inventário em papel no meio e a ficha da peça no couro à direita, como no Jornal. Itens, Habilidades, Formação e Builds são abas da mesma tela.
+- 2026-12-29: Cards Game, Oficina: segundo cenário do Esconderijo, à direita da loja. O time anda até lá. Forja, prensa do Jornal, quadro do Bestiário, planta das Builds, mesa da Formação e espelho do perfil são objetos clicáveis, cada um com sua placa.
+- 2026-12-29: Cards Game, widget: a onda fica no topo da tela.
+- 2026-12-29: Cards Game, itens: cada peça existe em uma raridade só, com nome e desenho próprios. Lendário é a única palavra para a raridade mais alta, e todo item lendário tem um poder só dele. A arma não aparece mais no boneco; costas é só cosmético.
+- 2026-12-29: Cards Game, texto de item: o efeito especial vem num quadro com faixa da cor da raridade e o número em destaque, para não passar batido.
+- 2026-12-29: Cards Game, ficha do herói: tela inteira com o herói grande no quadro, atributos com ícone e a origem de cada parte do poder em barras.
+- 2026-12-29: Cards Game, trocar carta: filtro pelas cinco funções e a conta de por que o poder sobe ou desce.
+- 2026-12-29: Cards Game, Esconderijo: tudo se abre pelo cenário, inclusive os contratos, num quadro na parede. O menu do lado fica só com Ajustes, e no celular os botões embaixo são só o que o cenário não mostra.
+- 2026-12-29: Cards Game, raros: oito lendas urbanas, cada uma com um golpe que toma o palco e o nome escrito em cima enquanto prepara. São visitas fortes e pouco frequentes, uma por onda no máximo.
+
+- 2026-12-29: Cards Game, o efeito de qualquer item (equipamento, relíquia, joia, cabeça, rosto e costas) aparece na mesma placa escura no papel, com os números em ouro. Motivo: nos cosméticos ele passava despercebido.
+- 2026-12-29: Cards Game, sem bônus de distrito: cada peça tem a própria habilidade, e as mais fracas não têm nenhuma. O texto sai dos mesmos dados que a luta usa.
+- 2026-12-29: Cards Game, na loja a oferta escolhida abre por cima da vitrine do Mercador, com o que cada herói usa na mesma vaga; soltar a oferta traz a vitrine de volta. A loja ganhou a aba Time.
+- 2026-12-29: Cards Game, palavras do jogo (cegar, marcar, ult) têm sublinhado pontilhado e abrem uma caixa com a explicação no mouse, no foco ou no toque. Só a primeira de cada texto, para não poluir.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.

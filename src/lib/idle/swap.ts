@@ -1,6 +1,7 @@
 import { getPlayerOvr } from "../cards";
 import { personOf } from "../cardKinds";
 import type { Player } from "../types";
+import { heroPower, type HeroBuild } from "./engine";
 import { levelOf } from "./level";
 import { trainedOf, type Save } from "./save";
 
@@ -25,4 +26,24 @@ export function seatIn(team: string[], seat: number, id: string): string[] {
   if (other >= 0) next[other] = next[seat];
   next[seat] = id;
   return next;
+}
+
+/** De onde pode vir a diferença de poder entre duas cartas na mesma vaga. O equipamento é da vaga e não muda. */
+export const CAUSES = ["level", "tree", "stats", "role"] as const;
+export type Cause = (typeof CAUSES)[number];
+/**
+ * Reparte a diferença de poder entre as causas. Uma multiplica a outra, então cada causa vale a média do que ela muda em todas as ordens de troca:
+ * assim nenhuma leva o crédito das outras e a soma dá a diferença exata.
+ */
+export function powerGap(from: HeroBuild, to: HeroBuild): { from: number; to: number; by: Record<Cause, number> } {
+  const n = CAUSES.length, worth = Array.from({ length: 1 << n }, (_, mask) => {
+    const of = (c: Cause) => (mask & (1 << CAUSES.indexOf(c)) ? to : from), role = of("role");
+    return heroPower({ ...from, id: role.id, position: role.position, hero: role.hero, stats: of("stats").stats, level: of("level").level, tree: of("tree").tree });
+  });
+  const fact = (k: number): number => (k < 2 ? 1 : k * fact(k - 1)), bits = (m: number) => m.toString(2).replaceAll("0", "").length;
+  const raw = CAUSES.map((_, i) => worth.reduce((sum, w, mask) => (mask & (1 << i) ? sum + ((fact(bits(mask) - 1) * fact(n - bits(mask))) / fact(n)) * (w - worth[mask ^ (1 << i)]) : sum), 0));
+  // arredonda sem perder a soma: a maior causa fica com a sobra
+  const by = raw.map(Math.round), top = raw.reduce((m, v, i) => (Math.abs(v) > Math.abs(raw[m]) ? i : m), 0), gap = worth[worth.length - 1] - worth[0];
+  by[top] += gap - by.reduce((a, b) => a + b, 0);
+  return { from: worth[0], to: worth[worth.length - 1], by: Object.fromEntries(CAUSES.map((c, i) => [c, by[i]])) as Record<Cause, number> };
 }

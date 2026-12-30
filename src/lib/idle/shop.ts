@@ -1,6 +1,6 @@
-import { COSMETICS, type LookKey } from "./cosmetics";
+import { COSMETICS, cosmetic, type LookKey } from "./cosmetics";
 import { FLAIR_POOL, type FlairId } from "./flair";
-import { SET_KEYS, SLOTS, COMMON_RELICS, gearPrice, pick, rand, type Item, type Rng } from "./items";
+import { SET_KEYS, SLOTS, relicsAt, gearPrice, slotOf, pick, rand, type Item, type Rng } from "./items";
 import { JEWELS, jewel, type JewelKey, type JewelSlot } from "./jewels";
 import { RARITY_KEYS } from "../rarityBands";
 
@@ -26,6 +26,8 @@ export const SHARD_PRICE = 3_000_000;
 
 export type Offer = { id: string; rank: number; price: number } & (
   | { kind: "jewel"; key: JewelKey } | { kind: "look"; key: LookKey } | { kind: "gear"; def: string } | { kind: "shard" } | { kind: "flair"; key: FlairId });
+/** A vaga em que a oferta é usada. Estilhaço e enfeite de perfil não têm. */
+export const offerSlot = (o: Offer) => (o.kind === "gear" ? slotOf(o) : o.kind === "jewel" ? jewel(o.key)?.slot : o.kind === "look" ? cosmetic(o.key)?.slot : undefined);
 
 function rollRank(r: Rng) {
   let x = rand(r) * 100;
@@ -44,7 +46,7 @@ export function stockOf(day: number, salt = 0): Offer[] {
   const look = () => { const { key, rank } = fresh(COSMETICS); return { kind: "look" as const, key, rank, price: PRICE[rank] }; };
   const gear = () => {
     const rank = Math.max(1, Math.min(4, rollRank(r)));
-    return { kind: "gear" as const, def: rand(r) < 0.3 ? `relic:${pick(r, COMMON_RELICS)}` : `${pick(r, SET_KEYS)}:${pick(r, SLOTS.slice(0, 4))}`, rank, price: gearPrice(rank, 1) };
+    return { kind: "gear" as const, def: rand(r) < 0.3 ? `relic:${pick(r, relicsAt(rank))}` : `${pick(r, SET_KEYS)}:${pick(r, SLOTS.slice(0, 4))}`, rank, price: gearPrice(rank, 1) };
   };
   // as de perfil vêm por último, para não mudar o sorteio das outras. Lendário de perfil só sai da forja
   const front = () => { let rank = rollRank(r); if (rank > 4) rank = 4; const got = pick(r, FLAIR_POOL.filter((f) => f.rank === rank && !seen.has(f.id))); seen.add(got.id); return { kind: "flair" as const, key: got.id, rank, price: PRICE[rank] }; };

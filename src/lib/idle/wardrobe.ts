@@ -9,8 +9,8 @@ export type Part = (typeof PARTS)[number];
 /** O que o editor guarda na carta. O que falta fica como o herói é. A aura não entra: ela vem da borda da carta. */
 export type Wardrobe = { colors?: Partial<Record<Part, string>>; hat?: Hat; face?: Face; back?: Back; hatColor?: string; faceColor?: string; backColor?: string };
 
-/** Equipamento da mochila que aparece no boneco: o conjunto e a cor da raridade de cada peça. */
-export type Kit = Partial<Record<Exclude<Slot, "relic">, { set: SetKey; rim: string }>>;
+/** Equipamento da mochila que aparece no boneco: o conjunto, a raridade (0 a 5) e a cor dela. A arma não aparece: na mão fica a do herói. */
+export type Kit = Partial<Record<Exclude<Slot, "relic" | "weapon">, { set: SetKey; rank: number; rim: string }>>;
 /** O armário mais o equipamento: tudo o que muda o desenho do herói. */
 export type Dress = Wardrobe & { kit?: Kit };
 

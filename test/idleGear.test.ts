@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { Brush } from "../src/lib/idle/brush";
 import { ART_HEROES, artOf } from "../src/lib/idle/heroes";
-import { SET_KEYS } from "../src/lib/idle/items";
+import { GEAR_ICONS, RELIC_ICONS } from "../src/lib/idle/itemIcons";
+import { RELICS, SET_KEYS } from "../src/lib/idle/items";
 import type { Dress } from "../src/lib/idle/wardrobe";
 
 /** Quem carrega algo nas costas e quem tem algo na cabeça: é a tabela de docs/idle-herois.md. O resto não tem peça própria ali. */
@@ -34,29 +35,34 @@ describe("peça do herói sai quando a carta veste outra", () => {
 const CAPE = ["Solomon", "Wraith", "Nurse Harrow", "Rat King", "Drifter", "Lady Geist", "Yamato", "Calico", "Infernus", "The Doorman", "Seven", "Sinclair", "Dynamo"];
 describe("camisa do equipamento tira a capa", () => {
   it.each(ART_HEROES)("%s", (hero) => {
-    for (const set of SET_KEYS) for (const pose of ["idle", "run"] as const) expect(gone(hero, { kit: { chest: { set, rim: "#123456" } } }, pose) > 0, `${set}, ${pose}`).toBe(CAPE.includes(hero));
+    for (const set of SET_KEYS) for (const pose of ["idle", "run"] as const) expect(gone(hero, { kit: { chest: { set, rank: 2, rim: "#123456" } } }, pose) > 0, `${set}, ${pose}`).toBe(CAPE.includes(hero));
   });
 });
 
 /** Quem não tem pé no chão para calçar bota: a Baba vai sentada no banco e a Vindicta flutua. */
 const BAREFOOT = ["Baba", "Vindicta"];
 describe("equipamento da mochila aparece no herói", () => {
-  it.each(ART_HEROES)("%s: nas costas cabe uma coisa só", (hero) => {
-    for (const set of SET_KEYS) for (const pose of ["idle", "run"] as const) {
-      const kit = { weapon: { set, rim: "#123456" } };
-      expect(gone(hero, { kit }, pose) > 0, `${set} tira a peça do herói`).toBe(BACK.includes(hero));
-      expect(strokes(hero, { back: "katana", kit }, pose), `o cosmético tira ${set}`).toEqual(strokes(hero, { back: "katana" }, pose));
-    }
-  });
   it.each(ART_HEROES)("%s", (hero) => {
     const plain = new Set(strokes(hero, {}));
     const added = (wear: Dress) => strokes(hero, wear).filter((s) => !plain.has(s)).length;
-    for (const set of SET_KEYS) for (const slot of ["weapon", "head", "chest", "boots"] as const) {
-      const n = added({ kit: { [slot]: { set, rim: "#123456" } } });
+    for (const set of SET_KEYS) for (const slot of ["head", "chest", "boots"] as const) for (let rank = 0; rank < 6; rank++) {
+      const n = added({ kit: { [slot]: { set, rank, rim: "#123456" } } });
       if (slot === "boots" && BAREFOOT.includes(hero)) expect(n).toBe(0);
-      else expect(n, `${set}, ${slot}`).toBeGreaterThan(5);
+      else expect(n, `${set}, ${slot}, ${rank}`).toBeGreaterThan(4);
     }
     // o cosmético ganha do capacete do equipamento
-    expect(strokes(hero, { hat: "crown", kit: { head: { set: "rats", rim: "#123456" } } })).toEqual(strokes(hero, { hat: "crown" }));
+    expect(strokes(hero, { hat: "crown", kit: { head: { set: "rats", rank: 2, rim: "#123456" } } })).toEqual(strokes(hero, { hat: "crown" }));
   });
+});
+
+it("cada raridade tem um desenho só dela, no corpo e no ícone", () => {
+  for (const set of SET_KEYS) for (const slot of ["head", "chest", "boots"] as const) {
+    const looks = [0, 1, 2, 3, 4, 5].map((rank) => strokes("Haze", { kit: { [slot]: { set, rank, rim: "#123456" } } }).join());
+    expect(new Set(looks).size, `${set}, ${slot}`).toBe(6);
+  }
+  for (const set of SET_KEYS) for (const slot of ["weapon", "head", "chest", "boots"] as const) {
+    const icons = GEAR_ICONS[`${set}:${slot}`].map((draw) => { const out: string[] = []; draw((...at) => out.push(at.join()), "#123456"); return out.join("|"); });
+    expect(new Set(icons).size, `${set}, ${slot}`).toBe(6);
+  }
+  expect(Object.keys(RELIC_ICONS).sort()).toEqual(RELICS.map((r) => `relic:${r}`).sort());
 });

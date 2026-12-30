@@ -5,7 +5,7 @@ import type { Game, View } from "../../lib/idle/game";
 import { RARITY_KEYS } from "../../lib/rarityBands";
 import { rareShare } from "../../lib/idle/items";
 import { CHEST_EACH, CHEST_FULL, CHEST_ITEMS, CRATE, CRATE_MAX, chestAt, chestItems, cratePrice } from "../../lib/idle/goals";
-import { copies, growCrate, storedOf } from "../../lib/idle/save";
+import { copies, growCrate, storedOf, twin } from "../../lib/idle/save";
 import type { Haul } from "../../lib/idle/rewards";
 import { playSound } from "../../lib/idle/sound";
 import { IDLE } from "../../lib/idle/text";
@@ -23,7 +23,7 @@ export function ChestDialog({ game, view, onClose }: { game: Game; view: View; o
   const t = useT(IDLE), c = t.chest, locale = useLocale(), now = useNow();
   const [haul, setHaul] = useState<Haul | null>(null), [bulk, setBulk] = useState(false);
   const count = copies(view.save), left = new Set(storedOf(view.save).map((i) => i.uid));
-  const minutes = chestAt(view.save.chest, now, view.phase !== "dead"), n = chestItems(minutes), full = minutes >= CHEST_FULL, resting = view.phase === "dead";
+  const minutes = chestAt(view.save.chest, now), n = chestItems(minutes), full = minutes >= CHEST_FULL;
   const draw = useCallback((g: CanvasRenderingContext2D, box: SceneBox, time: number, calm: boolean) => { g.clearRect(0, 0, box.w, box.h); drawChest(g, Math.round(box.w / 2), box.h - 6, calm ? 0 : time, { items: haul ? CHEST_ITEMS : n, open: !!haul }); }, [n, haul]);
   const open = () => { const got = game.chest(); if (got) { setHaul(got); playSound("cosmetic"); } };
   return (
@@ -38,7 +38,7 @@ export function ChestDialog({ game, view, onClose }: { game: Game; view: View; o
               {haul.items.map((item) => { const tier = rarityOf(item.rarity), here = left.has(item.uid); return (
                 <li key={item.uid} className={`flex min-w-0 items-center gap-3 bg-px-well pr-3 ${here ? "" : "opacity-55"}`}>
                   <span className="flex size-11 shrink-0 items-center justify-center pixel-slot" {...slotFrame(tier.c)}><ItemIcon item={item} className="size-9" /></span>
-                  <span className="flex min-w-0 flex-col"><span className="truncate" style={{ color: tier.c }}><ItemName item={item} /></span><span className="truncate text-px-dim">{tier.name}, {t.foundAt(item.wave).toLocaleLowerCase(locale)}</span><span className={here ? "" : "text-px-dim"}>{here ? t.store.have(count.get(item.def) ?? 0) : t.store.gone}</span></span>
+                  <span className="flex min-w-0 flex-col"><span className="truncate" style={{ color: tier.c }}><ItemName item={item} /></span><span className="truncate text-px-dim">{t.tier(tier)}, {t.foundAt(item.wave).toLocaleLowerCase(locale)}</span><span className={here ? "" : "text-px-dim"}>{here ? t.store.have(count.get(twin(item)) ?? 0) : t.store.gone}</span></span>
                 </li>
               ); })}
             </ul>
@@ -47,7 +47,7 @@ export function ChestDialog({ game, view, onClose }: { game: Game; view: View; o
           </div>
         ) : <>
           <div className="flex w-full max-w-sm flex-col gap-2">
-            <p className="flex justify-between gap-4"><span className={n ? "text-px-gold" : ""}>{c.count(n, CHEST_ITEMS)}</span><span className="text-px-dim">{full ? c.full : resting && view.save.chest ? c.next(countdown((CHEST_EACH - (minutes % CHEST_EACH)) * 60_000)) : ""}</span></p>
+            <p className="flex justify-between gap-4"><span className={n ? "text-px-gold" : ""}>{c.count(n, CHEST_ITEMS)}</span><span className="text-px-dim">{full ? c.full : view.save.chest ? c.next(countdown((CHEST_EACH - (minutes % CHEST_EACH)) * 60_000)) : ""}</span></p>
             <Progress dark value={minutes} of={CHEST_FULL} label={c.title} />
           </div>
           <PixelButton gold className="min-w-56" disabled={!n || view.paused} onClick={open}>{c.open}</PixelButton>
@@ -68,8 +68,8 @@ function Crate({ game, view }: { game: Game; view: View }) {
       <h3 className="text-px-gold">{c.level(level, CRATE_MAX)}</h3>
       <div aria-hidden className="flex gap-1.5">{CRATE.slice(1).map((x, i) => <span key={x.price} className={`h-3 w-6 max-sm:w-5 ${i < level ? "bg-px-gold" : "bg-px-rim"}`} />)}</div>
       <p>{c.rare(share(now), next && share(next))}</p>
-      {(next ?? now).min > 0 && <p style={{ color: tier.c }}>{c.min(tier.name)}</p>}
-      {cost === null ? <p className="text-px-dim">{c.top}</p> : <PixelButton disabled={view.save.souls < cost || view.paused} onClick={() => { game.edit(growCrate); playSound("cosmetic"); }}><Soul />{c.grow(cost.toLocaleString(locale))}</PixelButton>}
+      {(next ?? now).min > 0 && <p style={{ color: tier.c }}>{c.min(t.tier(tier))}</p>}
+      {cost === null ? <p className="text-px-dim">{c.top}</p> : <PixelButton disabled={view.save.souls < cost || view.paused} onClick={() => { game.tidy(growCrate); playSound("cosmetic"); }}><Soul />{c.grow(cost.toLocaleString(locale))}</PixelButton>}
     </section>
   );
 }

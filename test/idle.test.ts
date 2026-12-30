@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { SEATS, createSim, focus, vanguard, heroPower, heroUnit, step, type HeroBuild, type Sim, type SimEvent } from "../src/lib/idle/engine";
-import { CAPTAIN, FAMILIES, TIERS, camp, traitsOf } from "../src/lib/idle/foes";
+import { RETURN, SEATS, createSim, focus, soothes, vanguard, heroPower, heroUnit, step, type HeroBuild, type Sim, type SimEvent } from "../src/lib/idle/engine";
+import { CAPTAIN, FAMILIES, RARES, TIERS, camp, traitsOf } from "../src/lib/idle/foes";
 import { BAR, BEAT, FORM, readTune, SCORE, scoreOf, TUNES } from "../src/lib/idle/music";
 import { RUN_BAR, RUN_BEAT, RUN_FORM, RUN_TUNES } from "../src/lib/idle/runMusic";
 import { parsePrefs } from "../src/lib/idle/prefs";
-import { itemPower, upgradeCost, activeSet, rand, rollBossLoot, rollRarity, rarityRank, type Gear, type Item } from "../src/lib/idle/items";
+import { itemPower, upgradeCost, rand, rollBossLoot, rollRarity, rarityRank, type Gear, type Item } from "../src/lib/idle/items";
 import { Game } from "../src/lib/idle/game";
 import { ART_HEROES } from "../src/lib/idle/heroes";
 import { akin, dressed, dyer, paletteOf, redye } from "../src/lib/idle/dye";
@@ -22,7 +22,7 @@ import { INKS } from "../src/lib/idle/treeIcons";
 import { JEWELS, JEWEL_SLOTS, type Worn } from "../src/lib/idle/jewels";
 import { PRICE, dayOf, nextStock, stockOf, type Offer } from "../src/lib/idle/shop";
 import { cleanSave, soulsMax, unfair } from "../src/lib/idle/fair";
-import { VAULT_MAX, applyPlan, planBest, storedOf, unlockAll, buy, refusal, shelf, wearJewel, bagRoom, growPack, packCost, forget, learn, trainedOf, addLook, addLoot, equip, equipBest, newSave, parseSave, scrap, unequip, upgrade, wearLook, type Save } from "../src/lib/idle/save";
+import { VAULT_MAX, applyPlan, planBest, storedOf, unlockAll, buy, refusal, shelf, wearJewel, bagRoom, growCrate, growPack, packCost, forget, learn, trainedOf, addLook, addLoot, equip, equipBest, newSave, parseSave, scrap, unequip, upgrade, wearLook, type Save } from "../src/lib/idle/save";
 
 const stats = { MIR: 85, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 };
 const team = (gear: Gear[] = [{}, {}, {}]): HeroBuild[] =>
@@ -87,7 +87,7 @@ describe("jogo idle: luta", () => {
 
   it("o inimigo menor já começa tirando 5 ou mais de quem está na frente, e os maiores batem bem mais", () => {
     const sim = createSim(3, team()), hits: number[] = [];
-    while (sim.wave <= 1) { keep(sim); step(sim); let from = 0; for (const e of sim.events.splice(0)) { if (e.t === "attack") from = e.to; else if (e.t === "damage" && e.side === "hero" && e.to === from && sim.units.find((u) => u.id === from)?.role === "Frontline") hits.push(e.n); } }
+    while (sim.wave <= 1) { keep(sim); for (const u of sim.units) u.brace = 0; step(sim); let from = 0; for (const e of sim.events.splice(0)) { if (e.t === "attack") from = e.to; else if (e.t === "damage" && e.side === "hero" && e.to === from && sim.units.find((u) => u.id === from)?.role === "Frontline") hits.push(e.n); } }
     expect(hits.length).toBeGreaterThan(5); expect(Math.min(...hits)).toBeGreaterThanOrEqual(5);
     expect(TIERS[2].atk).toBeGreaterThan(TIERS[1].atk * 1.5); expect(TIERS[3].atk).toBeGreaterThanOrEqual(TIERS[1].atk * 3);
     expect(CAPTAIN.atk).toBeGreaterThan(TIERS[3].atk);
@@ -98,13 +98,38 @@ describe("jogo idle: luta", () => {
     let last = -99, who = 0, gap = 999, mixed = 0;
     for (let i = 0; i < 6000 && sim.phase !== "dead"; i++) {
       step(sim);
-      const events = sim.events.splice(0), cast = events.find((e) => e.t === "ability");
+      // o suporte que só cura fica fora da fila: não espera ninguém nem segura a vez dos outros
+      const events = sim.events.splice(0), cast = events.find((e) => e.t === "ability" && !soothes(sim.units.find((u) => u.id === e.id)!));
       if (cast?.t === "ability") { if (who !== cast.id) gap = Math.min(gap, sim.tick - last); last = sim.tick; who = cast.id; }
       // o ataque que vem na mesma lista é o golpe do próprio especial
       else if (sim.tick - last < 7 && events.some((e) => e.t === "attack" && e.from === who)) mixed++;
     }
     expect(gap).toBeGreaterThanOrEqual(13);
     expect(mixed).toBe(0);
+  });
+
+  it("a ult pronta não fica guardada: o time quase nunca passa duas ondas seguidas sem nenhuma", () => {
+    let dry = 0, waves = 0;
+    for (const seed of [5, 6, 7]) {
+      const sim = createSim(seed, team());
+      let cast = false, off = 0;
+      while (sim.phase !== "dead" && sim.wave < 25) {
+        step(sim);
+        for (const e of sim.events.splice(0)) { if (e.t === "ability") cast = true; if (e.t === "clear") { waves++; off = cast ? 0 : off + 1; if (off > 1) dry++; cast = false; } }
+      }
+    }
+    expect(waves).toBeGreaterThan(20); expect(dry / waves).toBeLessThan(0.1);
+  });
+
+  it("no pulo até o inimigo o corpo aguenta metade do golpe", () => {
+    const loss = (brace: number) => {
+      const sim = createSim(3, [team().find((h) => h.position === "Frontline")!]);
+      while (sim.phase !== "fight") step(sim);
+      const h = sim.units.find((u) => u.side === "hero")!;
+      for (let i = 0; i < 2000 && sim.phase === "fight"; i++) { h.brace = brace; step(sim); const hit = sim.events.splice(0).find((e) => e.t === "damage" && e.side === "hero"); if (hit?.t === "damage") return hit.n; }
+      return 0;
+    };
+    expect(loss(5)).toBeGreaterThan(0); expect(Math.abs(loss(5) - loss(0) / 2)).toBeLessThanOrEqual(1);
   });
 
   it("Cheat Death e Rejuvenator valem uma vez por tentativa", () => {
@@ -224,11 +249,10 @@ describe("jogo idle: itens", () => {
     const at = (lvl: number) => upgradeCost({ ...item(1, "baxter:weapon", 100), lvl });
     for (let l = 0; l < 40; l++) expect(at(l + 1) / at(l)).toBeCloseTo(1.08, 2);
   });
-  it("3 peças ativam o conjunto e aumentam o poder", () => {
-    const three: Gear = { weapon: item(1, "coven:weapon"), head: item(2, "coven:head"), boots: item(3, "coven:boots") };
-    expect(activeSet(three)).toBe("coven");
-    expect(activeSet({ ...three, boots: item(3, "rats:boots") })).toBeNull();
-    expect(heroPower({ ...team()[0], gear: three })).toBeGreaterThan(heroPower(team()[0]));
+  it("vestir a mesma linha inteira não dá bônus: cada peça vale por si", () => {
+    const power = (gear: Gear) => heroPower({ ...team()[0], gear }), three: Gear = { weapon: item(1, "coven:weapon"), head: item(2, "coven:head"), boots: item(3, "coven:boots") };
+    expect(power(three)).toBeGreaterThan(heroPower(team()[0]));
+    expect(heroUnit({ ...team()[0], gear: three })).not.toHaveProperty("set");
   });
 
   it("chefão solta pelo menos Archon, do conjunto dele", () => {
@@ -328,23 +352,24 @@ describe("jogo idle: inimigos e atributos", () => {
     }
   });
 
-  it("zumbi e lobisomem são raros e não vêm no começo; o zumbi levanta uma vez só", () => {
-    const seen = { zombie: 0, werewolf: 0 }; let total = 0;
-    for (let seed = 1; seed <= 6; seed++) {
-      const sim = createSim(seed, team()), up = new Map<number, number>();
-      for (let i = 0; i < 60_000 && sim.phase !== "dead"; i++) {
+  it("os raros visitam pouco, cada um a partir da onda dele, e o zumbi levanta uma vez só", () => {
+    const seen = new Map<string, number>(); let total = 0;
+    for (let seed = 1; seed <= 24; seed++) {
+      const sim = createSim(seed, team(), { place: seed % 4 }), up = new Map<number, number>();
+      for (let i = 0; i < 12_000 && sim.phase !== "dead"; i++) {
+        // ninguém cai, para a conta chegar aos raros que vêm mais adiante
+        for (const u of sim.units) if (u.side === "hero") { u.hp = u.maxHp; u.immortal = 2; }
         step(sim);
         for (const e of sim.events.splice(0)) {
-          if (e.t === "rare") { seen[e.kind]++; expect(sim.wave).toBeGreaterThanOrEqual(e.kind === "zombie" ? 4 : 14); }
+          if (e.t === "rare") { seen.set(e.kind, (seen.get(e.kind) ?? 0) + 1); expect(sim.curve).toBeGreaterThanOrEqual(RARES[e.kind].from); }
           if (e.t === "rise") up.set(e.id, (up.get(e.id) ?? 0) + 1);
         }
       }
-      total += sim.wave;
+      total += sim.entered;
       expect(Math.max(0, ...up.values())).toBeLessThanOrEqual(1);
     }
-    expect(seen.zombie).toBeGreaterThan(0);
-    expect(seen.werewolf).toBeGreaterThan(0);
-    expect((seen.zombie + seen.werewolf) / total).toBeLessThan(0.2);
+    expect(seen.size).toBeGreaterThan(4);
+    expect([...seen.values()].reduce((a, n) => a + n, 0) / total).toBeLessThan(0.2);
   });
 
   const unit = (position: string, change: Partial<typeof stats> = {}) => heroUnit({ id: "a", name: "a", position, stats: { ...stats, ...change }, gear: {} });
@@ -404,7 +429,7 @@ describe("jogo idle: inimigos e atributos", () => {
 
   it("alguns bandos têm curandeiro, a maioria não, e o lobisomem se cura ao morder", () => {
     let packs = 0, medics = 0, mended = 0, bites = 0;
-    for (let seed = 1; seed <= 12; seed++) {
+    for (let seed = 1; seed <= 30; seed++) {
       const sim = createSim(seed, team(), { place: 2 });
       let bitten = 0, seen = -1;
       for (let i = 0; i < 6000 && sim.phase !== "dead"; i++) {
@@ -434,10 +459,10 @@ describe("jogo idle: inimigos e atributos", () => {
       while (sim.phase !== "fight") step(sim);
       const h = sim.units.find((u) => u.side === "hero")!;
       for (const e of sim.units) if (e.side === "enemy") { e.atk = 1e9; e.skill = ""; }
-      for (let i = 0; i < 2000 && sim.phase === "fight"; i++) { step(sim); const hit = sim.events.splice(0).find((e) => e.t === "damage" && e.side === "hero"); if (hit?.t === "damage") return hit.n / h.maxHp; }
+      for (let i = 0; i < 2000 && sim.phase === "fight"; i++) { h.brace = 0; step(sim); const hit = sim.events.splice(0).find((e) => e.t === "damage" && e.side === "hero"); if (hit?.t === "damage") return hit.n / h.maxHp; }
       return 0;
     };
-    expect(worst("Frontline")).toBeCloseTo(0.3, 1);
+    expect(worst("Frontline")).toBeGreaterThan(0.1); expect(worst("Frontline")).toBeLessThan(0.2);
     expect(worst("Carry")).toBeGreaterThan(0.8);
     const sim = createSim(2, team());
     while (sim.phase !== "fight") step(sim);
@@ -486,19 +511,23 @@ describe("jogo idle: formações e volta de quem caiu", () => {
     expect(vanguard(foe, hs).line).toBe(0);
   });
 
-  it("quem caiu volta em 3 ondas com meia vida, demora mais a cada queda, e o chefão traz todos", () => {
+  it("quem caiu volta em 20 segundos com meia vida, também no meio da onda, demora mais a cada queda, e o chefão traz todos", () => {
     const sim = createSim(6, T3), hero = line(sim)[2];
     const drop = () => { hero.shield = 0; hero.dead = true; hero.hp = 0; };
     // vence cada onda na hora, para contar só a volta
     const win = () => { const w = sim.wave; while (sim.wave === w) step(sim); for (const u of sim.units) if (u.side === "enemy") u.dead = true; sim.events.length = 0; step(sim); };
     sim.bossAt = 99;
-    win(); drop(); hero.back = 3;
-    win(); win();
+    expect(Array.from({ length: 8 }, (_, falls) => Math.min(RETURN.max, RETURN.first + RETURN.more * falls) / 10)).toEqual([20, 22, 24, 26, 28, 30, 30, 30]);
+    win(); drop(); hero.back = 200;
+    // a contagem anda na luta e no caminho, sem depender de onda vencida
+    for (const u of sim.units) if (u !== hero) { u.hp = u.maxHp = 1e9; u.atk = 0; }
+    for (let i = 0; i < 199; i++) step(sim);
     expect(hero.dead).toBe(true);
-    win();
+    step(sim);
     expect(hero.dead).toBe(false);
-    expect(hero.hp).toBe(Math.round(hero.maxHp * 0.5));
-    drop(); hero.back = 9; sim.bossAt = sim.wave + 1;
+    // no mesmo décimo o Suporte já pode ter curado um pouco
+    expect(hero.hp / hero.maxHp).toBeGreaterThanOrEqual(0.5); expect(hero.hp / hero.maxHp).toBeLessThan(0.55);
+    drop(); hero.back = 9999; sim.bossAt = sim.wave + 1;
     win();
     expect(hero.dead).toBe(false);
   });
@@ -512,6 +541,17 @@ describe("jogo idle: relógio", () => {
     for (let i = 0; i < 6 && game.getSim().phase !== "dead"; i++) game.catchUp(8 * 3600);
     return game;
   };
+
+  it("o baú melhora com o time lutando, sem mexer na run", () => {
+    const game = new Game({ ...newSave(), souls: 150_000 });
+    game.setHeroes(team()); game.start();
+    for (let i = 0; i < 100; i++) game.advance(0.1);
+    const { phase, tick } = game.getSim(), { souls } = game.getView().save;
+    expect(phase).not.toBe("dead");
+    game.tidy(growCrate);
+    expect(game.getView().save).toMatchObject({ crate: 1, souls: souls - 150_000 });
+    expect(game.getSim()).toMatchObject({ phase, tick });
+  });
 
   it("depois de cair, o time espera a pessoa mandar ele de volta", () => {
     const game = down();
@@ -742,8 +782,8 @@ describe("jogo idle: níveis", () => {
 describe("jogo idle: joias e loja", () => {
   const NOW = Date.UTC(2026, 11, 28, 12), rich = (souls = 1e9): Save => ({ ...newSave(), souls, best: 40 });
   const team3 = (jewels?: Worn) => ["Abrams", "Haze", "Kelvin"].map((hero, i): HeroBuild => ({ id: hero, name: hero, hero, jewels, gear: {}, position: ["Frontline", "Carry", "Suporte"][i], stats: { MIR: 80, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 } }));
-  it("31 colares e 31 anéis, cada um com uma habilidade só dele e nome nas três línguas", () => {
-    for (const slot of JEWEL_SLOTS) expect(JEWELS.filter((j) => j.slot === slot)).toHaveLength(31);
+  it("31 colares e 37 anéis, cada um com uma habilidade só dele e nome nas três línguas", () => {
+    for (const slot of JEWEL_SLOTS) expect(JEWELS.filter((j) => j.slot === slot)).toHaveLength(slot === "ring" ? 37 : 31);
     expect(new Set(JEWELS.map((j) => `${j.on}:${j.does.map((d) => d.what).sort().join("+")}`)).size).toBe(JEWELS.length);
     for (const l of ["pt", "en", "es"] as const) expect(new Set(JEWELS.map((j) => IDLE[l].jewels[j.key])).size).toBe(JEWELS.length);
     for (const j of JEWELS) for (const { n } of j.does) expect(n, j.key).toBeGreaterThan(0);
