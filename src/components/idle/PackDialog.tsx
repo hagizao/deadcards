@@ -3,7 +3,7 @@ import { useT } from "../../lib/i18n";
 import type { Game, View } from "../../lib/idle/game";
 import { itemPower, type Item } from "../../lib/idle/items";
 import { short } from "../../lib/idle/render";
-import { bagRoom, copies, growPack, packCost, packLevel, packRoom, toggleLock } from "../../lib/idle/save";
+import { bagRoom, copies, growPack, packCost, packLevel, packRoom, toggleLock, twin } from "../../lib/idle/save";
 import { IDLE } from "../../lib/idle/text";
 import { BulkDialog, Purse, TidyUp } from "./BulkDialog";
 import { CELLS, ItemCell } from "./ItemCell";
@@ -28,7 +28,7 @@ export function PackDialog({ game, view, onClose }: { game: Game; view: View; on
   const best = (a: Item, b: Item) => itemPower(b) - itemPower(a), from = run.uid ?? Infinity;
   const fresh = save.bag.filter((i) => i.uid >= from).sort(best), older = save.bag.filter((i) => i.uid < from).sort(best), open = save.bag.find((i) => i.uid === uid);
   const count = useMemo(() => copies(save), [save]);
-  const cell = (item: Item) => <ItemCell key={item.uid} item={item} on={item.uid === uid} count={count.get(item.def)} onClick={() => setUid(item.uid === uid ? null : item.uid)} />;
+  const cell = (item: Item) => <ItemCell key={item.uid} item={item} on={item.uid === uid} count={count.get(twin(item))} onClick={() => setUid(item.uid === uid ? null : item.uid)} />;
   return (
     <WoodDialog title={p.title} aside={<Purse view={view} />} onClose={onClose}>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">

@@ -19,12 +19,13 @@ import { JewelEffect } from "./Jewel";
 import { Iron, ItemBonus, ItemIcon, ItemName, LegendTag, LookPerks, PixelButton, Shard } from "./pixel";
 import { Paper, Texture } from "./Texture";
 import type { SceneBox } from "./usePixelScene";
-import { WoodDialog } from "./WoodDialog";
+import { FullDialog } from "./FullDialog";
+import { Tabs, type ShopTab } from "./Tabs";
 
 const asItem = (def: string, best: number): Item => ({ uid: 0, def, rarity: "eternus", wave: Math.max(1, best), lvl: 0 });
 
 /** A forja: o minério vira a peça lendária que a pessoa escolher. Funciona também com o time lutando, porque a peça só vai para o inventário. */
-export function ForgeDialog({ game, view, onClose }: { game: Game; view: View; onClose: () => void }) {
+export function ForgeDialog({ game, view, onGo, onClose }: { game: Game; view: View; onGo: (to: ShopTab) => void; onClose: () => void }) {
   const t = useT(IDLE), f = t.forge, locale = useLocale(), { save } = view;
   // só no servidor local: ver a forja como quem ainda não tem peça nenhuma
   const [sealed, setSealed] = useState(false), seen: Save = sealed ? { ...save, jewels: [], looks: [], vault: [], bag: [], gear: [] } : save;
@@ -41,10 +42,8 @@ export function ForgeDialog({ game, view, onClose }: { game: Game; view: View; o
   const at = (curve: number) => { const spot = spotOf(scoreAt(curve)); return t.spot(spot.place + 1, spot.wave); };
   const odds = (rank: number) => SHARD_ODDS[rank].toLocaleString(locale);
   return (
-    <WoodDialog wide title={f.title} aside={<Purse view={view} />} onClose={onClose}>
-      {/* de um lado, o que falta; do outro, as peças, que são o que a pessoa veio ver */}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-      <div className="flex flex-col gap-4">
+    <FullDialog title={f.title} onClose={onClose} bar={<Tabs at="forge" onGo={onGo} />} side={<>
+      <div className="text-shadow-pixel"><Purse view={view} /></div>
       <div className="relative isolate h-32 shrink-0"><Texture draw={draw} /></div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
         <Need icon={<Shard big />} name={t.ore.shards(FORGE.shards)} have={shards} need={FORGE.shards} />
@@ -57,8 +56,8 @@ export function ForgeDialog({ game, view, onClose }: { game: Game; view: View; o
         {import.meta.env.DEV && <div className="flex border-2 border-dashed border-px-apple-light p-3"><PixelButton pressed={sealed} onClick={() => setSealed(!sealed)}>{f.test}</PixelButton></div>}
       </div>
       <div className="flex flex-col gap-1"><h3 className="text-px-gold">{f.how}</h3><p className="text-pretty">{f.howText({ archon: odds(2), oracle: odds(3), ascendant: odds(4) })}</p></div>
-      </div>
-      <div className="flex flex-col gap-4 max-lg:order-first">
+    </>}>
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-4 sm:p-6">
       <div role="group" aria-label={f.title} className="flex flex-wrap gap-3">{FORGE_GROUPS.map((g) => <PixelButton key={g} pressed={group === g} onClick={() => { setGroup(g); setChosen(null); setDone(null); }}>{f.groups[g]}</PixelButton>)}</div>
       <ul className="grid grid-cols-[repeat(auto-fill,4rem)] gap-3" aria-label={f.groups[group]}>
         {list.map((p) => { const on = p === open, mine = forged(save, p); return (
@@ -85,8 +84,7 @@ export function ForgeDialog({ game, view, onClose }: { game: Game; view: View; o
         </div> : <p>{list.length ? f.pick : f.closed}</p>}
       </Paper>
       </div>
-      </div>
-    </WoodDialog>
+    </FullDialog>
   );
 }
 

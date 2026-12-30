@@ -6,11 +6,10 @@ import { bigBoss, bigEvery } from "../../lib/idle/engine";
 import { PARK, PLACES } from "../../lib/idle/places";
 import { drawPostcard, POSTCARD } from "../../lib/idle/postcard";
 import type { HeroSkin } from "../../lib/idle/render";
-import { cosmetic } from "../../lib/idle/cosmetics";
-import { lookIcon } from "../../lib/idle/sprites";
 import { IDLE, bossName } from "../../lib/idle/text";
-import { lookTier, rarityOf, slotFrame } from "../../lib/idle/view";
+import { rarityOf, slotFrame } from "../../lib/idle/view";
 import { ItemIcon, ItemName, PixelButton } from "./pixel";
+import { useTrove } from "./useTrove";
 import { usePixelScene, type SceneBox } from "./usePixelScene";
 import { WoodPanel } from "./WoodDialog";
 
@@ -51,7 +50,7 @@ function Ahead({ place }: { place: number }) {
 
 /** O chefão do local caiu com a pessoa olhando: a luta espera alguns segundos antes de seguir viagem. */
 export function VictoryPanel({ victory, skins, onGo, onHome }: { victory: NonNullable<View["victory"]>; skins: HeroSkin[]; onGo: () => void; onHome: () => void }) {
-  const t = useT(IDLE), o = t.outcome, { place, next, first, items, looks, left } = victory, { scene, boss } = PLACES[place], name = t.scenes[PLACES[next].scene];
+  const t = useT(IDLE), trove = useTrove(), o = t.outcome, { place, next, first, items, looks, left } = victory, { scene, boss } = PLACES[place], name = t.scenes[PLACES[next].scene];
   return (
     <WoodPanel className="xl:max-h-full" aria-label={o.won(t.scenes[scene])} title={o.won(t.scenes[scene])} aside={<p className="text-px-gold">{t.hunt.victory(bossName(t, boss))}</p>}
       foot={<div className="flex shrink-0 flex-wrap items-center gap-4"><PixelButton gold className="px-5" onClick={onGo}>{o.go}</PixelButton><PixelButton className="px-5" onClick={onHome}>{t.home.go}</PixelButton><p className="text-pretty text-px-dim"><span aria-hidden>{o.soon(left)}</span><span className="sr-only">{o.alone}</span></p></div>}>
@@ -66,7 +65,7 @@ export function VictoryPanel({ victory, skins, onGo, onHome }: { victory: NonNul
           <div className="flex min-w-0 flex-col gap-3">
             <h3 className="text-px-dim">{o.drops}</h3>
             <ul className="flex flex-col gap-3">
-              {looks.map((key) => { const look = cosmetic(key)!, tier = lookTier(look); return <li key={key} className="flex min-w-0 items-center gap-3"><span className="flex size-11 shrink-0 items-center justify-center overflow-hidden pixel-slot" {...slotFrame(tier.c)}><img src={lookIcon(look)} alt="" className="size-11 max-w-none pixelated" /></span><span className="truncate" style={{ color: tier.c }}>{t.looks[key]}</span></li>; })}
+              {looks.map((key) => { const { name: piece, tier, icon } = trove(key); return <li key={key} className="flex min-w-0 items-center gap-3"><span className="flex size-11 shrink-0 items-center justify-center overflow-hidden pixel-slot" {...slotFrame(tier.c)}><img src={icon} alt="" className="size-11 max-w-none pixelated" /></span><span className="truncate" style={{ color: tier.c }}>{piece}</span></li>; })}
               {items.map((item) => { const tier = rarityOf(item.rarity); return <li key={item.uid} className="flex min-w-0 items-center gap-3"><span className="flex size-11 shrink-0 items-center justify-center pixel-slot" {...slotFrame(tier.c)}><ItemIcon item={item} className="size-9" /></span><span className="flex min-w-0 flex-col"><span className="truncate" style={{ color: tier.c }}><ItemName item={item} /></span><span className="truncate text-px-dim">{tier.name}</span></span></li>; })}
             </ul>
           </div>

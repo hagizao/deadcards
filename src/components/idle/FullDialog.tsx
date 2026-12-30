@@ -12,7 +12,7 @@ const cabinet = (g: CanvasRenderingContext2D, box: SceneBox) => drawCabinet(g, b
 const leather = (g: CanvasRenderingContext2D, box: SceneBox) => drawLeather(g, box.w, box.h);
 
 /** Tela do tamanho da janela do jogo, com a viga em cima: a lista de um lado, no armário, e a ficha do outro, no couro. No celular a ficha fica embaixo. */
-export function FullDialog({ title, bar, side, onClose, children }: { title: string; /** Ao lado do título: abas ou contagem. */ bar?: ReactNode; side: ReactNode; onClose: () => void; children: ReactNode }) {
+export function FullDialog({ title, bar, side, rest, onClose, children }: { title: string; /** Ao lado do título: abas ou contagem. */ bar?: ReactNode; side: ReactNode; /** Nada escolhido ainda: no celular a ficha some e a lista toma a tela. */ rest?: boolean; onClose: () => void; children: ReactNode }) {
   const t = useT(IDLE), [el, setEl] = useState<HTMLDialogElement | null>(null), box = useStageBox();
   useEffect(() => { el?.showModal(); }, [el]);
   return (
@@ -21,14 +21,14 @@ export function FullDialog({ title, bar, side, onClose, children }: { title: str
         <Texture draw={beam} />
         <h2 className="font-pixel-display text-pixel-title text-px-gold text-shadow-pixel max-sm:flex-1">{title}</h2>
         <PixelButton className="ml-auto sm:order-last" onClick={() => el?.close()}>{t.close}</PixelButton>
-        {bar && <div className="flex flex-wrap items-center gap-3 max-sm:w-full">{bar}</div>}
+        {bar && <div className="flex flex-wrap items-center gap-x-5 gap-y-3 max-sm:w-full">{bar}</div>}
       </header>
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <div className="relative isolate flex min-h-0 min-w-0 flex-1 flex-col">
           <Texture still draw={cabinet} />
           {children}
         </div>
-        <aside className="relative isolate flex max-h-[48%] shrink-0 flex-col lg:max-h-none lg:w-md">
+        <aside className={`relative isolate max-h-[48%] shrink-0 ${rest ? "hidden lg:flex" : "flex"} flex-col lg:max-h-none lg:w-md`}>
           <Texture still draw={leather} />
           <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5 py-4 sm:px-8 sm:py-6">{side}</div>
         </aside>

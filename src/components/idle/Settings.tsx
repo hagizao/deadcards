@@ -8,6 +8,7 @@ import { pixelBtn, PixelButton } from "./pixel";
 import { WoodDialog } from "./WoodDialog";
 import { TestPanel } from "./TestPanel";
 import type { Game } from "../../lib/idle/game";
+import { countdown, useNow } from "./useNow";
 import { canMini } from "./useMini";
 import type { CastLink } from "./useCaster";
 import { WidgetLink } from "./WidgetLink";
@@ -34,6 +35,18 @@ function Volume({ label, value, disabled, onChange }: { label: string; value: nu
   );
 }
 
+/** O medidor de tempo: o total e o de agora, contando na frente da pessoa. */
+function Played({ game }: { game: Game }) {
+  const s = useT(IDLE).settings; useNow();
+  const { total, visit } = game.playtime();
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 p-4 pixel-slot">
+      <h3>{s.played}</h3>
+      <p className="flex flex-col items-end tabular-nums"><span className="text-px-gold">{countdown(total * 1000)}</span><span className="text-px-dim">{s.visit(countdown(visit * 1000))}</span></p>
+    </div>
+  );
+}
+
 /** Ajustes do jogo: tela cheia, sons, música, efeitos e recomeçar. */
 export function Settings({ game, full, onFull, onReset, onTraining, onClose, link, guest }: { link: CastLink; guest: boolean; game: Game; full: boolean; onFull: () => void; onReset: () => void; /** Abre o treino da primeira visita de novo. */ onTraining: () => void; onClose: () => void }) {
   const t = useT(IDLE), s = t.settings, { again } = useT(TRAINING);
@@ -44,6 +57,7 @@ export function Settings({ game, full, onFull, onReset, onTraining, onClose, lin
         <div className="flex flex-col gap-5">
           {/* a janela fecha antes: com ela aberta, o jogo em tela cheia ficaria travado atrás */}
           {import.meta.env.DEV && <TestPanel game={game} />}
+          <Played game={game} />
           <div className="grid gap-4 sm:grid-cols-2">
             <PixelButton onClick={() => { close(); onFull(); }}>{full ? s.leaveFull : s.full}</PixelButton>
             <PixelButton onClick={() => { close(); onTraining(); }}>{again}</PixelButton>

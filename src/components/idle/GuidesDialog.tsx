@@ -19,6 +19,8 @@ import { Board } from "./DrawerTab";
 import { FullDialog } from "./FullDialog";
 import { PixelButton } from "./pixel";
 import { Source } from "./Source";
+import { Tabs, type TeamTab } from "./Tabs";
+import { MENU } from "../../lib/idle/menuText";
 import { Paper } from "./Texture";
 import { NodeSheet, TreeView } from "./TreeDialog";
 
@@ -34,8 +36,8 @@ function planOf(save: Save, h: HeroInfo, slot: number, name: string): Plan | nul
 }
 
 /** As builds: criar, passar adiante por código, colar a de alguém e seguir. A lista ou o mapa da árvore de um lado, a ficha do outro. */
-export function GuidesDialog({ game, save, heroes, signed, onClose }: { game: Game; save: Save; heroes: HeroInfo[]; signed: boolean; onClose: () => void }) {
-  const g = useT(GUIDES), list = save.guides ?? [];
+export function GuidesDialog({ game, save, heroes, signed, free, onGo, onClose }: { game: Game; save: Save; heroes: HeroInfo[]; signed: boolean; /** Pontos de habilidade por gastar. */ free: number; onGo: (to: TeamTab) => void; onClose: () => void }) {
+  const g = useT(GUIDES), m = useT(MENU), list = save.guides ?? [];
   const [at, setAt] = useState<string | null>(null), [draft, setDraft] = useState<Guide | null>(null), [node, setNode] = useState<string | null>(null), [goal, setGoal] = useState<{ node: string } | null>(null);
   const guide = list.find((x) => x.id === at), shown = draft ?? guide, team = shown && heroes.find((h) => h.hero === shown.hero), learned = team ? trainedOf(save, team.id).tree : [];
   const leave = () => { setNode(null); if (draft) setDraft(null); else setAt(null); };
@@ -43,8 +45,8 @@ export function GuidesDialog({ game, save, heroes, signed, onClose }: { game: Ga
   const keep = () => { const plan = draft && cleanPlan(draft); if (!draft || !plan) return; game.tidy((s) => putGuide(s, { ...plan, id: draft.id })); setAt(draft.id); setDraft(null); setNode(null); playSound("loot"); };
   const toggle = (id: string) => { if (!draft || draft.tree.includes(id)) return; const tree = reachNode(draft.tree, id); if (tree) { setDraft({ ...draft, tree }); playSound("loot"); } };
   return (
-    <FullDialog title={g.title} onClose={onClose}
-      bar={shown ? <PixelButton onClick={leave}>{draft ? g.cancel : g.back}</PixelButton> : <p className="text-shadow-pixel">{g.count(list.length, GUIDES_MAX)}</p>}
+    <FullDialog title={m.team} onClose={onClose}
+      bar={<><Tabs at="builds" badge={{ skills: free }} onGo={onGo} />{shown ? <PixelButton onClick={leave}>{draft ? g.cancel : g.back}</PixelButton> : <p className="text-shadow-pixel">{g.count(list.length, GUIDES_MAX)}</p>}</>}
       side={draft ? <Editor draft={draft} node={node} onChange={setDraft} onToggle={toggle} onSave={keep} />
         : guide ? <Sheet key={guide.id} game={game} save={save} guide={guide} signed={signed} inTeam={!!team} learned={learned} node={node} onShow={(id) => { setNode(id); setGoal({ node: id }); }}
             onEdit={() => { setNode(null); setDraft(guide.by ? { ...planOnly(guide), id: newId() } : guide); }} canCopy={!guide.by || list.length < GUIDES_MAX} onGone={() => { setAt(null); setNode(null); }} />

@@ -30,9 +30,9 @@ function useEntryName() {
 const iconOf = (e: Entry, rank: number) => (e.kind === "jewel" ? jewelIcon(e.jewel) : e.kind === "look" ? lookIcon(e.look) : itemIcon(e.def, rankTier(rank).c));
 
 /** O Jornal: todos os itens do jogo, com o que cada um faz e onde achar, e o Bestiário com quem a pessoa já enfrentou. */
-export function NewsDialog({ save, onClose }: { save: Save; onClose: () => void }) {
+export function NewsDialog({ save, start = "items", onClose }: { save: Save; /** Página em que ele abre. */ start?: "items" | "beasts"; onClose: () => void }) {
   const t = useT(IDLE), n = useT(NEWS), nameOf = useEntryName();
-  const [page, setPage] = useState<"items" | "beasts">("items"), [cat, setCat] = useState<NewsCat>("set"), [query, setQuery] = useState(""), [picked, setPicked] = useState<string | null>(null), [beast, setBeast] = useState<string | null>(null);
+  const [page, setPage] = useState<"items" | "beasts">(start), [cat, setCat] = useState<NewsCat>("set"), [query, setQuery] = useState(""), [picked, setPicked] = useState<string | null>(null), [beast, setBeast] = useState<string | null>(null);
   const defs = useMemo(() => defsOf(save), [save]), met = useMemo(() => metOf(save), [save]);
   const q = normalize(query.trim()), list = CATALOG.filter((e) => (q ? normalize(nameOf(e)).includes(q) : e.cat === cat));
   // a loja do Deadlock separa por preço; aqui é pela raridade e, no equipamento, pelo conjunto
@@ -80,16 +80,16 @@ export function NewsDialog({ save, onClose }: { save: Save; onClose: () => void 
 }
 
 /** A folha do jornal onde os itens ficam. */
-const Sheet = ({ children }: { children: ReactNode }) => <Paper quiet seal="#57371c" className="shrink-0 gap-5! max-sm:px-4!">{children}</Paper>;
+export const Sheet = ({ children }: { children: ReactNode }) => <Paper quiet seal="#57371c" className="shrink-0 gap-5! max-sm:px-4!">{children}</Paper>;
 
-function Row({ title, color, note, pairs, children }: { /** Duas colunas largas: são quatro peças por conjunto. */ pairs?: boolean; title: string; color?: string; note?: string; children: ReactNode }) {
+export function Row({ title, color, note, pairs, grid, aside, children }: { /** Outra grade no lugar das fichas. */ grid?: string; /** No canto do título. */ aside?: ReactNode; /** Duas colunas largas: são quatro peças por conjunto. */ pairs?: boolean; title: string; color?: string; note?: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-3">
       <div className="flex flex-col border-b-2 border-px-paper-dim/50 pb-1">
-        <h3 className="flex items-center gap-3 font-pixel-display text-pixel-title">{color && <span aria-hidden className="size-4 shrink-0 ring-2 ring-px-paper-ink" style={{ backgroundColor: color }} />}{title}</h3>
+        <h3 className="flex items-center gap-3 font-pixel-display text-pixel-title">{color && <span aria-hidden className="size-4 shrink-0 ring-2 ring-px-paper-ink" style={{ backgroundColor: color }} />}<span className="min-w-0 flex-1">{title}</span>{aside}</h3>
         {note && <p className="text-pretty text-px-paper-dim">{note}</p>}
       </div>
-      <ul className={`grid gap-3 ${pairs ? "grid-cols-4 sm:grid-cols-2" : "grid-cols-[repeat(auto-fill,minmax(3.75rem,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))]"}`}>{children}</ul>
+      <ul className={grid ?? `grid gap-3 ${pairs ? "grid-cols-4 sm:grid-cols-2" : "grid-cols-[repeat(auto-fill,minmax(3.75rem,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))]"}`}>{children}</ul>
     </section>
   );
 }

@@ -294,7 +294,7 @@ function Fight({ heroes, skins, names, calm, part, doomed = false, onDrop = stil
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const hud = panel ? { wave: idle.wave, scenes: idle.scenes, best: idle.best, souls: idle.souls, waves: idle.waves, level: idle.level.name, lv: idle.sheet.short } : undefined;
+    const hud = panel ? { wave: idle.wave, scenes: idle.scenes, best: idle.best, souls: idle.souls, secs: idle.secs, level: idle.level.name, lv: idle.sheet.short } : undefined;
     const renderer = createRenderer(el, { calm, text: { hud, boss: (kind: string) => bossName(idle, kind), theft: (n: string) => n, skills: idle.skills, exposed: idle.exposed, cut: idle.cut, taunt: idle.taunt, rebirth: idle.rebirth, returned: idle.returned, level: idle.level.up, omen: idle.omen, rares: idle.rares } });
     const sim = createSim(7, heroes.map((h) => ({ ...h, gear: {} })));
     sim.bossAt = 99;
@@ -316,7 +316,7 @@ function Fight({ heroes, skins, names, calm, part, doomed = false, onDrop = stil
           if (!dropped && ticks > 85 && ticks % 4 === 0 && foes.length) foes.reduce((a, u) => (u.x < a.x ? u : a)).hp = 1;
         } else if (sim.phase === "fight" && ++doom >= 40 && doom % 14 === 0 && ours.length) {
           const u = ours.reduce((a, h) => (h.x > a.x ? h : a));
-          Object.assign(u, { dead: true, hp: 0, back: 5 });
+          Object.assign(u, { dead: true, hp: 0, back: 300 });
           sim.events.push({ t: "die", id: u.id });
         }
         tick(sim);

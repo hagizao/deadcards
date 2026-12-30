@@ -3,7 +3,7 @@ import { useLocale, useT } from "../../lib/i18n";
 import type { Game, HeroInfo, View } from "../../lib/idle/game";
 import { drawAstral, drawBeam, drawFrame, drawLeather, onPaper } from "../../lib/idle/furnitureArt";
 import { TOP_LEVEL, levelColor, levelOf, levelShare, pointsAt, xpAt } from "../../lib/idle/level";
-import { heroFace, type HeroSkin } from "../../lib/idle/render";
+import { type HeroSkin } from "../../lib/idle/render";
 import { BUILDS, buildCost, forget, saveBuild, trainedOf, useBuild as applyBuild, type Trained } from "../../lib/idle/save";
 import { playSound } from "../../lib/idle/sound";
 import { guideFor, nextNode, type Guide } from "../../lib/idle/guides";
@@ -11,6 +11,8 @@ import { GUIDES } from "../../lib/idle/guidesText";
 import { IDLE, nodeName } from "../../lib/idle/text";
 import { ARM_COLOR, ARM_KEYS, TREE, barrier, mastery, resetCost, resetPrice, spent, talentsOf, treeNode, treePerks, type Arm, type TreeNode } from "../../lib/idle/tree";
 import { REACH, nodeArt, nodeSize, treeMap, type Look } from "../../lib/idle/treeArt";
+import { HeroSwitch, Tabs, type TeamTab } from "./Tabs";
+import { MENU } from "../../lib/idle/menuText";
 import { PixelButton, Perks, pixelBtn, Soul } from "./pixel";
 import { Restart } from "./Restart";
 import { Paper, Texture } from "./Texture";
@@ -28,8 +30,8 @@ const MAX_ZOOM = 1.5;
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Árvore de habilidades em tela cheia: o mapa para arrastar e aproximar e, ao lado (embaixo no celular), a ficha do que foi escolhido. */
-export function TreeDialog({ game, view, heroes, skins, hero, onHero, onClose }: { game: Game; view: View; heroes: HeroInfo[]; skins: HeroSkin[]; hero: number; onHero: (i: number) => void; onClose: () => void }) {
-  const t = useT(IDLE);
+export function TreeDialog({ game, view, heroes, skins, hero, onHero, onGo, onClose }: { game: Game; view: View; heroes: HeroInfo[]; skins: HeroSkin[]; hero: number; onHero: (i: number) => void; onGo: (to: TeamTab) => void; onClose: () => void }) {
+  const t = useT(IDLE), m = useT(MENU);
   const [el, setEl] = useState<HTMLDialogElement | null>(null), box = useStageBox();
   useEffect(() => { el?.showModal(); }, [el]);
   const [picked, setPicked] = useState<string | null>(null), [goal, setGoal] = useState<{ arm: Arm } | { node: string } | null>(null);
@@ -39,23 +41,12 @@ export function TreeDialog({ game, view, heroes, skins, hero, onHero, onClose }:
   const learn = () => { if (node && !why && !recruit) { game.teach(info.id, node.id); playSound("loot"); } };
   return (
     <dialog ref={setEl} onClose={onClose} aria-label={t.tree.title} data-loose={box && ""} style={box} className={`m-0 hidden size-full max-h-none max-w-none flex-col bg-px-ink p-0 font-pixel text-pixel text-dl-text pixel-tan backdrop:bg-black/70 open:flex ${box ? "pixel-panel overflow-hidden" : ""}`}>
-      <header className="relative isolate z-10 flex flex-wrap items-center gap-x-6 gap-y-3 px-3 pt-3 pb-7 sm:px-4">
+      <header className="relative isolate z-10 flex flex-wrap items-center gap-x-5 gap-y-3 px-3 pt-3 pb-7 sm:px-4">
         <Texture draw={beam} />
-        <h2 className="font-pixel-display text-pixel-title text-px-gold text-shadow-pixel max-sm:sr-only">{t.tree.title}</h2>
-        <div className="flex min-w-0 flex-1 gap-3" role="group" aria-label={t.team}>
-          {heroes.map((h, i) => {
-            const own = trainedOf(view.save, h.id), l = levelOf(own.xp), left = pointsAt(l) - spent(own.tree), on = i === hero;
-            return (
-              <button key={i} type="button" aria-pressed={on} aria-label={`${h.name}, ${t.level.name(l)}, ${t.tree.free(left)}`} onClick={() => { onHero(i); }}
-                className={`relative flex min-h-11 min-w-0 cursor-pointer items-center gap-3 pixel-slot transition-[filter] hover:brightness-130 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 ${left > 0 ? "pr-7" : "pr-3"} ${on ? "bg-px-face" : ""}`} style={{ "--px-edge": on ? "var(--color-px-gold)" : undefined } as React.CSSProperties}>
-                <img src={heroFace(skins[i])} alt="" className="h-12 w-10.5 shrink-0 pixelated" style={{ backgroundColor: `color-mix(in oklab, ${skins[i].ring} 55%, var(--color-px-well))` }} />
-                <span className="flex min-w-0 flex-col text-left"><span className="truncate max-md:sr-only">{h.name}</span><span style={{ color: levelColor(l) }}><span className="max-md:hidden">{t.level.name(l)}</span><span aria-hidden className="md:hidden">{l}</span></span></span>
-                {left > 0 && <span aria-hidden className="absolute -top-2 -right-2 min-w-6 bg-px-gold px-1 text-center text-px-ink">{left}</span>}
-              </button>
-            );
-          })}
-        </div>
-        <PixelButton onClick={() => el?.close()}>{t.close}</PixelButton>
+        <h2 className="font-pixel-display text-pixel-title text-px-gold text-shadow-pixel max-sm:flex-1">{m.team}</h2>
+        <Tabs at="skills" badge={{ skills: heroes.reduce((n, h) => { const own = trainedOf(view.save, h.id); return n + (h.id.startsWith("recruit-") ? 0 : pointsAt(levelOf(own.xp)) - spent(own.tree)); }, 0) }} onGo={onGo} />
+        <HeroSwitch heroes={heroes} skins={skins} save={view.save} hero={hero} onHero={onHero} />
+        <PixelButton className="ml-auto max-sm:order-first" onClick={() => el?.close()}>{t.close}</PixelButton>
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">

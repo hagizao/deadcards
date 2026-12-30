@@ -17,6 +17,7 @@ import { IDLE } from "../../lib/idle/text";
 import { nameOnPaper, rankTier } from "../../lib/idle/view";
 import { JewelEffect } from "./Jewel";
 import { ItemBonus, ItemIcon, ItemName, LegendTag, LookPerks, PixelButton, Shard, Soul } from "./pixel";
+import { Tabs, type ShopTab } from "./Tabs";
 import { GRAIN, Paper, Texture } from "./Texture";
 import { countdown, useNow } from "./useNow";
 import { usePixelScene, type SceneBox } from "./usePixelScene";
@@ -28,7 +29,7 @@ const cabinet = (g: CanvasRenderingContext2D, box: SceneBox) => drawCabinet(g, b
 type Mood = "hello" | "buy" | "poor" | "rare" | "gone";
 
 /** A loja do Mercador em tela cheia: o carrinho com ele falando, as ofertas do dia no armário e a ficha da escolhida. Abre também com o time lutando. */
-export function ShopDialog({ game, view, onClose }: { game: Game; view: View; onClose: () => void }) {
+export function ShopDialog({ game, view, forge, onGo, onClose }: { game: Game; view: View; /** Peças que já dá para forjar. */ forge: number; onGo: (to: ShopTab) => void; onClose: () => void }) {
   const t = useT(IDLE), locale = useLocale(), now = useNow(), day = dayOf(now);
   const [el, setEl] = useState<HTMLDialogElement | null>(null), box = useStageBox();
   useEffect(() => { el?.showModal(); }, [el]);
@@ -47,9 +48,10 @@ export function ShopDialog({ game, view, onClose }: { game: Game; view: View; on
     <dialog ref={setEl} onClose={onClose} aria-label={t.shop.title} data-loose={box && ""} style={box} className={`m-0 hidden size-full max-h-none max-w-none flex-col bg-px-ink p-0 font-pixel text-pixel text-dl-text pixel-tan backdrop:bg-black/70 open:flex ${box ? "pixel-panel overflow-hidden" : ""}`}>
       <header className="relative isolate z-10 flex flex-wrap items-center gap-x-6 gap-y-2 px-3 pt-3 pb-7 sm:px-4">
         <Texture draw={beam} />
-        <h2 className="font-pixel-display text-pixel-title text-px-gold text-shadow-pixel max-sm:sr-only">{t.shop.title}</h2>
+        <h2 className="font-pixel-display text-pixel-title text-px-gold text-shadow-pixel max-sm:flex-1">{t.shop.title}</h2>
+        <Tabs at="shop" badge={{ forge }} onGo={onGo} />
         <p className="flex items-center gap-2 text-px-soul"><Soul /><span className="sr-only">{t.shop.souls}</span>{save.souls.toLocaleString(locale)}</p>
-        <PixelButton className="ml-auto sm:order-last" onClick={() => el?.close()}>{t.close}</PixelButton>
+        <PixelButton className="ml-auto max-sm:order-first sm:order-last" onClick={() => el?.close()}>{t.close}</PixelButton>
         <p className="text-dl-text max-sm:w-full sm:ml-auto">{t.shop.resets(countdown(nextStock(now) - now))}</p>
       </header>
 
