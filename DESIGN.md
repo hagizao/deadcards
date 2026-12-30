@@ -236,6 +236,11 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-29: Cards Game, Jornal e Bestiário: folha de jornal no armário de madeira, com uma aba por categoria e a ficha no couro ao lado. Inimigo não enfrentado é só uma silhueta.
 - 2026-12-29: Cards Game, Builds: o plano de um herói, montado no próprio mapa da árvore e passado por um código de oito letras. A próxima habilidade ganha uma moldura tracejada dourada.
 - 2026-12-29: Cards Game, menu: Jornal, Builds, ranking, perfil, ajustes e desistir são placas pequenas, três por linha, para a coluna caber na janela. No celular, Jornal e Builds são placas grandes.
+- 2026-12-29: Cards Game, menu: volta a ter só cinco placas grandes (Jornada, Time, Loja, Contratos e Mais). O resto mora em Mais ou numa aba da tela a que pertence. Substitui a coluna de placas pequenas.
+- 2026-12-29: Cards Game, desistir: durante a luta entra uma sexta placa, com bandeira vermelha e listras de aviso. No celular é um botão de largura inteira. Antes ninguém reconhecia o botão.
+- 2026-12-29: Cards Game, Time: um herói por vez, com setas e rostos no topo. Herói à esquerda, inventário em papel no meio e a ficha da peça no couro à direita, como no Jornal. Itens, Habilidades, Formação e Builds são abas da mesma tela.
+- 2026-12-29: Cards Game, Oficina: segundo cenário do Esconderijo, à direita da loja. O time anda até lá. Forja, prensa do Jornal, quadro do Bestiário, planta das Builds, mesa da Formação e espelho do perfil são objetos clicáveis, cada um com sua placa.
+- 2026-12-29: Cards Game, widget: a onda fica no topo da tela.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.

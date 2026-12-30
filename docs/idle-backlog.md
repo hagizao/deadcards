@@ -35,6 +35,15 @@ Pedida e aprovada em 2026-12-29. Uma etapa por vez, nesta ordem.
 - Sala de 10 a 20 pessoas contra um super chefe, ajustado ao número de pessoas. Até 2 do mesmo herói.
 - 10 a 14 pessoas: almas e itens. 15 a 19: mais almas, item raro garantido e Ferro Ixiano. 20: tudo isso e o Estilhaço do Maelstrom, uma vez por semana por pessoa.
 
+## Correções depois do primeiro teste (2026-12-29)
+
+- **Ult só de cura:** sai assim que carrega, fora da fila de um golpe por vez, e a preparação não recomeça entre ondas.
+- **Joias:** caem raramente na luta, de Initiate a Ascendant. Lendária só na Forja. Repetida vira poucas almas e Ferro.
+- **Herói caído:** volta em 20 segundos, mais 2 a cada queda, até 30, com metade da vida. Vencer o chefão traz todos de volta.
+- **Desmanchar iguais:** só o mesmo item na mesma raridade.
+- **Tempo de jogo:** aparece em Ajustes. Conta com o jogo aberto ou lutando em outra aba. Quem já jogava começa com uma estimativa.
+- **Telas:** menu de cinco placas, Desistir à vista na luta, Time com um herói por vez, Oficina no Esconderijo e onda no topo do widget.
+
 ## Para depois
 
 - Packs para os melhores da semana: quando o jogo terminar.
