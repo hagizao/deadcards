@@ -23,8 +23,8 @@ export const CHEST_FULL = CHEST_ITEMS * CHEST_EACH;
 const CHEST_PAY = 0.4;
 /** `min`: minutos de aventura já guardados. `at`: até quando foram contados. `n`: quantas vezes já foi aberto. */
 export type Chest = { min: number; at: number; n: number };
-/** Minutos no baú agora. Ele enche com o time parado ou com o site fechado; lutando, o time não está lá fora. */
-export const chestAt = (c: Chest | undefined, now: number, fighting: boolean) => (c ? Math.min(CHEST_FULL, c.min + (fighting ? 0 : Math.max(0, now - c.at) / 60_000)) : 0);
+/** Minutos no baú. Ele só enche com o site fechado: `closed` soma o tempo desde a última conta, e com o jogo aberto vale só o que já estava lá. */
+export const chestAt = (c: Chest | undefined, now: number, closed = false) => (c ? Math.min(CHEST_FULL, c.min + (closed ? Math.max(0, now - c.at) / 60_000 : 0)) : 0);
 export const chestItems = (minutes: number) => Math.floor(minutes / CHEST_EACH + 1e-6);
 export const chestSouls = (items: number, best: number) => Math.round(items * CHEST_PAY * given(best));
 

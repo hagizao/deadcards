@@ -44,7 +44,7 @@ describe("servidor: quem joga limpo", () => {
           s = tally(s, did, now);
         }
         now += MIN;
-        s = settle(claimAll(s, now), now, true);
+        s = settle(claimAll(s, now), now, false);
         push(1);
       }
       s = growPack(scrap(equipBest(s, team), storedOf(s).map((i) => i.uid)));

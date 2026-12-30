@@ -23,7 +23,7 @@ export function ChestDialog({ game, view, onClose }: { game: Game; view: View; o
   const t = useT(IDLE), c = t.chest, locale = useLocale(), now = useNow();
   const [haul, setHaul] = useState<Haul | null>(null), [bulk, setBulk] = useState(false);
   const count = copies(view.save), left = new Set(storedOf(view.save).map((i) => i.uid));
-  const minutes = chestAt(view.save.chest, now, view.phase !== "dead"), n = chestItems(minutes), full = minutes >= CHEST_FULL, resting = view.phase === "dead";
+  const minutes = chestAt(view.save.chest, now), n = chestItems(minutes), full = minutes >= CHEST_FULL;
   const draw = useCallback((g: CanvasRenderingContext2D, box: SceneBox, time: number, calm: boolean) => { g.clearRect(0, 0, box.w, box.h); drawChest(g, Math.round(box.w / 2), box.h - 6, calm ? 0 : time, { items: haul ? CHEST_ITEMS : n, open: !!haul }); }, [n, haul]);
   const open = () => { const got = game.chest(); if (got) { setHaul(got); playSound("cosmetic"); } };
   return (
@@ -47,7 +47,7 @@ export function ChestDialog({ game, view, onClose }: { game: Game; view: View; o
           </div>
         ) : <>
           <div className="flex w-full max-w-sm flex-col gap-2">
-            <p className="flex justify-between gap-4"><span className={n ? "text-px-gold" : ""}>{c.count(n, CHEST_ITEMS)}</span><span className="text-px-dim">{full ? c.full : resting && view.save.chest ? c.next(countdown((CHEST_EACH - (minutes % CHEST_EACH)) * 60_000)) : ""}</span></p>
+            <p className="flex justify-between gap-4"><span className={n ? "text-px-gold" : ""}>{c.count(n, CHEST_ITEMS)}</span><span className="text-px-dim">{full ? c.full : view.save.chest ? c.next(countdown((CHEST_EACH - (minutes % CHEST_EACH)) * 60_000)) : ""}</span></p>
             <Progress dark value={minutes} of={CHEST_FULL} label={c.title} />
           </div>
           <PixelButton gold className="min-w-56" disabled={!n || view.paused} onClick={open}>{c.open}</PixelButton>

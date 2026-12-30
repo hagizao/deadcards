@@ -5,10 +5,10 @@ import { dayOf } from "./shop";
 
 /** Contagem e pagamento do que goals.ts define. Cada função devolve o save novo, ou o mesmo quando não há o que fazer. */
 
-/** Fecha a conta do baú até agora. Quem nunca lutou ainda não tem baú. */
-export function settle(s: Save, now: number, fighting: boolean): Save {
+/** Fecha a conta do baú até agora. `closed`: o tempo desde a última conta foi com o site fechado. Quem nunca lutou ainda não tem baú. */
+export function settle(s: Save, now: number, closed: boolean): Save {
   if (!s.best) return s;
-  return { ...s, chest: { min: s.chest ? chestAt(s.chest, now, fighting) : 0, at: now, n: s.chest?.n ?? 0 } };
+  return { ...s, chest: { min: s.chest ? chestAt(s.chest, now, closed) : 0, at: now, n: s.chest?.n ?? 0 } };
 }
 
 /** Os contratos de hoje. Virou o dia, o que ficou pronto sem receber é pago sozinho. */
@@ -49,7 +49,7 @@ export function improve(s: Save, uid: number, now: number): Save { const next = 
 export type Haul = { items: Item[]; souls: number };
 /** Abre o baú. O sorteio sai de quantas vezes ele já foi aberto: recarregar a página não troca o que vem. */
 export function openChest(s: Save, now: number): { save: Save; haul: Haul | null } {
-  const at = settle(s, now, false), n = chestItems(at.chest?.min ?? 0);
+  const at = settle(s, now, true), n = chestItems(at.chest?.min ?? 0);
   if (!n || !at.chest) return { save: s, haul: null };
   const { chest } = at, { luck, min } = CRATE[s.crate ?? 0], r: Rng = { s: Math.imul(chest.n + 1, 0x9e3779b1) ^ Math.imul(s.best, 0x85ebca6b) };
   // itens de quem foi longe, mas sem alcançar a melhor luta da pessoa

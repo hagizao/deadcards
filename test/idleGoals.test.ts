@@ -13,12 +13,12 @@ const SET = "rats";
 
 describe("Baú de Aventura", () => {
   const ready: Save = { ...newSave(), best: 40, chest: { min: 0, at: NOON, n: 0 } };
-  it("enche com o time parado, para em 10 itens e não anda durante a luta", () => {
-    expect(settle(ready, NOON + 60 * MIN, false).chest?.min).toBe(60);
-    expect(settle(ready, NOON + 60 * MIN, true).chest).toEqual({ min: 0, at: NOON + 60 * MIN, n: 0 });
-    expect(settle(ready, NOON + 9 * DAY, false).chest?.min).toBe(CHEST_FULL);
-    expect(settle(ready, NOON - DAY, false).chest?.min).toBe(0);
-    expect(settle(newSave(), NOON, false).chest).toBeUndefined();
+  it("só enche com o site fechado e para em 10 itens", () => {
+    expect(settle(ready, NOON + 60 * MIN, true).chest?.min).toBe(60);
+    expect(settle(ready, NOON + 60 * MIN, false).chest).toEqual({ min: 0, at: NOON + 60 * MIN, n: 0 });
+    expect(settle(ready, NOON + 9 * DAY, true).chest?.min).toBe(CHEST_FULL);
+    expect(settle(ready, NOON - DAY, true).chest?.min).toBe(0);
+    expect(settle(newSave(), NOON, true).chest).toBeUndefined();
   });
   it("entrega o que juntou, guarda a sobra e não dá nada duas vezes", () => {
     const now = NOON + (CHEST_EACH * 2 + 10) * MIN, { save, haul } = openChest(ready, now);
@@ -35,7 +35,7 @@ describe("Baú de Aventura", () => {
     expect(haul?.items).toHaveLength(CHEST_ITEMS);
     expect(unfair(ready, save, 0.2, later)).toBeNull();
     // o navegador grava o baú já somado antes de abrir: também tem que passar
-    const left = judge(settle(ready, later, false), save, 0.05, later) as Purse;
+    const left = judge(settle(ready, later, true), save, 0.05, later) as Purse;
     expect(left.chest).toBe(0);
     const twice = openChest({ ...save, chest: { ...save.chest!, min: CHEST_FULL } }, later).save;
     expect(judge(save, twice, 0.5, later, false, { ...left, items: 0 })).toBe("items");

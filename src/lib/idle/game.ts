@@ -97,7 +97,7 @@ export class Game {
     const first = !this.infos.length;
     this.infos = infos;
     // o tempo com o site fechado vai para o baú
-    if (first && infos.length) this.save = today(settle(this.save, Date.now(), false), Date.now());
+    if (first && infos.length) this.save = today(settle(this.save, Date.now(), true), Date.now());
     if (first && infos.length) { if (this.resume()) this.home = false; else this.rest(); }
     this.push();
   }
@@ -114,8 +114,12 @@ export class Game {
   private store(now = false) {
     const whole = Math.floor(this.unsaved);
     if (whole) { this.save = { ...this.save, played: playedOf(this.save) + whole }; this.unsaved -= whole; }
+    // com o jogo aberto o baú não enche: cada gravação zera o relógio dele. Antes de o time chegar, o tempo fechado ainda não foi contado
+    if (this.infos.length && !this.paused) this.save = settle(this.save, Date.now(), false);
     storeSave(this.save); this.onStore?.(this.save, now);
   }
+  /** A página vai fechar: daqui em diante é o baú que trabalha. */
+  shut() { if (this.infos.length && !this.paused) this.store(); }
 
   /** Recarregar a página volta para a última onda vencida, se o time ainda é o mesmo. */
   private resume(): boolean {
@@ -155,7 +159,6 @@ export class Game {
   /** Começa no local escolhido, na caçada da semana ou no infinito, que é sempre da onda 1. */
   start(mode?: Mode) {
     if (this.paused || this.owing || (mode === "endless" && !endlessOpen(this.save))) return;
-    this.save = settle(this.save, Date.now(), false);
     this.enlist();
     this.home = false;
     this.sim = createSim(seed(), this.builds(), { place: mode === "hunt" ? huntPlace(Date.now()) : mode === "endless" ? ENDLESS : startPlace(this.save), ...(mode === "hunt" && { cap: Math.max(1, this.save.best) }) }, this.save.formation);
@@ -224,7 +227,7 @@ export class Game {
 
   /** Troca o progresso inteiro pelo que veio da conta e volta para o Esconderijo. */
   adopt(save: Save) {
-    this.save = save = today(settle(save, Date.now(), false), Date.now());
+    this.save = save = today(settle(save, Date.now(), true), Date.now());
     this.paused = false;
     this.away = null;
     storeSave(save);
@@ -260,7 +263,7 @@ export class Game {
   /** Abre o baú e devolve o que veio, para mostrar. */
   chest(): Haul | null {
     if (this.paused) return null;
-    const { save, haul } = openChest(settle(this.save, Date.now(), !this.over()), Date.now());
+    const { save, haul } = openChest(settle(this.save, Date.now(), false), Date.now());
     if (haul) { this.save = save; this.store(true); this.push(); }
     return haul;
   }
@@ -428,7 +431,7 @@ export class Game {
     const reached = endless && wave ? endlessScore(wave) : score;
     if (reached > 0 && !this.over() && (s.week?.id !== week || reached > s.week.best)) s = { ...s, week: { id: week, best: reached } };
     this.run.bossDown = beaten;
-    if (events.some((e) => e.t === "clear" || e.t === "wipe" || e.t === "cleared")) s = settle(s, Date.now(), true);
+    if (events.some((e) => e.t === "clear" || e.t === "wipe" || e.t === "cleared")) s = settle(s, Date.now(), false);
     // o time voltou: as trocas que a pessoa deixou preparadas acontecem agora
     if ((s.plan || s.outfit) && (events.some((e) => e.t === "wipe") || this.run.won)) { const { save, done } = applyPlan(s); s = save; if (done) this.run.swapped = done; }
     this.save = meet(s, this.sim.units);
