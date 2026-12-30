@@ -234,7 +234,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
           }
           if (sa) sa.swing = 0.2;
           if (a.side === "enemy") {
-            const foe = foeArt(a.kind, a.tier), big = a.boss || a.tier === 3 || a.kind === "werewolf";
+            const foe = foeArt(a.kind, a.tier), big = a.boss || a.tier === 3 || isRare(a.kind);
             if (e.melee) { claws(fx, spot(b), big); burst(px(b) + 4, top(b) + 6, foe.shot, big ? 7 : 4, 36); }
             else { const t = tipOf(a), to = spot(b); fx.paint(0.07, (q) => { dot(q, t.x - 3, t.y - 2, 5, 5, "#ffffff"); glow(q, Math.round(t.x), Math.round(t.y), 12, foe.shot, 0.8); }); shots.push({ x0: t.x, y0: t.y, x1: to.x, y1: to.y, life: 0.2, max: 0.2, color: foe.shot, kind: "bolt" }); }
             break;
@@ -297,7 +297,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
         case "eat": if (u) burst(px(u), top(u) + 8, "#d3303c", 18, 40); break;
         case "vanish": if (u) for (let i = 0; i < 8; i++) shots.push({ x0: px(u), y0: top(u) + i * 5, x1: px(u) - 60 + Math.random() * 120, y1: 10 + Math.random() * 60, life: 0.7, max: 0.7, color: "#23202c", kind: "crow" }); break;
         case "crows": { const a = find(e.from), b = find(e.to); if (a && b) for (let i = 0; i < 2; i++) shots.push({ x0: px(a), y0: top(a) - 6 + i * 12, x1: px(b), y1: top(b) + i * 6, life: 0.35 + i * 0.1, max: 0.45, color: "#23202c", kind: "crow" }); break; }
-        case "windup": if (u) { const id = u.id, live = () => find(id) ?? u; owner = -id; warn(fx, e.skill, u.charge / 10, () => spot(live()), () => tipOf(live()), u.tier === 3); owner = 0; } break;
+        case "windup": if (u) { const id = u.id, live = () => find(id) ?? u; owner = -id; warn(fx, e.skill, u.charge / 10, () => spot(live()), () => tipOf(live()), u.tier === 3); owner = 0; if (isRare(u.kind)) floats.push({ x: px(u), y: top(u) - 18, text: opts.text.skills[e.skill], color: "#ffcf7a", life: Math.max(1.2, u.charge / 10), big: true, word: true }); } break;
         case "skill": if (u && s) { s.swing = 0.3; release(fx, e.skill, tipOf(u), spot(u), e.to.flatMap((id) => { const h = find(id); return h ? [spot(h)] : []; }), u.tier === 3); } break;
         case "interrupt": if (u) { const id = u.id; paints = paints.filter((p) => p.owner !== -id); floats.push({ x: px(u), y: top(u) - 20, text: opts.text.cut, color: "#ffe14a", life: 0.9, big: true, word: true }); burst(px(u), top(u), "#ffe14a", 10, 60); } break;
         case "burst": if (u) { boom(fx, px(u), ROW_Y[u.row] - 12, 26, "#d8cf5a"); burst(px(u), ROW_Y[u.row] - 12, "#d8fff0", 14, 90); } break;

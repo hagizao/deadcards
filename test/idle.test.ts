@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { RETURN, SEATS, createSim, focus, soothes, vanguard, heroPower, heroUnit, step, type HeroBuild, type Sim, type SimEvent } from "../src/lib/idle/engine";
-import { CAPTAIN, FAMILIES, TIERS, camp, traitsOf } from "../src/lib/idle/foes";
+import { CAPTAIN, FAMILIES, RARES, TIERS, camp, traitsOf } from "../src/lib/idle/foes";
 import { BAR, BEAT, FORM, readTune, SCORE, scoreOf, TUNES } from "../src/lib/idle/music";
 import { RUN_BAR, RUN_BEAT, RUN_FORM, RUN_TUNES } from "../src/lib/idle/runMusic";
 import { parsePrefs } from "../src/lib/idle/prefs";
@@ -353,23 +353,24 @@ describe("jogo idle: inimigos e atributos", () => {
     }
   });
 
-  it("zumbi e lobisomem são raros e não vêm no começo; o zumbi levanta uma vez só", () => {
-    const seen = { zombie: 0, werewolf: 0 }; let total = 0;
+  it("os raros visitam pouco, cada um a partir da onda dele, e o zumbi levanta uma vez só", () => {
+    const seen = new Map<string, number>(); let total = 0;
     for (let seed = 1; seed <= 6; seed++) {
-      const sim = createSim(seed, team()), up = new Map<number, number>();
-      for (let i = 0; i < 60_000 && sim.phase !== "dead"; i++) {
+      const sim = createSim(seed, team(), { place: seed % 4 }), up = new Map<number, number>();
+      for (let i = 0; i < 12_000 && sim.phase !== "dead"; i++) {
+        // ninguém cai, para a conta chegar aos raros que vêm mais adiante
+        for (const u of sim.units) if (u.side === "hero") { u.hp = u.maxHp; u.immortal = 2; }
         step(sim);
         for (const e of sim.events.splice(0)) {
-          if (e.t === "rare") { seen[e.kind]++; expect(sim.wave).toBeGreaterThanOrEqual(e.kind === "zombie" ? 4 : 14); }
+          if (e.t === "rare") { seen.set(e.kind, (seen.get(e.kind) ?? 0) + 1); expect(sim.curve).toBeGreaterThanOrEqual(RARES[e.kind].from); }
           if (e.t === "rise") up.set(e.id, (up.get(e.id) ?? 0) + 1);
         }
       }
-      total += sim.wave;
+      total += sim.entered;
       expect(Math.max(0, ...up.values())).toBeLessThanOrEqual(1);
     }
-    expect(seen.zombie).toBeGreaterThan(0);
-    expect(seen.werewolf).toBeGreaterThan(0);
-    expect((seen.zombie + seen.werewolf) / total).toBeLessThan(0.2);
+    expect(seen.size).toBeGreaterThan(4);
+    expect([...seen.values()].reduce((a, n) => a + n, 0) / total).toBeLessThan(0.2);
   });
 
   const unit = (position: string, change: Partial<typeof stats> = {}) => heroUnit({ id: "a", name: "a", position, stats: { ...stats, ...change }, gear: {} });
@@ -429,7 +430,7 @@ describe("jogo idle: inimigos e atributos", () => {
 
   it("alguns bandos têm curandeiro, a maioria não, e o lobisomem se cura ao morder", () => {
     let packs = 0, medics = 0, mended = 0, bites = 0;
-    for (let seed = 1; seed <= 12; seed++) {
+    for (let seed = 1; seed <= 30; seed++) {
       const sim = createSim(seed, team(), { place: 2 });
       let bitten = 0, seen = -1;
       for (let i = 0; i < 6000 && sim.phase !== "dead"; i++) {

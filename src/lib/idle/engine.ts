@@ -1,6 +1,6 @@
 import type { Stats } from "../types";
 import { DRILL_MAX, LAST_LEGS, LEGEND_N, MEND_HITS, PIANO_HIT, RELIC_N, STACK_MAX, VOLLEY, legendsOf, type PieceKey, activeSet, gearBonus, pick, rand, randInt, relicOf, rollBossLoot, rollItem, type BossRank, type Gear, type Item, type RelicKey, type Rng, type SetKey, depth, type BossKey } from "./items";
-import { type Hunt, BLOWS, BOSS_PLAN, CAPTAIN, FAMILIES, RARES, RETURNS, TIERS, camp, hostOf, isBig, isBlow, isRare, planOf, topTier, traitsOf, type Blow, type FamilyKey, type FoeSkill, type OldSkill, type Tier, type RareKey } from "./foes";
+import { type Hunt, BLOWS, BOSS_PLAN, CAPTAIN, FAMILIES, RARES, RARE_KEYS, RARE_VISIT, RETURNS, TIERS, camp, hostOf, isBig, isBlow, isRare, planOf, topTier, traitsOf, type Blow, type FamilyKey, type FoeSkill, type OldSkill, type Tier, type RareKey } from "./foes";
 import { ACTS_AT, BOSS_EVERY, ENDLESS, LAP, LEG, PARK, PLACES, curveAt, hitAt, luckAt, stageOf, type Place, type SceneKey } from "./places";
 import { addPerks, perksOf, rollCosmetic, skillWorth, type Look, type LookKey, type Perks } from "./cosmetics";
 import { CLOCK, COMBO, JEWEL_WORTH, LOW, REST, jewelsOf, rollJewel, type Jewel, type JewelKey, type What, type When, type Worn } from "./jewels";
@@ -408,14 +408,16 @@ function spawnWave(sim: Sim) {
       if (n === mob.length && sim.curve >= MEDIC.from && rand(sim.rng) < MEDIC.chance && u.skill !== "banner") Object.assign(u, { medic: true, skill: "patch", hunt: undefined, melee: false, range: Math.max(u.range, MEDIC.range), atk: u.atk * MEDIC.atk });
     } });
   }
-  for (const kind of ["werewolf", "zombie"] as const) {
-    const r = RARES[kind];
-    if (sim.curve < r.from || rand(sim.rng) >= r.chance) continue;
+  const guests = RARE_KEYS.filter((k) => sim.curve >= RARES[k].from);
+  if (guests.length && rand(sim.rng) < RARE_VISIT.chance) {
+    const kind = pick(sim.rng, guests), r = RARES[kind];
     const u = addFoe(sim, kind, { ...r, hp: r.hp * TIERS[2].hp, atk: r.atk * TIERS[2].atk }, 2, PACK_GAP);
-    if (kind === "werewolf") u.leech = RARES.werewolf.leech;
+    u.leech = r.leech;
+    u.hunt = r.hunt;
+    u.ability = randInt(sim.rng, ...RARE_VISIT.first);
+    if (r.shield) u.shield = u.maxShield = Math.round(u.maxHp * r.shield);
     place(u, RARE_LINE, 0);
     sim.events.push({ t: "rare", id: u.id, kind });
-    break;
   }
 }
 
@@ -487,7 +489,7 @@ function kill(sim: Sim, u: Unit, swept = false) {
       u.falls--;
       u.wakes = undefined;
       u.hp = Math.round(u.maxHp * RELIC_N.rejuvenator);
-      u.immortal = 10;
+      u.immortal = 30;
       sim.events.push({ t: "revive", id: u.id });
     }
     return;
@@ -1039,7 +1041,7 @@ function enemyTurn(sim: Sim, u: Unit, rage: number) {
     if (plan?.last && u.stage === 2) { if (!u.used) u.hits = moves.length; u.used = true; moves.push(plan.last); }
     u.cast = plan ? moves[u.hits++ % moves.length] : (u.skill as FoeSkill);
     u.charge = u.chargeMax = isBlow(u.cast) ? BLOWS[u.cast].windup : WINDUP[u.cast];
-    u.ability = u.boss ? (u.stage === 2 ? 28 : 45) : randInt(sim.rng, 80, 120);
+    u.ability = u.boss ? (u.stage === 2 ? 28 : 45) : isRare(u.kind) ? randInt(sim.rng, ...RARE_VISIT.again) : randInt(sim.rng, 80, 120);
     sim.events.push({ t: "windup", id: u.id, skill: u.cast, to: [] });
     return;
   }

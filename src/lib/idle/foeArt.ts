@@ -2,6 +2,7 @@ import { mix, type Brush, type Pt } from "./brush";
 import { BOSS_ART } from "./foeBosses";
 import { PATRON_ART } from "./foePatrons";
 import { KIN_ART } from "./foeKin";
+import { RARE_ART } from "./foeRares";
 import type { FamilyKey, RareKey, Tier } from "./foes";
 import type { BossKey } from "./items";
 
@@ -46,7 +47,7 @@ export function eye(b: Brush, x: number, y: number, r: number, c: string, lid = 
 export const bend = (b: Brush, p0: Pt, p1: Pt, p2: Pt, r: number, c: string, edge = false) => { b.limb(p0[0], p0[1], p1[0], p1[1], r, r * 0.85, c, edge); b.limb(p1[0], p1[1], p2[0], p2[1], r * 0.85, r * 0.7, c, edge); };
 export const claw = (b: Brush, x: number, y: number, c: string, dir = -1) => { for (let i = 0; i < 3; i++) b.box(x + dir * (i + 1), y + i - 1, 2, 1, c); };
 
-const OLD_ART: Record<Exclude<FoeKind, keyof typeof BOSS_ART | keyof typeof KIN_ART | keyof typeof PATRON_ART>, Foe> = {
+const OLD_ART: Record<Exclude<FoeKind, keyof typeof BOSS_ART | keyof typeof KIN_ART | keyof typeof RARE_ART | keyof typeof PATRON_ART>, Foe> = {
   // ---------- saco de lixo de braços compridos ----------
   ghoul: {
     tall: 30, wide: 12, muzzle: [-10, -20], zoom: { 2: 1.25, 3: 1.6 }, shot: "#6ff0ff", bits: "#4b5138",
@@ -245,7 +246,7 @@ const OLD_ART: Record<Exclude<FoeKind, keyof typeof BOSS_ART | keyof typeof KIN_
   },
   // ---------- raros ----------
   zombie: {
-    tall: 40, wide: 9, muzzle: [-10, -26], zoom: { 2: 1.1 }, shot: "#8fe07a", bits: "#6f9a6a",
+    tall: 40, wide: 9, muzzle: [-10, -26], zoom: { 2: 1.35 }, shot: "#8fe07a", bits: "#6f9a6a",
     draw: (b, { pose, s, c, walk }) => {
       const skin = "#86a878", suit = "#4a4458", y = Math.round(s * 0.6), lean = pose === "hit" ? -4 : pose === "wind" ? 2 : -1;
       b.limb(3, -15, 5 + walk * 2, -1, 2.2, 1.6, "#2c2838"); b.limb(-1, -15, -3 - walk * 4, -1, 2.2, 1.7, "#3a3448"); b.box(-7 - walk * 4, -2, 6, 2, "#6b4a30"); b.box(2 + walk * 2, -2, 5, 2, skin);
@@ -257,7 +258,7 @@ const OLD_ART: Record<Exclude<FoeKind, keyof typeof BOSS_ART | keyof typeof KIN_
     },
   },
   werewolf: {
-    tall: 46, wide: 14, muzzle: [-14, -30], shot: "#ff6a5c", bits: "#6a5a52",
+    tall: 46, wide: 14, muzzle: [-14, -30], zoom: { 2: 1.25 }, shot: "#ff6a5c", bits: "#6a5a52",
     draw: (b, { pose, f, s, c, walk }) => {
       const fur = "#5e4a42", light = "#8a6e5e", dark = "#382b2c", run = pose === "walk", y = run ? Math.round(Math.abs(c) * -2) : Math.round(s), x = pose === "hit" ? -6 : pose === "wind" ? 4 : 0;
       b.limb(13, -18 + y, 20, -23 + y + Math.round(c * 3), 1.8, 1, fur);
@@ -318,7 +319,7 @@ const OLD_ART: Record<Exclude<FoeKind, keyof typeof BOSS_ART | keyof typeof KIN_
 
 /** Todos os desenhos juntos; montado na primeira vez, porque os outros arquivos usam os traços deste. */
 let all: Record<FoeKind, Foe> | undefined;
-const artMap = () => (all ??= { ...OLD_ART, ...KIN_ART, ...BOSS_ART, ...PATRON_ART });
+const artMap = () => (all ??= { ...OLD_ART, ...KIN_ART, ...RARE_ART, ...BOSS_ART, ...PATRON_ART });
 /** O desenho de cada um. Os Patronos mudam de forma na segunda vida. */
 export const lookOf = (kind: string, reborn: boolean) => (reborn && `${kind}2` in PATRON_ART ? `${kind}2` : kind);
 export const foeZoom = (kind: string, tier: Tier) => artMap()[kind as FoeKind]?.zoom?.[tier] ?? 1;

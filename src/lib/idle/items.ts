@@ -40,9 +40,9 @@ const BOSS_RELIC: Record<BossRank, number> = { captain: 0.3, big: 0.35, visitor:
 /** O número de cada relíquia. A luta e os textos (gearText.ts) leem daqui. */
 export const RELIC_N = {
   /** Vida no começo da onda. */ healingRite: 0.1, /** Dano a mais em quem não é chefão. */ monsterRounds: 0.1, /** Vida a cada 8 ataques. */ restorativeShot: 0.05, /** Força do especial. */ mysticBurst: 0.12,
-  /** Chance. */ luckyShot: 0.26, /** Dano a mais no crítico. */ headhunter: 0.25, /** Dano de cada corvo, em golpes comuns. */ crowFeather: 1.4, /** Décimos entre um piano e outro. */ piano: 120,
+  /** Chance. */ luckyShot: 0.26, /** Dano a mais no crítico. */ headhunter: 0.25, /** Dano de cada corvo, em golpes comuns. */ crowFeather: 1, /** Décimos entre um piano e outro. */ piano: 120,
   /** Vida do alvo por ataque; em chefão, um décimo. */ siphonBullets: 0.04, /** Parte do dano que volta como vida. */ leech: 0.12, /** Dano a menos. */ unstoppable: 0.12,
-  /** Décimos imortal. */ cheatDeath: 60, echoShard: 1, /** Dano a mais por inimigo devorado. */ sacrifice: 0.03, /** Dano a mais por onda. */ goose: 0.015, /** Vida com que o caído volta. */ rejuvenator: 0.7,
+  /** Décimos imortal. */ cheatDeath: 60, echoShard: 1, /** Dano a mais por inimigo devorado. */ sacrifice: 0.03, /** Dano a mais por onda. */ goose: 0.015, /** Vida com que o caído volta. */ rejuvenator: 1,
 } satisfies Record<RelicKey, number>;
 export const PIANO_HIT = 1.2, MEND_HITS = 8;
 /** Até quantas vezes o bônus de dano destas soma numa run: sem isso, quem ia longe não caía mais. */
