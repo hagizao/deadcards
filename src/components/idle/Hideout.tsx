@@ -62,7 +62,7 @@ export function Hideout({ view, skins, heroes, free, full, rank, guest, ready, p
     if (p > 0) {
       const away = Math.round((1 - Math.min(1, ease)) * full), s = posts(full, box.h), at = [spots(full, box.h).team, Math.min(s.team, full - 48), s.team - s.pan], from = Math.min(1, Math.floor(p)), k = ease - from;
       g.save(); g.translate(away, 0); drawWorkshop(g, full, box.h, time, work); g.restore();
-      drawTeam(g, Math.round(at[from] + (at[from + 1] - at[from]) * k), s.floor, time, crew, 0, way);
+      drawTeam(g, Math.round(at[from] + (at[from + 1] - at[from]) * k), s.floor, time, crew, h.team, way);
       g.save(); g.translate(away, 0); drawPlates(g, full, box.h, time, work); g.restore();
     }
     if (!way) setMoving(false);
@@ -95,6 +95,8 @@ export function Hideout({ view, skins, heroes, free, full, rank, guest, ready, p
         {wide && <Place {...place("next")} x={box.w - 4 - pointerW(menu.workshop) / 2} w={pointerW(menu.workshop) + 4} top={at.floor + BASE - 24} bottom={at.floor + BASE + 1} label={menu.toWorkshop} onClick={() => go(1)} />}
       </>}
       {shop && !moving && goal > 0 && <>
+        {/* antes dos outros lugares: onde o time encosta num deles, quem abre é o lugar */}
+        <Place {...(wide ? place("team") : { dot })} x={stop === 2 ? shop.team - pan : Math.min(shop.team, box.w - 48)} w={92} top={shop.floor - 58} bottom={shop.floor + BASE - 2} label={t.home.team} onClick={onTeam} />
         {([["beasts", shop.news, 66, -130, -64], ["builds", shop.table, 62, -122, -57], ["forge", shop.forge, 92, -76, 18], ["news", shop.news, 72, -58, BASE + 1], ["table", shop.table, 68, -44, BASE + 1], ["mirror", shop.mirror, 46, -70, BASE + 1]] as const).map(([key, x, w, top, bottom]) => x - pan > 8 && x - pan < box.w - 8 && (
           <Place key={key} {...place(key)} x={x - pan} w={w} top={shop.floor + top} bottom={shop.floor + bottom} label={names[key]} onClick={() => onPost(key)} />
         ))}
