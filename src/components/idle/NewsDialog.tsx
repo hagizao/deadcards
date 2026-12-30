@@ -14,9 +14,8 @@ import { foeIcon, itemIcon, lookIcon } from "../../lib/idle/sprites";
 import { LEGEND, nameOnPaper, rankTier, slotFrame } from "../../lib/idle/view";
 import { RARITY_KEYS } from "../../lib/rarityBands";
 import { FullDialog } from "./FullDialog";
-import { Effect, ItemEffects } from "./Effect";
-import { JewelEffect } from "./Jewel";
-import { ItemBonus, LookPerks, PixelButton } from "./pixel";
+import { ItemEffects, JewelEffect, LookEffect, Rich } from "./Effect";
+import { ItemBonus, PixelButton } from "./pixel";
 import { Source } from "./Source";
 import { Paper } from "./Texture";
 
@@ -59,7 +58,7 @@ export function NewsDialog({ save, start = "items", onClose }: { save: Save; /**
           </div>
           <Sheet>
             {rows.map(({ title, items, color, set }) => items.length > 0 && (
-              <Row key={title} title={title} color={color} pairs={!!set} note={set && t.setBonus[set]}>
+              <Row key={title} title={title} color={color} pairs={!!set}>
                 {items.map((e) => { const mine = owns(save, defs, e); return <Tile key={e.id} tall={!!set} name={nameOf(e)} note={mine ? n.have : n.lack} icon={iconOf(e)} color={rankTier(rankOf(e)).c} on={picked === e.id} mark={mine} onClick={() => setPicked(e.id)} />; })}
               </Row>
             ))}
@@ -83,13 +82,11 @@ export function NewsDialog({ save, start = "items", onClose }: { save: Save; /**
 /** A folha do jornal onde os itens ficam. */
 export const Sheet = ({ children }: { children: ReactNode }) => <Paper quiet seal="#57371c" className="shrink-0 gap-5! max-sm:px-4!">{children}</Paper>;
 
-export function Row({ title, color, note, pairs, grid, aside, children }: { /** Outra grade no lugar das fichas. */ grid?: string; /** No canto do título. */ aside?: ReactNode; /** Quatro colunas: uma por vaga do conjunto. */ pairs?: boolean; title: string; color?: string; note?: string; children: ReactNode }) {
-  const t = useT(IDLE);
+export function Row({ title, color, pairs, grid, aside, children }: { /** Outra grade no lugar das fichas. */ grid?: string; /** No canto do título. */ aside?: ReactNode; /** Quatro colunas: uma por vaga do conjunto. */ pairs?: boolean; title: string; color?: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-3">
       <div className="flex flex-col border-b-2 border-px-paper-dim/50 pb-1">
         <h3 className="flex items-center gap-3 font-pixel-display text-pixel-title">{color && <span aria-hidden className="size-4 shrink-0 ring-2 ring-px-paper-ink" style={{ backgroundColor: color }} />}<span className="min-w-0 flex-1">{title}</span>{aside}</h3>
-        {note && <Effect title={t.effect.set(title)} text={note} />}
       </div>
       <ul className={grid ?? `grid gap-3 ${pairs ? "grid-cols-4" : "grid-cols-[repeat(auto-fill,minmax(3.75rem,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))]"}`}>{children}</ul>
     </section>
@@ -127,7 +124,7 @@ function EntrySheet({ entry: e, save, mine, name }: { entry: Entry; save: Save; 
         </div>
       </div>
       {item && <p className="flex flex-wrap gap-x-4 font-pixel-display text-pixel-title text-px-apple-dark"><ItemBonus item={item} /></p>}
-      {item ? <ItemEffects item={item} /> : <p className="text-pretty">{e.kind === "jewel" ? <JewelEffect jewel={e.jewel} /> : e.kind === "look" && <LookPerks look={e.look} />}</p>}
+      {item ? <ItemEffects item={item} /> : e.kind === "jewel" ? <JewelEffect jewel={e.jewel} /> : e.kind === "look" && <LookEffect look={e.look} />}
       {item && <p className="text-pretty text-px-paper-dim">{n.numbers(t.spot(place + 1, Math.max(1, wave)))}</p>}
       <p className="text-pretty"><span className="text-px-apple-dark">{n.where}:</span> <Source entry={e} /></p>
       <p className={mine ? "text-emerald-900" : "text-px-paper-dim"}>{mine ? n.have : n.lack}</p>
@@ -153,7 +150,7 @@ function BeastSheet({ beast: b, known, score }: { beast: Beast; known: boolean; 
           <p className="text-px-paper-dim">{known ? (b.group === "family" ? n.tiers[b.tier] : n.groups[b.group]) : n.unmet}</p>
         </div>
       </div>
-      {known && <p className="text-pretty">{n.lore[b.kind as keyof typeof n.lore]}</p>}
+      {known && <p className="text-pretty"><Rich paper>{n.lore[b.kind as keyof typeof n.lore]}</Rich></p>}
       <dl className="flex flex-col gap-1">
         {known && <>
           {f.hp > 0 && <Fact name={n.life}>{short(f.hp)}</Fact>}
@@ -164,7 +161,7 @@ function BeastSheet({ beast: b, known, score }: { beast: Beast; known: boolean; 
         </>}
         {lives}
       </dl>
-      {known && (f.hunt || f.heals) && <p className="text-pretty text-px-apple-dark">{f.hunt && n.hunts[f.hunt]} {f.heals && n.heals}</p>}
+      {known && (f.hunt || f.heals) && <p className="text-pretty text-px-apple-dark"><Rich paper>{[f.hunt && n.hunts[f.hunt], f.heals && n.heals].filter(Boolean).join(" ")}</Rich></p>}
       {known && <p className="text-pretty text-px-paper-dim">{f.hp ? n.numbers(t.spot(place + 1, Math.max(1, wave))) : n.bossHit}</p>}
     </Paper>
   );

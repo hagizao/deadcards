@@ -1,18 +1,21 @@
 import { LEGEND_N, PIANO_HIT, RELIC_N, STACK_MAX, type PieceKey, type RelicKey, type SetKey, type Slot } from "./items";
+import { GIFT_N, type Gift } from "./powers";
 
 /** Textos do equipamento e das relíquias, nas três línguas. Entram em `IDLE` por text.ts. O que fica entre asteriscos sai em destaque (`Rich`, em Effect.tsx). */
 type Names = readonly [string, string, string, string, string, string];
 export type GearText = {
-  slots: Record<Slot, string>; sets: Record<SetKey, string>; setBonus: Record<SetKey, string>;
+  slots: Record<Slot, string>; sets: Record<SetKey, string>; /** Habilidades com regra própria na luta. */ gifts: Record<Gift, string>;
   /** Um nome por raridade, de Initiate a lendário. */ pieces: Record<SetKey, Record<Exclude<Slot, "relic">, Names>>;
-  /** Os nomes do Deadlock ficam em inglês nas três línguas. */ relics: Record<RelicKey, string>; relicText: Record<RelicKey, string>; legendText: Record<PieceKey, string>;
+  /** Os nomes do Deadlock ficam em inglês nas três línguas. */ relics: Record<RelicKey, string>; /** Só as que têm regra própria; o texto das outras sai de effects.ts. */ relicText: Record<keyof typeof RELIC_N, string>; legendText: Record<PieceKey, string>;
   /** Dentro do jogo a raridade máxima se chama lendário; as cartas do site continuam com Eternus. */ tier: (r: { key: string; name: string }) => string;
-  /** O título da caixa de efeito. */ effect: { relic: string; legend: string; set: (name: string) => string };
+  /** O título da caixa de efeito. */ effect: { relic: string; legend: string; piece: string };
 };
 
 const RELIC_NAMES = {
   healingRite: "Healing Rite", monsterRounds: "Monster Rounds", restorativeShot: "Restorative Shot", mysticBurst: "Mystic Burst", luckyShot: "Lucky Shot", headhunter: "Headhunter", piano: "Mystical Piano", siphonBullets: "Siphon Bullets", leech: "Leech", unstoppable: "Unstoppable",
   cheatDeath: "Cheat Death", echoShard: "Echo Shard", sacrifice: "Cultist Sacrifice", goose: "Golden Goose Egg", rejuvenator: "Rejuvenator",
+  extraRegen: "Extra Regen", highVelocity: "High-Velocity Rounds", rustedBarrel: "Rusted Barrel", spiritStrike: "Spirit Strike", guardianWard: "Guardian Ward", rebuttal: "Rebuttal", fleetfoot: "Fleetfoot", coldFront: "Cold Front", suppressor: "Suppressor",
+  toxicBullets: "Toxic Bullets", healingTempo: "Healing Tempo", veilWalker: "Veil Walker", knockdown: "Knockdown", etherealShift: "Ethereal Shift", inhibitor: "Inhibitor", vampiricBurst: "Vampiric Burst", berserker: "Berserker", curse: "Curse", vortexWeb: "Vortex Web",
 };
 const pct = (lang: string, n: number) => n.toLocaleString(lang, { style: "percent", maximumFractionDigits: 1 });
 const PT = (n: number) => pct("pt-BR", n), EN = (n: number) => pct("en", n), ES = (n: number) => pct("es", n);
@@ -22,7 +25,7 @@ export const GEAR_TEXT: Record<"pt" | "en" | "es", GearText> = {
   pt: {
     slots: { weapon: "Arma", head: "Cabeça", chest: "Peito", boots: "Botas", relic: "Relíquia" },
     sets: { baxter: "Sociedade Baxter", rats: "Ratos de Túnel", coven: "Coven Municipal" },
-    setBonus: { baxter: "Todo *6º ataque* acerta o olho: *crítico garantido*.", rats: "Segura *25% do dano* que os outros heróis levam.", coven: "Abates enchem uma urna; cheia, ela *cura o time*." },
+    gifts: { eye: "Todo *6º ataque* acerta o olho: *crítico garantido*.", cover: `Segura *${PT(GIFT_N.cover)} do dano* que os outros heróis levam.`, urn: `Abates enchem uma urna; cheia, ela *cura o time em ${PT(GIFT_N.urn)} da vida*.` },
     pieces: {
       baxter: { weapon: ["Estilingue", "Arco Curto", "Arco de Caça", "Besta", "Arco Composto", "Arco da Primeira Caçada"], head: ["Boina", "Quepe da Ordem", "Chapéu de Caçador", "Cartola", "Elmo de Cavaleiro", "Olho do Caçador"], chest: ["Colete de Lã", "Jaqueta de Couro", "Casaco da Ordem", "Sobretudo", "Peitoral de Aço", "Manto do Grão-Mestre"], boots: ["Sapatos Gastos", "Polainas", "Botas de Trilha", "Botas de Montaria", "Grevas", "Botas do Rastro Eterno"] },
       rats: { weapon: ["Pá Enferrujada", "Chave Inglesa", "Picareta", "Marreta", "Britadeira", "Quebra-Túnel"], head: ["Gorro", "Bandana", "Capacete com Lanterna", "Óculos de Maquinista", "Escafandro", "Lanterna do Fundo do Poço"], chest: ["Macacão", "Colete de Bolsos", "Casaco de Contrabando", "Colete Blindado", "Armadura de Sucata", "Couraça de Trilho"], boots: ["Chinelos", "Botinas", "Botas de Esgoto", "Botas de Ferro", "Botas a Vapor", "Botas do Último Trem"] },
@@ -43,12 +46,12 @@ export const GEAR_TEXT: Record<"pt" | "en" | "es", GearText> = {
       "baxter:chest": `Começa cada onda com um *escudo de ${PT(L["baxter:chest"])} da vida*.`, "rats:chest": `Quem bate no herói *leva de volta ${PT(L["rats:chest"])}* do dano dele.`, "coven:chest": `Com menos de 35% da vida, leva *${PT(L["coven:chest"])} menos dano*.`,
       "baxter:boots": `Cada esquiva devolve *${PT(L["baxter:boots"])} da ult*.`, "rats:boots": "Se cair, volta para a luta na *metade do tempo*.", "coven:boots": `Cada esquiva *cura ${PT(L["coven:boots"])} da vida*.`,
     },
-    tier: (r) => (r.key === "eternus" ? "Lendário" : r.name), effect: { relic: "Efeito", legend: "Poder lendário", set: (n) => `3 peças: ${n}` },
+    tier: (r) => (r.key === "eternus" ? "Lendário" : r.name), effect: { relic: "Efeito da relíquia", legend: "Poder lendário", piece: "Habilidade" },
   },
   en: {
     slots: { weapon: "Weapon", head: "Head", chest: "Chest", boots: "Boots", relic: "Relic" },
     sets: { baxter: "Baxter Society", rats: "Tunnel Rats", coven: "Municipal Coven" },
-    setBonus: { baxter: "Every *6th attack* hits the eye: *guaranteed crit*.", rats: "Takes *25% of the damage* dealt to the other heroes.", coven: "Kills fill an urn; once full, it *heals the team*." },
+    gifts: { eye: "Every *6th attack* hits the eye: *guaranteed crit*.", cover: `Takes *${EN(GIFT_N.cover)} of the damage* dealt to the other heroes.`, urn: `Kills fill an urn; once full, it *heals the team for ${EN(GIFT_N.urn)} of health*.` },
     pieces: {
       baxter: { weapon: ["Slingshot", "Short Bow", "Hunting Bow", "Crossbow", "Compound Bow", "Bow of the First Hunt"], head: ["Flat Cap", "Order Cap", "Hunter's Hat", "Top Hat", "Knight's Helm", "Hunter's Eye"], chest: ["Wool Vest", "Leather Jacket", "Order Coat", "Overcoat", "Steel Breastplate", "Grand Master's Mantle"], boots: ["Worn Shoes", "Spats", "Trail Boots", "Riding Boots", "Greaves", "Boots of the Endless Trail"] },
       rats: { weapon: ["Rusty Shovel", "Wrench", "Pickaxe", "Sledgehammer", "Jackhammer", "Tunnel Breaker"], head: ["Beanie", "Bandana", "Lamp Helmet", "Engineer's Goggles", "Diving Helmet", "Lamp from the Pit"], chest: ["Overalls", "Pocket Vest", "Smuggler's Coat", "Armored Vest", "Scrap Armor", "Rail Cuirass"], boots: ["Flip-Flops", "Work Boots", "Sewer Boots", "Iron Boots", "Steam Boots", "Last Train Boots"] },
@@ -69,12 +72,12 @@ export const GEAR_TEXT: Record<"pt" | "en" | "es", GearText> = {
       "baxter:chest": `Starts each wave with a *shield worth ${EN(L["baxter:chest"])} of health*.`, "rats:chest": `Whoever hits the hero *takes back ${EN(L["rats:chest"])}* of the hero's damage.`, "coven:chest": `Below 35% health, takes *${EN(L["coven:chest"])} less damage*.`,
       "baxter:boots": `Each dodge gives back *${EN(L["baxter:boots"])} of the ult*.`, "rats:boots": "After falling, returns to the fight in *half the time*.", "coven:boots": `Each dodge *heals ${EN(L["coven:boots"])} of health*.`,
     },
-    tier: (r) => (r.key === "eternus" ? "Legendary" : r.name), effect: { relic: "Effect", legend: "Legendary power", set: (n) => `3 pieces: ${n}` },
+    tier: (r) => (r.key === "eternus" ? "Legendary" : r.name), effect: { relic: "Relic effect", legend: "Legendary power", piece: "Ability" },
   },
   es: {
     slots: { weapon: "Arma", head: "Cabeza", chest: "Pecho", boots: "Botas", relic: "Reliquia" },
     sets: { baxter: "Sociedad Baxter", rats: "Ratas de Túnel", coven: "Coven Municipal" },
-    setBonus: { baxter: "Cada *6.º ataque* da en el ojo: *crítico garantizado*.", rats: "Aguanta el *25% del daño* que reciben los otros héroes.", coven: "Las bajas llenan una urna; al llenarse, *cura al equipo*." },
+    gifts: { eye: "Cada *6.º ataque* da en el ojo: *crítico garantizado*.", cover: `Aguanta el *${ES(GIFT_N.cover)} del daño* que reciben los otros héroes.`, urn: `Las bajas llenan una urna; al llenarse, *cura al equipo el ${ES(GIFT_N.urn)} de la vida*.` },
     pieces: {
       baxter: { weapon: ["Tirachinas", "Arco Corto", "Arco de Caza", "Ballesta", "Arco Compuesto", "Arco de la Primera Cacería"], head: ["Boina", "Quepis de la Orden", "Sombrero de Cazador", "Sombrero de Copa", "Yelmo de Caballero", "Ojo del Cazador"], chest: ["Chaleco de Lana", "Chaqueta de Cuero", "Abrigo de la Orden", "Sobretodo", "Peto de Acero", "Manto del Gran Maestre"], boots: ["Zapatos Gastados", "Polainas", "Botas de Sendero", "Botas de Montar", "Grebas", "Botas del Rastro Eterno"] },
       rats: { weapon: ["Pala Oxidada", "Llave Inglesa", "Pico", "Mazo", "Martillo Neumático", "Rompetúneles"], head: ["Gorro", "Bandana", "Casco con Linterna", "Gafas de Maquinista", "Escafandra", "Linterna del Fondo del Pozo"], chest: ["Overol", "Chaleco de Bolsillos", "Abrigo de Contrabando", "Chaleco Blindado", "Armadura de Chatarra", "Coraza de Riel"], boots: ["Chanclas", "Botines", "Botas de Alcantarilla", "Botas de Hierro", "Botas a Vapor", "Botas del Último Tren"] },
@@ -95,6 +98,6 @@ export const GEAR_TEXT: Record<"pt" | "en" | "es", GearText> = {
       "baxter:chest": `Empieza cada oleada con un *escudo del ${ES(L["baxter:chest"])} de la vida*.`, "rats:chest": `Quien golpea al héroe *recibe de vuelta el ${ES(L["rats:chest"])}* del daño de él.`, "coven:chest": `Con menos del 35% de la vida, recibe un *${ES(L["coven:chest"])} menos de daño*.`,
       "baxter:boots": `Cada esquiva devuelve el *${ES(L["baxter:boots"])} de la ulti*.`, "rats:boots": "Si cae, vuelve a la pelea en la *mitad del tiempo*.", "coven:boots": `Cada esquiva *cura el ${ES(L["coven:boots"])} de la vida*.`,
     },
-    tier: (r) => (r.key === "eternus" ? "Legendario" : r.name), effect: { relic: "Efecto", legend: "Poder legendario", set: (n) => `3 piezas: ${n}` },
+    tier: (r) => (r.key === "eternus" ? "Legendario" : r.name), effect: { relic: "Efecto de la reliquia", legend: "Poder legendario", piece: "Habilidad" },
   },
 };

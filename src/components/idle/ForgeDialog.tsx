@@ -15,10 +15,9 @@ import { lookIcon } from "../../lib/idle/sprites";
 import { IDLE } from "../../lib/idle/text";
 import { LEGEND, nameOnPaper, slotFrame } from "../../lib/idle/view";
 import { BulkDialog, Purse } from "./BulkDialog";
-import { ItemEffects, Rich } from "./Effect";
+import { ItemEffects, JewelEffect, LookEffect, Rich } from "./Effect";
 import { Copies, Lock } from "./ItemCell";
-import { JewelEffect } from "./Jewel";
-import { Iron, ItemBonus, ItemIcon, ItemName, LegendTag, LookPerks, PixelButton, Shard } from "./pixel";
+import { Iron, ItemBonus, ItemIcon, ItemName, LegendTag, PixelButton, Shard } from "./pixel";
 import { Paper, Texture } from "./Texture";
 import type { SceneBox } from "./usePixelScene";
 import { FullDialog } from "./FullDialog";
@@ -44,7 +43,7 @@ export function ForgeDialog({ game, view, onGo, onClose }: { game: Game; view: V
   const at = (curve: number) => { const spot = spotOf(scoreAt(curve)); return t.spot(spot.place + 1, spot.wave); };
   const num = (n: number) => n.toLocaleString(locale), odds = (rank: number) => num(SHARD_ODDS[rank]);
   return (
-    <FullDialog title={f.title} onClose={onClose} bar={<Tabs at="forge" onGo={onGo} />} side={<>
+    <FullDialog title={f.title} onClose={onClose} bar={<Tabs shop at="forge" onGo={onGo} />} side={<>
       <div className="text-shadow-pixel"><Purse view={view} /></div>
       <div className="relative isolate h-32 shrink-0"><Texture draw={draw} /></div>
       <div className="flex flex-col gap-3">
@@ -54,8 +53,8 @@ export function ForgeDialog({ game, view, onGo, onClose }: { game: Game; view: V
       </div>
       <div className="flex flex-col gap-2">
         <h3 className="flex items-center gap-3 text-px-gold">{next !== null && <Lock className="h-5 fill-px-gold" />}{f.open(known.size, UNVEILS.length)}</h3>
-        <p className="text-pretty">{next === null ? f.all : f.next(at(next))}</p>
-        {next !== null && <p className="text-pretty text-px-dim">{f.why}</p>}
+        <p className="text-pretty"><Rich>{next === null ? f.all : f.next(at(next))}</Rich></p>
+        {next !== null && <p className="text-pretty text-px-dim"><Rich>{f.why}</Rich></p>}
         {import.meta.env.DEV && <div className="flex border-2 border-dashed border-px-apple-light p-3"><PixelButton pressed={sealed} onClick={() => setSealed(!sealed)}>{f.test}</PixelButton></div>}
       </div>
     </>}>
@@ -111,8 +110,8 @@ export function PieceName({ piece: p }: { piece: Piece }) {
   return p.kind === "gear" ? <ItemName item={asItem(p.def, 1)} /> : <>{p.kind === "jewel" ? t.jewels[p.key] : t.looks[p.key]}</>;
 }
 function PieceText({ piece: p, best }: { piece: Piece; best: number }) {
-  if (p.kind === "jewel") return <p className="text-pretty"><JewelEffect jewel={jewel(p.key)!} /></p>;
-  if (p.kind === "look") return <p className="text-pretty"><LookPerks look={cosmetic(p.key)!} /></p>;
+  if (p.kind === "jewel") return <JewelEffect jewel={jewel(p.key)!} />;
+  if (p.kind === "look") return <LookEffect look={cosmetic(p.key)!} />;
   const item = asItem(p.def, best);
   return <><p className="flex flex-wrap gap-x-4"><ItemBonus item={item} /></p><ItemEffects item={item} /></>;
 }

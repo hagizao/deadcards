@@ -1,6 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { useLocale, useT } from "../../lib/i18n";
-import type { Cosmetic, Perk, Perks as PerkSet } from "../../lib/idle/cosmetics";
 import { short } from "../../lib/idle/render";
 import { rarityRank, itemBonus, relicOf, setOf, slotOf, type Bonus, type Item } from "../../lib/idle/items";
 import { itemIcon } from "../../lib/idle/sprites";
@@ -38,14 +37,6 @@ export function ItemBonus({ item }: { item: Item }) {
   const t = useT(IDLE), locale = useLocale(), bonus = itemBonus(item);
   return <>{(Object.keys(bonus) as (keyof Bonus)[]).map((k) => { const v = bonus[k] ?? 0; return <span key={k}>+{v < 1 ? v.toLocaleString(locale, { style: "percent", maximumFractionDigits: 1 }) : short(v)} {t.stats[k]}</span>; })}</>;
 }
-
-/** O que um conjunto de efeitos faz, com os números dele. */
-export function Perks({ perks }: { perks: PerkSet }) {
-  const t = useT(IDLE), locale = useLocale();
-  return <>{(Object.entries(perks) as [Perk, number][]).map(([k, v]) => t.perks[k]((k === "regen" ? v * 10 : v).toLocaleString(locale, { style: "percent", maximumFractionDigits: 1 }))).join(" ")}</>;
-}
-
-export const LookPerks = ({ look }: { look: Cosmetic }) => <Perks perks={look.perks} />;
 
 /** Ferro Ixiano: um lingote. `big` é o tamanho das fichas. */
 export const Iron = ({ big }: { big?: boolean }) => (

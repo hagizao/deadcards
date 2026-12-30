@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { heroPower } from "../src/lib/idle/engine";
 import { cleanSave, unfair } from "../src/lib/idle/fair";
 import { FORGE, FORGEABLE, UNVEILS, forge, forgeStop, nextUnveil, openPieces, unveilOrder, unveiled } from "../src/lib/idle/forge";
-import { LVL_MAX, gearPrice, itemPower, rarityRank, scrapValue, sellValue, shardChance, smelt, upgradeCost, type Item, settledRelic } from "../src/lib/idle/items";
+import { LVL_MAX, gearPrice, rarityRank, scrapValue, sellValue, shardChance, smelt, upgradeCost, type Item, settledRelic } from "../src/lib/idle/items";
 import { JEWELS, foundPrice } from "../src/lib/idle/jewels";
 import { openChest } from "../src/lib/idle/rewards";
 import { VAULT_MAX, addJewel, addLook, copiesOf, dropJewel, equip, equipBest, jewelSale, newSave, parseSave, repeats, scrap, sell, shelf, smeltAll, stash, storedOf, unequip, upgrade, type Save } from "../src/lib/idle/save";
@@ -70,7 +71,10 @@ describe("inventário", () => {
     expect(equip(s, 1, 5).gear[1].head?.uid).toBe(5);
     const swapped = equip(s, 0, 5); expect(swapped.vault!.map((i) => i.uid)).toContain(8); expect(unequip(s, 0, "head").vault!.map((i) => i.uid)).toContain(8);
     const team = ["Abrams", "Haze", "Kelvin"].map((hero) => ({ id: hero, name: hero, hero, position: "Carry", stats: { MIR: 80, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 } })), best = equipBest(s, team);
-    expect(uids(best)).toEqual(uids(s)); expect(best.gear.map((g) => itemPower(g.head!))).toEqual([8, 2, 5].map((u) => itemPower([...storedOf(s), s.gear[0].head!].find((i) => i.uid === u)!)));
+    expect(uids(best)).toEqual(uids(s)); expect(best.gear.every((g) => g.head)).toBe(true);
+    // o primeiro herói fica com a que mais sobe o poder dele, contada a habilidade da peça
+    const heads = [...storedOf(s), s.gear[0].head!].filter((i) => i.def.endsWith(":head")), at = (head: Item) => heroPower({ ...team[0], gear: { head } });
+    expect(at(best.gear[0].head!)).toBe(Math.max(...heads.map(at)));
     expect(parseSave(JSON.stringify(best)).vault).toEqual(best.vault!.map(settledRelic));
   });
   it("o baú com a mochila cheia guarda no inventário", () => {

@@ -5,6 +5,7 @@ import { FORMATIONS, SEATS as SPOTS, orderOf, type FormationKey } from "../../li
 import { drawMap } from "../../lib/idle/furnitureArt";
 import type { Game, HeroInfo, View } from "../../lib/idle/game";
 import { IDLE } from "../../lib/idle/text";
+import { Rich } from "./Effect";
 import type { Player } from "../../lib/types";
 import { LentBadge } from "./LoanDialog";
 import { FullDialog } from "./FullDialog";
@@ -57,7 +58,7 @@ export function FormationDialog({ free, onGo, onClose, game, view, cards, lent, 
           <PixelButton key={key} pressed={formation.key === key} disabled={!camp} label={t.formations[key]} className="flex-1 px-1! py-1.5" onClick={() => { setHeld(null); game.edit((s) => ({ ...s, formation: { ...s.formation, key } })); }}><Marks shape={key} /></PixelButton>
         ))}
       </div>
-      <Paper quiet seal="#c22a3e"><p className="text-pretty">{camp ? t.formationHint : t.locked}</p>{note}</Paper>
+      <Paper quiet seal="#c22a3e"><p className="text-pretty"><Rich paper>{camp ? t.formationHint : t.locked}</Rich></p>{note}</Paper>
     </>}>
       {/* o mapa fica esticado na mesa; da retaguarda à frente, como no palco, com as três cartas sempre lado a lado para a altura não mudar com a formação */}
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-4 sm:p-6">

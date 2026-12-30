@@ -23,7 +23,7 @@ export function Part({ game, item }: { game: Game; item: Item }) {
 }
 
 /** Ficha de papel de um item: o que ele soma, quantos iguais a pessoa tem e o que dá para fazer com ele. */
-export function ItemSheet({ pin, worn, wearer, item, delta, sameSet, save, camp, note, onLock, onUpgrade, children }: { /** Preenche o espaço, com os botões presos embaixo e só o texto rolando. */ pin?: boolean; /** O que o herói usa hoje no lugar deste. */ worn?: Item; wearer?: string; item: Item; delta?: number; sameSet?: boolean; save: Save; camp: boolean; note?: string; onLock: () => void; /** Sem isso, a ficha não oferece melhorar. */ onUpgrade?: () => void; children: React.ReactNode }) {
+export function ItemSheet({ pin, worn, wearer, item, delta, save, camp, note, onLock, onUpgrade, children }: { /** Preenche o espaço, com os botões presos embaixo e só o texto rolando. */ pin?: boolean; /** O que o herói usa hoje no lugar deste. */ worn?: Item; wearer?: string; item: Item; delta?: number; save: Save; camp: boolean; note?: string; onLock: () => void; /** Sem isso, a ficha não oferece melhorar. */ onUpgrade?: () => void; children: React.ReactNode }) {
   const t = useT(IDLE);
   const locale = useLocale();
   const tier = rarityOf(item.rarity), cost = upgradeCost(item), top = item.lvl >= LVL_MAX;
@@ -42,7 +42,7 @@ export function ItemSheet({ pin, worn, wearer, item, delta, sameSet, save, camp,
         </div>
         <PixelButton className="w-11 shrink-0" pressed={!!item.lock} label={item.lock ? t.tidy.unlock : t.tidy.lock} onClick={onLock}><Lock open={!item.lock} className="h-5 fill-current" /></PixelButton>
       </div>
-      <ItemEffects item={item} noSet={sameSet} />
+      <ItemEffects item={item} />
       {note && <p className="text-pretty text-px-apple-dark">{note}</p>}
       </div>
       <div className={`flex shrink-0 flex-wrap ${pin ? "gap-2 *:px-2!" : "gap-3 max-sm:*:px-2!"}`}>

@@ -12,6 +12,7 @@ import { trainedOf, type Save } from "../../lib/idle/save";
 import { playSound } from "../../lib/idle/sound";
 import { itemIcon } from "../../lib/idle/sprites";
 import { IDLE, nodeName } from "../../lib/idle/text";
+import { Rich } from "./Effect";
 import { barrier, spent, treeNode } from "../../lib/idle/tree";
 import { rankTier } from "../../lib/idle/view";
 import { DEADLOCK_HEROES } from "../../lib/neededHeroes";
@@ -95,7 +96,7 @@ function Start({ game, save, heroes, full, onStart, onAdded }: { game: Game; sav
   };
   return (
     <>
-      <Paper seal="#d9a040" quiet><p className="text-pretty">{g.intro}</p></Paper>
+      <Paper seal="#d9a040" quiet><p className="text-pretty"><Rich paper>{g.intro}</Rich></p></Paper>
       <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); if (!busy) void add(); }}>
         <label htmlFor={id} className="text-px-gold">{g.paste}</label>
         <div className="flex gap-4">
@@ -219,7 +220,7 @@ function Editor({ draft: d, node, onChange, onToggle, onSave }: { draft: Guide; 
           {has ? <PixelButton onClick={() => onChange({ ...d, tree: dropNode(d.tree, picked.id) })}>{g.take}</PixelButton>
             : <>{path ? path.length - d.tree.length > 1 && <p className="text-px-paper-dim">{g.path(path.length - d.tree.length)}</p> : <p className="text-pretty text-px-apple-dark">{barrier(d.tree, picked, POINTS_MAX) === "rival" ? t.tree.blocked.rival : g.blocked}</p>}
               <PixelButton gold disabled={!path} onClick={() => onToggle(picked.id)}>{g.put}</PixelButton></>}
-        </> : <p className="text-pretty">{g.treeHint}</p>}
+        </> : <p className="text-pretty"><Rich paper>{g.treeHint}</Rich></p>}
         <p className="text-px-paper-dim">{g.points(spent(d.tree), POINTS_MAX)}</p>
       </Paper>
       <Field label={g.name}><input value={d.name} maxLength={NAME_MAX} onChange={(e) => onChange({ ...d, name: e.target.value })} className={field} /></Field>

@@ -10,7 +10,7 @@ export type SheetText = { sheet: {
 
 export const SHEET_TEXT: Record<"pt" | "en" | "es", SheetText> = {
   pt: { sheet: {
-    open: (n) => `Ver a ficha de ${n}`, tab: "Ficha e ult", short: (n) => `Nv. ${n}`, attack: "Ataque principal", special: "Ult", body: "Defesa", effects: "Efeitos", noEffects: "Nada ainda. Relíquias, conjuntos, joias, cosméticos e a árvore aparecem aqui.", run: "Nesta run",
+    open: (n) => `Ver a ficha de ${n}`, tab: "Ficha e ult", short: (n) => `Nv. ${n}`, attack: "Ataque principal", special: "Ult", body: "Defesa", effects: "Efeitos", noEffects: "Nada ainda. Peças, relíquias, joias, cosméticos e a árvore aparecem aqui.", run: "Nesta run",
     top: "O maior do time.", share: (n) => `${n}% do maior do time.`,
     dps: "dano por segundo", hit: "Dano por golpe", rate: "Golpes por segundo", crit: "Chance de crítico", critHit: "Dano do crítico", area: "O golpe também fere quem está perto do alvo, com 45% do dano.",
     cooldown: "Recarga", all: "Dano em cada inimigo", one: "Dano no alvo", times: (n) => `${n} golpes`, heal: "Cura em cada aliado", ward: "Escudo em cada aliado", worst: "Escudo em quem está pior", drink: "Cura nele mesmo", stun: "Atordoa por", weak: "Enfraquece por", fury: "Time ataca mais rápido por", finish: "Contra quem está com pouca vida",
@@ -25,7 +25,7 @@ export const SHEET_TEXT: Record<"pt" | "en" | "es", SheetText> = {
     },
   } },
   en: { sheet: {
-    open: (n) => `See ${n}'s sheet`, tab: "Sheet and ult", short: (n) => `Lv. ${n}`, attack: "Main attack", special: "Ult", body: "Defense", effects: "Effects", noEffects: "Nothing yet. Relics, sets, jewels, cosmetics and the tree show up here.", run: "This run",
+    open: (n) => `See ${n}'s sheet`, tab: "Sheet and ult", short: (n) => `Lv. ${n}`, attack: "Main attack", special: "Ult", body: "Defense", effects: "Effects", noEffects: "Nothing yet. Gear, relics, jewels, cosmetics and the tree show up here.", run: "This run",
     top: "The highest in the team.", share: (n) => `${n}% of the highest in the team.`,
     dps: "damage per second", hit: "Damage per hit", rate: "Hits per second", crit: "Crit chance", critHit: "Crit damage", area: "The hit also hurts whoever is near the target, for 45% of the damage.",
     cooldown: "Cooldown", all: "Damage to each enemy", one: "Damage to the target", times: (n) => `${n} hits`, heal: "Healing for each ally", ward: "Shield for each ally", worst: "Shield for the worst off", drink: "Healing for itself", stun: "Stuns for", weak: "Weakens for", fury: "Team attacks faster for", finish: "Against low health targets",
@@ -40,7 +40,7 @@ export const SHEET_TEXT: Record<"pt" | "en" | "es", SheetText> = {
     },
   } },
   es: { sheet: {
-    open: (n) => `Ver la ficha de ${n}`, tab: "Ficha y ulti", short: (n) => `Nv. ${n}`, attack: "Ataque principal", special: "Ulti", body: "Defensa", effects: "Efectos", noEffects: "Nada todavía. Reliquias, conjuntos, joyas, cosméticos y el árbol aparecen aquí.", run: "En esta run",
+    open: (n) => `Ver la ficha de ${n}`, tab: "Ficha y ulti", short: (n) => `Nv. ${n}`, attack: "Ataque principal", special: "Ulti", body: "Defensa", effects: "Efectos", noEffects: "Nada todavía. Piezas, reliquias, joyas, cosméticos y el árbol aparecen aquí.", run: "En esta run",
     top: "El mayor del equipo.", share: (n) => `${n}% del mayor del equipo.`,
     dps: "daño por segundo", hit: "Daño por golpe", rate: "Golpes por segundo", crit: "Probabilidad de crítico", critHit: "Daño del crítico", area: "El golpe también hiere a quien está cerca del objetivo, con el 45% del daño.",
     cooldown: "Recarga", all: "Daño a cada enemigo", one: "Daño al objetivo", times: (n) => `${n} golpes`, heal: "Curación a cada aliado", ward: "Escudo a cada aliado", worst: "Escudo al que está peor", drink: "Curación a sí mismo", stun: "Aturde por", weak: "Debilita por", fury: "El equipo ataca más rápido por", finish: "Contra quien tiene poca vida",

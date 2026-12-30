@@ -11,7 +11,7 @@ import { dayOf, gearOf, jewelPrice, stockOf, type Offer } from "./shop";
 import { FINISHED, PARK, scoreAt, spotOf } from "./places";
 import { barrier, resetCost, treeNode, validTree } from "./tree";
 import { RARITY_KEYS } from "../rarityBands";
-import { IRON, LVL_MAX, RELICS, SELL, SET_KEYS, SLOTS, SMELT, gearPrice, itemPower, rand, rarityRank, relicOf, sellValue, setOf, shardChance, slotOf, smelt, upgradeCost, type Gear, type Item, type SetKey, type Slot, type Smelt, RELIC_RANK, settledRelic } from "./items";
+import { IRON, LVL_MAX, RELICS, SELL, SET_KEYS, SLOTS, SMELT, gearPrice, itemPower, rand, rarityRank, relicOf, sellValue, shardChance, slotOf, smelt, upgradeCost, type Gear, type Item, type Slot, type Smelt, RELIC_RANK, settledRelic } from "./items";
 
 /** Progresso do jogo. Fica sempre neste navegador e, com login, também na conta (sync.ts e src/idle.ts). */
 export const TEAM_SIZE = 3;
@@ -452,8 +452,7 @@ export function upgrade(s: Save, uid: number): Save {
 }
 
 /**
- * Melhor equipamento que cabe: por herói, compara "o mais forte em cada espaço" com cada conjunto de 3 peças fechado
- * (o bônus de conjunto entra na conta do poder) e fica com o que der mais poder. Depois veste, também pelo poder, o chapéu
+ * Melhor equipamento que cabe: por herói, a peça que dá mais poder em cada vaga. Depois veste, também pelo poder, o chapéu
  * que ganhar do equipamento, o rosto, as costas, o colar e o anel.
  */
 export function equipBest(s: Save, heroes: Omit<HeroBuild, "gear" | "look" | "jewels" | "level" | "tree">[]): Save {
@@ -465,18 +464,14 @@ export function equipBest(s: Save, heroes: Omit<HeroBuild, "gear" | "look" | "je
     // a relíquia que a pessoa escolheu fica: o efeito dela não aparece no número de poder
     const kept = s.gear[hero].relic;
     const reserved = new Set(s.gear.flatMap((g, i) => (i > hero && g.relic ? [g.relic.uid, g.relic.def] : [])));
-    const best = (slot: Slot, set?: SetKey) =>
-      pool.filter((i) => slotOf(i) === slot && (!set || setOf(i) === set) && !taken.has(i.def) && (slot !== "relic" || (!reserved.has(i.uid) && !reserved.has(i.def)))).sort((x, y) => itemPower(y) - itemPower(x))[0];
-    const relic = kept ?? best("relic");
-    const options = [undefined, ...SET_KEYS].flatMap((set) => {
-      const full = SLOTS.slice(0, 4).map((k) => [k, best(k, set)] as const);
-      if (!set) return [full];
-      if (full.filter(([, i]) => i).length < 3) return [];
-      // uma das quatro peças pode ser de fora do conjunto
-      return [full.map(([k, i]) => [k, i ?? best(k)] as const), ...full.filter(([, i]) => i).map(([free]) => full.map(([k, i]) => [k, k === free ? best(k) : i ?? best(k)] as const))];
-    });
-    const made = options.map((o): Gear => Object.fromEntries([...o, ["relic", relic] as const].filter(([, i]) => i)));
-    const won = made.reduce((a, g) => (heroPower({ ...b, gear: g }) > heroPower({ ...b, gear: a }) ? g : a));
+    const fits = (slot: Slot) => pool.filter((i) => slotOf(i) === slot && !taken.has(i.def) && (slot !== "relic" || (!reserved.has(i.uid) && !reserved.has(i.def))));
+    // vaga por vaga, a peça que deixa o herói mais forte: a habilidade dela entra na conta
+    const won: Gear = {};
+    for (const slot of SLOTS) {
+      const own = slot === "relic" && kept ? [kept] : fits(slot);
+      let top = -1;
+      for (const i of own) { const p = heroPower({ ...b, gear: { ...won, [slot]: i } }); if (p > top || (p === top && itemPower(i) > itemPower(won[slot]!))) { top = p; won[slot] = i; } }
+    }
     const used = Object.values(won);
     pool = pool.filter((i) => !used.includes(i));
     if (won.relic) taken.add(won.relic.def);

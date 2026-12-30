@@ -245,9 +245,11 @@ export function iconOf(key: string, size: number, draw: (g: CanvasRenderingConte
   return url;
 }
 
+/** Cabeças que sobem muito acima do rosto: o ícone delas é visto de mais longe. */
+const TALL = new Set<string>(["gramophone", "medusa", "cloud", "flames", "midnight"]);
 /** Ícone de um cosmético, vestido num manequim. Peça de cabeça e rosto fica mais perto que a das costas. */
 export function lookIcon(c: Cosmetic): string {
-  const key = `look:${c.key}`, [size, x, y] = c.slot === "back" ? [44, 26, 52] : c.slot === "hat" ? [22, 10, 34] : [22, 9, 28];
+  const key = `look:${c.key}`, [size, x, y] = c.slot === "back" ? [44, 26, 52] : c.slot === "hat" ? (TALL.has(c.key) ? [44, 20, 52] : [22, 10, 34]) : [22, 9, 28];
   let url = iconCache.get(key);
   if (!url) {
     url = bake(key, size, size, x, y, (_, g) => mannequin(new Brush(g, x, y), { [c.slot]: c.key })).img.toDataURL();

@@ -10,6 +10,7 @@ import { endlessOpen, farPlace, startPlace } from "../../lib/idle/save";
 import { drawPostcard, POSTCARD } from "../../lib/idle/postcard";
 import { playSound } from "../../lib/idle/sound";
 import { IDLE } from "../../lib/idle/text";
+import { Rich } from "./Effect";
 import { Arrow } from "./DrawerTab";
 import { Lock } from "./ItemCell";
 import { PixelButton, Shard } from "./pixel";
@@ -29,7 +30,7 @@ export function JourneyDialog({ game, view, note, onStart, onClose }: { /** Avis
   const t = useT(IDLE), m = t.map, camp = view.phase === "dead";
   return (
     <WoodDialog wide title={m.title} aside={<span className="text-px-gold">{t.best}: {spotLabel(view.save.far ?? 0)}</span>} onClose={onClose}>
-      {(!camp || !farPlace(view.save)) && <p className="text-pretty">{camp ? m.intro : m.busy}</p>}
+      {(!camp || !farPlace(view.save)) && <p className="text-pretty"><Rich>{camp ? m.intro : m.busy}</Rich></p>}
       {note}
       <div className="grid gap-4 lg:shrink-0 lg:grow lg:grid-cols-2">
         <Stages game={game} view={view} camp={camp} onStart={onStart} />
@@ -86,13 +87,13 @@ function Extras({ view, camp, onStart }: { view: View; camp: boolean; onStart: (
       title={hunting ? t.bosses[PLACES[place].boss] : e.title} note={hunting ? h.title : best ? e.best(best) : open ? e.none : ""}>
       <ol aria-hidden className="flex justify-center gap-3">{(["hunt", "endless"] as const).map((k) => <li key={k} className={`h-2 w-10 ${k === at ? "bg-px-soul" : "bg-px-rim"}`} />)}</ol>
       {hunting ? <>
-        <p className="text-pretty">{h.text}</p>
+        <p className="text-pretty"><Rich>{h.text}</Rich></p>
         <p className="flex items-center gap-3"><Shard /><span className={mine.won ? "text-px-dim" : "text-px-gold"}>{mine.won ? h.won : `${h.prize}: ${t.ore.shard}`}</span></p>
         <p className="text-pretty text-px-dim">{h.again}{mine.best > 0 && ` ${h.best(mine.best)}.`} {h.ends(left > DAY ? `${Math.floor(left / DAY)}d ${Math.floor((left % DAY) / 3_600_000)}h` : countdown(left))}.</p>
       </> : <>
-        <p className="text-pretty">{e.text}</p>
+        <p className="text-pretty"><Rich>{e.text}</Rich></p>
         <p className="text-px-gold">{t.map.rare(`${rare(luckAt(ENDLESS, 1))} – ${rare(luckAt(ENDLESS, LAP * 2))}`)}</p>
-        <p className="text-pretty text-px-dim">{e.rank}</p>
+        <p className="text-pretty text-px-dim"><Rich>{e.rank}</Rich></p>
       </>}
       <div className="mt-auto flex pt-1">
         {open ? <PixelButton gold className="min-h-14 flex-1 px-6" disabled={!camp} onClick={() => onStart(at)}>{hunting ? h.go : e.go}</PixelButton>

@@ -4,7 +4,7 @@ import { CAPTAIN, FAMILIES, RARES, TIERS, camp, traitsOf } from "../src/lib/idle
 import { BAR, BEAT, FORM, readTune, SCORE, scoreOf, TUNES } from "../src/lib/idle/music";
 import { RUN_BAR, RUN_BEAT, RUN_FORM, RUN_TUNES } from "../src/lib/idle/runMusic";
 import { parsePrefs } from "../src/lib/idle/prefs";
-import { itemPower, upgradeCost, activeSet, rand, rollBossLoot, rollRarity, rarityRank, type Gear, type Item } from "../src/lib/idle/items";
+import { itemPower, upgradeCost, rand, rollBossLoot, rollRarity, rarityRank, type Gear, type Item } from "../src/lib/idle/items";
 import { Game } from "../src/lib/idle/game";
 import { ART_HEROES } from "../src/lib/idle/heroes";
 import { akin, dressed, dyer, paletteOf, redye } from "../src/lib/idle/dye";
@@ -249,11 +249,10 @@ describe("jogo idle: itens", () => {
     const at = (lvl: number) => upgradeCost({ ...item(1, "baxter:weapon", 100), lvl });
     for (let l = 0; l < 40; l++) expect(at(l + 1) / at(l)).toBeCloseTo(1.08, 2);
   });
-  it("3 peças ativam o conjunto e aumentam o poder", () => {
-    const three: Gear = { weapon: item(1, "coven:weapon"), head: item(2, "coven:head"), boots: item(3, "coven:boots") };
-    expect(activeSet(three)).toBe("coven");
-    expect(activeSet({ ...three, boots: item(3, "rats:boots") })).toBeNull();
-    expect(heroPower({ ...team()[0], gear: three })).toBeGreaterThan(heroPower(team()[0]));
+  it("vestir a mesma linha inteira não dá bônus: cada peça vale por si", () => {
+    const power = (gear: Gear) => heroPower({ ...team()[0], gear }), three: Gear = { weapon: item(1, "coven:weapon"), head: item(2, "coven:head"), boots: item(3, "coven:boots") };
+    expect(power(three)).toBeGreaterThan(heroPower(team()[0]));
+    expect(heroUnit({ ...team()[0], gear: three })).not.toHaveProperty("set");
   });
 
   it("chefão solta pelo menos Archon, do conjunto dele", () => {
@@ -772,8 +771,8 @@ describe("jogo idle: níveis", () => {
 describe("jogo idle: joias e loja", () => {
   const NOW = Date.UTC(2026, 11, 28, 12), rich = (souls = 1e9): Save => ({ ...newSave(), souls, best: 40 });
   const team3 = (jewels?: Worn) => ["Abrams", "Haze", "Kelvin"].map((hero, i): HeroBuild => ({ id: hero, name: hero, hero, jewels, gear: {}, position: ["Frontline", "Carry", "Suporte"][i], stats: { MIR: 80, MAC: 80, SUP: 80, MOV: 80, POL: 80, CON: 80 } }));
-  it("31 colares e 31 anéis, cada um com uma habilidade só dele e nome nas três línguas", () => {
-    for (const slot of JEWEL_SLOTS) expect(JEWELS.filter((j) => j.slot === slot)).toHaveLength(31);
+  it("31 colares e 37 anéis, cada um com uma habilidade só dele e nome nas três línguas", () => {
+    for (const slot of JEWEL_SLOTS) expect(JEWELS.filter((j) => j.slot === slot)).toHaveLength(slot === "ring" ? 37 : 31);
     expect(new Set(JEWELS.map((j) => `${j.on}:${j.does.map((d) => d.what).sort().join("+")}`)).size).toBe(JEWELS.length);
     for (const l of ["pt", "en", "es"] as const) expect(new Set(JEWELS.map((j) => IDLE[l].jewels[j.key])).size).toBe(JEWELS.length);
     for (const j of JEWELS) for (const { n } of j.does) expect(n, j.key).toBeGreaterThan(0);

@@ -17,9 +17,9 @@ const run = (gear: Gear, ticks: number, each?: (sim: Sim) => void) => {
 };
 
 describe("uma raridade para cada item", () => {
-  it("toda raridade tem relíquia, e as cinco pedidas são só lendárias", () => {
-    for (let r = 0; r < 6; r++) expect(relicsAt(r).length, `${r}`).toBeGreaterThan(0);
-    expect(relicsAt(5).sort()).toEqual(["cheatDeath", "echoShard", "goose", "rejuvenator", "sacrifice"]);
+  it("toda raridade tem pelo menos cinco relíquias, e as cinco pedidas são só lendárias", () => {
+    for (let r = 0; r < 6; r++) expect(relicsAt(r).length, `${r}`).toBeGreaterThanOrEqual(5);
+    expect(relicsAt(5)).toEqual(expect.arrayContaining(["cheatDeath", "echoShard", "goose", "rejuvenator", "sacrifice"]));
   });
   it("nada cai com relíquia fora da raridade dela", () => {
     const rng = { s: 9 };
@@ -42,7 +42,7 @@ describe("uma raridade para cada item", () => {
     for (const t of Object.values(GEAR_TEXT)) {
       const names = SET_KEYS.flatMap((set) => Object.values(t.pieces[set]).flat()); expect(names).toHaveLength(72); expect(new Set(names).size).toBe(72);
       expect(Object.keys(t.legendText).sort()).toEqual(Object.keys(LEGEND_N).sort());
-      for (const text of [...Object.values(t.legendText), ...Object.values(t.relicText), ...Object.values(t.setBonus)]) { expect(text).not.toMatch(/NaN|undefined/); expect(text.split("*").length % 2, text).toBe(1); expect(text).toContain("*"); }
+      for (const text of [...Object.values(t.legendText), ...Object.values(t.relicText), ...Object.values(t.gifts)]) { expect(text).not.toMatch(/NaN|undefined/); expect(text.split("*").length % 2, text).toBe(1); expect(text).toContain("*"); }
     }
   });
 });

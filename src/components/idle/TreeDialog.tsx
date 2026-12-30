@@ -13,7 +13,8 @@ import { ARM_COLOR, ARM_KEYS, TREE, barrier, mastery, resetCost, resetPrice, spe
 import { REACH, nodeArt, nodeSize, treeMap, type Look } from "../../lib/idle/treeArt";
 import { HeroSwitch, Tabs, type TeamTab } from "./Tabs";
 import { MENU } from "../../lib/idle/menuText";
-import { PixelButton, Perks, pixelBtn, Soul } from "./pixel";
+import { PixelButton, pixelBtn, Soul } from "./pixel";
+import { PerkText, Rich } from "./Effect";
 import { Restart } from "./Restart";
 import { Paper, Texture } from "./Texture";
 import { countdown } from "./useNow";
@@ -68,7 +69,7 @@ export function TreeDialog({ game, view, heroes, skins, hero, onHero, onGo, onCl
             </div>
 
             <Paper seal={node ? ARM_COLOR[node.arm] : "#d9a040"} className="shrink-0">
-              {node ? <NodeSheet node={node} on={why === "owned"} /> : <p className="text-pretty">{t.tree.pick}</p>}
+              {node ? <NodeSheet node={node} on={why === "owned"} /> : <p className="text-pretty"><Rich paper>{t.tree.pick}</Rich></p>}
               {node && why === "owned" && <p className="text-px-paper-dim">{t.tree.learned}</p>}
               {node && why && why !== "owned" && <p className="text-pretty text-px-apple-dark">{why === "points" ? t.tree.missing(node.cost - free) : t.tree.blocked[why]}</p>}
               {node && why !== "owned" && <PixelButton gold disabled={!!why} onClick={learn}>{t.tree.learn(t.tree.points(node.cost))}</PixelButton>}
@@ -80,12 +81,12 @@ export function TreeDialog({ game, view, heroes, skins, hero, onHero, onGo, onCl
               <div className="flex flex-col gap-3 border-t-2 border-px-rim pt-4 max-lg:order-3">
                 <h3 className="text-px-dim">{t.tree.sum}</h3>
                 {talentsOf(tree).length > 0 && <ul className="flex flex-wrap gap-x-4 text-px-gold">{talentsOf(tree).map((k) => <li key={k}>{t.talents[k][0]}</li>)}</ul>}
-                <p className="text-pretty"><Perks perks={treePerks(tree)} /></p>
+                <p className="text-pretty"><PerkText perks={treePerks(tree)} /></p>
               </div>
             )}
             <Builds key={info.id} game={game} card={info.id} own={trainedOf(view.save, info.id)} camp={camp} souls={view.save.souls} paid={view.save.resets ?? 0} />
             <Restart key={`again${info.id}`} game={game} card={info.id} name={info.name} save={view.save} camp={camp} />
-            <p className="mt-auto text-pretty text-px-dim max-lg:order-5">{t.tree.hint}</p>
+            <p className="mt-auto text-pretty text-px-dim max-lg:order-5"><Rich>{t.tree.hint}</Rich></p>
           </>}
           </div>
         </aside>
@@ -205,8 +206,8 @@ export function NodeSheet({ node, on }: { node: TreeNode; on: boolean }) {
           <p className="text-px-paper-dim">{t.arms[node.arm]}, {t.kinds[node.kind].toLowerCase()}</p>
         </div>
       </div>
-      <p className="text-pretty">{talent ? talent[1] : <Perks perks={node.perks} />}</p>
-      {talent?.[2] && <p className="text-pretty text-px-apple-dark">{t.tree.price}: {talent[2]}</p>}
+      <p className="text-pretty">{talent ? <Rich paper>{talent[1]}</Rich> : <PerkText paper perks={node.perks} />}</p>
+      {talent?.[2] && <p className="text-pretty text-px-apple-dark">{t.tree.price}: <Rich paper>{talent[2]}</Rich></p>}
     </>
   );
 }

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useLabel } from "../../lib/cards";
 import { useLocale, useT } from "../../lib/i18n";
-import { cosmetic } from "../../lib/idle/cosmetics";
+import { cosmetic, type Perk } from "../../lib/idle/cosmetics";
 import { AID, lineup, type Unit } from "../../lib/idle/engine";
 import type { Game, View } from "../../lib/idle/game";
 import { levelColor } from "../../lib/idle/level";
@@ -9,11 +9,11 @@ import { short, type HeroSkin } from "../../lib/idle/render";
 import { heroSheet } from "../../lib/idle/sheet";
 import { SPECIAL_TEXT } from "../../lib/idle/specialText";
 import { IDLE } from "../../lib/idle/text";
-import { RELIC_RANK, type SetKey } from "../../lib/idle/items";
+import { itemEffect, jewelText, perkText } from "../../lib/idle/effects";
+import { powersOf } from "../../lib/idle/powers";
 import { Rich } from "./Effect";
 import { FullDialog } from "./FullDialog";
-import { JewelEffect } from "./Jewel";
-import { Perks } from "./pixel";
+import { ItemName } from "./pixel";
 import { legendsOn } from "../../lib/idle/view";
 import { Stand } from "./TeamPanel";
 import { Paper } from "./Texture";
@@ -40,11 +40,13 @@ export function HeroSheet({ game, view, slot, name, skin, level, xp, squad, onCl
   const lines = Math.max(...team.map((h) => h.line)) + 1, tally = view.tally[slot], look = Object.values(view.save.worn?.[slot] ?? {}).map((k) => cosmetic(k ?? "")).filter((c) => !!c);
   const job = u.role in s.jobs ? (u.role as keyof typeof s.jobs) : "Flex", helps = job !== "Carry" && job !== "OffCarry";
   const duty = `${s.jobs[job]({ command: pct(AID.command), shelter: pct(AID.shelter), taunt: sec(AID.taunt / 10), cover: pct(AID.cover) })}${helps ? ` ${s.noStack}` : ""}`;
-  const effects: { name: string; text: ReactNode; legend?: boolean }[] = [
-    ...(u.set ? [{ name: t.effect.set(t.sets[u.set]), text: <Rich>{t.setBonus[u.set]}</Rich> }] : []), ...(u.legends ?? []).map((k) => { const [set, at] = k.split(":") as [SetKey, "head"]; return { name: t.pieces[set][at][5], text: <Rich>{t.legendText[k]}</Rich>, legend: true }; }),
-    ...(u.relic ? [{ name: t.relics[u.relic], text: <Rich>{t.relicText[u.relic]}</Rich>, legend: RELIC_RANK[u.relic] === 5 }] : []),
-    ...(u.talents ?? []).map((k) => ({ name: t.talents[k][0], text: t.talents[k][1] })), ...(u.jewels ?? []).map((j) => ({ name: t.jewels[j.key], text: <JewelEffect jewel={j} />, legend: j.rank === 5 })),
-    ...(Object.keys(perks).length ? [{ name: [...look.map((c) => t.looks[c.key]), ...(u.talents?.length || !look.length ? [t.tree.title] : [])].join(", "), text: <Perks perks={perks} /> }] : []),
+  const gear = Object.values(view.save.gear[slot] ?? {}), given = powersOf(view.save.gear[slot] ?? {}).perks;
+  // o que as peças somam já aparece no nome de cada uma
+  const rest = Object.fromEntries(Object.entries(perks).map(([k, v]) => [k, v - (given[k as Perk] ?? 0)]).filter(([, v]) => (v as number) > 1e-6)) as typeof perks;
+  const effects: { key: string; name: ReactNode; text: string; legend?: boolean }[] = [
+    ...gear.flatMap((i) => { const e = itemEffect(t, locale, i); return e ? [{ key: i.def, name: <ItemName item={{ ...i, lvl: 0 }} />, text: e.text, legend: e.legend }] : []; }),
+    ...(u.talents ?? []).map((k) => ({ key: k, name: t.talents[k][0], text: t.talents[k][1] })), ...(u.jewels ?? []).map((j) => ({ key: j.key, name: t.jewels[j.key], text: jewelText(t, locale, j), legend: j.rank === 5 })),
+    ...(Object.keys(rest).length ? [{ key: "rest", name: [...look.map((c) => t.looks[c.key]), ...(u.talents?.length || !look.length ? [t.tree.title] : [])].join(", "), text: perkText(t, locale, rest) }] : []),
   ];
   // comparado com o time: a barra cheia é o maior dos três
   const sheets = team.map((h) => heroSheet(h, team)), share = (of: (x: ReturnType<typeof heroSheet>) => number, v: number) => v / Math.max(1, ...sheets.map(of));
@@ -57,13 +59,13 @@ export function HeroSheet({ game, view, slot, name, skin, level, xp, squad, onCl
     <FullDialog title={name} rest onClose={onClose} side={<>
       <div className="relative isolate min-h-72 flex-1"><Stand skin={skin} down={u.dead} legends={legendsOn(view.save, slot)} /></div>
       <div className="flex flex-col gap-3 text-shadow-pixel">{who}</div>
-      <p className="bg-px-ink/80 px-4 py-3 text-pretty">{duty}</p>
+      <p className="bg-px-ink/80 px-4 py-3 text-pretty"><Rich>{duty}</Rich></p>
     </>}>
       <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain p-4 sm:p-6">
         <div className="flex flex-col gap-3 lg:hidden">
           <div className="relative isolate h-60"><Stand skin={skin} down={u.dead} legends={legendsOn(view.save, slot)} /></div>
           <div className="flex flex-col gap-2 text-shadow-pixel">{who}</div>
-          <p className="bg-px-ink/80 px-4 py-3 text-pretty">{duty}</p>
+          <p className="bg-px-ink/80 px-4 py-3 text-pretty"><Rich>{duty}</Rich></p>
         </div>
         <div className="grid gap-4 md:grid-cols-2">
           <Page title={s.attack} seal="#c04a34" icon={ICONS.attack} big={num(attack.dps)} what={s.dps} share={share((x) => x.attack.dps, attack.dps)} note={attack.area && s.area}
@@ -77,7 +79,7 @@ export function HeroSheet({ game, view, slot, name, skin, level, xp, squad, onCl
           <h3 className="font-pixel-display text-pixel-title text-px-gold text-shadow-pixel">{s.effects}</h3>
           {!effects.length ? <p className="text-px-dim">{s.noEffects}</p> : (
             <dl className="grid gap-3 md:grid-cols-2">
-              {effects.map((e) => <div key={e.name} className={`flex flex-col gap-1 border-l-4 bg-px-ink/85 px-4 py-3 ${e.legend ? "border-white" : "border-px-gold"}`}><dt className={e.legend ? "text-white" : "text-px-gold"}>{e.name}</dt><dd className="text-pretty">{e.text}</dd></div>)}
+              {effects.map((e) => <div key={e.key} className={`flex flex-col gap-1 border-l-4 bg-px-ink/85 px-4 py-3 ${e.legend ? "border-white" : "border-px-gold"}`}><dt className={e.legend ? "text-white" : "text-px-gold"}>{e.name}</dt><dd className="text-pretty"><Rich>{e.text}</Rich></dd></div>)}
             </dl>
           )}
         </section>
@@ -100,11 +102,11 @@ function Page({ title, seal, icon, big, what, facts, lead, note, share, wide }: 
         <div className="min-w-0 flex-1"><h3>{title}</h3><p className="flex flex-wrap items-baseline gap-x-3"><span className="font-pixel-display text-pixel-hero text-px-apple-dark">{big}</span>{what}</p></div>
       </div>
       {share !== undefined && <div className="flex flex-col gap-1"><span aria-hidden className="block h-2 bg-px-paper-ink/25"><span className="block h-full origin-left" style={{ backgroundColor: seal, transform: `scaleX(${share})` }} /></span><p className="text-px-paper-dim">{share >= 0.999 ? t.sheet.top : t.sheet.share(Math.round(share * 100))}</p></div>}
-      {lead && <p className="text-pretty">{lead}</p>}
+      {lead && <p className="text-pretty"><Rich paper>{lead}</Rich></p>}
       <dl className={`grid gap-x-8 ${wide ? "sm:grid-cols-2" : ""}`}>
         {facts.map(([k, v]) => v !== undefined && v !== 0 && <div key={k} className="flex items-baseline justify-between gap-4 border-b-2 border-dotted border-px-paper-dim/40 py-1"><dt>{k}</dt><dd className="shrink-0 text-right text-px-apple-dark">{v}</dd></div>)}
       </dl>
-      {note && <p className="text-pretty text-px-paper-dim">{note}</p>}
+      {note && <p className="text-pretty text-px-paper-dim"><Rich paper>{note}</Rich></p>}
     </Paper>
   );
 }

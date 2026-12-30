@@ -17,15 +17,17 @@ export const SLOTS = ["weapon", "head", "chest", "boots", "relic"] as const;
 export type Slot = (typeof SLOTS)[number];
 export const SET_KEYS = ["baxter", "rats", "coven"] as const;
 export type SetKey = (typeof SET_KEYS)[number];
-/** Peças do mesmo conjunto que ativam o bônus. */
-export const SET_PIECES = 3;
 /** Um chefão por local, os dois da semana e o Troubadour, que visita qualquer lugar. */
 export const BOSSES = ["midboss", "walker", "gator", "cooke", "dragon", "jersey", "pardoner", "adversary", "lich", "king", "mother", "troubadour"] as const;
 export type BossKey = (typeof BOSSES)[number];
 /** Cada relíquia existe em uma raridade só, de 0 (Initiate) a 5 (lendária). */
 export const RELIC_RANK = {
-  healingRite: 0, monsterRounds: 0, restorativeShot: 1, mysticBurst: 1, luckyShot: 2, headhunter: 2, crowFeather: 2, piano: 3, siphonBullets: 3, leech: 4, unstoppable: 4,
-  cheatDeath: 5, echoShard: 5, sacrifice: 5, goose: 5, rejuvenator: 5,
+  healingRite: 0, monsterRounds: 0, extraRegen: 0, highVelocity: 0, rustedBarrel: 0,
+  restorativeShot: 1, mysticBurst: 1, spiritStrike: 1, guardianWard: 1, rebuttal: 1,
+  luckyShot: 2, headhunter: 2, crowFeather: 2, fleetfoot: 2, coldFront: 2, suppressor: 2,
+  piano: 3, siphonBullets: 3, toxicBullets: 3, healingTempo: 3, veilWalker: 3, knockdown: 3,
+  leech: 4, unstoppable: 4, etherealShift: 4, inhibitor: 4, vampiricBurst: 4, berserker: 4,
+  cheatDeath: 5, echoShard: 5, sacrifice: 5, goose: 5, rejuvenator: 5, curse: 5, vortexWeb: 5,
 } as const;
 export type RelicKey = keyof typeof RELIC_RANK;
 export const RELICS = Object.keys(RELIC_RANK) as RelicKey[];
@@ -37,24 +39,26 @@ export const relicsAt = (rank: number) => RELICS.filter((r) => RELIC_RANK[r] ===
 export type BossRank = "big" | "captain" | "visitor";
 /** Chance de cada um soltar uma relíquia, além da peça de conjunto. */
 const BOSS_RELIC: Record<BossRank, number> = { captain: 0.3, big: 0.35, visitor: 0.6 };
-/** O número de cada relíquia. A luta e os textos (gearText.ts) leem daqui. */
+/** O número de cada relíquia com regra própria; as outras ficam em powers.ts. A luta e os textos (gearText.ts) leem daqui. */
 export const RELIC_N = {
   /** Vida no começo da onda. */ healingRite: 0.1, /** Dano a mais em quem não é chefão. */ monsterRounds: 0.1, /** Vida a cada 8 ataques. */ restorativeShot: 0.05, /** Força do especial. */ mysticBurst: 0.12,
-  /** Chance. */ luckyShot: 0.26, /** Dano a mais no crítico. */ headhunter: 0.25, /** Dano de cada corvo, em golpes comuns. */ crowFeather: 1, /** Décimos entre um piano e outro. */ piano: 120,
+  /** Chance. */ luckyShot: 0.26, /** Dano a mais no crítico. */ headhunter: 0.25, /** Dano de cada corvo, em golpes comuns. */ crowFeather: 0.8, /** Décimos entre um piano e outro. */ piano: 120,
   /** Vida do alvo por ataque; em chefão, um décimo. */ siphonBullets: 0.04, /** Parte do dano que volta como vida. */ leech: 0.12, /** Dano a menos. */ unstoppable: 0.12,
   /** Décimos imortal. */ cheatDeath: 60, echoShard: 1, /** Dano a mais por inimigo devorado. */ sacrifice: 0.03, /** Dano a mais por onda. */ goose: 0.015, /** Vida com que o caído volta. */ rejuvenator: 1,
-} satisfies Record<RelicKey, number>;
+} satisfies Partial<Record<RelicKey, number>>;
 export const PIANO_HIT = 1.2, MEND_HITS = 8;
 /** Até quantas vezes o bônus de dano destas soma numa run: sem isso, quem ia longe não caía mais. */
 export const STACK_MAX: Partial<Record<RelicKey, number>> = { goose: 30, sacrifice: 15 };
 
 /** Peça de conjunto lendária: cada uma tem um poder só dela. */
 export type PieceKey = `${SetKey}:${Exclude<Slot, "relic">}`;
+/** Uma peça e a raridade dela, de 0 a 5. */
+export type PieceId = `${PieceKey}:${number}`;
 export const LEGEND_N = {
-  /** Dano em todos, a cada 4 ataques. */ "baxter:weapon": 0.6, /** Dano a mais por golpe no mesmo alvo, e até quantos. */ "rats:weapon": 0.02, /** Décimos com ritmo maior depois do especial. */ "coven:weapon": 40,
-  /** Dano a mais no crítico. */ "baxter:head": 0.35, /** Décimos de atordoamento de cada bando que chega. */ "rats:head": 15, /** Especial de volta por abate. */ "coven:head": 0.05,
-  /** Escudo no começo da onda. */ "baxter:chest": 0.15, /** Golpe que volta em quem bate. */ "rats:chest": 0.35, /** Dano a menos com pouca vida. */ "coven:chest": 0.3,
-  /** Especial de volta por esquiva. */ "baxter:boots": 0.08, /** Parte da espera depois de cair. */ "rats:boots": 0.5, /** Vida por esquiva. */ "coven:boots": 0.04,
+  /** Dano em todos, a cada 4 ataques. */ "baxter:weapon": 0.8, /** Dano a mais por golpe no mesmo alvo, e até quantos. */ "rats:weapon": 0.02, /** Décimos com ritmo maior depois do especial. */ "coven:weapon": 40,
+  /** Dano a mais no crítico. */ "baxter:head": 0.8, /** Décimos de atordoamento de cada bando que chega. */ "rats:head": 15, /** Especial de volta por abate. */ "coven:head": 0.1,
+  /** Escudo no começo da onda. */ "baxter:chest": 0.3, /** Golpe que volta em quem bate. */ "rats:chest": 0.35, /** Dano a menos com pouca vida. */ "coven:chest": 0.4,
+  /** Especial de volta por esquiva. */ "baxter:boots": 0.15, /** Parte da espera depois de cair. */ "rats:boots": 0.5, /** Vida por esquiva. */ "coven:boots": 0.06,
 } satisfies Record<PieceKey, number>;
 export const VOLLEY = 4, DRILL_MAX = 15, LAST_LEGS = 0.35;
 
@@ -62,7 +66,7 @@ export const VOLLEY = 4, DRILL_MAX = 15, LAST_LEGS = 0.35;
 export type Item = { uid: number; def: string; rarity: RarityKey; wave: number; lvl: number; /** Trancado: nunca é desmanchado. */ lock?: true };
 export type Gear = Partial<Record<Slot, Item>>;
 
-export const slotOf = (item: Item): Slot => (item.def.startsWith("relic:") ? "relic" : (item.def.split(":")[1] as Slot));
+export const slotOf = (item: Pick<Item, "def">): Slot => (item.def.startsWith("relic:") ? "relic" : (item.def.split(":")[1] as Slot));
 export const setOf = (item: Item): SetKey | null => (item.def.startsWith("relic:") || item.def.startsWith("look:") ? null : (item.def.split(":")[0] as SetKey));
 export const relicOf = (item?: Item): RelicKey | null => (item?.def.startsWith("relic:") ? (item.def.slice(6) as RelicKey) : null);
 
@@ -144,11 +148,6 @@ export function gearBonus(gear: Gear): Bonus {
     for (const k of Object.keys(b) as (keyof Bonus)[]) sum[k] += b[k] ?? 0;
   }
   return sum;
-}
-
-/** O conjunto ativo: só um por herói, porque são 4 peças e o bônus pede 3. */
-export function activeSet(gear: Gear): SetKey | null {
-  return SET_KEYS.find((s) => Object.values(gear).filter((i) => i && setOf(i) === s).length >= SET_PIECES) ?? null;
 }
 
 /** Cada melhoria custa 8% a mais que a anterior, em cima de um preço que acompanha a onda do item. */
