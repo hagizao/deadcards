@@ -230,6 +230,12 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-29: Cards Game, dano: o golpe dos inimigos deixou de ser quase zero no começo e sempre no teto no fim. Começa em 5 ou mais, cresce a cada onda, e cada local começa acima do fim do anterior. Inimigo maior bate bem mais.
 - 2026-12-29: Cards Game, itens: caem um pouco menos, e de Oracle para cima bem menos (de 9,5% para 4% no primeiro local). O capitão, que vem a cada poucas ondas, não garante mais um Archon.
 - 2026-12-29: Cards Game, cartas emprestadas: até a coleção ter três jogadores, cartas sorteadas uma vez completam o time. O aviso abre antes da primeira run e volta por um botão na Jornada e na formação, e cada carta emprestada leva a palavra no time. Com três jogadores, a run só sai com cartas da coleção; vaga vazia aparece como sombra, nunca como um boneco qualquer.
+- 2026-12-29: Cards Game, ult: dispara assim que carrega. Quem luta de perto dá um dash até o inimigo e aguenta metade do golpe no caminho; a cura que sobra vira um escudo pequeno.
+- 2026-12-29: Cards Game, cartas especiais na luta: sem cenário, que fica só no perfil. Cada uma tem a própria aura atrás do herói e a ult nas cores da skin, sem força a mais.
+- 2026-12-29: Cards Game, widget do OBS: fundo transparente, só a rua e os bonecos. Time caído perde a cor e ganha uma faixa; pausado, o time descansa no Esconderijo com o recorde.
+- 2026-12-29: Cards Game, Jornal e Bestiário: folha de jornal no armário de madeira, com uma aba por categoria e a ficha no couro ao lado. Inimigo não enfrentado é só uma silhueta.
+- 2026-12-29: Cards Game, Builds: o plano de um herói, montado no próprio mapa da árvore e passado por um código de oito letras. A próxima habilidade ganha uma moldura tracejada dourada.
+- 2026-12-29: Cards Game, menu: Jornal, Builds, ranking, perfil, ajustes e desistir são placas pequenas, três por linha, para a coluna caber na janela. No celular, Jornal e Builds são placas grandes.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.

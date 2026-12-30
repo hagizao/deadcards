@@ -1,0 +1,42 @@
+# Cards Game: rodada de melhorias
+
+Pedida e aprovada em 2026-12-29. Uma etapa por vez, nesta ordem.
+
+| Etapa | Situação |
+| --- | --- |
+| 1. Tabela durante a run | feita, falta a pessoa testar |
+| 2. Ult mais rápida | feita, falta a pessoa testar |
+| 3. Cartas especiais | feita, falta a pessoa testar |
+| 4. Explicação da ult e ficha no menu | feita, falta a pessoa testar |
+| 5. Widget do OBS | feita, falta a pessoa testar |
+| 6. Jornal e Bestiário | feita, falta a pessoa testar |
+| 7. Builds | feita, falta a pessoa testar |
+| 8. Revisão no celular | feita, falta a pessoa testar |
+| 9. Coop de 3 | esperando a conversa com o Victor sobre a sala ao vivo |
+| 10. Raid de 20 | esperando a mesma conversa |
+
+## O que foi decidido
+
+- **Ult:** quem luta de perto dá um dash e usa. Cura não espera ninguém se ferir, e o que sobra vira um escudo pequeno. A força total é conferida de novo com itens e árvore.
+- **Cartas especiais:** sem cenário na luta (ele fica no perfil). Skin, aura própria atrás do herói e ult com visual diferente, sem força extra. Três especiais juntas aparecem todas.
+- **Widget:** fundo transparente, só a rua e os bonecos, com a onda ligada por padrão. Time caído se percebe de relance. Pausado, uma tela própria.
+- **Jornal:** todos os itens, no jeito da loja do Deadlock, com o que cada um faz e os números. Inimigos ficam em silhueta até o primeiro encontro.
+- **Builds:** uma aba para criar, copiar um código curto, colar o de um amigo e seguir. Não entrega itens. O código fica no servidor (tabela `idle_builds`, migration 0028) e pede login para criar; ler é livre.
+- **Tabela semanal:** continua a onda mais longe. Ondas do coop não contam.
+
+### Coop de 3
+
+- Sala criada por alguém, três pessoas, uma carta de cada, com os itens e a árvore de cada um. Uma run por vez: ou coop, ou sozinho.
+- Recompensa inteira para cada um, com itens sorteados separadamente.
+- Conta na jornada e abre os locais. A força dos itens fica limitada a um local acima do que a pessoa já venceu sozinha.
+
+### Raid de 20
+
+- Sala de 10 a 20 pessoas contra um super chefe, ajustado ao número de pessoas. Até 2 do mesmo herói.
+- 10 a 14 pessoas: almas e itens. 15 a 19: mais almas, item raro garantido e Ferro Ixiano. 20: tudo isso e o Estilhaço do Maelstrom, uma vez por semana por pessoa.
+
+## Para depois
+
+- Packs para os melhores da semana: quando o jogo terminar.
+- PvP e clãs: vão ser feitos, mas não agora.
+- Velocidade acima de 1x: recusada.
