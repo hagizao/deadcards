@@ -25,7 +25,7 @@ Tempos medidos em 2026-12-30, com o equilíbrio geral e a habilidade própria do
 | 9 | Cemitério | 300 | 815 a 930 | 42 a 75 h |
 | 10 | Central Park | 300 | 870 a 1020 | 61 a 87 h |
 
-- **Chefão da semana:** curva de 800 a 930, aberto para todos desde a primeira run. Quem está no começo cai nas primeiras ondas; na simulação de 2026-12-29, antes da junção, a primeira vitória vinha entre 43 e 61 h. Almas, experiência e itens lá valem no máximo o que a pessoa já alcançou na jornada, para não virar atalho.
+- **Chefão da semana:** curva de 800 a 930, aberto para todos desde a primeira run. Quem está no começo cai nas primeiras ondas; na simulação, em 4 jogadores, um já vencia com 60 h, dois com 75 h e os outros dois ainda não, perto de quando abre o último local. Almas, experiência e itens lá valem no máximo o que a pessoa já alcançou na jornada, para não virar atalho.
 - **Duas vidas:** o Rei Oculto e a Arquimãe têm duas vidas em todo lugar em que aparecem. Quando a primeira acaba, a forma cai, o Patrono se refaz inteiro por 2,6 s sem levar dano e vira a segunda forma, com dois golpes novos (Pulso e Explosão do poço) e o golpe final. Cada vida é menor que a única de antes, então a luta dura quase o mesmo.
 - **Funções:** o time equilibrado é o mais forte. A Frontline aguenta mais, provoca os inimigos e se cura; o Suporte cura o time todo e deixa os outros mais fortes; o Flex cobre a frente quando não há Frontline; o Carry tem o maior dano e a menor vida.
 - **Inimigos com papel:** os de barra laranja caçam a retaguarda, a não ser que alguém os provoque; os de barra verde com uma cruz são curandeiros (16% dos bandos, a partir da onda 20) e dá para interromper a cura. Lobisomem, Ghoul e Spawn do tier 3 e o Simon Pardoner se curam um pouco a cada golpe.
