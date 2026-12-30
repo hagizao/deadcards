@@ -48,9 +48,12 @@ export function wavePlate(g: G, vw: number, wave: number, scene: SceneKey, text:
   pixelLabel(g, text.scenes[scene], vw / 2, 26, "text", "#a8c4c2");
   if (every) road(g, vw / 2, 36, ((wave - 1) % every) / (every - 1));
 }
+/** Largura do caminho até o chefão, e a altura do alvo da run quando ele fica embaixo do caminho. */
+const ROAD = 84;
+export const GOAL_Y = 49;
 /** O caminho até o chefão: enche a cada onda, com um marco onde o cenário muda e a caveira no fim. */
 function road(g: G, cx: number, y: number, k: number) {
-  const w = 84, x = Math.round(cx - w / 2) - 4, near = k >= ACTS_AT[1];
+  const w = ROAD, x = Math.round(cx - w / 2) - 4, near = k >= ACTS_AT[1];
   box(g, x, y - 1, w, 4, INK); box(g, x + 1, y, w - 2, 2, "#2c3a40"); box(g, x + 1, y, (w - 2) * k, 2, near ? "#e0554a" : GOLD); box(g, x + 1, y, (w - 2) * k, 1, near ? "#ffa08a" : "#ffe6a8");
   for (const a of ACTS_AT) { const m = x + w * a; box(g, m - 2, y - 2, 4, 6, INK); box(g, m - 1, y - 1, 2, 4, k >= a ? "#ffe6a8" : "#5a6c72"); }
   const s = x + w + 4, c = near ? "#ffd8c8" : "#8a9a9e"; box(g, s - 5, y - 4, 10, 8, INK); box(g, s - 3, y - 5, 6, 11, INK); box(g, s - 4, y - 3, 8, 6, c); box(g, s - 3, y - 4, 6, 1, c); box(g, s - 2, y + 3, 4, 2, c); box(g, s - 3, y - 1, 2, 2, near ? "#c82a2a" : INK); box(g, s + 1, y - 1, 2, 2, near ? "#c82a2a" : INK);
@@ -111,7 +114,7 @@ export function facts(g: G, vw: number, y: number, stats: HudStats, text: HudTex
 }
 
 /** Números no canto do palco largo. Contra o chefão (`wave`), a barra dele pede espaço: some o nome de cada um e entra a onda. */
-export function statsCorner(g: G, stats: HudStats, text: HudText, fmt: (n: number) => string, wave: number) {
+export function statsCorner(g: G, stats: HudStats, text: HudText, fmt: (n: number) => string, wave: number, /** O centro do caminho até o chefão. */ cx: number, /** Há um aviso no alto do palco. */ busy: boolean) {
   const facts = [["best", text.best, stats.best, CREAM], ["souls", text.souls, fmt(stats.souls), "#8fffe0"]] as const;
   facts.forEach(([key, name, value, color], i) => {
     const y = 11 + i * 14;
@@ -119,7 +122,9 @@ export function statsCorner(g: G, stats: HudStats, text: HudText, fmt: (n: numbe
     pixelLabel(g, value, 21, y, "text", color, 1, "left");
     if (!wave) pixelLabel(g, name, 25 + labelWidth(value, "text"), y, "text", "#d6e3e0", 1, "left");
   });
-  if (!wave && stats.goal) pixelLabel(g, stats.goal, 5, 39, "text", "#ffd98a", 1, "left");
+  // texto comprido chega ao caminho até o chefão: desce uma linha, a que o aviso usa quando aparece
+  const long = !!stats.goal && 5 + labelWidth(stats.goal, "text") > cx - ROAD / 2 - 8;
+  if (!wave && stats.goal && !(long && busy)) pixelLabel(g, stats.goal, 5, long ? GOAL_Y : 39, "text", "#ffd98a", 1, "left");
   if (wave) pixelLabel(g, text.wave(wave), 5, 39, "text", CREAM, 1, "left");
 }
 

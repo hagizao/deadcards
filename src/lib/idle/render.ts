@@ -6,7 +6,7 @@ import { isBig, isRare, planOf, type FoeSkill, type RareKey } from "./foes";
 import type { Aura } from "./aura";
 import { drawEditionHit, drawEditionStage, dye, editionOf, fightHalo, halo } from "./edition";
 import type { Edition } from "./editions/kit";
-import { consolePanel, facts, HUD_H, notice, statsCorner, WIDE_H, waveCorner, wavePlate, type HudHero, type HudStats, type HudText } from "./hud";
+import { GOAL_Y, consolePanel, facts, HUD_H, notice, statsCorner, WIDE_H, waveCorner, wavePlate, type HudHero, type HudStats, type HudText } from "./hud";
 import { labelWidth, pixelLabel } from "./pixelLabel";
 import { SPECIALS, type Form } from "./specials";
 import { boom, dot, later, line, oval, ring, smooth, type ArtPose, type Fx, type HeroArt, type Move, type Spot } from "./heroes/kit";
@@ -579,11 +579,11 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
       const wave = Math.max(1, sim.wave + (sim.phase === "walk" ? 1 : 0));
       if (wave !== shown) { shown = wave; pop = 0.5; }
       pop = Math.max(0, pop - dt);
+      const guest = sim.units.find((u) => !u.dead && isRare(u.kind)), busy = !!omenNow(sim) || !!guest;
       // com o time caído, o alto fica livre para o resumo da run
-      if (wide) statsCorner(g, sim.phase === "dead" ? { ...stats, goal: undefined } : stats, hud, whole, chief ? wave : 0); else if (chief && !wide) waveCorner(g, vw, wave);
+      if (wide) statsCorner(g, sim.phase === "dead" ? { ...stats, goal: undefined } : stats, hud, whole, chief ? wave : 0, clear / 2, busy); else if (chief && !wide) waveCorner(g, vw, wave);
       if (!chief && (wide || !opts.mini) && sim.phase !== "dead") wavePlate(g, clear, wave, scene, hud, pop, bigEvery(sim.place));
-      if (!chief && !wide && !opts.mini && stats.goal && sim.phase !== "dead" && !omenNow(sim)) pixelLabel(g, stats.goal, clear / 2, 39, "text", "#ffd98a");
-      const guest = sim.units.find((u) => !u.dead && isRare(u.kind));
+      if (!chief && !wide && !opts.mini && stats.goal && sim.phase !== "dead" && !busy) pixelLabel(g, stats.goal, clear / 2, GOAL_Y, "text", "#ffd98a");
       if (!chief && sim.phase !== "dead") { if (omenNow(sim)) notice(g, clear, opts.text.omen, "#ff8a7a", time); else if (guest && isRare(guest.kind)) notice(g, clear, opts.text.rares[guest.kind], "#ffcf7a", time); }
       const team = lineup(sim).map((u): HudHero => {
         const art = artFor(u), skin = skins[u.slot];
