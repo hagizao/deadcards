@@ -195,7 +195,7 @@ function appleTree(g: G) {
 /** O letreiro fica no meio, embaixo do time, sem encostar na placa da macieira. */
 export const startAt = (s: ReturnType<typeof spots>, z: ReturnType<typeof signSizes>) => Math.max(Math.round((s.tree ?? 0) + z.tree.w / 2 + z.start.w / 2) + 5, s.team);
 
-export type HideoutView = { skins: HeroSkin[]; formation?: Formation; roles: { position: string }[]; sign: Sign; calm: boolean; cover: number; /** Placas do cenário; no celular os botões ficam embaixo dele. */ signs?: Signs };
+export type HideoutView = { skins: HeroSkin[]; formation?: Formation; roles: { position: string }[]; sign: Sign; calm: boolean; cover: number; /** Fundo transparente, para o OBS: só o chão, a macieira, as luzes e o time. */ clear?: boolean; /** Placas do cenário; no celular os botões ficam embaixo dele. */ signs?: Signs };
 export type Spot = "start" | "tree" | "shop" | "rank" | "chest" | "team";
 export type Signs = { start: string; tree: string; /** Pontos para gastar, já escritos. */ points?: string; board: Sign; /** Itens no baú, e a placa dele: nome e quanto já tem. */ chest: { items: number; label: Sign }; /** Pixels da tela por ponto do desenho: o placar é medido em pixels. */ dot: number; /** De 0 a 1, o quanto cada lugar está aceso pelo ponteiro ou pelo foco. */ heat: Record<Spot, number> };
 
@@ -235,12 +235,15 @@ function rankBoard(g: G, { x, y, w, h }: NonNullable<ReturnType<typeof boardAt>>
 
 /** Um quadro do Esconderijo. */
 export function drawHideout(g: G, vw: number, vh: number, t: number, v: HideoutView) {
-  const s = spots(vw, vh, v.cover), beat = v.calm ? 0 : t;
-  backdrop(g, vw, vh, s.floor, v.calm ? null : t);
+  const s = v.clear ? { ...spots(vw, vh), tree: 62, team: Math.round(vw * 0.6) } : spots(vw, vh, v.cover), beat = v.calm ? 0 : t;
+  g.save(); if (v.clear) { g.beginPath(); g.rect(0, s.floor - 8, vw, vh); g.clip(); }
+  backdrop(g, vw, vh, s.floor, v.calm ? null : t); g.restore();
   // varal de lâmpadas de ponta a ponta
   const n = Math.ceil(vw / 22);
-  for (let x = 0; x < vw; x++) box(g, x, s.floor - 150 + Math.sin(((x % 88) / 88) * Math.PI) * 9, 1, 1, "#1a1418");
-  for (let i = 0; i <= n; i++) { const x = i * 22 + 11, y = s.floor - 148 + Math.sin(((x % 88) / 88) * Math.PI) * 9, on = v.calm || noise(i + Math.floor(t * 0.7)) > 0.06; box(g, x - 1, y, 3, 3, on ? "#ffe2a0" : "#6b4a2c"); if (on) glow(g, x, y + 1, 12, "#ffb347", 0.32); }
+  if (!v.clear) {
+    for (let x = 0; x < vw; x++) box(g, x, s.floor - 150 + Math.sin(((x % 88) / 88) * Math.PI) * 9, 1, 1, "#1a1418");
+    for (let i = 0; i <= n; i++) { const x = i * 22 + 11, y = s.floor - 148 + Math.sin(((x % 88) / 88) * Math.PI) * 9, on = v.calm || noise(i + Math.floor(t * 0.7)) > 0.06; box(g, x - 1, y, 3, 3, on ? "#ffe2a0" : "#6b4a2c"); if (on) glow(g, x, y + 1, 12, "#ffb347", 0.32); }
+  }
 
   const board = v.signs && boardAt(s, v.signs.dot);
   if (board && v.signs) {
@@ -255,7 +258,7 @@ export function drawHideout(g: G, vw: number, vh: number, t: number, v: HideoutV
     // a maçã de cima brilha
     glow(g, s.tree + 2, s.floor - 110, 14, "#ff5a4a", 0.5 + Math.sin(beat * 2.2) * 0.15);
   }
-  stall(g, s.shop, s.floor + 2, t, v.sign, { calm: v.calm, look: (v.signs?.heat.shop ?? 0) > 0.5 ? 0 : -1, heat: v.signs?.heat.shop });
+  if (!v.clear) stall(g, s.shop, s.floor + 2, t, v.sign, { calm: v.calm, look: (v.signs?.heat.shop ?? 0) > 0.5 ? 0 : -1, heat: v.signs?.heat.shop });
 
   // tapete e o time, na formação em que ele vai lutar
   const seats = SEATS[v.formation?.key ?? "1-1-1"], across = seats.map((q) => q.x).sort((a, b) => a - b), order = orderOf(v.roles, v.formation), rowY = [s.floor + 1, s.floor + 8, s.floor + 15];

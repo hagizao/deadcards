@@ -15,7 +15,7 @@ type G = CanvasRenderingContext2D;
 type Paint = (g: G, k: number) => void;
 /** O que um golpe pode fazer no palco. `k` do paint vai de 0 a 1 ao longo da vida do efeito. */
 export type Fx = {
-  calm: boolean; width: number;
+  calm: boolean; /** Fundo transparente: nada de escurecer o palco inteiro por cima. */ open?: boolean; width: number;
   burst: (x: number, y: number, color: string, n: number, force?: number, opts?: { g?: number; add?: boolean }) => void;
   paint: (life: number, draw: Paint, layer?: "under" | "over") => void;
   glow: (g: G, x: number, y: number, r: number, color: string, a: number) => void;

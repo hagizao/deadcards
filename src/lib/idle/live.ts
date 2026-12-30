@@ -12,8 +12,8 @@ export const WIDGET_PATH = `${IDLE_PATH}/widget`;
 /** Endereço da página que vai no OBS. */
 export const widgetUrl = (key: string) => `/widget/${key}`;
 
-const PHASES = ["run", "lost", "won", "off"] as const;
-/** `off`: a página do jogo fechou no meio da run, que espera a pessoa voltar. */
+const PHASES = ["run", "lost", "won", "off", "rest"] as const;
+/** `off`: a página do jogo fechou no meio da run, que espera a pessoa voltar. `rest`: o time está no Esconderijo. */
 export type LivePhase = (typeof PHASES)[number];
 export type LiveLook = { lang: Lang; skins: HeroSkin[]; names: string[]; levels: (number | null)[]; shares: (number | null)[]; best: string; souls: number };
 export type Live = LiveLook & { run: string; phase: LivePhase; /** Segundos que a tela de vitória do local ainda segura a run. */ wait: number; sim: Sim };

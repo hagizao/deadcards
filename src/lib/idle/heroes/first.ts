@@ -457,7 +457,7 @@ export const vindicta: HeroArt = {
   punch: hitFist,
   begin(fx, { self, target }) {
     // o palco escurece e a mira procura o alvo
-    fx.paint(1.35, (g, k) => { g.globalAlpha = 0.55 * Math.min(1, k * 4, (1 - k) * 5); g.fillStyle = "#070b1c"; g.fillRect(-9, -9, fx.width + 18, 200); g.globalAlpha = 1; const s = self(); fx.glow(g, s.x, s.y, 44, "#5fb4ff", 0.5 * Math.min(1, k * 4, (1 - k) * 5)); }, "under");
+    fx.paint(1.35, (g, k) => { g.globalAlpha = 0.55 * Math.min(1, k * 4, (1 - k) * 5); g.fillStyle = "#070b1c"; if (!fx.open) g.fillRect(-9, -9, fx.width + 18, 200); g.globalAlpha = 1; const s = self(); fx.glow(g, s.x, s.y, 44, "#5fb4ff", 0.5 * Math.min(1, k * 4, (1 - k) * 5)); }, "under");
     fx.paint(1.12, (g, k) => {
       const s = self(), to = target();
       if (!to || k < 0.3) return;
