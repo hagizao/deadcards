@@ -354,7 +354,7 @@ describe("jogo idle: inimigos e atributos", () => {
 
   it("os raros visitam pouco, cada um a partir da onda dele, e o zumbi levanta uma vez só", () => {
     const seen = new Map<string, number>(); let total = 0;
-    for (let seed = 1; seed <= 6; seed++) {
+    for (let seed = 1; seed <= 24; seed++) {
       const sim = createSim(seed, team(), { place: seed % 4 }), up = new Map<number, number>();
       for (let i = 0; i < 12_000 && sim.phase !== "dead"; i++) {
         // ninguém cai, para a conta chegar aos raros que vêm mais adiante
