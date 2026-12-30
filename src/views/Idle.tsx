@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AccountGate, AccountNote } from "../components/idle/Account";
-import { Arrow, Backpack, Cart, ChestIcon, DrawerTab, Flag, Gear, IconTab, MapIcon, Scroll, Shelf, SignPost, Speaker } from "../components/idle/DrawerTab";
+import { Arrow, Backpack, Cart, ChestIcon, DrawerTab, Flag, Gear, IconTab, MapIcon, Podium, Scroll, Shelf, SignPost, Speaker } from "../components/idle/DrawerTab";
 import { ChestDialog } from "../components/idle/ChestDialog";
 import { ForgeDialog } from "../components/idle/ForgeDialog";
 import { GoalsDialog } from "../components/idle/GoalsDialog";
@@ -251,13 +251,21 @@ export function Idle({ onOpenCard, onProfile }: { onOpenCard: (id: string) => vo
         )}
         <div className="flex flex-wrap gap-4 pixel-tan xl:hidden">
           {view.home && !mini.win && <StartButton className="w-full" label={t.home.start} onClick={begin} />}
-          <div className="grid w-full grid-cols-2 gap-4 md:grid-cols-3">
-            <Tile icon={<MapIcon />} label={t.map.tab} onClick={() => setOpen("map")} />
-            <Tile icon={<Backpack />} label={menu.team} note={free > 0 ? t.tree.points(free) : undefined} onClick={() => setOpen("team")} />
-            <Tile icon={<Cart />} label={t.shop.tab} note={smelted ? t.goals.ready(smelted) : undefined} onClick={() => setOpen("shop")} />
-            <Tile icon={<Scroll />} label={t.goals.tab} note={prizes > 0 ? t.goals.ready(prizes) : undefined} onClick={() => setOpen("goals")} />
-            <Tile icon={<ChestIcon big />} label={t.chest.short} note={`${chest}/${CHEST_ITEMS}`} on={chest > 0} onClick={() => setOpen("chest")} />
-            <Tile icon={<Shelf />} label={menu.more} onClick={() => setOpen("more")} />
+          <div className={`grid w-full grid-cols-2 gap-4 ${view.home && !mini.win ? "md:grid-cols-4" : "md:grid-cols-3"}`}>
+            {view.home && !mini.win ? <>
+              {/* o resto já se abre tocando no cenário: o time, a loja e, na Oficina, a forja, o jornal, a formação e o perfil */}
+              <Tile icon={<Scroll />} label={t.goals.tab} note={prizes > 0 ? t.goals.ready(prizes) : undefined} onClick={() => setOpen("goals")} />
+              <Tile icon={<ChestIcon big />} label={t.chest.short} note={`${chest}/${CHEST_ITEMS}`} on={chest > 0} onClick={() => setOpen("chest")} />
+              <Tile icon={<Podium big />} label={t.rank.short} onClick={() => setOpen("rank")} />
+              <Tile icon={<Gear big />} label={t.settings.title} onClick={() => setOpen("settings")} />
+            </> : <>
+              <Tile icon={<MapIcon />} label={t.map.tab} onClick={() => setOpen("map")} />
+              <Tile icon={<Backpack />} label={menu.team} note={free > 0 ? t.tree.points(free) : undefined} onClick={() => setOpen("team")} />
+              <Tile icon={<Cart />} label={t.shop.tab} note={smelted ? t.goals.ready(smelted) : undefined} onClick={() => setOpen("shop")} />
+              <Tile icon={<Scroll />} label={t.goals.tab} note={prizes > 0 ? t.goals.ready(prizes) : undefined} onClick={() => setOpen("goals")} />
+              <Tile icon={<ChestIcon big />} label={t.chest.short} note={`${chest}/${CHEST_ITEMS}`} on={chest > 0} onClick={() => setOpen("chest")} />
+              <Tile icon={<Shelf />} label={menu.more} onClick={() => setOpen("more")} />
+            </>}
             {fighting && <div className="col-span-full flex flex-col"><PixelButton onClick={() => setOpen("giveUp")}><Flag />{t.giveUp.button}</PixelButton></div>}
           </div>
         </div>
