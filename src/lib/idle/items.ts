@@ -28,6 +28,13 @@ export type RelicKey = (typeof RELICS)[number];
 export type BossRank = "big" | "captain" | "visitor";
 /** Relíquias que só o chefão solta, e a chance de cada uma. O capitão solta das comuns. */
 const BOSS_RELIC: Record<Exclude<BossRank, "captain">, [RelicKey, number]> = { big: ["rejuvenator", 0.35], visitor: ["crowFeather", 0.6] };
+/** O número que cresce com a raridade em cada relíquia (0 a 5). A luta e o Jornal leem daqui. */
+export const RELIC_N = {
+  /** Décimos imortal. */ cheatDeath: (k) => 40 + 4 * k, /** Chance. */ luckyShot: (k) => 0.2 + 0.03 * k, echoShard: () => 1, /** Décimos entre um piano e outro. */ piano: (k) => 150 - 10 * k,
+  /** Dano a mais por inimigo devorado. */ sacrifice: (k) => 0.022 + 0.005 * k, /** Dano a mais por onda, até 40. */ goose: (k) => 0.012 + 0.003 * k,
+  /** Vida com que o caído volta. */ rejuvenator: (k) => 0.35 + 0.08 * k, /** Dano de cada corvo, em golpes comuns. */ crowFeather: (k) => 1 + 0.2 * k,
+} satisfies Record<RelicKey, (rank: number) => number>;
+export const PIANO_HIT = 1.2, GOOSE_MAX = 40;
 export const COMMON_RELICS = RELICS.filter((r) => !Object.values(BOSS_RELIC).some(([relic]) => relic === r));
 
 /** `def`: "baxter:head" para peça de conjunto, "relic:piano" para relíquia. `wave`: onda em que caiu, que dá a força. */

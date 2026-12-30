@@ -1,13 +1,13 @@
 import { PLAIN, cooldown, mend, power, spell, type Unit } from "./engine";
 import type { Perk, Perks } from "./cosmetics";
-import { SPECIALS } from "./specials";
+import { SPECIALS, type Form } from "./specials";
 
 /** Ficha de um herói em números de jogo, tirada das mesmas contas que a luta usa e com os bônus que ele já ganhou na run. */
 export type Sheet = {
   /** Ataque comum: `dps` é a média atacando sem parar, já com os críticos. */
   attack: { hit: number; rate: number; crit: number; critHit: number; dps: number; area: boolean };
   /** Tempos em segundos. `one` é cada golpe no alvo e `times` quantos são; `heal` e `ward` são a média do time. */
-  special: { cooldown: number; all?: number; one?: number; times: number; heal?: number; ward?: number; /** O escudo vai só em quem está pior. */ worst: boolean; drink?: number; stun?: number; weak?: number; fury?: number; finish?: number };
+  special: { cooldown: number; all?: number; one?: number; times: number; heal?: number; ward?: number; /** O escudo vai só em quem está pior. */ worst: boolean; drink?: number; stun?: number; weak?: number; fury?: number; finish?: number; form?: Form; /** Alcança a tela toda; senão, só quem está perto. */ wide: boolean };
   body: { hp: number; maxHp: number; shield: number; /** Parte do dano que não passa. */ cut: number; dodge: number; /** Dano que precisa vir contra ele, na média, até cair de vida cheia. */ holds: number };
   /** Poderes pequenos que não entram nas contas de cima. */
   perks: Perks;
@@ -31,7 +31,7 @@ export function heroSheet(u: Unit, team: Unit[]): Sheet {
     special: {
       cooldown: cooldown(u) / 10, all: s.all && spell(u) * s.all, one: s.one && spell(u) * s.one, times: s.times ?? 1,
       heal: care(s.heal), ward: s.ward && (team.reduce((n, h) => n + mend(u, h), 0) / Math.max(1, team.length)) * s.ward, worst: s.form === "cube", drink: care(s.drink, [u]),
-      stun: s.stun && s.stun / 10, weak: s.weak && s.weak / 10, fury: s.fury && s.fury / 10, finish: s.finish,
+      stun: s.stun && s.stun / 10, weak: s.weak && s.weak / 10, fury: s.fury && s.fury / 10, finish: s.finish, form: s.form, wide: !!s.wide || !u.melee,
     },
     body: { hp: u.dead ? 0 : u.hp, maxHp: u.maxHp, shield: u.shield, cut: 1 - u.taken, dodge: u.dodge, holds: u.maxHp / (u.taken * (1 - u.dodge)) },
     perks: Object.fromEntries(Object.entries(u.perks ?? {}).filter(([k, v]) => v && !COUNTED.includes(k as Perk))),

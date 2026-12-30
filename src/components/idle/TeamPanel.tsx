@@ -18,7 +18,7 @@ import { JEWEL_SLOTS, jewel, type JewelSlot } from "../../lib/idle/jewels";
 import { LEGEND, legendsOn, lookTier, rankTier, rarityOf, slotFrame } from "../../lib/idle/view";
 import { STAT_ABBR, STAT_NAMES } from "../../lib/statNames";
 import { carry, holdStill, type Spot } from "./drag";
-import { Branch, IconTab } from "./DrawerTab";
+import { Branch, IconTab, SheetIcon } from "./DrawerTab";
 import { LentBadge } from "./LoanDialog";
 import { ItemIcon, PixelButton } from "./pixel";
 import { LevelBar, LevelLeft } from "./TreeDialog";
@@ -35,17 +35,17 @@ const cabinet = (g: CanvasRenderingContext2D, box: SceneBox) => drawCabinet(g, b
 export type Pick = { hero: number; slot: Slot | LookSlot | JewelSlot; uid?: number; key?: string };
 
 /** O armário do time. Na tela grande (`wide`), os três lado a lado, cada um inteiro com os itens embaixo. Na estreita: uma placa por herói, com rosto, poder e os cinco espaços. O escolhido aparece inteiro na vitrine, já vestido, com as joias, os cosméticos e os atributos. */
-export function TeamPanel({ game, heroes, skins, specials, lent, view, picked, wide, onPick, onTree }: { /** Quais cartas são emprestadas. */ lent: boolean[]; game: Game; wide?: boolean; heroes: HeroInfo[]; skins: HeroSkin[]; specials: boolean[]; view: View; picked: Pick; onPick: (p: Pick) => void; onTree: (hero: number) => void }) {
+export function TeamPanel({ game, heroes, skins, specials, lent, view, picked, wide, onPick, onTree, onSheet }: { /** Abre a ficha com os números e a ult. */ onSheet: (hero: number) => void; /** Quais cartas são emprestadas. */ lent: boolean[]; game: Game; wide?: boolean; heroes: HeroInfo[]; skins: HeroSkin[]; specials: boolean[]; view: View; picked: Pick; onPick: (p: Pick) => void; onTree: (hero: number) => void }) {
   const t = useT(IDLE);
   return (
     <section className={wide ? "grid shrink-0 grid-cols-3 gap-3" : "pixel-panel isolate flex min-w-0 flex-col gap-3 p-3 pixel-tan sm:p-4"} aria-label={t.team}>
       {!wide && <Texture still draw={cabinet} />}
-      {heroes.map((info, i) => <HeroRow key={i} game={game} info={info} skin={skins[i]} special={specials[i]} lent={lent[i]} view={view} hero={i} wide={wide} picked={picked.hero === i ? picked.slot : null} onPick={(slot) => onPick({ hero: i, slot: slot ?? picked.slot })} onSend={(to, slot) => onPick({ hero: to, slot })} onTree={() => onTree(i)} />)}
+      {heroes.map((info, i) => <HeroRow key={i} game={game} info={info} skin={skins[i]} special={specials[i]} lent={lent[i]} view={view} hero={i} wide={wide} picked={picked.hero === i ? picked.slot : null} onPick={(slot) => onPick({ hero: i, slot: slot ?? picked.slot })} onSend={(to, slot) => onPick({ hero: to, slot })} onTree={() => onTree(i)} onSheet={() => onSheet(i)} />)}
     </section>
   );
 }
 
-function HeroRow({ game, info, skin, special, lent, view, hero, wide, picked, onPick, onSend, onTree }: { /** Uma peça foi arrastada para outro herói. */ onSend: (to: number, slot: Pick["slot"]) => void; game: Game; wide?: boolean; info: HeroInfo; skin: HeroSkin; special: boolean; lent: boolean; view: View; hero: number; picked: Pick["slot"] | null; onPick: (s?: Pick["slot"]) => void; onTree: () => void }) {
+function HeroRow({ game, info, skin, special, lent, view, hero, wide, picked, onPick, onSend, onTree, onSheet }: { onSheet: () => void; /** Uma peça foi arrastada para outro herói. */ onSend: (to: number, slot: Pick["slot"]) => void; game: Game; wide?: boolean; info: HeroInfo; skin: HeroSkin; special: boolean; lent: boolean; view: View; hero: number; picked: Pick["slot"] | null; onPick: (s?: Pick["slot"]) => void; onTree: () => void }) {
   const t = useT(IDLE);
   const role = useLabel();
   const names = useT(STAT_NAMES), abbr = useT(STAT_ABBR);
@@ -86,9 +86,10 @@ function HeroRow({ game, info, skin, special, lent, view, hero, wide, picked, on
   );
   const power = down ? <span className="text-amber-200">{t.returnsIn(state.back)}</span>
     : <span className="text-px-dim">{t.power} <span className="text-px-gold">{short(heroPower(buildOf(view.save, info, hero)))}</span></span>;
+  const title = <span className={`truncate ${whole ? "font-pixel-display text-pixel-title text-px-gold" : "text-dl-text"}`} title={name}>{name}</span>;
   const about = (
     <span className="flex min-w-0 flex-1 flex-col font-pixel text-pixel text-shadow-pixel">
-      <span className={`truncate ${whole ? "font-pixel-display text-pixel-title text-px-gold" : "text-dl-text"}`} title={name}>{name}</span>
+      {!wide && title}
       {lent && <LentBadge />}
       {!recruit && <span className="flex flex-col gap-1"><span className="flex flex-wrap justify-between gap-x-3"><span style={{ color: levelColor(level) }}>{t.level.name(level)}</span>{wide && power}</span><LevelBar xp={xp} thin />{whole && !wide && <LevelLeft xp={xp} />}</span>}
       {(!wide || recruit) && power}
@@ -113,7 +114,7 @@ function HeroRow({ game, info, skin, special, lent, view, hero, wide, picked, on
         <div className="flex min-w-0 gap-4">
           <button type="button" aria-pressed={!!picked} aria-label={name} onClick={() => onPick()} className="relative isolate w-28 shrink-0 cursor-pointer transition-[filter] hover:brightness-115 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 2xl:w-36"><Stand skin={skin} down={!!down} legends={legendsOn(view.save, hero)} /></button>
           <div className="flex min-w-0 flex-1 flex-col gap-3">
-            <div className="flex items-end gap-3">{about}{!recruit && <span className="relative"><IconTab label={`${t.tree.open}${free > 0 ? `, ${t.tree.free(free)}` : ""}`} onClick={onTree}><Branch /></IconTab>{free > 0 && <span aria-hidden className="pointer-events-none absolute -top-2 -right-1 min-w-6 bg-px-gold px-1 text-center font-pixel text-pixel leading-tight! text-px-ink">{free}</span>}</span>}</div>
+            <div className="flex min-w-0 flex-col"><span className="flex min-w-0 font-pixel text-pixel text-shadow-pixel">{title}</span><div className="flex items-end gap-3">{about}<IconTab label={t.sheet.open(name)} onClick={onSheet}><SheetIcon /></IconTab>{!recruit && <span className="relative"><IconTab label={`${t.tree.open}${free > 0 ? `, ${t.tree.free(free)}` : ""}`} onClick={onTree}><Branch /></IconTab>{free > 0 && <span aria-hidden className="pointer-events-none absolute -top-2 -right-1 min-w-6 bg-px-gold px-1 text-center font-pixel text-pixel leading-tight! text-px-ink">{free}</span>}</span>}</div></div>
             {slots}
           </div>
         </div>
@@ -122,6 +123,7 @@ function HeroRow({ game, info, skin, special, lent, view, hero, wide, picked, on
         <div className="flex flex-col justify-center gap-2">
           {about}
           {grow}
+          <PixelButton className="w-full" onClick={onSheet}><SheetIcon />{t.sheet.tab}</PixelButton>
         </div>
         {slots}
       </div>}

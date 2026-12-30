@@ -2,12 +2,13 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useLabel } from "../../lib/cards";
 import { useLocale, useT } from "../../lib/i18n";
 import { cosmetic } from "../../lib/idle/cosmetics";
-import { AID, lineup } from "../../lib/idle/engine";
+import { AID, lineup, type Unit } from "../../lib/idle/engine";
 import { drawCabinet } from "../../lib/idle/furnitureArt";
 import type { Game, View } from "../../lib/idle/game";
 import { levelColor } from "../../lib/idle/level";
 import { short, type HeroSkin } from "../../lib/idle/render";
 import { heroSheet } from "../../lib/idle/sheet";
+import { SPECIAL_TEXT } from "../../lib/idle/specialText";
 import { IDLE } from "../../lib/idle/text";
 import { JewelEffect } from "./Jewel";
 import { Perks, PixelButton } from "./pixel";
@@ -19,12 +20,15 @@ import { useStageBox } from "./useStageBox";
 
 const cabinet = (g: CanvasRenderingContext2D, box: { w: number; h: number }) => drawCabinet(g, box.w, box.h);
 
-/** Ficha de um herói que está na luta: quanto bate, o que a habilidade faz, quanto aguenta e o que já fez na run. A luta segue atrás, e os números seguem com ela. */
-export function HeroSheet({ game, view, slot, name, skin, level, xp, onClose }: { game: Game; view: View; slot: number; name: string; skin: HeroSkin; /** Recruta não tem. */ level?: number; xp: number; onClose: () => void }) {
-  const t = useT(IDLE), s = t.sheet, locale = useLocale(), label = useLabel();
+/**
+ * Ficha de um herói: quanto bate, o que a ult faz e quanto aguenta. Na luta os números seguem com ela e entra o que ele já fez na run.
+ * Com `squad`, é a ficha de quem está montando o time: o que só existe numa run fica de fora.
+ */
+export function HeroSheet({ game, view, slot, name, skin, level, xp, squad, onClose }: { squad?: Unit[]; game: Game; view: View; slot: number; name: string; skin: HeroSkin; /** Recruta não tem. */ level?: number; xp: number; onClose: () => void }) {
+  const t = useT(IDLE), s = t.sheet, tell = useT(SPECIAL_TEXT), locale = useLocale(), label = useLabel();
   const [el, setEl] = useState<HTMLDialogElement | null>(null), box = useStageBox(true);
   useEffect(() => { el?.showModal(); }, [el]);
-  const team = lineup(game.getSim()), u = team.find((h) => h.slot === slot);
+  const team = squad ?? lineup(game.getSim()), u = team.find((h) => h.slot === slot);
   if (!u) return null;
   const { attack, special, body, perks } = heroSheet(u, team);
   const num = (n: number) => (n < 100 ? n.toLocaleString(locale, { maximumFractionDigits: 1 }) : short(n));
@@ -61,9 +65,9 @@ export function HeroSheet({ game, view, slot, name, skin, level, xp, onClose }: 
         <div className="grid gap-4 lg:grid-cols-2">
           <Page title={s.attack} seal="#c04a34" big={num(attack.dps)} what={s.dps} notes={[s.mean, attack.area && s.area]}
             facts={[[s.hit, num(attack.hit)], [s.rate, num(attack.rate)], [s.crit, pct(attack.crit)], [s.critHit, num(attack.critHit)]]} />
-          <Page title={s.special} seal="#7a5ac8" big={num(main[0])} what={main[1]} notes={[special.one && s.canCrit, special.stun && s.stunBoss]} facts={facts.filter(([k]) => k !== main[1] || special.times > 1)} />
-          <Page title={s.body} seal="#3f8f62" big={num(body.maxHp)} what={s.hp} facts={[[s.now, u.dead ? undefined : num(Math.max(0, u.hp))], [s.holds, num(body.holds)], [s.cut, pct(body.cut)], [s.dodge, pct(body.dodge)], [s.shield, num(body.shield)]]} />
-          <Page title={s.run} seal="#d9a040" big={num(tally?.dealt ?? 0)} what={t.report.dealt} facts={[[t.report.healed, num(tally?.healed ?? 0)], [t.report.taken, num(tally?.taken ?? 0)], [s.kills, num(tally?.kills ?? 0)]]} />
+          <Page title={s.special} seal="#7a5ac8" big={num(main[0])} what={main[1]} lead={tell.tell(special, { num, sec, pct })} notes={[tell.charge, u.melee && tell.rush, special.one && s.canCrit]} facts={facts.filter(([k]) => k !== main[1] || special.times > 1)} />
+          <Page title={s.body} seal="#3f8f62" big={num(body.maxHp)} what={s.hp} facts={[[s.now, squad || u.dead ? undefined : num(Math.max(0, u.hp))], [s.holds, num(body.holds)], [s.cut, pct(body.cut)], [s.dodge, pct(body.dodge)], [s.shield, squad ? undefined : num(body.shield)]]} />
+          {!squad && <Page title={s.run} seal="#d9a040" big={num(tally?.dealt ?? 0)} what={t.report.dealt} facts={[[t.report.healed, num(tally?.healed ?? 0)], [t.report.taken, num(tally?.taken ?? 0)], [s.kills, num(tally?.kills ?? 0)]]} />}
         </div>
         <Paper quiet seal="#4a78c8">
           <h3 className="font-pixel-display text-pixel-title">{s.effects}</h3>
@@ -80,11 +84,12 @@ export function HeroSheet({ game, view, slot, name, skin, level, xp, onClose }: 
 }
 
 /** Uma folha da ficha: o número que mais importa em cima e os outros em linhas. */
-function Page({ title, seal, big, what, facts, notes = [] }: { title: string; seal: string; big: string; what: string; facts: [string, string | number | undefined][]; notes?: (string | number | false | undefined)[] }) {
+function Page({ title, seal, big, what, facts, lead, notes = [] }: { /** O que ela faz, em frase. */ lead?: string; title: string; seal: string; big: string; what: string; facts: [string, string | number | undefined][]; notes?: (string | number | false | undefined)[] }) {
   return (
     <Paper quiet seal={seal} className="gap-2!">
       <h3 className="font-pixel-display text-pixel-title">{title}</h3>
       <p className="flex flex-wrap items-baseline gap-x-3"><span className="font-pixel-display text-pixel-hero text-px-apple-dark">{big}</span>{what}</p>
+      {lead && <p className="text-pretty">{lead}</p>}
       <dl className="flex flex-col">
         {facts.map(([k, v]) => v !== undefined && v !== 0 && <div key={k} className="flex items-baseline justify-between gap-4"><dt className="text-px-paper-dim">{k}</dt><dd className="shrink-0 text-right">{v}</dd></div>)}
       </dl>

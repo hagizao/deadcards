@@ -87,7 +87,7 @@ describe("jogo idle: luta", () => {
 
   it("o inimigo menor já começa tirando 5 ou mais de quem está na frente, e os maiores batem bem mais", () => {
     const sim = createSim(3, team()), hits: number[] = [];
-    while (sim.wave <= 1) { keep(sim); step(sim); let from = 0; for (const e of sim.events.splice(0)) { if (e.t === "attack") from = e.to; else if (e.t === "damage" && e.side === "hero" && e.to === from && sim.units.find((u) => u.id === from)?.role === "Frontline") hits.push(e.n); } }
+    while (sim.wave <= 1) { keep(sim); for (const u of sim.units) u.brace = 0; step(sim); let from = 0; for (const e of sim.events.splice(0)) { if (e.t === "attack") from = e.to; else if (e.t === "damage" && e.side === "hero" && e.to === from && sim.units.find((u) => u.id === from)?.role === "Frontline") hits.push(e.n); } }
     expect(hits.length).toBeGreaterThan(5); expect(Math.min(...hits)).toBeGreaterThanOrEqual(5);
     expect(TIERS[2].atk).toBeGreaterThan(TIERS[1].atk * 1.5); expect(TIERS[3].atk).toBeGreaterThanOrEqual(TIERS[1].atk * 3);
     expect(CAPTAIN.atk).toBeGreaterThan(TIERS[3].atk);
@@ -105,6 +105,30 @@ describe("jogo idle: luta", () => {
     }
     expect(gap).toBeGreaterThanOrEqual(13);
     expect(mixed).toBe(0);
+  });
+
+  it("a ult pronta não fica guardada: o time quase nunca passa duas ondas seguidas sem nenhuma", () => {
+    let dry = 0, waves = 0;
+    for (const seed of [5, 6, 7]) {
+      const sim = createSim(seed, team());
+      let cast = false, off = 0;
+      while (sim.phase !== "dead" && sim.wave < 25) {
+        step(sim);
+        for (const e of sim.events.splice(0)) { if (e.t === "ability") cast = true; if (e.t === "clear") { waves++; off = cast ? 0 : off + 1; if (off > 1) dry++; cast = false; } }
+      }
+    }
+    expect(waves).toBeGreaterThan(20); expect(dry / waves).toBeLessThan(0.1);
+  });
+
+  it("no pulo até o inimigo o corpo aguenta metade do golpe", () => {
+    const loss = (brace: number) => {
+      const sim = createSim(3, [team().find((h) => h.position === "Frontline")!]);
+      while (sim.phase !== "fight") step(sim);
+      const h = sim.units.find((u) => u.side === "hero")!;
+      for (let i = 0; i < 2000 && sim.phase === "fight"; i++) { h.brace = brace; step(sim); const hit = sim.events.splice(0).find((e) => e.t === "damage" && e.side === "hero"); if (hit?.t === "damage") return hit.n; }
+      return 0;
+    };
+    expect(loss(5)).toBeGreaterThan(0); expect(Math.abs(loss(5) - loss(0) / 2)).toBeLessThanOrEqual(1);
   });
 
   it("Cheat Death e Rejuvenator valem uma vez por tentativa", () => {
@@ -434,7 +458,7 @@ describe("jogo idle: inimigos e atributos", () => {
       while (sim.phase !== "fight") step(sim);
       const h = sim.units.find((u) => u.side === "hero")!;
       for (const e of sim.units) if (e.side === "enemy") { e.atk = 1e9; e.skill = ""; }
-      for (let i = 0; i < 2000 && sim.phase === "fight"; i++) { step(sim); const hit = sim.events.splice(0).find((e) => e.t === "damage" && e.side === "hero"); if (hit?.t === "damage") return hit.n / h.maxHp; }
+      for (let i = 0; i < 2000 && sim.phase === "fight"; i++) { h.brace = 0; step(sim); const hit = sim.events.splice(0).find((e) => e.t === "damage" && e.side === "hero"); if (hit?.t === "damage") return hit.n / h.maxHp; }
       return 0;
     };
     expect(worst("Frontline")).toBeCloseTo(0.3, 1);

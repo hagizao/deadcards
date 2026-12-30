@@ -1,5 +1,5 @@
 import type { Stats } from "../types";
-import { activeSet, gearBonus, pick, rand, randInt, relicOf, rarityRank, rollBossLoot, rollItem, type BossRank, type Gear, type Item, type RelicKey, type Rng, type SetKey, depth, type BossKey } from "./items";
+import { GOOSE_MAX, PIANO_HIT, RELIC_N, activeSet, gearBonus, pick, rand, randInt, relicOf, rarityRank, rollBossLoot, rollItem, type BossRank, type Gear, type Item, type RelicKey, type Rng, type SetKey, depth, type BossKey } from "./items";
 import { type Hunt, BLOWS, BOSS_PLAN, CAPTAIN, FAMILIES, RARES, RETURNS, TIERS, camp, hostOf, isBig, isBlow, isRare, planOf, topTier, traitsOf, type Blow, type FamilyKey, type FoeSkill, type OldSkill, type Tier, type RareKey } from "./foes";
 import { ACTS_AT, BOSS_EVERY, ENDLESS, LAP, LEG, PARK, PLACES, curveAt, hitAt, luckAt, stageOf, type Place, type SceneKey } from "./places";
 import { addPerks, perksOf, rollCosmetic, skillWorth, type Look, type LookKey, type Perks } from "./cosmetics";
@@ -28,7 +28,7 @@ export type Unit = {
   hp: number; maxHp: number; shield: number; maxShield: number;
   atk: number; crit: number; dodge: number; every: number; cd: number;
   range: number; melee: boolean; splash: boolean; speed: number; taken: number;
-  ability: number; stun: number; immortal: number; hidden: number; moving: boolean;
+  ability: number; /** No meio do pulo até o inimigo. */ dashing?: boolean; /** Décimos em que o corpo aguenta mais, do pulo até a ult sair. */ brace?: number; stun: number; immortal: number; hidden: number; moving: boolean;
   dead: boolean;
   /** Só heróis: quantas vezes caiu e quantas ondas vencidas faltam para voltar. */
   falls: number; back: number;
@@ -83,6 +83,7 @@ export type SimEvent =
   | { t: "attack"; from: number; to: number; melee: boolean; splash: boolean }
   | { t: "damage"; to: number; n: number; crit: boolean; side: "hero" | "enemy" }
   | { t: "heal" | "ward"; to: number; n: number }
+  | { t: "dash"; id: number }
   | { t: "ability"; id: number; /** Quem leva o golpe forte. */ to: number }
   | { t: "die" | "dodge" | "revive" | "immortal" | "eat" | "echo" | "vanish" | "return"; id: number }
   /** Inimigo: começa a preparar, solta, é interrompido, explode ao morrer, levanta de novo, perde o escudo e muda de fase. */
@@ -193,13 +194,21 @@ export const charged = (h: Unit) => Math.max(0, Math.min(1, 1 - Math.max(0, h.ab
 const CAST_TICKS = 13;
 /** Depois do especial, o corpo termina o movimento antes de voltar a atacar. */
 const REST_TICKS = 8;
+/** Quanto do descanso de um segura o especial do próximo: menos que o descanso inteiro, para a fila andar. */
+const QUEUE_TICKS = 4;
+/**
+ * Com o especial pronto, quem luta de perto dá um pulo até o inimigo: passos por décimo e a distância em que ele já pode começar.
+ * `guard` é a parte do dano que passa do pulo até o golpe sair: chegando na frente do time, ele apanhava sozinho. */
+const DASH = { pace: 26, near: 90, guard: 0.5, for: 30 };
+/** Cura de especial que sobra vira escudo, até esta parte da vida. */
+const SPARE_SHIELD = 0.25;
 /** Até onde quem luta de perto atira antes de chegar no inimigo. */
 const SHOT_RANGE = 150;
-const casting = (h: Unit) => h.ability < CAST_TICKS || h.ability > cooldown(h) - REST_TICKS;
+const casting = (h: Unit) => !!h.dashing || h.ability < CAST_TICKS || h.ability > cooldown(h) - QUEUE_TICKS;
 
 // a dificuldade sobe devagar: um time sem nenhum item aguenta mais de uma hora
 // lá pela onda 450 a vida dos inimigos passa a subir mais que a força dos itens: sem isso, quem chegasse lá não caía nunca mais e as almas disparavam
-const hpAt = (wave: number) => 1.25 * Math.pow(1.05, depth(wave)) * Math.pow(1.1, Math.max(0, depth(wave) - DEEP));
+export const hpAt = (wave: number) => 1.25 * Math.pow(1.05, depth(wave)) * Math.pow(1.1, Math.max(0, depth(wave) - DEEP));
 const DEEP = 40;
 const soulsAt = (wave: number) => Math.pow(1.07, depth(wave));
 
@@ -423,13 +432,13 @@ function dropItem(sim: Sim, item: Omit<Item, "uid">, lucky = true) {
   if (key) sim.events.push({ t: "cosmetic", key });
 }
 
-function heal(sim: Sim, u: Unit, n: number, by?: Unit, quiet = false) {
+function heal(sim: Sim, u: Unit, n: number, by?: Unit, quiet = false, /** Até que parte da vida a sobra vira escudo. */ spare = 0) {
   const before = u.hp;
   const full = n * (u.sore > 0 ? 0.5 : 1) * (has(u, "frenzy") ? 0.7 : 1) * (has(by, "barrier") ? 1.25 : 1);
   u.hp = Math.min(u.maxHp, u.hp + full);
-  // Barreira Divina: a cura que sobra vira escudo
-  const extra = full - (u.hp - before), cap = u.maxHp * 0.6;
-  if (extra > 0 && has(by, "barrier") && u.shield < cap) { const got = Math.min(cap - u.shield, extra); u.shield += got; u.maxShield = Math.max(u.maxShield, u.shield); credit(sim, by, "healed", got); }
+  // a cura que sobra vira escudo: um pouco no especial e bem mais com a Barreira Divina
+  const extra = full - (u.hp - before), cap = u.maxHp * (has(by, "barrier") ? 0.6 : spare);
+  if (extra > 0 && u.shield < cap) { const got = Math.min(cap - u.shield, extra); u.shield += got; u.maxShield = Math.max(u.maxShield, u.shield); credit(sim, by, "healed", got); }
   credit(sim, by, "healed", u.hp - before);
   if (!quiet && u.hp - before >= 1) sim.events.push({ t: "heal", to: u.id, n: Math.round(u.hp - before) });
 }
@@ -467,7 +476,7 @@ function kill(sim: Sim, u: Unit, swept = false) {
       u.back = 0;
       u.falls--;
       u.wakes = undefined;
-      u.hp = Math.round(u.maxHp * (0.35 + 0.08 * owner.relicRank));
+      u.hp = Math.round(u.maxHp * RELIC_N.rejuvenator(owner.relicRank));
       u.immortal = 10;
       sim.events.push({ t: "revive", id: u.id });
     }
@@ -506,6 +515,7 @@ function hurt(sim: Sim, u: Unit, raw: number, crit = false, by?: Unit) {
     if (u.role !== "Frontline" && aided(sim, "Frontline")) n *= 1 - AID.shelter;
     // quem luta de perto cobre um pouco os de trás; com um Frontline em pé vale só a proteção dele
     else if (u.role !== "Flex" && aided(sim, "Flex")) n *= 1 - AID.cover;
+    if (u.brace) n *= DASH.guard;
     if (has(u, "frenzy") && u.hp < u.maxHp / 2) n *= 0.75;
     if (u.perks?.grit && u.hp < u.maxHp / 2) n *= 1 - u.perks.grit;
     n *= Math.pow(LAST_STAND, sim.units.filter((h) => h.side === "hero" && h.dead).length);
@@ -563,7 +573,7 @@ function lose(sim: Sim, u: Unit, n: number, crit: boolean, by?: Unit) {
   if (u.relic === "cheatDeath" && !u.used) {
     u.used = true;
     u.hp = 1;
-    u.immortal = 40 + 4 * u.relicRank;
+    u.immortal = RELIC_N.cheatDeath(u.relicRank);
     sim.events.push({ t: "immortal", id: u.id });
     return;
   }
@@ -580,7 +590,7 @@ function lose(sim: Sim, u: Unit, n: number, crit: boolean, by?: Unit) {
 }
 
 /** Força do golpe com os bônus que mudam durante a run. */
-export const power = (u: Unit) => u.atk * (u.side === "hero" && u.weak > 0 ? 0.65 : 1) * (1 + (u.boon ?? 0)) * (1 + u.stack * (u.relic === "sacrifice" ? 0.022 + 0.005 * u.relicRank : u.relic === "goose" ? 0.012 + 0.003 * u.relicRank : 0));
+export const power = (u: Unit) => u.atk * (u.side === "hero" && u.weak > 0 ? 0.65 : 1) * (1 + (u.boon ?? 0)) * (1 + u.stack * (u.relic === "sacrifice" || u.relic === "goose" ? RELIC_N[u.relic](u.relicRank) : 0));
 
 function strike(sim: Sim, u: Unit, target: Unit, mult = 1, close = u.melee, sure = false) {
   let dmg = power(u) * mult * (0.9 + rand(sim.rng) * 0.2);
@@ -588,14 +598,14 @@ function strike(sim: Sim, u: Unit, target: Unit, mult = 1, close = u.melee, sure
   // Sociedade Baxter: todo 6º ataque acerta o olho
   if (u.set === "baxter" && ++u.hits % 6 === 0) { crit = true; dmg *= 1.15 + 0.35 * u.pool; }
   if (crit) dmg *= 1.8 + (u.perks?.sharp ?? 0);
-  if (u.relic === "luckyShot" && rand(sim.rng) < 0.2 + 0.03 * u.relicRank) { dmg *= 2; crit = true; }
+  if (u.relic === "luckyShot" && rand(sim.rng) < RELIC_N.luckyShot(u.relicRank)) { dmg *= 2; crit = true; }
   sim.events.push({ t: "attack", from: u.id, to: target.id, melee: close, splash: u.splash });
   if (target.side === "hero" && rand(sim.rng) < target.dodge) {
     dodged(sim, target);
     if (target.relic === "crowFeather") {
       for (const e of enemies(sim).slice(0, 3)) {
         sim.events.push({ t: "crows", from: target.id, to: e.id });
-        hurt(sim, e, power(target) * (1 + 0.2 * target.relicRank), false, target);
+        hurt(sim, e, power(target) * RELIC_N.crowFeather(target.relicRank), false, target);
       }
     }
     return;
@@ -685,15 +695,9 @@ function taunt(sim: Sim, u: Unit, ticks: number) {
   sim.events.push({ t: "taunt", id: u.id });
 }
 
-/** Especial que só cura espera alguém se ferir, em vez de sair à toa. */
-function saving(sim: Sim, u: Unit) {
-  const s = SPECIALS[u.hero], only = s ? s.heal && !s.all && !s.ward && !s.fury : u.role === "Suporte";
-  return !!only && heroes(sim).every((h) => h.hp > h.maxHp * 0.985);
-}
-
 function heroSpecial(sim: Sim, u: Unit, s: Special, reach: Unit[], main: Unit) {
   const pals = heroes(sim);
-  if (s.heal) for (const h of pals) heal(sim, h, mend(u, h) * s.heal, u);
+  if (s.heal) for (const h of pals) heal(sim, h, mend(u, h) * s.heal, u, false, SPARE_SHIELD);
   if (s.fury) for (const h of pals) h.fury = Math.max(h.fury, s.fury);
   if (s.ward) {
     const kept = s.form === "cube" ? [pals.reduce((a, h) => (h.hp / h.maxHp < a.hp / a.maxHp ? h : a))] : pals;
@@ -799,6 +803,9 @@ function landDue(sim: Sim) {
   }
 }
 
+/** Sem inimigo à vista o especial continua carregando, só não sai: senão ondas curtas passavam sem ele. */
+const recharge = (h: Unit) => { if (h.ability > CAST_TICKS) h.ability--; };
+
 function heroTurn(sim: Sim, u: Unit) {
   const foes = enemies(sim).filter((e) => !e.hidden && e.x < FIELD - 4);
   // corpo a corpo vai até o inimigo e volta para o lugar
@@ -806,23 +813,28 @@ function heroTurn(sim: Sim, u: Unit) {
   // antes de chegar, quem luta de perto para e dá um tiro de longe
   const gap = near ? near.x - u.x : 0, aiming = u.melee && gap > u.range + 26 && gap <= SHOT_RANGE;
   // com o especial começado ele não para para mirar: vai até o inimigo, senão nunca solta e segura a vez dos outros
-  const goal = aiming && u.cd <= 4 && u.ability >= CAST_TICKS ? u.x : u.melee && near ? Math.max(u.home, Math.min(266, near.x - u.range + 4))
+  // com o especial pronto e a vez livre, ele não atravessa a tela andando: chega de uma vez
+  const ready = u.ability <= CAST_TICKS && !heroes(sim).some((h) => h !== u && casting(h)), dash = u.melee && ready && gap >= DASH.near;
+  if (dash && !u.dashing) sim.events.push({ t: "dash", id: u.id });
+  if (dash) u.brace = DASH.for;
+  u.dashing = dash || undefined;
+  const goal = !dash && aiming && u.cd <= 4 && u.ability >= CAST_TICKS ? u.x : u.melee && near ? Math.max(u.home, Math.min(266, near.x - u.range + 4))
     // quem atira de trás dá uns passos à frente se o inimigo parou fora do alcance (o chefão para longe, brigando com quem correu até ele)
     : near && !near.moving && near.stun <= 0 && near.x < FIELD - 28 ? Math.max(u.home, near.x - u.range + 8) : u.home;
-  const dx = Math.max(-u.speed, Math.min(u.speed, goal - u.x));
+  const pace = dash ? DASH.pace : u.speed, dx = Math.max(-pace, Math.min(pace, goal - u.x));
   u.x += dx;
   u.moving = Math.abs(dx) > 0.5;
-  if (!near) return;
+  if (!near) { recharge(u); return; }
 
   if (u.relic === "piano" && --u.relicCd <= 0) {
-    u.relicCd = 150 - 10 * u.relicRank;
+    u.relicCd = RELIC_N.piano(u.relicRank);
     sim.events.push({ t: "piano" });
-    for (const e of foes) { hurt(sim, e, power(u) * 1.2, false, u); e.stun = Math.max(e.stun, e.boss ? 8 : 18); }
+    for (const e of foes) { hurt(sim, e, power(u) * PIANO_HIT, false, u); e.stun = Math.max(e.stun, e.boss ? 8 : 18); }
   }
   const alive = foes.filter((e) => !e.dead);
   if (!alive.length) return;
-  // um especial de cada vez: espera o dos outros acabar e, no corpo a corpo, o inimigo chegar perto
-  if (u.ability !== CAST_TICKS || ((!u.melee || gap < 90) && !saving(sim, u) && !heroes(sim).some((h) => h !== u && casting(h)))) u.ability--;
+  // um especial de cada vez: espera o dos outros acabar e, no corpo a corpo, chegar perto do inimigo
+  if (u.ability !== CAST_TICKS || (ready && !dash)) u.ability--;
   if (u.ability <= 0 && (!u.melee || gap < 60)) {
     u.ability = has(u, "omnicharge") && (u.casts = (u.casts ?? 0) + 1) % 4 === 0 ? Math.round(cooldown(u) / 2) : cooldown(u);
     u.cd = Math.max(u.cd, REST_TICKS);
@@ -1034,7 +1046,7 @@ export function step(sim: Sim): void {
   sim.tick++;
   wake(sim);
   if (sim.phase === "walk") {
-    for (const h of heroes(sim)) { h.x += Math.max(-HERO_PACE - 3, Math.min(HERO_PACE + 3, h.home - h.x)); h.moving = true; }
+    for (const h of heroes(sim)) { h.x += Math.max(-HERO_PACE - 3, Math.min(HERO_PACE + 3, h.home - h.x)); h.moving = true; recharge(h); }
     if (--sim.timer > 0) return;
     sim.wave++;
     sim.entered++;
@@ -1047,7 +1059,7 @@ export function step(sim: Sim): void {
       h.rests = undefined;
       if (h.perks?.ward) h.shield = h.maxShield = Math.max(h.shield, Math.round(h.maxHp * h.perks.ward));
       spark(sim, h, "start");
-      if (h.relic === "goose") h.stack = Math.min(40, h.stack + 1);
+      if (h.relic === "goose") h.stack = Math.min(GOOSE_MAX, h.stack + 1);
       const prey = h.relic === "sacrifice" ? enemies(sim).filter((e) => !e.boss).sort((a, b) => a.maxHp - b.maxHp)[0] : undefined;
       if (prey) { h.stack = Math.min(20, h.stack + 1); sim.events.push({ t: "eat", id: prey.id }); kill(sim, prey); }
     }
@@ -1067,6 +1079,7 @@ export function step(sim: Sim): void {
     if (u.weak > 0) u.weak--;
     if (u.fury > 0) u.fury--;
     if (u.sore > 0) u.sore--;
+    if (u.brace) u.brace--;
     if (u.bait > 0) u.bait--;
     if (u.formFor > 0 && (--u.formFor === 0 || (u.side === "hero" && u.shield <= 0))) { if (u.side === "hero") u.shield = 0; u.form = ""; u.formFor = 0; }
     if (u.immortal > 0) u.immortal--;
@@ -1095,7 +1108,7 @@ export function step(sim: Sim): void {
   }
   if (enemies(sim).length) return;
   // quem estava preparando o especial recomeça o preparo na próxima onda
-  for (const h of heroes(sim)) if (h.ability < CAST_TICKS) h.ability = CAST_TICKS;
+  for (const h of heroes(sim)) { h.dashing = undefined; if (h.ability < CAST_TICKS) h.ability = CAST_TICKS; }
   sim.due = [];
   sim.embers = [];
   sim.burn = [];
