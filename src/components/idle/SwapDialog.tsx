@@ -6,7 +6,7 @@ import type { HeroInfo } from "../../lib/idle/game";
 import { drawBeam, drawCase, drawLeather } from "../../lib/idle/furnitureArt";
 import { levelColor, levelOf } from "../../lib/idle/level";
 import { short } from "../../lib/idle/render";
-import { buildOf, trainedOf, type Save } from "../../lib/idle/save";
+import { buildOf, trainedOf, startPlace, type Save } from "../../lib/idle/save";
 import { CAUSES, choices, powerGap, type Cause, type Choice } from "../../lib/idle/swap";
 import { peopleIn } from "../../lib/idle/loan";
 import { IDLE } from "../../lib/idle/text";
@@ -129,9 +129,9 @@ export function SwapDialog({ seat, info, leaver, players, owned, guest, team, sa
           <div className="flex flex-col gap-3 px-9 py-6 lg:min-h-0 lg:flex-1 lg:justify-center lg:gap-5">
             <div className="flex flex-col gap-3 lg:min-h-0 lg:justify-center-safe lg:gap-5 lg:overflow-y-auto">
             <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 lg:gap-4" aria-live="polite">
-              <Side title={s.out} card={leaver} name={info.name} xp={leaver && xp} power={power(info)} small={!!entering} />
+              <Side place={startPlace(save)} title={s.out} card={leaver} name={info.name} xp={leaver && xp} power={power(info)} small={!!entering} />
               <svg viewBox="0 0 9 9" aria-hidden className="size-7 fill-px-gold" shapeRendering="crispEdges"><path d="M4 0h1v1h1v1h1v1h1v1h1v1H8v1H7v1H6v1H5v1H4V6H0V3h4z" /></svg>
-              <Side title={s.in} card={entering} name={entering?.name} xp={entry?.xp} power={entering && power(entering)} small={!!entering} empty={s.pick} />
+              <Side place={startPlace(save)} title={s.in} card={entering} name={entering?.name} xp={entry?.xp} power={entering && power(entering)} small={!!entering} empty={s.pick} />
             </div>
             {entering && <Why from={buildOf(save, info, seat)} to={buildOf(save, entering, seat)} ovr={[leaver && getPlayerOvr(leaver), getPlayerOvr(entering)]} />}
             <p className={`text-pretty ${strays ? "text-px-gold" : "text-px-dim max-lg:sr-only"} ${entering && !strays ? "sr-only" : ""}`}>{strays ? s.leaves(leaver.name) : s.keep}</p>
@@ -162,7 +162,7 @@ function Slot({ choice: { card, xp, level, taken }, on, note, onPick }: { choice
 }
 
 /** Um lado da troca. No celular fica só o texto, para a coleção ter espaço. */
-function Side({ title, card, name, xp, power, empty, small }: { /** Carta menor, para a explicação caber embaixo. */ small?: boolean; title: string; card?: Player; name?: string; xp?: number; power?: string; empty?: string }) {
+function Side({ title, card, name, xp, place = 0, power, empty, small }: { /** Local em que a próxima run começa: dele sai o tempo que falta. */ place?: number; /** Carta menor, para a explicação caber embaixo. */ small?: boolean; title: string; card?: Player; name?: string; xp?: number; power?: string; empty?: string }) {
   const t = useT(IDLE), level = levelOf(xp ?? 0);
   return (
     <div className="flex min-w-0 flex-col gap-1 self-stretch lg:gap-2">
@@ -172,7 +172,7 @@ function Side({ title, card, name, xp, power, empty, small }: { /** Carta menor,
       {xp !== undefined ? <>
         <p style={{ color: levelColor(level) }}>{t.level.name(level)}</p>
         <LevelBar xp={xp} />
-        {!small && <span className="max-lg:hidden"><LevelLeft xp={xp} /></span>}
+        {!small && <span className="max-lg:hidden"><LevelLeft xp={xp} place={place} /></span>}
       </> : <p aria-hidden className="lg:h-20" />}
       {power && <p className="text-px-dim">{t.power} <span className="text-px-gold">{power}</span></p>}
     </div>

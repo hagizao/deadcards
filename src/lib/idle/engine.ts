@@ -1,10 +1,10 @@
 import type { Stats } from "../types";
 import { DRILL_MAX, LAST_LEGS, LEGEND_N, MEND_HITS, PIANO_HIT, RELIC_N, STACK_MAX, VOLLEY, legendsOf, type PieceKey, gearBonus, pick, rand, randInt, relicOf, rollBossLoot, rollItem, type BossRank, type Gear, type Item, type RelicKey, type Rng, depth, type BossKey } from "./items";
 import { type Hunt, BLOWS, BOSS_PLAN, CAPTAIN, FAMILIES, RARES, RARE_KEYS, RARE_VISIT, RETURNS, TIERS, camp, hostOf, isBig, isBlow, isRare, planOf, topTier, traitsOf, type Blow, type FamilyKey, type FoeSkill, type OldSkill, type Tier, type RareKey } from "./foes";
-import { ACTS_AT, BOSS_EVERY, ENDLESS, LAP, LEG, PARK, PLACES, curveAt, hitAt, luckAt, stageOf, type Place, type SceneKey } from "./places";
+import { ACTS_AT, BOSS_EVERY, ENDLESS, LAP, LEG, PARK, PLACES, curveAt, hitAt, luckAt, stageOf, xpAtPlace, type Place, type SceneKey } from "./places";
 import { addPerks, perksOf, rollCosmetic, skillWorth, type Look, type LookKey, type Perks } from "./cosmetics";
 import { CLOCK, COMBO, JEWEL_WORTH, LOW, REST, jewelsOf, rollJewel, type Jewel, type JewelKey, type What, type When, type Worn } from "./jewels";
-import { strength, waveXp } from "./level";
+import { FOE_XP, strength, waveXp } from "./level";
 import { GIFT_N, powersOf, type Gift, type Trick } from "./powers";
 import { TALENT_WORTH, mastery, talentsOf, treePerks, type Arm, type Talent } from "./tree";
 import { SPECIALS, SPECIAL_TICKS, type Form, type Special } from "./specials";
@@ -105,7 +105,7 @@ export type SimEvent =
   /** Golpe de uma habilidade que salta de um para outro. */
   | { t: "arc"; from: number; to: number; /** O que causou: um poder da árvore ou uma joia. */ talent: Talent | "jewel" }
   /** Experiência da onda, para os três; e uma carta que subiu de nível. */
-  | { t: "xp"; n: number }
+  | { t: "xp"; n: number; /** Até que nível o herói leva tudo. */ full: number }
   | { t: "level"; slot: number; level: number }
   | { t: "souls"; n: number; id: number };
 
@@ -1180,7 +1180,9 @@ export function step(sim: Sim): void {
   sim.burn = [];
   sim.events.push({ t: "clear" });
   const bossDown = sim.wave === sim.bossAt;
-  sim.events.push({ t: "xp", n: waveXp(sim.fightTicks + WALK_TICKS, earned(sim), bossDown) * (1 + teamPerk(sim, "xp")) });
+  const { worth, full } = xpAtPlace(sim.place, sim.wave, earned(sim)), foes = sim.units.filter((u) => u.side === "enemy");
+  const mean = foes.reduce((n, u) => n + (u.boss ? FOE_XP.boss : isRare(u.kind) ? FOE_XP.rare : FOE_XP.tier[u.tier]), 0) / Math.max(1, foes.length);
+  sim.events.push({ t: "xp", n: waveXp(sim.fightTicks + WALK_TICKS, bossDown, worth, foes.length ? mean : 1) * (1 + teamPerk(sim, "xp")), full });
   const { waves, hunt } = PLACES[sim.place], { set } = stage(sim), luck = luckAt(sim.place, sim.wave);
   if (bossDown) {
     const fell = sim.units.find((u) => u.side === "enemy" && u.boss);

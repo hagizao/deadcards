@@ -1,7 +1,7 @@
 import { FORMATIONS, heroPower, type Formation, type HeroBuild } from "./engine";
 import { COSMETICS, LOOK_SLOTS, cosmetic, rivalOf, seatOf, lookPrice, type Look, type LookKey, type LookSlot } from "./cosmetics";
 import { JEWELS, JEWEL_SLOTS, foundPrice, jewel, type JewelKey, type JewelSlot, type Worn } from "./jewels";
-import { RESTART, earlyPrice, levelOf, pointsAt, seedsFor } from "./level";
+import { RESTART, earlyPrice, levelOf, pointsAt, seedsFor, TOP_LEVEL, xpKept } from "./level";
 import { CRATE_MAX, cratePrice, cleanGoals, type Hunt, type Chest, type Daily, type Life, type Mark, type Week } from "./goals";
 import { addFlair, cleanFlair, cleanFront, hasFlair, type Front } from "./front";
 import { FLAIRS, type FlairId } from "./flair";
@@ -260,9 +260,10 @@ export const restock = (s: Save, now: number): Save => { const day = dayOf(now);
 
 export const trainedOf = (s: Save, card: string): Trained => s.cards?.[card] ?? { xp: 0, tree: [] };
 /** Experiência igual para todas as cartas do time, de pé ou caídas. */
-export function addXp(s: Save, ids: string[], n: number): Save {
+/** `full` é até que nível o local rende por inteiro: quem passou dele leva menos. */
+export function addXp(s: Save, ids: string[], n: number, full = TOP_LEVEL): Save {
   const cards = { ...s.cards };
-  for (const id of ids) { const now = trainedOf(s, id); cards[id] = { ...now, xp: now.xp + n }; }
+  for (const id of ids) { const now = trainedOf(s, id); cards[id] = { ...now, xp: now.xp + n * xpKept(levelOf(now.xp), full) }; }
   return { ...s, cards };
 }
 /** O cosmético no lugar do equipamento luta como um da raridade dele, na força do recorde: não envelhece, mas também não sobe de nível nem conta para conjunto. */

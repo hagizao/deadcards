@@ -31,8 +31,15 @@ export const seedsFor = (level: number) => (level >= RESTART.from ? RESTART.top 
 export const earlyPrice = (done: number) => 5_000_000 * 2 ** Math.min(20, done);
 /** Pontos de habilidade já ganhos: um por nível e um a mais a cada dez. */
 export const pointsAt = (level: number) => level - 1 + Math.floor(level / 10);
-/** Experiência de uma onda vencida. Conta o tempo de luta, e não a onda: time forte vai mais longe, mas não fura o relógio. A onda do chefão vale o dobro. */
-export const waveXp = (ticks: number, wave: number, boss: boolean) => (Math.min(ticks, 900) / 600) * (0.9 + 0.3 * Math.min(1, wave / 150)) * (boss ? 2 : 1);
+/**
+ * Experiência de uma onda vencida: o tempo de luta, vezes quanto o local rende (`xpAtPlace`) e quanto valem os inimigos dela. O relógio continua mandando:
+ * time forte não ganha mais só por vencer depressa. A onda do chefão vale o dobro.
+ */
+export const waveXp = (ticks: number, boss: boolean, /** O local. */ worth = 1, /** A média de `FOE_XP` dos inimigos. */ foes = 1) => (Math.min(ticks, 900) / 600) * 0.9 * worth * foes * (boss ? 2 : 1);
+/** Quanto cada inimigo pesa na experiência da onda: os três tiers, capitão ou chefão, e o raro. */
+export const FOE_XP = { tier: { 1: 1, 2: 1.1, 3: 1.2 }, boss: 1.2, rare: 1.5 } as const;
+/** Parte da experiência que o herói leva num local que rende por inteiro até o nível `full`: perde 5% por nível acima, até sobrar um décimo. */
+export const xpKept = (level: number, full: number) => Math.max(0.1, 1 - 0.05 * Math.max(0, level - full));
 /** Marcos que mudam a cor da placa do nível. */
 export const LEVEL_MARKS = [[100, "#7df0ff"], [75, "#d08cff"], [50, "#ffd86b"], [25, "#8fe8a8"], [1, "#ffefd7"]] as const;
 export const levelColor = (level: number) => LEVEL_MARKS.find(([from]) => level >= from)![1];

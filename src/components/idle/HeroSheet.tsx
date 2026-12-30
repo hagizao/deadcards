@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useLabel } from "../../lib/cards";
 import { useLocale, useT } from "../../lib/i18n";
 import { cosmetic, type Perk } from "../../lib/idle/cosmetics";
+import { startPlace } from "../../lib/idle/save";
 import { AID, lineup, type Unit } from "../../lib/idle/engine";
 import type { Game, View } from "../../lib/idle/game";
 import { levelColor } from "../../lib/idle/level";
@@ -52,7 +53,7 @@ export function HeroSheet({ game, view, slot, name, skin, level, xp, squad, onCl
   const sheets = team.map((h) => heroSheet(h, team)), share = (of: (x: ReturnType<typeof heroSheet>) => number, v: number) => v / Math.max(1, ...sheets.map(of));
   const who = <>
     <p className="flex flex-wrap justify-between gap-x-4"><span className="text-px-gold">{label(job)}</span><span className="text-px-dim">{t.lines(u.line, lines)}</span></p>
-    {level && <div className="flex flex-col gap-1"><LevelBar xp={xp} /><p className="flex flex-wrap justify-between gap-x-3"><span style={{ color: levelColor(level) }}>{t.level.name(level)}</span><LevelLeft xp={xp} /></p></div>}
+    {level && <div className="flex flex-col gap-1"><LevelBar xp={xp} /><p className="flex flex-wrap justify-between gap-x-3"><span style={{ color: levelColor(level) }}>{t.level.name(level)}</span><LevelLeft xp={xp} place={startPlace(view.save)} /></p></div>}
     {u.dead && <p className="text-amber-200">{t.returnsIn(u.back)}</p>}
   </>;
   return (

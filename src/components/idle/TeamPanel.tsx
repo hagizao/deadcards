@@ -22,7 +22,7 @@ import { LentBadge } from "./LoanDialog";
 import { ItemIcon, ItemName, PixelButton } from "./pixel";
 import { LevelBar, LevelLeft } from "./TreeDialog";
 import { levelColor, levelOf } from "../../lib/idle/level";
-import { buildOf, equip, trainedOf, unequip, wearJewel, wearLook, type Save } from "../../lib/idle/save";
+import { buildOf, equip, trainedOf, unequip, wearJewel, wearLook, startPlace, type Save } from "../../lib/idle/save";
 import { playSound } from "../../lib/idle/sound";
 import { usePixelScene, type SceneBox } from "./usePixelScene";
 
@@ -57,7 +57,7 @@ export function HeroPanel({ game, info, skin, special, lent, view, hero, picked,
         <h3 className="truncate font-pixel-display text-pixel-title text-px-gold" title={name}>{name}</h3>
         <p className="flex flex-wrap items-baseline justify-between gap-x-3"><span>{role(position)}{special && <span className="text-px-dim">, {t.special.toLowerCase()}</span>}</span>{down ? <span className="text-amber-200">{t.returnsIn(state.back)}</span> : <span className="text-px-dim">{t.power} <span className="text-px-gold">{short(heroPower(buildOf(view.save, info, hero)))}</span></span>}</p>
         {lent && <LentBadge />}
-        {!recruit && <><LevelBar xp={xp} thin /><p className="flex flex-wrap justify-between gap-x-3"><span style={{ color: levelColor(level) }}>{t.level.name(level)}</span><LevelLeft xp={xp} /></p></>}
+        {!recruit && <><LevelBar xp={xp} thin /><p className="flex flex-wrap justify-between gap-x-3"><span style={{ color: levelColor(level) }}>{t.level.name(level)}</span><LevelLeft xp={xp} place={startPlace(view.save)} /></p></>}
       </div>
       {/* o herói toma o quadro inteiro e as vagas ficam por cima da cortina: à esquerda, o que aparece no corpo; à direita, o que só dá poder */}
       <div className="relative isolate flex min-h-86 flex-1 justify-between p-4 lg:max-h-110">
