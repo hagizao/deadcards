@@ -23,7 +23,7 @@ describe("uma raridade para cada item", () => {
   });
   it("nada cai com relíquia fora da raridade dela", () => {
     const rng = { s: 9 };
-    for (let i = 0; i < 4000; i++) for (const it of [rollItem(rng, 60), ...rollBossLoot(rng, 60, "big")]) if (it?.def.startsWith("relic:")) expect(rarityRank(it.rarity)).toBe(RELIC_RANK[it.def.slice(6) as (typeof RELICS)[number]]);
+    for (let i = 0; i < 4000; i++) for (const it of [rollItem(rng, 60), ...rollBossLoot(rng, "big", "rats", 60)]) if (it?.def.startsWith("relic:")) expect(rarityRank(it.rarity)).toBe(RELIC_RANK[it.def.slice(6) as (typeof RELICS)[number]]);
   });
   it("save antigo: relíquia menor vira outra da mesma raridade, sempre a mesma, e nada some", () => {
     const old: Save = { ...newSave(), uid: 20, bag: [item(1, "relic:rejuvenator", 0), item(2, "relic:goose", 5), item(3, "rats:head", 5)], vault: [item(4, "relic:echoShard", 3)], gear: [{ relic: item(5, "relic:cheatDeath", 4) }, { relic: item(6, "relic:sacrifice", 4) }, { relic: item(7, "relic:goose", 4) }] };
