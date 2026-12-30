@@ -1,7 +1,8 @@
-import { TICKS_PER_SECOND, actOf, bigEvery, createSim, omenNow, refit, sceneOf, step, type HeroBuild, type SceneKey, type Sim, type SimEvent, type Tally } from "./engine";
+import { TICKS_PER_SECOND, actOf, bigEvery, createSim, lineup, omenNow, refit, sceneOf, step, type HeroBuild, type SceneKey, type Sim, type SimEvent, type Tally } from "./engine";
 import { cosmetic, lookPrice, type LookKey } from "./cosmetics";
 import { BLOWS, isBig, isBlow, isRare, type FoeSkill, type RareKey, type Tier } from "./foes";
 import { UNVEILS, openPieces, unveiled, type Piece } from "./forge";
+import { meet } from "./beasts";
 import { itemPower, type Item } from "./items";
 import { flair, flairPrice, rollFlair, type FlairId } from "./flair";
 import { addFlair, bossMount, hasFlair, newTrophies } from "./front";
@@ -98,6 +99,8 @@ export class Game {
     this.push();
   }
   builds = (): HeroBuild[] => this.infos.map((h, i) => buildOf(this.save, h, i));
+  /** O time como entraria na luta agora, com equipamento, nível e árvore: é o que a ficha mostra fora da run. */
+  muster = (infos = this.infos) => lineup(createSim(1, infos.map((h, i) => buildOf(this.save, h, i)), undefined, this.save.formation));
   private levels = () => this.infos.map((h) => levelOf(trainedOf(this.save, h.id).xp));
   private store(now = false) { storeSave(this.save); this.onStore?.(this.save, now); }
 
@@ -412,7 +415,7 @@ export class Game {
     if (events.some((e) => e.t === "clear" || e.t === "wipe" || e.t === "cleared")) s = settle(s, Date.now(), true);
     // o time voltou: as trocas que a pessoa deixou preparadas acontecem agora
     if ((s.plan || s.outfit) && (events.some((e) => e.t === "wipe") || this.run.won)) { const { save, done } = applyPlan(s); s = save; if (done) this.run.swapped = done; }
-    this.save = s;
+    this.save = meet(s, this.sim.units);
     this.luck(before);
     if (events.some((e) => e.t === "clear" || e.t === "wipe")) { this.store(this.over()); storeRun({ sim: this.sim, run: this.run, team: this.infos.map((i) => i.id).join() }); }
     return events;

@@ -1,5 +1,5 @@
 import { pick, rand, type BossKey, type Rng } from "./items";
-import type { SceneKey } from "./places";
+import { SCENES, type SceneKey } from "./places";
 
 /**
  * Quem o time enfrenta: os Haunts da selva do Deadlock, nas famílias e nos tiers da wiki, e os raros.
@@ -177,6 +177,7 @@ const HOMES: Record<SceneKey, FamilyKey[]> = {
 };
 /** Quanto dos acampamentos é da dona da casa. */
 const HOST = 0.55;
+export const livesIn = (kind: FamilyKey) => SCENES.filter((s) => HOMES[s].includes(kind));
 export const hostOf = (scene: SceneKey) => HOMES[scene][0];
 
 /** Tamanho do acampamento: no começo só pequenos; os médios chegam por volta da onda 7 e os grandes, da 24. */

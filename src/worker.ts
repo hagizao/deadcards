@@ -13,8 +13,9 @@ import { artCredit, imgUrl, parse, playerFromRow } from "./rows";
 import { packTypes, packs } from "./packs";
 import { daily } from "./daily";
 import { DAILY_PATH } from "./lib/daily";
-import { idle, idleRanking, idleWidget } from "./idle";
+import { idle, idleBuilds, idleRanking, idleWidget } from "./idle";
 import { IDLE_PATH, RANK_PATH } from "./lib/idle/fair";
+import { GUIDES_PATH } from "./lib/idle/guides";
 import { WIDGET_PATH } from "./lib/idle/live";
 import { artSubmissions } from "./artSubmissions";
 import { isSharePath, sharePage } from "./share";
@@ -493,6 +494,7 @@ export default {
     }
     if (url.pathname === IDLE_PATH) return idle(env, request);
     if (url.pathname === RANK_PATH) return idleRanking(env, request);
+    if (url.pathname === GUIDES_PATH || url.pathname.startsWith(`${GUIDES_PATH}/`)) return idleBuilds(env, request);
     if (url.pathname === WIDGET_PATH || url.pathname.startsWith(`${WIDGET_PATH}/`)) return idleWidget(env, request);
     if (url.pathname === DAILY_PATH || url.pathname.startsWith(`${DAILY_PATH}/`)) return daily(env, request, url.pathname.slice(DAILY_PATH.length + 1));
     if (url.pathname === "/api/packs" || url.pathname.startsWith("/api/packs/")) return packs(env, request, url.pathname.slice("/api/packs/".length));

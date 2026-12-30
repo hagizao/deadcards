@@ -5,6 +5,8 @@ import { RESTART, earlyPrice, levelOf, pointsAt, seedsFor } from "./level";
 import { CRATE_MAX, cratePrice, cleanGoals, type Hunt, type Chest, type Daily, type Life, type Mark, type Week } from "./goals";
 import { addFlair, cleanFlair, cleanFront, hasFlair, type Front } from "./front";
 import { FLAIRS, type FlairId } from "./flair";
+import { cleanMet } from "./beasts";
+import { cleanGuides, type Guide } from "./guides";
 import { dayOf, gearOf, jewelPrice, stockOf, type Offer } from "./shop";
 import { FINISHED, PARK, scoreAt, spotOf } from "./places";
 import { barrier, resetCost, treeNode, validTree } from "./tree";
@@ -90,6 +92,8 @@ export type Save = {
   rule?: number;
   /** Resets de árvore já pagos, somando todas as cartas: cada um encarece o próximo. */
   resets?: number;
+  /** Inimigos que a pessoa já enfrentou, para o Bestiário (beasts.ts). */ met?: string[];
+  /** As builds criadas ou copiadas de alguém, e qual delas cada herói segue (guides.ts). */ guides?: Guide[]; follow?: Record<string, string>;
   /** Nível da mochila. */
   pack?: number;
   chest?: Chest; daily?: Daily; life?: Life; /** Degraus já recebidos de cada conquista. */ marks?: Partial<Record<Mark, number>>; /** Melhor onda da semana, para o ranking. */ week?: Week;
@@ -137,7 +141,7 @@ export function parseSave(raw: string | null): Save {
     // save de antes dos locais: a jornada continua de onde a força do recorde estava
     const far = count(s.far) !== undefined ? Math.min(FINISHED, s.far!) : s.best > 0 ? scoreAt(s.best) : undefined, endless = (far ?? 0) >= FINISHED ? count(s.endless) : undefined, at = Number.isInteger(s.at) && s.at! >= 0 && s.at! <= spotOf(far ?? 0).place ? s.at : undefined;
     const loan = Array.isArray(s.loan) && s.loan.length === TEAM_SIZE && s.loan.every((id) => typeof id === "string" && id.length <= 80) ? s.loan : undefined;
-    const whole: Save = { ...s, loan, far, at, endless, stay: s.stay === true || undefined, flair: cleanFlair(s.flair), seeds: count(s.seeds) && Math.min(SEEDS_MAX, s.seeds!), early: count(s.early) && Math.min(SEEDS_MAX, s.early!), crate: count(s.crate) && Math.min(CRATE_MAX, s.crate!), ...cleanGoals({ ...s, far, endless }), bag: s.bag.map(cap), vault: Array.isArray(s.vault) && s.vault.length ? s.vault.map(cap) : undefined, gear: s.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, cap(i)])) as Gear), iron: count(s.iron), shards: count(s.shards), deck: count(s.deck), pack, plan: tidyPlan(plan), outfit, rule, resets, jewels: jewels.length ? jewels : undefined, adorn: jewels.length ? adorn : undefined, shop, ...(s.cards && { cards: Object.fromEntries(cards) }), formation: fine ? f : undefined, ...(looks.length > 0 && { looks, worn }) };
+    const whole: Save = { ...s, loan, far, at, endless, stay: s.stay === true || undefined, met: cleanMet(s.met), ...cleanGuides(s.guides, s.follow), flair: cleanFlair(s.flair), seeds: count(s.seeds) && Math.min(SEEDS_MAX, s.seeds!), early: count(s.early) && Math.min(SEEDS_MAX, s.early!), crate: count(s.crate) && Math.min(CRATE_MAX, s.crate!), ...cleanGoals({ ...s, far, endless }), bag: s.bag.map(cap), vault: Array.isArray(s.vault) && s.vault.length ? s.vault.map(cap) : undefined, gear: s.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, cap(i)])) as Gear), iron: count(s.iron), shards: count(s.shards), deck: count(s.deck), pack, plan: tidyPlan(plan), outfit, rule, resets, jewels: jewels.length ? jewels : undefined, adorn: jewels.length ? adorn : undefined, shop, ...(s.cards && { cards: Object.fromEntries(cards) }), formation: fine ? f : undefined, ...(looks.length > 0 && { looks, worn }) };
     return { ...whole, front: cleanFront(whole) };
   } catch { return newSave(); }
 }

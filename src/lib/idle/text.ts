@@ -13,6 +13,8 @@ import { FINISHED, PLACES, SCENES, spotLabel, spotOf } from "./places";
 import type { Stats } from "../types";
 import { isBig, type FamilyKey, type FoeSkill, type RareKey } from "./foes";
 import type { BossKey, RelicKey, SetKey, Slot } from "./items";
+import type { Perk } from "./cosmetics";
+import type { TreeNode } from "./tree";
 
 type Settings = { title: string; full: string; leaveFull: string; sound: string; volume: string; music: string; musicVolume: string; runMusic: string; runVolume: string; calm: string; calmHint: string; on: string; off: string; keys: string; keysHint: string };
 type GiveUp = { button: string; title: string; text: (souls: string) => string; yes: string; no: string };
@@ -122,6 +124,8 @@ export const IDLE = strings<Text>({
 });
 /** Nome de quem está na barra de chefão: os chefões têm o deles; o capitão usa o da família. */
 export const bossName = (t: Text, kind: string) => (isBig(kind) ? t.bosses[kind] : t.captain(t.families[kind as FamilyKey]));
+/** Nome de uma habilidade da árvore: o próprio ou, nas pequenas, o do que ela soma. */
+export const nodeName = (t: Text, n: TreeNode) => (n.talent ? t.talents[n.talent][0] : n.name ? t.named[n.name] : t.small[Object.keys(n.perks)[0] as Perk]);
 /** Os locais com o número da jornada na frente. */
 export const placeNames = (t: Text) => Object.fromEntries(SCENES.map((k, i) => [k, `${i + 1}. ${t.scenes[k]}`])) as Record<SceneKey, string>;
 /** Um ponto do ranking: local e onda ou, passada a jornada, a onda do infinito. `brief` é para a linha estreita do placar. */

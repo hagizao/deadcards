@@ -293,3 +293,18 @@ export function lookIcon(c: Cosmetic): string {
   }
   return url;
 }
+
+/** Retrato de um inimigo, cortado rente ao desenho. */
+export function foeIcon(kind: string, tier: Tier): string {
+  const key = `foe:${kind}:${tier}`;
+  let url = iconCache.get(key);
+  if (!url) {
+    const { img } = foeSprite(kind, tier, "idle", 0), { data } = img.getContext("2d")!.getImageData(0, 0, img.width, img.height);
+    let left = img.width, top = img.height, right = 0, bottom = 0;
+    for (let i = 3; i < data.length; i += 4) if (data[i] > 20) { const at = (i - 3) / 4, x = at % img.width, y = Math.floor(at / img.width); left = Math.min(left, x); right = Math.max(right, x + 1); top = Math.min(top, y); bottom = Math.max(bottom, y + 1); }
+    const { c, g } = canvas(Math.max(1, right - left), Math.max(1, bottom - top));
+    g.drawImage(img, -left, -top);
+    iconCache.set(key, url = c.toDataURL());
+  }
+  return url;
+}
