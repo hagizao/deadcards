@@ -196,8 +196,10 @@ function appleTree(g: G) {
 export const startAt = (s: ReturnType<typeof spots>, z: ReturnType<typeof signSizes>) => Math.max(Math.round((s.tree ?? 0) + z.tree.w / 2 + z.start.w / 2) + 5, s.team);
 
 export type HideoutView = { skins: HeroSkin[]; formation?: Formation; roles: { position: string }[]; sign: Sign; calm: boolean; cover: number; /** `false` quando o time está em outro lugar. */ team?: boolean; /** Fundo transparente, para o OBS: só o chão, a macieira, as luzes e o time. */ clear?: boolean; /** Placas do cenário; no celular os botões ficam embaixo dele. */ signs?: Signs };
-export type Spot = "start" | "tree" | "shop" | "rank" | "chest" | "team" | "next";
-export type Signs = { /** Nome do cenário ao lado, na placa em seta. */ next?: string; start: string; tree: string; /** Pontos para gastar, já escritos. */ points?: string; board: Sign; /** Itens no baú, e a placa dele: nome e quanto já tem. */ chest: { items: number; label: Sign }; /** Pixels da tela por ponto do desenho: o placar é medido em pixels. */ dot: number; /** De 0 a 1, o quanto cada lugar está aceso pelo ponteiro ou pelo foco. */ heat: Record<Spot, number> };
+export type Spot = "start" | "tree" | "shop" | "rank" | "goals" | "chest" | "team" | "next";
+/** Um contrato do dia no quadro: 0 em andamento, 1 pronto para receber e 2 pago. */
+export type Deal = 0 | 1 | 2;
+export type Signs = { /** Nome do cenário ao lado, na placa em seta. */ next?: string; start: string; tree: string; /** Pontos para gastar, já escritos. */ points?: string; board: Sign; /** Itens no baú, o nome dele e quanto já tem. */ chest: { items: number; label: Sign }; /** A tábua dos contratos, embaixo do placar. */ goals: { label: Sign; deals: Deal[] }; /** Pixels da tela por ponto do desenho: o placar é medido em pixels. */ dot: number; /** De 0 a 1, o quanto cada lugar está aceso pelo ponteiro ou pelo foco. */ heat: Record<Spot, number> };
 
 export const MEDALS = ["#ffd86b", "#d5dde6", "#d99a6c"];
 /** Medidas do placar em pixels da tela: a lista é escrita na letra do site, por cima do desenho. */
@@ -209,7 +211,7 @@ const TUCK = 2, CANOPY = 60;
 /** Onde fica o placar da semana, em pontos: ao lado do título e acima da seta do carrinho, com o canto de baixo atrás da macieira. Sem espaço ali, desce para baixo do título, entre a macieira e a seta; sem espaço para ler, some. */
 export function boardAt(s: ReturnType<typeof spots>, dot: number) {
   if (s.tree === null) return null;
-  const low = s.floor - 60, rows = Math.min(10, Math.floor((low * dot - 10 - RANK_HEAD - RANK_FOOT) / RANK_ROW)), h = Math.ceil((RANK_HEAD + rows * RANK_ROW + RANK_FOOT) / dot);
+  const low = s.floor - 60 - PLANK, rows = Math.min(10, Math.floor((low * dot - 10 - RANK_HEAD - RANK_FOOT) / RANK_ROW)), h = Math.ceil((RANK_HEAD + rows * RANK_ROW + RANK_FOOT) / dot);
   if (rows < 3) return null;
   const put = (from: number, to: number, top: number) => { const w = Math.min(to - from, Math.round(320 / dot)), y = Math.min(Math.ceil(top / dot), low - h); return w * dot < 200 ? null : { x: Math.round((from + to - w) / 2), y, w, h, rows }; };
   const free = Math.ceil(38 / dot) + h < s.floor - 96;
@@ -222,6 +224,26 @@ export function boardAt(s: ReturnType<typeof spots>, dot: number) {
     return under <= low - h && w * dot >= 200 ? { ...high, x: left, w, y: under } : high;
   }
   return high ?? put(s.tree + 47, side, TITLE.h);
+}
+/** Altura da tábua dos contratos, pendurada no andaime do placar. */
+export const PLANK = 21;
+export const plankAt = (b: NonNullable<ReturnType<typeof boardAt>>) => ({ x: b.x, y: b.y + b.h + 3, w: b.w, h: PLANK - 3 });
+/** Os contratos do dia: três papéis pregados na tábua. O pronto brilha, e o pago leva o carimbo verde. */
+function plank(g: G, { x, y, w, h }: ReturnType<typeof plankAt>, { label, deals }: Signs["goals"], heat: number, beat: number) {
+  const lit = heat > 0.5, ready = deals.includes(1);
+  for (const px of [x + 10, x + w - 12]) box(g, px, y - 4, 1, 5, "#8a8a90");
+  box(g, x - 1, y - 1, w + 2, h + 2, "#0a0708"); box(g, x, y, w, h, lit ? "#a8703e" : "#7c4e28"); box(g, x, y, w, 1, lit ? "#ffe0a0" : "#c08a4e"); box(g, x, y + h - 2, w, 2, "#3f2616");
+  for (let i = 0; i < w / 14; i++) box(g, x + 3 + noise(i * 5 + 1) * (w - 18), y + 3 + noise(i + 4) * (h - 7), 6 + noise(i) * 8, 1, "#5f3a1e");
+  deals.forEach((deal, i) => {
+    const px = x + 5 + i * 13, py = y + 2 + (i % 2), hop = deal === 1 && beat ? Math.round(Math.abs(Math.sin(beat * 3 + i))) : 0;
+    if (deal === 1) glow(g, px + 5, py + 6, 12, "#ffd35a", 0.55 + Math.sin(beat * 3 + i) * 0.15);
+    box(g, px - 1, py - 1 - hop, 12, 14, "#0a0708"); box(g, px, py - hop, 10, 12, deal === 2 ? "#b8a888" : "#f4e6c4"); box(g, px + 4, py - 1 - hop, 2, 2, "#d8404a");
+    for (const [v, l] of [[3, 7], [5, 5]]) box(g, px + 1, py + v - hop, l, 1, "#8a7452");
+    box(g, px + 5, py + 7 - hop, 4, 4, deal === 2 ? "#3f9a5c" : deal === 1 ? "#f0b83a" : "#c9b58a"); if (deal) box(g, px + 6, py + 8 - hop, 2, 2, deal === 2 ? "#b8ffd0" : "#fff3c0");
+  });
+  const from = x + 5 + deals.length * 13 + 3, one = labelWidth(label[0], "text") + labelWidth(label[1], "text") + 8 <= x + w - 5 - from;
+  if (one) { pixelLabel(g, label[0], from, y + 9, "text", lit ? "#ffe6a8" : "#ffefd7", 1, "left"); pixelLabel(g, label[1], x + w - 5, y + 9, "text", ready ? "#ffd66e" : "#d8b88a", 1, "right"); }
+  else pixelLabel(g, ready ? label[1] : label[0], (from + x + w - 3) / 2, y + 9, "text", ready ? "#ffd66e" : "#ffefd7");
 }
 /** Placar da semana num andaime: tábua escura com moldura de latão. Os nomes vêm por cima, na tela. */
 function rankBoard(g: G, { x, y, w, h }: NonNullable<ReturnType<typeof boardAt>>, floor: number, dot: number, lit: boolean) {
@@ -270,6 +292,7 @@ export function drawHideout(g: G, vw: number, vh: number, t: number, v: HideoutV
     const { dot, heat } = v.signs, lit = heat.rank > 0.5;
     g.drawImage(kept(`rank|${JSON.stringify([board, dot, lit, vw, vh])}`, vw, vh, (c) => rankBoard(c, board, s.floor, dot, lit)), 0, 0);
     // duas luminárias de braço em cima dele
+    plank(g, plankAt(board), v.signs.goals, heat.goals, beat);
     for (const k of [0.24, 0.76]) { const lx = Math.round(board.x + board.w * k); box(g, lx, board.y - 6, 1, 6, "#2a1c18"); box(g, lx - 3, board.y - 8, 7, 3, "#4a3c48"); box(g, lx - 2, board.y - 5, 5, 1, "#fff0b8"); glow(g, lx, board.y + 6, 34, "#ffb84a", 0.26 + heat.rank * 0.16); }
   }
   if (s.tree !== null) {
@@ -284,10 +307,13 @@ export function drawHideout(g: G, vw: number, vh: number, t: number, v: HideoutV
   if (v.signs) {
     const { heat, points, board } = v.signs, z = signSizes(v.signs);
     if (s.tree !== null) {
-      const { items, label } = v.signs.chest, { x, w } = chestAtSpot(s, z), lit = heat.chest > 0.5;
-      pool(g, x + 17, s.floor + 37, 26, 6, "#ffb347", items ? 0.4 : 0.2);
-      drawChest(g, x + 17, s.floor + BASE - 1, beat, { items, lit, peek: heat.chest });
-      easel(g, Math.round(x + w - z.chest.w / 2), s.floor + BASE, z.chest.w, z.chest.h, label, lit);
+      const { items, label } = v.signs.chest, x = chestAtSpot(s, z, vw);
+      pool(g, x, s.floor + 37, 30, 6, "#ffb347", items ? 0.4 : 0.2);
+      hoard(g, x, s.floor + BASE - 1, beat, items);
+      drawChest(g, x, s.floor + BASE - 1, beat, { items, lit: heat.chest > 0.5, peek: heat.chest });
+      tag(g, x, s.floor + BASE - 6, label[1], items);
+      // o nome só aparece com o ponteiro em cima
+      if (heat.chest > 0.5) { const w = labelWidth(label[0], "text") + 10, y = s.floor + BASE - 41; box(g, x - w / 2 - 1, y - 1, w + 2, 14, "#0a0708"); box(g, x - w / 2, y, w, 12, "#6b4426"); box(g, x - w / 2, y, w, 1, "#ffe0a0"); pixelLabel(g, label[0], x, y + 6, "text", "#ffefd7"); }
       counter(g, s.shop + 94, s.floor - 28, board, heat.shop > 0.5);
     }
     if (s.tree !== null) stake(g, s.tree, s.floor + STAKE, z.tree.w, z.tree.h, points ? [v.signs.tree, points] : [v.signs.tree], heat.tree > 0.5, !!points);
@@ -315,8 +341,31 @@ export const BASE = 41;
 export const STAKE = 23;
 /** Pontos entre um herói e o vizinho: parados, os três ficam juntos, na ordem da formação. */
 export const SIDE = 30;
-/** O baú e a placa dele, juntos, na calçada da frente do carrinho. */
-export const chestAtSpot = (s: ReturnType<typeof spots>, z: ReturnType<typeof signSizes>) => { const w = 39 + z.chest.w; return { x: Math.round(s.shop + 97 - w / 2), w }; };
+/** Meia largura do baú com o que se junta em volta dele. */
+export const CHEST_HALF = 26;
+/** O meio do baú, na calçada da frente do carrinho, entre o letreiro de começar e a seta da Oficina, sem encostar em nenhum dos dois. */
+export function chestAtSpot(s: ReturnType<typeof spots>, z: ReturnType<typeof signSizes>, vw: number) {
+  const from = startAt(s, z) + z.start.w / 2 + 3 + CHEST_HALF, to = vw - 4 - z.next - 3 - CHEST_HALF;
+  return Math.round(to < from ? (from + to) / 2 : Math.max(from, Math.min(to, s.shop + 94)));
+}
+/** O que o time vai trazendo se junta em volta do baú: um saco de moedas, uma espada com um rolo e, cheio, joias pelo chão. */
+function hoard(g: G, x: number, y: number, t: number, items: number) {
+  if (items >= 6) {
+    box(g, x + 19, y - 21, 3, 17, "#0a0708"); box(g, x + 20, y - 20, 1, 13, "#dfe4ee"); box(g, x + 17, y - 8, 7, 2, "#d9a040"); box(g, x + 20, y - 6, 1, 5, "#7a2a30");
+    box(g, x + 18, y - 4, 9, 5, "#0a0708"); box(g, x + 19, y - 3, 7, 3, "#f4e6c4"); box(g, x + 22, y - 3, 1, 3, "#d8404a");
+  }
+  if (items >= 3) {
+    disc(g, x - 21, y - 4, 6, 5, "#0a0708"); disc(g, x - 21, y - 4, 5, 4, "#a8742e"); disc(g, x - 22, y - 5, 2, 2, "#d9a860"); box(g, x - 23, y - 11, 5, 3, "#0a0708"); box(g, x - 22, y - 10, 3, 2, "#c99a5b"); box(g, x - 23, y - 8, 5, 1, "#d8404a");
+    for (const [u, v] of [[-14, -1], [-27, 0], [-16, 0]]) box(g, x + u, y + v, 2, 1, "#ffd35a");
+  }
+  if (items >= 10) for (const [u, v, c] of [[-17, 1, "#5affd0"], [14, 1, "#ff6a7a"], [27, 0, "#8ab8ff"], [6, 2, "#ffd35a"], [-5, 2, "#ffd35a"]] as const) { box(g, x + u - 1, y + v - 1, 4, 4, "#0a0708"); box(g, x + u, y + v, 2, 2, c); if (t && Math.floor(t * 2 + u) % 5 === 0) box(g, x + u, y + v, 1, 1, "#ffffff"); }
+}
+/** A plaqueta de latão na frente do baú, com quanto ele já tem. */
+function tag(g: G, x: number, y: number, text: string, items: number) {
+  const w = labelWidth(text, "text") + 6, l = Math.round(x - w / 2);
+  box(g, l - 1, y - 6, w + 2, 12, "#0a0708"); box(g, l, y - 5, w, 10, "#b07a30"); box(g, l, y - 5, w, 1, "#ffe6a8"); box(g, l + 1, y - 4, w - 2, 8, "#2a1614");
+  pixelLabel(g, text, l + w / 2, y, "text", items ? "#ffd66e" : "#c9b58a");
+}
 /** Quando a loja muda, escrito na frente do balcão. Uma linha se couber, senão duas. */
 function counter(g: G, x: number, y: number, words: Sign, lit: boolean) {
   const [a, b] = words.map((s) => labelWidth(s, "text")), one = a + b + 5 <= 134, w = (one ? a + b + 5 : Math.max(a, b)) + 12, h = one ? 15 : 25, l = Math.round(x - w / 2), top = Math.round(y - h / 2);
@@ -327,9 +376,9 @@ function counter(g: G, x: number, y: number, words: Sign, lit: boolean) {
 /** Chão embaixo do carrinho, na tela da loja. */
 export const FRONT = 22;
 /** Tamanho de cada placa, pelo texto dela. */
-export function signSizes(s: Pick<Signs, "start" | "tree" | "points"> & { chest: { label: Sign } }) {
+export function signSizes(s: Pick<Signs, "start" | "tree" | "points" | "next">) {
   const w = (a: string) => labelWidth(a, "text");
-  return { start: { w: w(s.start) + 46, h: 23 }, tree: { w: Math.max(w(s.tree), w(s.points ?? "")) + 18, h: s.points ? 32 : 20 }, chest: { w: Math.max(...s.chest.label.map(w)) + 10, h: 27 } };
+  return { start: { w: w(s.start) + 46, h: 23 }, tree: { w: Math.max(w(s.tree), w(s.points ?? "")) + 18, h: s.points ? 32 : 20 }, next: s.next ? pointerW(s.next) : 0 };
 }
 /** Placa de tábuas fincada no chão. (x, y) é o meio da base. */
 export function stake(g: G, x: number, y: number, w: number, h: number, lines: string[], lit: boolean, gold: boolean, /** Pregada na parede, sem os pés. */ nailed = false) {
@@ -341,13 +390,6 @@ export function stake(g: G, x: number, y: number, w: number, h: number, lines: s
   for (const dx of [2, w - 4]) box(g, l + dx, top + 2, 2, 2, "#d9a040");
   lines.forEach((t, i) => pixelLabel(g, t, x, top + 6 + i * 13, "text", i === rows - 1 && gold ? "#ffd66e" : "#ffefd7"));
   if (gold) glow(g, x, top + h / 2, w * 0.6, "#ffc04a", 0.22);
-}
-/** Cavalete amarelo da calçada, como o do carrinho no Deadlock. */
-function easel(g: G, x: number, y: number, w: number, h: number, lines: Sign, lit: boolean) {
-  const l = Math.round(x - w / 2), top = y - h;
-  box(g, l + 3, y - 4, 3, 5, "#3a2418"); box(g, l + w - 6, y - 4, 3, 5, "#3a2418"); box(g, l - 1, top - 1, w + 2, h - 1, "#0a0708");
-  box(g, l, top, w, h - 3, "#a8702a"); box(g, l, top, w, 1, "#ffe6a8"); box(g, l + 1, top + 1, w - 2, h - 5, lit ? "#fff0b4" : "#f0cf72"); box(g, l + 2, top + 2, w - 4, h - 7, lit ? "#6b2a24" : "#4a1c1c");
-  const ink = (t: string, dy: number) => pixelLabel(g, t, x, top + dy, "text", "#fff3cf"); ink(lines[0], 5); pixelLabel(g, lines[1], x, top + 15, "text", "#ffd66e");
 }
 /** Letreiro de começar: a peça mais acesa da cena, com lâmpadas correndo em volta. */
 function marquee(g: G, x: number, y: number, w: number, h: number, text: string, t: number, calm: boolean, heat: number) {

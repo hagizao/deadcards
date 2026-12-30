@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AccountGate, AccountNote } from "../components/idle/Account";
-import { Arrow, Backpack, Cart, ChestIcon, DrawerTab, Flag, IconTab, MapIcon, Scroll, Shelf, SignPost, Speaker } from "../components/idle/DrawerTab";
+import { Arrow, Backpack, Cart, ChestIcon, DrawerTab, Flag, Gear, IconTab, MapIcon, Scroll, Shelf, SignPost, Speaker } from "../components/idle/DrawerTab";
 import { ChestDialog } from "../components/idle/ChestDialog";
 import { ForgeDialog } from "../components/idle/ForgeDialog";
 import { GoalsDialog } from "../components/idle/GoalsDialog";
@@ -71,7 +71,13 @@ export function Idle({ onOpenCard, onProfile }: { onOpenCard: (id: string) => vo
   const { players, me } = useData(), { owned, failed } = useMyCards();
   const [game] = useState(() => new Game(loadSave()));
   const [sync] = useState(() => new Sync(game));
-  useEffect(() => { sync.start(); return () => sync.stop(); }, [sync]);
+  useEffect(() => {
+    // antes do sync: é esta gravação que ele manda para a conta ao fechar
+    const shut = () => game.shut();
+    addEventListener("pagehide", shut);
+    sync.start();
+    return () => { removeEventListener("pagehide", shut); shut(); sync.stop(); };
+  }, [game, sync]);
   const cloud = useSyncExternalStore(sync.subscribe, sync.getState);
   const mini = useMini(t.title);
   const fellAt = useCallback((run: Run) => runSpot(t, run), [t]);
@@ -144,7 +150,7 @@ export function Idle({ onOpenCard, onProfile }: { onOpenCard: (id: string) => vo
   const rank = useRanking(view.home || open === "rank", cloud === "saved" ? String(save.week?.best ?? 0) : "");
   // primeira visita: só depois que a conta respondeu, para não ensinar quem já joga em outro aparelho
   const fresh = !prefs.taught && typeof cloud === "string" && cloud !== "loading" && cloud !== "elsewhere" && !save.best && !save.souls && !Object.keys(save.cards ?? {}).length;
-  const now = useNow(), prizes = waiting(save, now), chest = chestItems(chestAt(save.chest, now, !camp));
+  const now = useNow(), prizes = waiting(save, now), chest = chestItems(chestAt(save.chest, now));
   const names = useMemo(() => heroes.map((h) => h.name), [heroes]);
   const borrowed = names.filter((_, i) => lent[i]), loanNote = (className?: string) => borrowed.length > 0 && <LoanNote names={borrowed} className={className} onMore={() => setOpen("loan")} />;
   const levels = useMemo(() => heroes.map((h) => (h.id.startsWith("recruit-") ? undefined : levelOf(trainedOf(save, h.id).xp))), [heroes, save]);
@@ -229,7 +235,7 @@ export function Idle({ onOpenCard, onProfile }: { onOpenCard: (id: string) => vo
               </main>
             </Mini>
           </>
-        ) : view.home ? <Hideout view={view} skins={skins} heroes={heroes} free={free} folded={folded} full={!!full} onStart={begin} onTree={() => openTree()} onTeam={() => setOpen("team")} onShop={() => setOpen("shop")} rank={rank.data} guest={guest} onChest={() => setOpen("chest")} onRank={() => setOpen("rank")} ready={smelted > 0} onPost={(to) => setOpen(({ forge: "forge", news: "news", beasts: "beasts", builds: "builds", table: "formation", mirror: "studio" } as const)[to])} />
+        ) : view.home ? <Hideout view={view} skins={skins} heroes={heroes} free={free} prizes={prizes} full={!!full} onStart={begin} onTree={() => openTree()} onTeam={() => setOpen("team")} onShop={() => setOpen("shop")} rank={rank.data} guest={guest} onChest={() => setOpen("chest")} onRank={() => setOpen("rank")} onGoals={() => setOpen("goals")} ready={smelted > 0} onPost={(to) => setOpen(({ forge: "forge", news: "news", beasts: "beasts", builds: "builds", table: "formation", mirror: "studio" } as const)[to])} />
           : <Stage game={game} view={view} skins={skins} names={names} levels={levels} shares={shares} menu={big && !folded && !camp && !view.victory} full={!!full} onHero={setSheet} />}
         <AccountGate state={cloud} sync={sync} />
         {/* no celular o fim da run vem logo abaixo do cenário, antes dos botões */}
@@ -256,7 +262,7 @@ export function Idle({ onOpenCard, onProfile }: { onOpenCard: (id: string) => vo
           </div>
         </div>
         <div className="absolute top-4 right-4 z-20 hidden items-start gap-4 xl:flex">
-          <IconTab label={folded ? t.menu.unfold : t.menu.fold} expanded={!folded} onClick={() => { setPrefs({ folded: !folded }); }}><Arrow left={folded} /></IconTab>
+          {view.home && !mini.win ? <IconTab label={t.settings.title} onClick={() => setOpen("settings")}><Gear big /></IconTab> : <><IconTab label={folded ? t.menu.unfold : t.menu.fold} expanded={!folded} onClick={() => { setPrefs({ folded: !folded }); }}><Arrow left={folded} /></IconTab>
           <SignPost pair className={folded ? "hidden" : "flex"}>
             <DrawerTab kind="map" label={t.map.tab} open={open === "map"} onClick={() => setOpen("map")}><MapIcon /></DrawerTab>
             <DrawerTab kind="team" label={menu.team} open={false} badge={free} onClick={() => setOpen("team")}><Backpack /></DrawerTab>
@@ -264,7 +270,7 @@ export function Idle({ onOpenCard, onProfile }: { onOpenCard: (id: string) => vo
             <DrawerTab kind="goals" label={t.goals.tab} open={open === "goals"} badge={prizes} onClick={() => setOpen("goals")}><Scroll /></DrawerTab>
             <DrawerTab kind="mini" label={menu.more} open={open === "more"} onClick={() => setOpen("more")}><Shelf /></DrawerTab>
             {fighting && <DrawerTab kind="quit" label={t.giveUp.yes} open={open === "giveUp"} onClick={() => setOpen("giveUp")}><Flag big /></DrawerTab>}
-          </SignPost>
+          </SignPost></>}
         </div>
       </div>
 

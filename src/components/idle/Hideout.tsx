@@ -2,11 +2,11 @@ import { Fragment, useCallback, useMemo, useRef, useState, useSyncExternalStore,
 import { useLocale, useT } from "../../lib/i18n";
 import type { Ranking } from "../../lib/idle/fair";
 import type { HeroInfo, View } from "../../lib/idle/game";
-import { CHEST_ITEMS, chestAt, chestItems } from "../../lib/idle/goals";
-import { MEDALS, RANK_FOOT, RANK_HEAD, RANK_ROW, BASE, STAKE, boardAt, chestAtSpot, drawHideout, drawTeam, pointerW, signSizes, spots, startAt, type Spot } from "../../lib/idle/hideoutArt";
+import { CHEST_ITEMS, chestAt, chestItems, contractsOf } from "../../lib/idle/goals";
+import { MEDALS, RANK_FOOT, RANK_HEAD, RANK_ROW, BASE, CHEST_HALF, STAKE, boardAt, plankAt, chestAtSpot, drawHideout, drawTeam, pointerW, signSizes, spots, startAt, type Deal, type Spot } from "../../lib/idle/hideoutArt";
 import { spotLabel } from "../../lib/idle/places";
 import type { HeroSkin } from "../../lib/idle/render";
-import { nextStock } from "../../lib/idle/shop";
+import { dayOf, nextStock } from "../../lib/idle/shop";
 import { IDLE, rankSpot } from "../../lib/idle/text";
 import { MENU } from "../../lib/idle/menuText";
 import { NEWS } from "../../lib/idle/newsText";
@@ -19,9 +19,7 @@ import { PixelButton, Soul } from "./pixel";
 import { countdown, useNow } from "./useNow";
 import { usePixelScene, type SceneBox } from "./usePixelScene";
 
-/** Largura das placas da direita, que cobrem o cenário no desktop. */
-const TABS = 128;
-const SPOTS: Spot[] = ["start", "tree", "shop", "rank", "chest", "team", "next"];
+const SPOTS: Spot[] = ["start", "tree", "shop", "rank", "goals", "chest", "team", "next"];
 /** Quanto dura a caminhada de um cenário para o outro, em segundos. */
 const WALK = 1.15;
 const wideScreen = () => matchMedia("(min-width: 80rem)");
@@ -31,16 +29,17 @@ const useWide = () => useSyncExternalStore((fn) => { const m = wideScreen(); m.a
  * O Esconderijo: o menu entre uma run e outra, no lugar do palco. São dois cenários, o terraço e a Oficina, e o time anda de um para o outro. A macieira abre as habilidades, o time abre a gaveta de equipamento
  * e o carrinho abre a loja. No desktop os nomes são placas do próprio cenário; no celular os lugares são tocáveis e os botões vêm embaixo.
  */
-export function Hideout({ view, skins, heroes, free, folded, full, rank, guest, ready, onStart, onTree, onTeam, onShop, onChest, onRank, onPost }: { view: View; skins: HeroSkin[]; heroes: HeroInfo[]; /** Pontos de habilidade para gastar. */ free: number; /** Abas da direita recolhidas: o cenário usa a largura toda. */ folded: boolean; full: boolean; rank: Ranking | null; guest: boolean; onStart: () => void; onTree: () => void; onTeam: () => void; onShop: () => void; onChest: () => void; onRank: () => void; /** Há peça pronta para forjar. */ ready: boolean; /** Um lugar da Oficina foi aberto. */ onPost: (to: Exclude<Post, "back">) => void }) {
+export function Hideout({ view, skins, heroes, free, full, rank, guest, ready, prizes, onStart, onTree, onTeam, onShop, onChest, onRank, onGoals, onPost }: { view: View; skins: HeroSkin[]; heroes: HeroInfo[]; /** Pontos de habilidade para gastar. */ free: number; /** Contratos e conquistas prontos para receber. */ prizes: number; full: boolean; rank: Ranking | null; guest: boolean; onStart: () => void; onTree: () => void; onTeam: () => void; onShop: () => void; onChest: () => void; onRank: () => void; onGoals: () => void; /** Há peça pronta para forjar. */ ready: boolean; /** Um lugar da Oficina foi aberto. */ onPost: (to: Exclude<Post, "back">) => void }) {
   const t = useT(IDLE), menu = useT(MENU), news = useT(NEWS), locale = useLocale(), now = useNow(), wide = useWide();
   const ref = useRef<HTMLCanvasElement>(null);
   const [hot, setHot] = useState<Spot | Post | null>(null);
   // 0 é o terraço, 1 a Oficina e 2 o fundo dela, que só existe em tela estreita; `pos` persegue `goal` enquanto o time anda
   const [goal, setGoal] = useState(0), [moving, setMoving] = useState(false), pos = useRef(0), clock = useRef(0), room = useRef<HTMLElement>(null);
-  const heat = useRef<Record<Spot, number> & { at: number }>({ start: 0, tree: 0, shop: 0, rank: 0, chest: 0, team: 0, next: 0, at: 0 }), glowing = useRef<PostHeat>({ forge: 0, news: 0, beasts: 0, builds: 0, table: 0, mirror: 0, back: 0 });
+  const heat = useRef<Record<Spot, number> & { at: number }>({ start: 0, tree: 0, shop: 0, rank: 0, goals: 0, chest: 0, team: 0, next: 0, at: 0 }), glowing = useRef<PostHeat>({ forge: 0, news: 0, beasts: 0, builds: 0, table: 0, mirror: 0, back: 0 });
   const { save } = view, formation = save.formation, sign = t.shop.sign, left = countdown(nextStock(now) - now), points = free > 0 ? t.tree.points(free) : undefined;
-  const chest = chestItems(chestAt(save.chest, now, false)), chestName = t.chest.short, chestCount = t.chest.count(chest, CHEST_ITEMS);
-  const cover = useCallback((box: SceneBox) => (wide ? Math.round((folded ? 0 : TABS) / box.dot) : 0), [wide, folded]);
+  const chest = chestItems(chestAt(save.chest, now)), chestName = t.chest.title, chestCount = `${chest}/${CHEST_ITEMS}`;
+  const day = dayOf(now), daily = save.daily?.day === day ? save.daily : undefined, deals = contractsOf(day).map((c, i): Deal => (daily?.paid.includes(i) ? 2 : (daily?.count[i] ?? 0) >= c.goal ? 1 : 0)).join("");
+  const goalsName = t.goals.tab, goalsNote = prizes ? t.goals.ready(prizes) : `${deals.replaceAll("0", "").length}/${deals.length}`;
   const names = useMemo(() => ({ forge: menu.forge, news: news.tab, beasts: news.beasts, builds: menu.builds, table: menu.formation, mirror: t.studio.open, back: menu.roof }), [menu, news, t]);
   const draw = useCallback((g: CanvasRenderingContext2D, box: SceneBox, time: number, calm: boolean) => {
     // cada lugar acende e apaga aos poucos, em uns 200 ms
@@ -52,25 +51,25 @@ export function Hideout({ view, skins, heroes, free, folded, full, rank, guest, 
     const step = goal - pos.current, gone = Math.max(0, Math.min(0.25, time - clock.current)) / WALK;
     clock.current = time;
     pos.current = calm || Math.abs(step) <= gone ? goal : pos.current + Math.sign(step) * gone;
-    const p = pos.current, way = Math.sign(goal - p), ease = p < 1 ? p * p * (3 - 2 * p) : p, side = cover(box), full = box.w;
+    const p = pos.current, way = Math.sign(goal - p), ease = p < 1 ? p * p * (3 - 2 * p) : p, full = box.w;
     const crew = { skins, formation, roles: heroes, calm }, inside = Math.max(0, ease - 1), hero = skins[0], art = artOf(hero.hero);
-    const work: WorkshopView = { calm, cover: side, stop: inside, heat: glowing.current, names, ready, arrow: wide && !way, face: art && hero.hero ? artSprite(hero.hero, "idle", Math.floor((calm ? 0 : time) * 4) % 4, hero.wear) : heroSprite(hero.look, "idle", 0) };
+    const work: WorkshopView = { calm, cover: 0, stop: inside, heat: glowing.current, names, ready, arrow: wide && !way, face: art && hero.hero ? artSprite(hero.hero, "idle", Math.floor((calm ? 0 : time) * 4) % 4, hero.wear) : heroSprite(hero.look, "idle", 0) };
     if (p < 1) {
       g.save(); g.translate(-Math.round(ease * full), 0);
-      drawHideout(g, full, box.h, time, { ...crew, sign, cover: side, team: !p, signs: wide ? { next: way ? undefined : menu.workshop, start: t.home.start, tree: t.tree.title, points, board: [t.shop.board, left], chest: { items: chest, label: [chestName, chestCount] }, heat: h, dot: box.dot } : undefined });
+      drawHideout(g, full, box.h, time, { ...crew, sign, cover: 0, team: !p, signs: wide ? { next: way ? undefined : menu.workshop, start: t.home.start, tree: t.tree.title, points, board: [t.shop.board, left], chest: { items: chest, label: [chestName, chestCount] }, goals: { label: [goalsName, goalsNote], deals: [...deals].map((d) => Number(d) as Deal) }, heat: h, dot: box.dot } : undefined });
       g.restore();
     }
     if (p > 0) {
-      const away = Math.round((1 - Math.min(1, ease)) * full), s = posts(full, box.h, side), at = [spots(full, box.h, side).team, Math.min(s.team, full - side - 48), s.team - s.pan], from = Math.min(1, Math.floor(p)), k = ease - from;
+      const away = Math.round((1 - Math.min(1, ease)) * full), s = posts(full, box.h), at = [spots(full, box.h).team, Math.min(s.team, full - 48), s.team - s.pan], from = Math.min(1, Math.floor(p)), k = ease - from;
       g.save(); g.translate(away, 0); drawWorkshop(g, full, box.h, time, work); g.restore();
       drawTeam(g, Math.round(at[from] + (at[from + 1] - at[from]) * k), s.floor, time, crew, 0, way);
       g.save(); g.translate(away, 0); drawPlates(g, full, box.h, time, work); g.restore();
     }
     if (!way) setMoving(false);
-  }, [skins, formation, heroes, sign, cover, wide, t, points, left, hot, chest, chestName, chestCount, goal, menu, names, ready]);
+  }, [skins, formation, heroes, sign, wide, t, points, left, hot, chest, chestName, chestCount, goalsName, goalsNote, deals, goal, menu, names, ready]);
   const { box } = usePixelScene(ref, 225, 212, draw);
-  const at = box && spots(box.w, box.h, cover(box)), dot = box?.dot ?? 1, size = signSizes({ start: t.home.start, tree: t.tree.title, points, chest: { label: [chestName, chestCount] } }), crate = at && chestAtSpot(at, size), low = wide ? STAKE + 1 : 0, board = at && boardAt(at, dot);
-  const shop = box && posts(box.w, box.h, cover(box)), last = shop?.pan ? 2 : 1, stop = Math.min(goal, last), pan = shop && stop === 2 ? shop.pan : 0;
+  const at = box && spots(box.w, box.h), dot = box?.dot ?? 1, size = signSizes({ start: t.home.start, tree: t.tree.title, points, next: menu.workshop }), crate = at && box && chestAtSpot(at, size, box.w), low = wide ? STAKE + 1 : 0, board = at && boardAt(at, dot), plank = board && plankAt(board);
+  const shop = box && posts(box.w, box.h), last = shop?.pan ? 2 : 1, stop = Math.min(goal, last), pan = shop && stop === 2 ? shop.pan : 0;
   const go = (by: 1 | -1) => { setHot(null); setMoving(true); setGoal(Math.max(0, Math.min(last, stop + by))); room.current?.focus({ preventScroll: true }); };
   const place = (key: Spot | Post) => ({ dot, onHot: (on: boolean) => setHot((h) => (on ? key : h === key ? null : h)) });
   return (
@@ -87,15 +86,16 @@ export function Hideout({ view, skins, heroes, free, folded, full, rank, guest, 
 
       {at && !moving && !goal && <>
         {wide && board && <Place {...place("rank")} x={board.x + board.w / 2} w={board.w} top={board.y} bottom={board.y + board.h} label={t.rank.title} onClick={onRank}><RankList rank={rank} guest={guest} rows={board.rows} /></Place>}
+        {wide && plank && <Place {...place("goals")} x={plank.x + plank.w / 2} w={plank.w} top={plank.y} bottom={plank.y + plank.h} label={`${t.goals.title}, ${goalsNote}`} onClick={onGoals} />}
         {at.tree !== null && <Place {...place("tree")} x={at.tree} w={104} top={at.floor - 126} bottom={at.floor + low} label={points ? `${t.tree.title}, ${points}` : t.tree.title} onClick={onTree} />}
-        {wide && at.tree !== null && crate && <Place {...place("chest")} x={crate.x + crate.w / 2} w={crate.w + 4} top={at.floor + 9} bottom={at.floor + BASE + 1} label={`${t.chest.title}, ${chestCount}`} onClick={onChest} />}
+        {wide && at.tree !== null && crate && <Place {...place("chest")} x={crate} w={CHEST_HALF * 2} top={at.floor + 7} bottom={at.floor + BASE + 1} label={`${t.chest.title}, ${chestCount}`} onClick={onChest} />}
         <Place {...place("shop")} x={at.shop + 96} w={156} top={at.floor - 136} bottom={at.floor + (at.tree === null ? 0 : 5)} label={`${t.shop.title}, ${t.shop.resets(left)}`} onClick={onShop} />
         <Place {...(wide ? place("team") : { dot })} x={at.team} w={at.tree === null ? 84 : 104} top={at.floor - 58} bottom={at.floor + (wide ? 13 : 18)} label={t.home.team} onClick={onTeam} />
         {wide && <Place {...place("start")} x={startAt(at, size)} w={size.start.w + 4} top={at.floor + BASE - 24} bottom={at.floor + BASE + 1} label={t.home.start} onClick={onStart} />}
         {wide && <Place {...place("next")} x={box.w - 4 - pointerW(menu.workshop) / 2} w={pointerW(menu.workshop) + 4} top={at.floor + BASE - 24} bottom={at.floor + BASE + 1} label={menu.toWorkshop} onClick={() => go(1)} />}
       </>}
       {shop && !moving && goal > 0 && <>
-        {([["beasts", shop.news, 66, -130, -64], ["builds", shop.table, 62, -122, -57], ["forge", shop.forge, 92, -76, 18], ["news", shop.news, 72, -58, BASE + 1], ["table", shop.table, 68, -44, BASE + 1], ["mirror", shop.mirror, 46, -70, BASE + 1]] as const).map(([key, x, w, top, bottom]) => x - pan > 8 && x - pan < box.w - cover(box) - 8 && (
+        {([["beasts", shop.news, 66, -130, -64], ["builds", shop.table, 62, -122, -57], ["forge", shop.forge, 92, -76, 18], ["news", shop.news, 72, -58, BASE + 1], ["table", shop.table, 68, -44, BASE + 1], ["mirror", shop.mirror, 46, -70, BASE + 1]] as const).map(([key, x, w, top, bottom]) => x - pan > 8 && x - pan < box.w - 8 && (
           <Place key={key} {...place(key)} x={x - pan} w={w} top={shop.floor + top} bottom={shop.floor + bottom} label={names[key]} onClick={() => onPost(key)} />
         ))}
         {wide && <Place {...place("back")} x={4 + pointerW(names.back) / 2} w={pointerW(names.back) + 4} top={shop.floor + BASE - 24} bottom={shop.floor + BASE + 1} label={menu.toHideout} onClick={() => go(-1)} />}
