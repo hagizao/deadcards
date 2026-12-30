@@ -1,5 +1,7 @@
+import { rand, type Rng } from "./items";
+
 /**
- * Colares e anéis: vêm só da loja. Cada um é uma frase, "quando isto acontece, faz aquilo", guardada como dado:
+ * Colares e anéis: vêm da loja e, bem de vez em quando, junto com um item da luta. O lendário só sai da forja. Cada um é uma frase, "quando isto acontece, faz aquilo", guardada como dado:
  * a luta (engine.ts), o texto (jewelText.ts) e o teste leem o mesmo lugar. Ficam fora da mochila, um de cada, e nunca são desmanchados.
  */
 export const JEWEL_SLOTS = ["neck", "ring"] as const;
@@ -55,6 +57,22 @@ export const JEWELS: Jewel[] = JEWEL_SLOTS.flatMap((slot) => Object.entries(CATA
 })));
 const BY_KEY = new Map<string, Jewel>(JEWELS.map((j) => [j.key, j]));
 export const jewel = (key: string | undefined) => (key ? BY_KEY.get(key) : undefined);
+
+/** Uma em quantas: a chance de cada raridade a cada item que cai na luta, de Initiate a Ascendant. */
+export const JEWEL_ODDS = [90, 220, 650, 2000, 5500] as const;
+/** Sorteia uma joia junto com um item. Quase sempre não vem nada. */
+export function rollJewel(r: Rng): JewelKey | null {
+  let x = rand(r);
+  for (let rank = JEWEL_ODDS.length - 1; rank >= 0; rank--) {
+    if ((x -= 1 / JEWEL_ODDS[rank]) >= 0) continue;
+    const list = JEWELS.filter((j) => j.rank === rank);
+    return list[Math.floor(rand(r) * list.length)].key;
+  }
+  return null;
+}
+
+/** Almas por uma joia achada na luta, repetida ou vendida: bem menos que o preço da loja, senão vender joia achada renderia mais que lutar. */
+export const foundPrice = (rank: number) => [40, 100, 300, 900, 2500, 8000][rank];
 
 /** O que um herói usa: um colar e um anel. */
 export type Worn = Partial<Record<JewelSlot, JewelKey>>;

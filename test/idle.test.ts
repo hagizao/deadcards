@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SEATS, createSim, focus, vanguard, heroPower, heroUnit, step, type HeroBuild, type Sim, type SimEvent } from "../src/lib/idle/engine";
+import { RETURN, SEATS, createSim, focus, soothes, vanguard, heroPower, heroUnit, step, type HeroBuild, type Sim, type SimEvent } from "../src/lib/idle/engine";
 import { CAPTAIN, FAMILIES, TIERS, camp, traitsOf } from "../src/lib/idle/foes";
 import { BAR, BEAT, FORM, readTune, SCORE, scoreOf, TUNES } from "../src/lib/idle/music";
 import { RUN_BAR, RUN_BEAT, RUN_FORM, RUN_TUNES } from "../src/lib/idle/runMusic";
@@ -98,7 +98,8 @@ describe("jogo idle: luta", () => {
     let last = -99, who = 0, gap = 999, mixed = 0;
     for (let i = 0; i < 6000 && sim.phase !== "dead"; i++) {
       step(sim);
-      const events = sim.events.splice(0), cast = events.find((e) => e.t === "ability");
+      // o suporte que só cura fica fora da fila: não espera ninguém nem segura a vez dos outros
+      const events = sim.events.splice(0), cast = events.find((e) => e.t === "ability" && !soothes(sim.units.find((u) => u.id === e.id)!));
       if (cast?.t === "ability") { if (who !== cast.id) gap = Math.min(gap, sim.tick - last); last = sim.tick; who = cast.id; }
       // o ataque que vem na mesma lista é o golpe do próprio especial
       else if (sim.tick - last < 7 && events.some((e) => e.t === "attack" && e.from === who)) mixed++;
@@ -510,19 +511,23 @@ describe("jogo idle: formações e volta de quem caiu", () => {
     expect(vanguard(foe, hs).line).toBe(0);
   });
 
-  it("quem caiu volta em 3 ondas com meia vida, demora mais a cada queda, e o chefão traz todos", () => {
+  it("quem caiu volta em 20 segundos com meia vida, também no meio da onda, demora mais a cada queda, e o chefão traz todos", () => {
     const sim = createSim(6, T3), hero = line(sim)[2];
     const drop = () => { hero.shield = 0; hero.dead = true; hero.hp = 0; };
     // vence cada onda na hora, para contar só a volta
     const win = () => { const w = sim.wave; while (sim.wave === w) step(sim); for (const u of sim.units) if (u.side === "enemy") u.dead = true; sim.events.length = 0; step(sim); };
     sim.bossAt = 99;
-    win(); drop(); hero.back = 3;
-    win(); win();
+    expect(Array.from({ length: 8 }, (_, falls) => Math.min(RETURN.max, RETURN.first + RETURN.more * falls) / 10)).toEqual([20, 22, 24, 26, 28, 30, 30, 30]);
+    win(); drop(); hero.back = 200;
+    // a contagem anda na luta e no caminho, sem depender de onda vencida
+    for (const u of sim.units) if (u !== hero) { u.hp = u.maxHp = 1e9; u.atk = 0; }
+    for (let i = 0; i < 199; i++) step(sim);
     expect(hero.dead).toBe(true);
-    win();
+    step(sim);
     expect(hero.dead).toBe(false);
-    expect(hero.hp).toBe(Math.round(hero.maxHp * 0.5));
-    drop(); hero.back = 9; sim.bossAt = sim.wave + 1;
+    // no mesmo décimo o Suporte já pode ter curado um pouco
+    expect(hero.hp / hero.maxHp).toBeGreaterThanOrEqual(0.5); expect(hero.hp / hero.maxHp).toBeLessThan(0.55);
+    drop(); hero.back = 9999; sim.bossAt = sim.wave + 1;
     win();
     expect(hero.dead).toBe(false);
   });

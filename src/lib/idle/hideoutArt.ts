@@ -31,9 +31,9 @@ function arrow(g: G, off?: boolean) {
 }
 const still = new Map<string, HTMLCanvasElement>();
 /** O desenho parado é feito uma vez por tamanho; por cima dele só anda o que se mexe. */
-function kept(key: string, w: number, h: number, draw: (g: G) => void): HTMLCanvasElement {
+export function kept(key: string, w: number, h: number, draw: (g: G) => void): HTMLCanvasElement {
   let c = still.get(key);
-  if (!c) { const made = canvas(w, h); draw(made.g); c = made.c; if (still.size > 12) still.clear(); still.set(key, c); }
+  if (!c) { const made = canvas(w, h); draw(made.g); c = made.c; if (still.size > 40) still.clear(); still.set(key, c); }
   return c;
 }
 
@@ -195,9 +195,9 @@ function appleTree(g: G) {
 /** O letreiro fica no meio, embaixo do time, sem encostar na placa da macieira. */
 export const startAt = (s: ReturnType<typeof spots>, z: ReturnType<typeof signSizes>) => Math.max(Math.round((s.tree ?? 0) + z.tree.w / 2 + z.start.w / 2) + 5, s.team);
 
-export type HideoutView = { skins: HeroSkin[]; formation?: Formation; roles: { position: string }[]; sign: Sign; calm: boolean; cover: number; /** Fundo transparente, para o OBS: só o chão, a macieira, as luzes e o time. */ clear?: boolean; /** Placas do cenário; no celular os botões ficam embaixo dele. */ signs?: Signs };
-export type Spot = "start" | "tree" | "shop" | "rank" | "chest" | "team";
-export type Signs = { start: string; tree: string; /** Pontos para gastar, já escritos. */ points?: string; board: Sign; /** Itens no baú, e a placa dele: nome e quanto já tem. */ chest: { items: number; label: Sign }; /** Pixels da tela por ponto do desenho: o placar é medido em pixels. */ dot: number; /** De 0 a 1, o quanto cada lugar está aceso pelo ponteiro ou pelo foco. */ heat: Record<Spot, number> };
+export type HideoutView = { skins: HeroSkin[]; formation?: Formation; roles: { position: string }[]; sign: Sign; calm: boolean; cover: number; /** `false` quando o time está em outro lugar. */ team?: boolean; /** Fundo transparente, para o OBS: só o chão, a macieira, as luzes e o time. */ clear?: boolean; /** Placas do cenário; no celular os botões ficam embaixo dele. */ signs?: Signs };
+export type Spot = "start" | "tree" | "shop" | "rank" | "chest" | "team" | "next";
+export type Signs = { /** Nome do cenário ao lado, na placa em seta. */ next?: string; start: string; tree: string; /** Pontos para gastar, já escritos. */ points?: string; board: Sign; /** Itens no baú, e a placa dele: nome e quanto já tem. */ chest: { items: number; label: Sign }; /** Pixels da tela por ponto do desenho: o placar é medido em pixels. */ dot: number; /** De 0 a 1, o quanto cada lugar está aceso pelo ponteiro ou pelo foco. */ heat: Record<Spot, number> };
 
 export const MEDALS = ["#ffd86b", "#d5dde6", "#d99a6c"];
 /** Medidas do placar em pixels da tela: a lista é escrita na letra do site, por cima do desenho. */
@@ -233,6 +233,26 @@ function rankBoard(g: G, { x, y, w, h }: NonNullable<ReturnType<typeof boardAt>>
   box(g, x + 2, y + head - 1, w - 4, 1, "#d9a040"); box(g, x + 2, y + h - foot + 1, w - 4, 1, "#7c4e28");
 }
 
+/** Tapete e o time, na formação em que ele vai lutar. `step` é para onde ele anda: -1, 0 ou 1. */
+export function drawTeam(g: G, cx: number, floor: number, t: number, v: Pick<HideoutView, "skins" | "formation" | "roles" | "calm">, heat = 0, step = 0) {
+  const beat = v.calm ? 0 : t, seats = SEATS[v.formation?.key ?? "1-1-1"], across = seats.map((q) => q.x).sort((a, b) => a - b), order = orderOf(v.roles, v.formation), rowY = [floor + 1, floor + 8, floor + 15];
+  if (!step) pool(g, cx, floor + 10, 58, 13, "#ffb347", 0.42 + heat * 0.3);
+  // primeiro os cenários das cartas especiais, depois os bonecos: o de um nunca cobre o vizinho
+  const stood = order.map((slot, i) => ({ slot, ...seats[i] })).sort((a, b) => a.row - b.row).map(({ slot, x: at, row }) => {
+    const skin = v.skins[slot], x = cx + (across.indexOf(at) - 1) * SIDE, y = rowY[row], art = artOf(skin.hero), wide = art?.wide ?? 10, tall = art?.tall ?? 36;
+    const around = step ? null : halo(g, glow, skin, x, y, tall, wide, beat + slot * 3, 1, 0, sceneTurn(v.skins, slot, v.calm ? 3 : beat));
+    around?.back();
+    return { slot, skin, x, y, art, wide, around };
+  });
+  stood.forEach(({ slot, skin, x, y, art, wide, around }) => {
+    g.globalAlpha = 0.45; box(g, x - wide, y - 1, wide * 2, 3, "#000"); box(g, x - wide + 3, y - 2, wide * 2 - 6, 5, "#000"); g.globalAlpha = 1;
+    const pose = step ? "run" : "idle", frame = step ? Math.floor(beat * 9 + slot) : 0;
+    const spr = art && skin.hero ? artSprite(skin.hero, pose, step ? frame : Math.floor(beat * 4 + slot * 1.3) % 4, skin.wear) : heroSprite(skin.look, pose, step ? frame : Math.floor(beat * 2.4 + slot * 0.5));
+    if (step < 0) { g.save(); g.translate(Math.round(x), 0); g.scale(-1, 1); g.drawImage(spr.img, -spr.fx, y - spr.fy); g.restore(); } else g.drawImage(spr.img, x - spr.fx, y - spr.fy);
+    around?.front(art && spr);
+  });
+}
+
 /** Um quadro do Esconderijo. */
 export function drawHideout(g: G, vw: number, vh: number, t: number, v: HideoutView) {
   const s = v.clear ? { ...spots(vw, vh), tree: 62, team: Math.round(vw * 0.6) } : spots(vw, vh, v.cover), beat = v.calm ? 0 : t;
@@ -260,22 +280,7 @@ export function drawHideout(g: G, vw: number, vh: number, t: number, v: HideoutV
   }
   if (!v.clear) stall(g, s.shop, s.floor + 2, t, v.sign, { calm: v.calm, look: (v.signs?.heat.shop ?? 0) > 0.5 ? 0 : -1, heat: v.signs?.heat.shop });
 
-  // tapete e o time, na formação em que ele vai lutar
-  const seats = SEATS[v.formation?.key ?? "1-1-1"], across = seats.map((q) => q.x).sort((a, b) => a - b), order = orderOf(v.roles, v.formation), rowY = [s.floor + 1, s.floor + 8, s.floor + 15];
-  pool(g, s.team, s.floor + 10, 58, 13, "#ffb347", 0.42 + (v.signs?.heat.team ?? 0) * 0.3);
-  // primeiro os cenários das cartas especiais, depois os bonecos: o de um nunca cobre o vizinho
-  const stood = order.map((slot, i) => ({ slot, ...seats[i] })).sort((a, b) => a.row - b.row).map(({ slot, x: at, row }) => {
-    const skin = v.skins[slot], x = s.team + (across.indexOf(at) - 1) * SIDE, y = rowY[row], art = artOf(skin.hero), wide = art?.wide ?? 10, tall = art?.tall ?? 36;
-    const around = halo(g, glow, skin, x, y, tall, wide, beat + slot * 3, 1, 0, sceneTurn(v.skins, slot, v.calm ? 3 : beat));
-    around.back();
-    return { slot, skin, x, y, art, wide, around };
-  });
-  stood.forEach(({ slot, skin, x, y, art, wide, around }) => {
-    g.globalAlpha = 0.45; box(g, x - wide, y - 1, wide * 2, 3, "#000"); box(g, x - wide + 3, y - 2, wide * 2 - 6, 5, "#000"); g.globalAlpha = 1;
-    const spr = art && skin.hero ? artSprite(skin.hero, "idle", Math.floor(beat * 4 + slot * 1.3) % 4, skin.wear) : heroSprite(skin.look, "idle", Math.floor(beat * 2.4 + slot * 0.5));
-    g.drawImage(spr.img, x - spr.fx, y - spr.fy);
-    around.front(art && spr);
-  });
+  if (v.team !== false) drawTeam(g, s.team, s.floor, t, v, v.signs?.heat.team);
   if (v.signs) {
     const { heat, points, board } = v.signs, z = signSizes(v.signs);
     if (s.tree !== null) {
@@ -287,15 +292,29 @@ export function drawHideout(g: G, vw: number, vh: number, t: number, v: HideoutV
     }
     if (s.tree !== null) stake(g, s.tree, s.floor + STAKE, z.tree.w, z.tree.h, points ? [v.signs.tree, points] : [v.signs.tree], heat.tree > 0.5, !!points);
     marquee(g, startAt(s, z), s.floor + BASE, z.start.w, z.start.h, v.signs.start, t, v.calm, heat.start);
+    if (v.signs.next) pointer(g, vw - 4, s.floor + BASE, v.signs.next, 1, heat.next, beat);
   }
 }
+/** Placa em forma de seta para o outro cenário. `x` é a ponta de fora: a direita, com `way` 1, ou a esquerda. */
+export function pointer(g: G, x: number, y: number, text: string, way: 1 | -1, heat: number, beat: number) {
+  const w = pointerW(text), h = 22, l = way > 0 ? x - w : x, top = y - h - 1, lit = heat > 0.5, tip = 11, sway = Math.round(Math.sin(beat * 4) * heat);
+  glow(g, l + w / 2, top + h / 2, w * 0.7, "#ffb347", 0.16 + heat * 0.24);
+  for (const dx of [way > 0 ? 8 : tip + 6, way > 0 ? w - tip - 9 : w - 11]) box(g, l + dx, top + 4, 3, h - 2, "#3a2418");
+  // a ponta sai da própria tábua, com contorno e fio de luz em cima
+  for (let r = -1; r <= h - 4; r++) {
+    const k = Math.abs(r - (h - 5) / 2) / ((h - 5) / 2), cut = Math.round(Math.min(1, k) * tip), x0 = l + (way < 0 ? cut : 0) + sway, x1 = l + w - (way > 0 ? cut : 0) + sway, edge = r < 0 || r > h - 5;
+    box(g, x0 - 1, top + r, x1 - x0 + 2, 1, "#0a0708"); if (!edge) box(g, x0, top + r, x1 - x0, 1, r === 0 ? "#ffe0a0" : r > h - 7 ? "#3f2616" : lit ? "#a8703e" : "#7c4e28");
+  }
+  pixelLabel(g, text, l + (w + (way < 0 ? tip : -tip)) / 2 + sway, top + 6, "text", lit ? "#ffe6a8" : "#ffefd7");
+}
+export const pointerW = (text: string) => labelWidth(text, "text") + 26;
 
 /** Linha do chão em que todas as placas de baixo se apoiam, a partir do piso do time. */
 export const BASE = 41;
 /** A placa das habilidades fica encostada no vaso da macieira, acima da linha das outras. */
 export const STAKE = 23;
 /** Pontos entre um herói e o vizinho: parados, os três ficam juntos, na ordem da formação. */
-const SIDE = 30;
+export const SIDE = 30;
 /** O baú e a placa dele, juntos, na calçada da frente do carrinho. */
 export const chestAtSpot = (s: ReturnType<typeof spots>, z: ReturnType<typeof signSizes>) => { const w = 39 + z.chest.w; return { x: Math.round(s.shop + 97 - w / 2), w }; };
 /** Quando a loja muda, escrito na frente do balcão. Uma linha se couber, senão duas. */
@@ -313,9 +332,9 @@ export function signSizes(s: Pick<Signs, "start" | "tree" | "points"> & { chest:
   return { start: { w: w(s.start) + 46, h: 23 }, tree: { w: Math.max(w(s.tree), w(s.points ?? "")) + 18, h: s.points ? 32 : 20 }, chest: { w: Math.max(...s.chest.label.map(w)) + 10, h: 27 } };
 }
 /** Placa de tábuas fincada no chão. (x, y) é o meio da base. */
-function stake(g: G, x: number, y: number, w: number, h: number, lines: string[], lit: boolean, gold: boolean) {
+export function stake(g: G, x: number, y: number, w: number, h: number, lines: string[], lit: boolean, gold: boolean, /** Pregada na parede, sem os pés. */ nailed = false) {
   const l = Math.round(x - w / 2), top = y - h, face = gold ? "#8a5a22" : "#6b4426";
-  for (const dx of [6, w - 9]) { box(g, l + dx, top + 3, 3, h, "#3a2418"); box(g, l + dx, top + 3, 1, h, "#7c5232"); }
+  if (!nailed) for (const dx of [6, w - 9]) { box(g, l + dx, top + 3, 3, h, "#3a2418"); box(g, l + dx, top + 3, 1, h, "#7c5232"); }
   box(g, l - 1, top - 1, w + 2, h - 3, "#0a0708"); box(g, l, top, w, h - 5, lit ? shade(face, 0.22) : face); box(g, l, top, w, 1, lit ? "#ffe0a0" : "#c08a4e"); box(g, l, top + h - 7, w, 2, "#3f2616");
   const rows = lines.length; if (rows > 1) { box(g, l, top + 13, w, 1, "#3f2616"); box(g, l, top + 14, w, 1, "#9a6a3c"); }
   for (let i = 0; i < w / 12; i++) box(g, l + 3 + noise(i * 3 + w) * (w - 16), top + 2 + noise(i + 8) * (h - 11), 5 + noise(i) * 7, 1, shade(face, -0.2));

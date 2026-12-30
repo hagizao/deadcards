@@ -3,7 +3,7 @@ import { GOOSE_MAX, PIANO_HIT, RELIC_N, activeSet, gearBonus, pick, rand, randIn
 import { type Hunt, BLOWS, BOSS_PLAN, CAPTAIN, FAMILIES, RARES, RETURNS, TIERS, camp, hostOf, isBig, isBlow, isRare, planOf, topTier, traitsOf, type Blow, type FamilyKey, type FoeSkill, type OldSkill, type Tier, type RareKey } from "./foes";
 import { ACTS_AT, BOSS_EVERY, ENDLESS, LAP, LEG, PARK, PLACES, curveAt, hitAt, luckAt, stageOf, type Place, type SceneKey } from "./places";
 import { addPerks, perksOf, rollCosmetic, skillWorth, type Look, type LookKey, type Perks } from "./cosmetics";
-import { CLOCK, COMBO, JEWEL_WORTH, LOW, REST, jewelsOf, type Jewel, type JewelKey, type What, type When, type Worn } from "./jewels";
+import { CLOCK, COMBO, JEWEL_WORTH, LOW, REST, jewelsOf, rollJewel, type Jewel, type JewelKey, type What, type When, type Worn } from "./jewels";
 import { strength, waveXp } from "./level";
 import { TALENT_WORTH, mastery, talentsOf, treePerks, type Arm, type Talent } from "./tree";
 import { SPECIALS, SPECIAL_TICKS, type Form, type Special } from "./specials";
@@ -28,10 +28,10 @@ export type Unit = {
   hp: number; maxHp: number; shield: number; maxShield: number;
   atk: number; crit: number; dodge: number; every: number; cd: number;
   range: number; melee: boolean; splash: boolean; speed: number; taken: number;
-  ability: number; /** No meio do pulo até o inimigo. */ dashing?: boolean; /** Décimos em que o corpo aguenta mais, do pulo até a ult sair. */ brace?: number; stun: number; immortal: number; hidden: number; moving: boolean;
+  ability: number; /** No meio do pulo até o inimigo. */ dashing?: boolean; /** Décimos em que o corpo aguenta mais, do pulo até a ult sair. */ brace?: number; /** Décimos com a ult pronta, esperando a vez. */ held?: number; stun: number; immortal: number; hidden: number; moving: boolean;
   dead: boolean;
   /** Só heróis: quantas vezes caiu e quantas ondas vencidas faltam para voltar. */
-  falls: number; back: number;
+  falls: number; /** Décimos de segundo que faltam para voltar. */ back: number;
   slot: number; role: string; pool: number; set: SetKey | null; relic: RelicKey | null; relicRank: number;
   hits: number; relicCd: number; used: boolean; stack: number;
   hero: string; /** Décimos atacando mais rápido. */ fury: number;
@@ -100,6 +100,7 @@ export type SimEvent =
   | { t: "theft"; id: number; n: number }
   | { t: "loot"; item: Omit<Item, "uid"> }
   | { t: "cosmetic"; key: LookKey }
+  | { t: "jewel"; key: JewelKey }
   /** Golpe de uma habilidade que salta de um para outro. */
   | { t: "arc"; from: number; to: number; /** O que causou: um poder da árvore ou uma joia. */ talent: Talent | "jewel" }
   /** Experiência da onda, para os três; e uma carta que subiu de nível. */
@@ -121,7 +122,7 @@ export type Sim = {
   stay?: boolean; /** Venceu o chefão da semana. */ won?: boolean;
   phase: Phase; timer: number; fightTicks: number; units: Unit[]; events: SimEvent[]; nextId: number; urn: number; macro: number;
   /** Sorte dos cosméticos, separada da luta: ter ou não ter cosmético no jogo não muda nenhum golpe. */
-  luck?: Rng;
+  luck?: Rng; /** Sorteio das joias, também à parte. */ gem?: Rng;
   /** Placar por vaga. Falta em lutas guardadas antes dele existir. */
   tally?: Tally[];
   /** Último acampamento da onda que já entrou na tela. */
@@ -152,7 +153,8 @@ export const SEATS: Record<FormationKey, Seat[]> = {
 };
 export const orderOf = (team: { position: string }[], f?: Formation): number[] => (f?.order?.length === team.length ? f.order : team.map((_, i) => i).sort((a, z) => ROLE_ORDER.indexOf(team[a].position) - ROLE_ORDER.indexOf(team[z].position)));
 /** Ondas vencidas sem ele até o herói voltar; cada nova queda custa uma a mais. */
-const RETURN_WAVES = 3;
+/** Décimos até o herói caído voltar: 20 segundos na primeira queda da run e mais 2 a cada outra, até 30. */
+export const RETURN = { first: 200, more: 20, max: 300 };
 /** Quanto do dano ainda passa em quem ficou de pé, para cada companheiro caído: dá para segurar até ele voltar. */
 const LAST_STAND = 0.6;
 const URN_SIZE = 8;
@@ -204,7 +206,9 @@ const DASH = { pace: 26, near: 90, guard: 0.5, for: 30 };
 const SPARE_SHIELD = 0.25;
 /** Até onde quem luta de perto atira antes de chegar no inimigo. */
 const SHOT_RANGE = 150;
-const casting = (h: Unit) => !!h.dashing || h.ability < CAST_TICKS || h.ability > cooldown(h) - QUEUE_TICKS;
+/** Ult que só cura ou apressa o time: não espera a vez de ninguém nem segura a dos outros, e sai mesmo sem inimigo à vista. */
+export const soothes = (h: Pick<Unit, "hero" | "role">) => { const s = SPECIALS[h.hero] ?? PLAIN[h.role]; return !!s?.heal && !s.all && !s.one && !s.stun; };
+const casting = (h: Unit) => !soothes(h) && (!!h.dashing || h.ability < CAST_TICKS || h.ability > cooldown(h) - QUEUE_TICKS);
 
 // a dificuldade sobe devagar: um time sem nenhum item aguenta mais de uma hora
 // lá pela onda 450 a vida dos inimigos passa a subir mais que a força dos itens: sem isso, quem chegasse lá não caía nunca mais e as almas disparavam
@@ -430,6 +434,8 @@ function dropItem(sim: Sim, item: Omit<Item, "uid">, lucky = true) {
   sim.events.push({ t: "loot", item });
   const key = lucky ? rollCosmetic(sim.luck ??= { s: sim.rng.s ^ 0x5bd1e995 }) : null;
   if (key) sim.events.push({ t: "cosmetic", key });
+  const gem = lucky ? rollJewel(sim.gem ??= { s: sim.rng.s ^ 0x2c1b3c6d }) : null;
+  if (gem) sim.events.push({ t: "jewel", key: gem });
 }
 
 function heal(sim: Sim, u: Unit, n: number, by?: Unit, quiet = false, /** Até que parte da vida a sobra vira escudo. */ spare = 0) {
@@ -464,7 +470,7 @@ function kill(sim: Sim, u: Unit, swept = false) {
   }
   u.dead = true;
   u.hp = 0;
-  if (u.side === "hero") u.back = RETURN_WAVES + u.falls++;
+  if (u.side === "hero") u.back = Math.min(RETURN.max, RETURN.first + RETURN.more * u.falls++);
   if (has(u, "ghost") && sim.entered >= (u.ghostAt ?? 0)) { u.ghostAt = sim.entered + 3; u.wakes = sim.tick + 40; }
   sim.events.push({ t: "die", id: u.id });
   if (u.side === "hero") {
@@ -684,7 +690,7 @@ export const PLAIN: Record<string, Special> = { Suporte: { heal: 1 }, Frontline:
 function ability(sim: Sim, u: Unit, foes: Unit[]) {
   const own = SPECIALS[u.hero] ?? PLAIN[u.role] ?? PLAIN.Flex, reach = u.melee && !own.wide ? foes.filter((e) => Math.abs(e.x - u.x) < 60) : foes;
   // de perto, o alvo do especial é alguém que ele alcança
-  const main = focus(u, reach.length ? reach : foes)!;
+  const main = foes.length ? focus(u, reach.length ? reach : foes)! : u;
   sim.events.push({ t: "ability", id: u.id, to: main.id });
   heroSpecial(sim, u, own, reach, main);
 }
@@ -804,7 +810,24 @@ function landDue(sim: Sim) {
 }
 
 /** Sem inimigo à vista o especial continua carregando, só não sai: senão ondas curtas passavam sem ele. */
-const recharge = (h: Unit) => { if (h.ability > CAST_TICKS) h.ability--; };
+const recharge = (sim: Sim, h: Unit) => {
+  if (h.ability > CAST_TICKS) h.ability--;
+  else if (soothes(h)) { h.ability--; if (h.ability <= 0) cast(sim, h, []); }
+};
+/** Quem está com a ult pronta há mais tempo vai primeiro. */
+const longest = (sim: Sim, u: Unit) => !heroes(sim).some((h) => h !== u && h.ability === CAST_TICKS && h.stun <= 0 && !soothes(h) && (h.held ?? 0) > (u.held ?? 0));
+
+function cast(sim: Sim, u: Unit, alive: Unit[]) {
+  u.held = 0;
+  u.ability = has(u, "omnicharge") && (u.casts = (u.casts ?? 0) + 1) % 4 === 0 ? Math.round(cooldown(u) / 2) : cooldown(u);
+  u.cd = Math.max(u.cd, REST_TICKS);
+  ability(sim, u, alive);
+  afterSpecial(sim, u);
+  // Eco do Além: o especial sai de novo, com metade da força
+  const again = () => { const left = alive.filter((e) => !e.dead); if (!left.length && !soothes(u)) return; sim.events.push({ t: "echo", id: u.id }); ability(sim, u, left); };
+  if (has(u, "echo")) { u.soft = 0.5; again(); u.soft = undefined; }
+  if (u.relic === "echoShard" && ++u.stack % 2 === 0) again();
+}
 
 function heroTurn(sim: Sim, u: Unit) {
   const foes = enemies(sim).filter((e) => !e.hidden && e.x < FIELD - 4);
@@ -814,7 +837,9 @@ function heroTurn(sim: Sim, u: Unit) {
   const gap = near ? near.x - u.x : 0, aiming = u.melee && gap > u.range + 26 && gap <= SHOT_RANGE;
   // com o especial começado ele não para para mirar: vai até o inimigo, senão nunca solta e segura a vez dos outros
   // com o especial pronto e a vez livre, ele não atravessa a tela andando: chega de uma vez
-  const ready = u.ability <= CAST_TICKS && !heroes(sim).some((h) => h !== u && casting(h)), dash = u.melee && ready && gap >= DASH.near;
+  const calm = soothes(u);
+  if (u.ability === CAST_TICKS && near) u.held = (u.held ?? 0) + 1;
+  const ready = u.ability <= CAST_TICKS && (calm || (!heroes(sim).some((h) => h !== u && casting(h)) && (u.ability < CAST_TICKS || longest(sim, u)))), dash = u.melee && ready && gap >= DASH.near;
   if (dash && !u.dashing) sim.events.push({ t: "dash", id: u.id });
   if (dash) u.brace = DASH.for;
   u.dashing = dash || undefined;
@@ -824,7 +849,7 @@ function heroTurn(sim: Sim, u: Unit) {
   const pace = dash ? DASH.pace : u.speed, dx = Math.max(-pace, Math.min(pace, goal - u.x));
   u.x += dx;
   u.moving = Math.abs(dx) > 0.5;
-  if (!near) { recharge(u); return; }
+  if (!near) { recharge(sim, u); return; }
 
   if (u.relic === "piano" && --u.relicCd <= 0) {
     u.relicCd = RELIC_N.piano(u.relicRank);
@@ -835,15 +860,7 @@ function heroTurn(sim: Sim, u: Unit) {
   if (!alive.length) return;
   // um especial de cada vez: espera o dos outros acabar e, no corpo a corpo, chegar perto do inimigo
   if (u.ability !== CAST_TICKS || (ready && !dash)) u.ability--;
-  if (u.ability <= 0 && (!u.melee || gap < 60)) {
-    u.ability = has(u, "omnicharge") && (u.casts = (u.casts ?? 0) + 1) % 4 === 0 ? Math.round(cooldown(u) / 2) : cooldown(u);
-    u.cd = Math.max(u.cd, REST_TICKS);
-    ability(sim, u, alive);
-    afterSpecial(sim, u);
-    // Eco do Além: o especial sai de novo, com metade da força
-    if (has(u, "echo")) { const left = alive.filter((e) => !e.dead); if (left.length) { sim.events.push({ t: "echo", id: u.id }); u.soft = 0.5; ability(sim, u, left); u.soft = undefined; } }
-    if (u.relic === "echoShard" && ++u.stack % 2 === 0) { sim.events.push({ t: "echo", id: u.id }); const left = alive.filter((e) => !e.dead); if (left.length) ability(sim, u, left); }
-  }
+  if (u.ability <= 0 && (calm || !u.melee || gap < 60)) cast(sim, u, alive);
   const haste = 1 + (u.fury > 0 ? 0.4 : 0) + (has(u, "firstGear") && sim.fightTicks < 80 ? 1 : 0) + (has(u, "frenzy") && u.hp < u.maxHp / 2 ? 1 : 0);
   u.cd -= haste;
   if (u.cd > 0 || u.ability < CAST_TICKS) return;
@@ -1045,8 +1062,9 @@ export function step(sim: Sim): void {
   if (sim.phase === "dead") return;
   sim.tick++;
   wake(sim);
+  for (const h of sim.units) if (h.side === "hero" && h.dead && h.back > 0 && --h.back === 0) comeBack(sim, h);
   if (sim.phase === "walk") {
-    for (const h of heroes(sim)) { h.x += Math.max(-HERO_PACE - 3, Math.min(HERO_PACE + 3, h.home - h.x)); h.moving = true; recharge(h); }
+    for (const h of heroes(sim)) { h.x += Math.max(-HERO_PACE - 3, Math.min(HERO_PACE + 3, h.home - h.x)); h.moving = true; recharge(sim, h); }
     if (--sim.timer > 0) return;
     sim.wave++;
     sim.entered++;
@@ -1108,7 +1126,7 @@ export function step(sim: Sim): void {
   }
   if (enemies(sim).length) return;
   // quem estava preparando o especial recomeça o preparo na próxima onda
-  for (const h of heroes(sim)) { h.dashing = undefined; if (h.ability < CAST_TICKS) h.ability = CAST_TICKS; }
+  for (const h of heroes(sim)) { h.dashing = undefined; if (h.ability < CAST_TICKS && !soothes(h)) h.ability = CAST_TICKS; }
   sim.due = [];
   sim.embers = [];
   sim.burn = [];
@@ -1138,8 +1156,8 @@ export function step(sim: Sim): void {
   }
   // o sinal vem na onda anterior ao chefão, sem dizer o número
   if (sim.wave + 1 === sim.bossAt) sim.events.push({ t: "omen" });
-  // quem caiu volta depois de algumas ondas vencidas sem ele, ou na hora se um chefão cair
-  for (const h of sim.units) if (h.side === "hero" && h.dead && (bossDown || --h.back <= 0)) comeBack(sim, h);
+  // chefão vencido traz todo mundo de volta na hora
+  if (bossDown) for (const h of sim.units) if (h.side === "hero" && h.dead) comeBack(sim, h);
   sim.phase = "walk";
   sim.timer = WALK_TICKS;
 }

@@ -29,7 +29,7 @@ export const COSMETIC_TEXT: Record<"pt" | "en" | "es", CosmeticText> = {
     },
     look: {
       title: "Cosméticos", count: (n, of) => `Coleção ${n}/${of}`, hint: "Caem muito raramente junto com os itens. Cada peça muda o visual e dá um poder. Repetida vira almas.", odds: (n) => `1 em ${n} itens`, missing: "Ainda não caiu para você", wear: "Vestir", wearing: "Vestindo agora", wornBy: (n) => `Com ${n}. Vestir aqui tira de lá`,
-      fresh: "Cosmético novo!", again: (s) => `Repetido: +${s} almas`, found: "Cosméticos achados", away: (n) => `Caiu cosmético: ${n}.`, off: "Nada vestido", power: "Poder da peça",
+      fresh: "Peça nova!", again: (s) => `Repetido: +${s} almas`, found: "Joias e cosméticos", away: (n) => `Peças novas: ${n}.`, off: "Nada vestido", power: "Poder da peça",
     },
   },
   en: {
@@ -51,7 +51,7 @@ export const COSMETIC_TEXT: Record<"pt" | "en" | "es", CosmeticText> = {
     },
     look: {
       title: "Cosmetics", count: (n, of) => `Collection ${n}/${of}`, hint: "They drop very rarely along with items. Each piece changes the look and gives a power. Duplicates turn into souls.", odds: (n) => `1 in ${n} items`, missing: "You haven't found it yet", wear: "Wear", wearing: "Wearing now", wornBy: (n) => `Worn by ${n}. Wearing it here takes it off them`,
-      fresh: "New cosmetic!", again: (s) => `Duplicate: +${s} souls`, found: "Cosmetics found", away: (n) => `Cosmetics dropped: ${n}.`, off: "Nothing on", power: "Piece power",
+      fresh: "New piece!", again: (s) => `Duplicate: +${s} souls`, found: "Jewelry and cosmetics", away: (n) => `New pieces: ${n}.`, off: "Nothing on", power: "Piece power",
     },
   },
   es: {
@@ -73,7 +73,7 @@ export const COSMETIC_TEXT: Record<"pt" | "en" | "es", CosmeticText> = {
     },
     look: {
       title: "Cosméticos", count: (n, of) => `Colección ${n}/${of}`, hint: "Caen muy rara vez junto con los objetos. Cada pieza cambia el aspecto y da un poder. La repetida se vuelve almas.", odds: (n) => `1 de cada ${n} objetos`, missing: "Todavía no te cayó", wear: "Poner", wearing: "Puesto ahora", wornBy: (n) => `Lo lleva ${n}. Ponerlo aquí se lo quita`,
-      fresh: "¡Cosmético nuevo!", again: (s) => `Repetido: +${s} almas`, found: "Cosméticos encontrados", away: (n) => `Cayó cosmético: ${n}.`, off: "Nada puesto", power: "Poder de la pieza",
+      fresh: "¡Pieza nueva!", again: (s) => `Repetido: +${s} almas`, found: "Joyas y cosméticos", away: (n) => `Piezas nuevas: ${n}.`, off: "Nada puesto", power: "Poder de la pieza",
     },
   },
 };

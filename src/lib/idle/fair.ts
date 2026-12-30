@@ -4,6 +4,7 @@ import { IRON, LVL_MAX, SLOTS, itemPower, rarityRank, scrapValue, sellValue, slo
 import { LEGEND_BG } from "./flair";
 import { FORGE } from "./forge";
 import { jewel } from "./jewels";
+import { jewelSale } from "./save";
 import { PRICE, SHARD_PRICE, dayOf, jewelPrice, stockOf } from "./shop";
 import { ENDLESS, FINISHED, HUNTS, PLACES, curveAt, scoreOf, spotOf, topCurve } from "./places";
 import { CHEST_EACH, CHEST_FULL, LIFE, MARKS, MARK_STEPS, chestItems, chestSouls, cratePaid, contractPay, contractsOf, hourly, markPay, markReached, weekOf } from "./goals";
@@ -43,7 +44,7 @@ export function cleanSave(raw: unknown): Save | null {
     team: s.team, ...(s.loan && { loan: s.loan }), souls: s.souls, best: s.best, ...(s.far && { far: s.far }), ...(s.at !== undefined && { at: s.at }), ...(s.stay && { stay: true }), ...(s.endless && { endless: s.endless }), ...(s.hunt && { hunt: s.hunt }), ...(s.seeds && { seeds: s.seeds }), ...(s.early && { early: s.early }), ...(s.crate && { crate: s.crate }), uid: s.uid, bag: s.bag.map(slim), ...(s.vault && { vault: s.vault.map(slim) }), ...(s.iron && { iron: s.iron }), ...(s.shards && { shards: s.shards }), ...(s.deck && { deck: s.deck }), ...(s.cards && { cards: s.cards }),
     gear: s.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, slim(i)]))),
     ...(s.formation && { formation: { key: s.formation.key, ...(s.formation.order && { order: s.formation.order }) } }), ...(s.looks && { looks: [...new Set(s.looks)], worn: s.worn }),
-    ...(s.flair && { flair: s.flair }), ...(s.front && { front: s.front }), ...(s.jewels && { jewels: s.jewels, adorn: s.adorn }), ...(s.shop && { shop: s.shop }), ...(s.plan && { plan: s.plan }), ...(s.outfit && { outfit: s.outfit }), ...(s.rule && { rule: s.rule }), ...(s.resets && { resets: s.resets }), pack: s.pack,
+    ...(s.flair && { flair: s.flair }), ...(s.front && { front: s.front }), ...(s.jewels && { jewels: s.jewels, adorn: s.adorn, ...(s.gems?.length && { gems: s.gems }) }), ...(s.played && { played: s.played }), ...(s.shop && { shop: s.shop }), ...(s.plan && { plan: s.plan }), ...(s.outfit && { outfit: s.outfit }), ...(s.rule && { rule: s.rule }), ...(s.resets && { resets: s.resets }), pack: s.pack,
     ...(s.chest && { chest: s.chest }), ...(s.daily && { daily: s.daily }), ...(s.life && { life: s.life }), ...(s.marks && { marks: s.marks }), ...(s.week && { week: s.week }), ...(s.met && { met: s.met }), ...(s.guides && { guides: s.guides }), ...(s.follow && { follow: s.follow }),
   };
 }
@@ -57,7 +58,7 @@ export const headStart = (s: Save) => ((s.far ?? 0) >= FINISHED ? FINISHED : sco
 export const PURSE = {
   xp: [1.7, 20], waves: [10, 40], rank: [10, 40], /** Em minutos de luta de quem tem o recorde da pessoa. */ souls: [1, 8],
   items: [5.5, 40], /** Itens Ascendant. */ fine: [0.8, 14], /** Itens e cosméticos lendários achados na luta ou no baú. */ legend: [0.0015, 2.3], /** Estilhaços da sorte no desmanche. */ shards: [0.0006, 2],
-  iron: [40, 500], looks: [0.25, 14], flair: [0.1, 8], /** Minutos do Baú de Aventura. */ chest: [1, CHEST_FULL],
+  iron: [40, 500], looks: [0.25, 14], /** Joias achadas na luta. */ gems: [0.12, 8], flair: [0.1, 8], /** Minutos do Baú de Aventura. */ chest: [1, CHEST_FULL],
   kills: [110, 1500], bosses: [1.3, 25], drops: [5.5, 60], chests: [0.03, 6], contracts: [0.0025, 5], hunts: [0.05, 3],
 } as const satisfies Record<string, readonly [perMinute: number, kept: number]>;
 type Coin = keyof typeof PURSE;
@@ -104,7 +105,7 @@ const wealth = (s: Save) => s.souls + packPaid(s) + items(s).reduce((n, i) => {
   let put = sellValue({ ...i, lvl: 0 });
   for (let l = 0; l < Math.min(i.lvl, LVL_MAX); l++) put += upgradeCost({ ...i, lvl: l });
   return n + put;
-}, 0) + (s.jewels ?? []).reduce((n, k) => n + jewelPrice(k), 0) + Array.from({ length: s.resets ?? 0 }, (_, i) => resetPrice(i)).reduce((n, p) => n + p, 0)
+}, 0) + (s.jewels ?? []).reduce((n, k) => n + (s.gems?.includes(k) ? jewelSale(k, s) : jewelPrice(k)), 0) + Array.from({ length: s.resets ?? 0 }, (_, i) => resetPrice(i)).reduce((n, p) => n + p, 0)
   + cratePaid(s.crate ?? 0) + Array.from({ length: s.early ?? 0 }, (_, i) => earlyPrice(i)).reduce((n, p) => n + p, 0);
 
 /** Prêmios recebidos entre os dois saves: chegam de uma vez, então o teto por minuto não vale para eles. */
@@ -185,8 +186,10 @@ export function judge(before: Save, next: Save, minutes: number, now = Date.now(
   if (over("flair", flairs.length)) return "flair";
   // moldura guardada é só a da caçada, e uma por vitória
   if (!testing && flairs.some((k) => k.startsWith("mount:")) && !won) return "flair";
-  // joia comum só vem da loja: tem que ter estado à venda em algum dia desde a última gravação (um dia de folga para relógio torto). A lendária só vem da forja
-  const bought = (next.jewels ?? []).filter((k) => !before.jewels?.includes(k)), forgedOnly = bought.filter((k) => jewel(k)?.rank === 5).length + (flairs.includes(LEGEND_BG) ? 1 : 0);
+  const dug = (next.jewels ?? []).filter((k) => next.gems?.includes(k) && !old.jewels?.includes(k));
+  if (over("gems", dug.length)) return "gems";
+  // a que não foi achada na luta vem da loja: tem que ter estado à venda em algum dia desde a última gravação (um dia de folga para relógio torto). A lendária só vem da forja
+  const bought = (next.jewels ?? []).filter((k) => !before.jewels?.includes(k) && (!next.gems?.includes(k) || jewel(k)?.rank === 5)), forgedOnly = bought.filter((k) => jewel(k)?.rank === 5).length + (flairs.includes(LEGEND_BG) ? 1 : 0);
   let shardsPaid = 0, extra = 0;
   if (!testing) {
     const sold = new Set<string>();

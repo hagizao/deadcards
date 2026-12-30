@@ -6,7 +6,7 @@ import { CHEST_FULL, weekOf } from "../src/lib/idle/goals";
 import type { Item } from "../src/lib/idle/items";
 import { FINISHED, scoreOf, spotOf } from "../src/lib/idle/places";
 import { claimAll, openChest, settle, tally } from "../src/lib/idle/rewards";
-import { addLook, addLoot, addXp, buildOf, equipBest, growPack, learn, newSave, scrap, storedOf, trainedOf, upgrade, type Save } from "../src/lib/idle/save";
+import { addJewel, addLook, addLoot, addXp, buildOf, equipBest, growPack, learn, newSave, scrap, storedOf, trainedOf, upgrade, type Save } from "../src/lib/idle/save";
 import { TREE } from "../src/lib/idle/tree";
 
 const NOW = Date.UTC(2026, 11, 28, 15), MIN = 60_000, ids = ["a", "b", "c"];
@@ -36,6 +36,7 @@ describe("servidor: quem joga limpo", () => {
             if (e.t === "souls") s = { ...s, souls: s.souls + e.n };
             else if (e.t === "loot") { s = addLoot(s, e.item); did.items++; }
             else if (e.t === "cosmetic") s = addLook(s, e.key);
+            else if (e.t === "jewel") s = addJewel(s, e.key);
             else if (e.t === "xp") s = addXp(s, ids, e.n);
             else if (e.t === "die") did.kills++;
             else if (e.t === "boss") did.bosses++;

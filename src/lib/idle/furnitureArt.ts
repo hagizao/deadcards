@@ -69,7 +69,7 @@ export function drawPlaque(g: G, w: number, h: number, tint: string, on: boolean
   for (let x = 0; x < W; x++) { const fold = Math.sin(x * 0.55) * 0.5 + Math.sin(x * 0.21 + 1) * 0.5; g.globalAlpha = 1 - (x / W) ** 2; box(g, 3 + x, 3, 1, h - 6, shade(cloth, fold * 0.14)); }
   g.globalAlpha = 1; mist(g, 3, h - 12, w - 6, 9, INK, 0, 0.5);
 }
-export type SignKind = "team" | "formation" | "tree" | "shop" | "mini" | "goals" | "forge" | "map";
+export type SignKind = "team" | "formation" | "tree" | "shop" | "mini" | "goals" | "forge" | "map" | "quit";
 /** Altura da janelinha da placa, em pontos. */
 const PANE = 13;
 /** Placa do menu: tábua com moldura e, quando abre uma tela, uma janelinha com o material dela. Sem `kind` é a placa pequena, só com um ícone. */
@@ -91,6 +91,9 @@ export function drawSign(g: G, w: number, h: number, on: boolean, kind?: SignKin
     box(g, x, y, W, PANE, "#2a1a1c"); for (let r = 0; r < 4; r++) for (let i = -1; i < W / 9; i++) box(g, x + i * 9 + (r % 2) * 4, y + r * 4, 8, 3, "#3d2626");
     mist(g, x, y + 3, W, PANE - 3, "#e0602a", 0, 0.85);
     for (let i = 0; i < 12; i++) box(g, x + noise(i * 7) * W, y + 2 + noise(i * 11 + 3) * (PANE - 4), 1, 1, i % 3 ? "#ffb84a" : "#fff3c4");
+  } else if (kind === "quit") {
+    // listras de aviso, como a cancela de uma obra
+    box(g, x, y, W, PANE, "#7d2a22"); for (let r = 0; r < PANE; r++) for (let i = -PANE; i < W; i += 12) { const l = Math.max(0, i + r), e = Math.min(W, i + r + 6); if (e > l) box(g, x + l, y + r, e - l, 1, "#5a1c1c"); }
   } else if (kind === "map") {
     // fim de tarde na cidade: a silhueta dos prédios
     box(g, x, y, W, PANE, "#4a3a5e"); mist(g, x, y, W, PANE, "#e08a5a", 0, 0.8);

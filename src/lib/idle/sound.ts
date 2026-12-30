@@ -63,6 +63,7 @@ export function soundOf(e: SimEvent, isHero: (id: number) => boolean): SoundKey 
     case "interrupt": return "cut";
     case "souls": return "coin";
     case "level": return "cosmetic";
+    case "jewel": return "cosmetic";
     case "loot": case "cosmetic": case "piano": case "boss": case "wipe": return e.t;
     default: return null;
   }

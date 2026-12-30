@@ -1,4 +1,4 @@
-import { FIELD, SCENES, actOf, bigEvery, charged, focus, lairOf, lineup, omenNow, sceneOf, type SceneKey, type Sim, type SimEvent, type Unit } from "./engine";
+import { TICKS_PER_SECOND, FIELD, SCENES, actOf, bigEvery, charged, focus, lairOf, lineup, omenNow, sceneOf, type SceneKey, type Sim, type SimEvent, type Unit } from "./engine";
 import { artOf } from "./heroes";
 import { FOE_FRAMES, foeArt, lookOf, type FoePose } from "./foeArt";
 import { claws, release, warn } from "./foeFx";
@@ -145,7 +145,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
     // em tela estreita o campo é mais curto e os bonecos ficam do mesmo tamanho: nada encolhe demais no celular
     const box = out.getBoundingClientRect();
     if (!box.width) return;
-    const hud = opts.text.hud, wide = box.width / box.height > 1.5, full = VIEW_H + (opts.clear ? (opts.clear.wave ? 18 : 0) : hud ? (wide ? WIDE_H : HUD_H) : 0);
+    const hud = opts.text.hud, wide = box.width / box.height > 1.5, full = VIEW_H + (opts.clear ? 0 : hud ? (wide ? WIDE_H : HUD_H) : 0);
     const vw = Math.max(200, Math.min(wide ? MAX_W : FIELD, Math.round((full * box.width) / box.height)));
     if (small.c.width !== vw || small.c.height !== full) small = canvas(vw, full);
     // o escuro dos especiais cobre o palco todo, na largura que ele tem agora
@@ -315,7 +315,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
         case "urn": urn = 1.1; break;
         case "boss": shake = 0.5; if (lairOf(sim)) curtain = 1.7; break;
         case "enrage": white = 0.15; break;
-        case "clear": case "loot": case "cosmetic": case "omen": case "wipe": break;
+        case "clear": case "loot": case "cosmetic": case "jewel": case "omen": case "wipe": break;
       }
     }
 
@@ -398,7 +398,7 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
       g.globalAlpha = a;
       dot(g, ex - 3, ey - 3, 7, 6, ring); dot(g, ex - 2, ey - 5, 5, 10, ring); dot(g, ex - 1 + wag, ey - 8, 3, 4, ring); dot(g, ex + wag, ey - 10, 1, 2, ring); dot(g, ex - 1, ey - 2, 3, 5, "#ffffff");
       g.globalAlpha = 1;
-      if (sim.phase !== "dead" && u.back > 0) pixelText(g, String(u.back), ex, ey + 9, "#ffffff");
+      if (sim.phase !== "dead" && u.back > 0) pixelText(g, String(Math.ceil(u.back / TICKS_PER_SECOND)), ex, ey + 9, "#ffffff");
     };
 
     const tick = Math.floor(time * 8), front = Math.max(...sim.units.filter((h) => h.side === "hero" && !h.dead).map((h) => h.x), -99);
@@ -560,29 +560,29 @@ export function createRenderer(out: HTMLCanvasElement, opts: { calm: boolean; te
     if (sim.phase === "dead" && !opts.clear) { g.fillStyle = "rgba(10,6,14,0.62)"; g.fillRect(-8, -8, vw + 16, VIEW_H + 16); }
     g.globalCompositeOperation = "source-over";
 
-    // com a gaveta aberta, o que fica no alto se centra na parte do palco que sobra
-    const clear = Math.round(vw * (1 - Math.max(menu, stats?.covered ?? 0)));
+    // com as placas do menu abertas, o que fica no alto se centra na parte do palco que sobra
+    const clear = Math.round(vw * (1 - menu));
     const chief = sim.phase === "fight" ? sim.units.find((u) => u.boss && (!u.dead || (seen.get(u.id)?.fade ?? 0) > 0.05)) : undefined;
     if (chief) {
       const k = Math.max(0, chief.hp / chief.maxHp);
       if (bossId !== chief.id) { bossId = chief.id; ghost = 1; }
       ghost = k > ghost ? k : Math.max(k, ghost - dt * 0.22);
-      bossBar(g, stats?.covered ? clear - 42 : clear, chief, ghost, time, opts.text, seen.get(chief.id)?.fade ?? 1);
+      bossBar(g, clear, chief, ghost, time, opts.text, seen.get(chief.id)?.fade ?? 1);
     }
     if (opts.clear?.wave && sim.phase !== "dead") {
       const wave = Math.max(1, sim.wave + (sim.phase === "walk" ? 1 : 0)), name = (opts.text.hud?.wave(wave) ?? "").toUpperCase(), w = labelWidth(name, "display") + 14;
       if (wave !== shown) { shown = wave; pop = 0.5; }
       pop = Math.max(0, pop - dt);
-      // a placa fica pendurada embaixo da rua: no alto ela flutuaria longe da luta, e em cima do chão cobriria os pés
-      const x = Math.round((vw - w) / 2); dot(g, x, VIEW_H, w, 17, "#0e0c14", 0.88); dot(g, x, VIEW_H, w, 1, "#dfb15e", 1);
-      pixelLabel(g, name, vw / 2, VIEW_H + 9, "display", pop > 0 ? "#ffffff" : "#ffefd7");
+      // no topo da tela; com chefão, embaixo da barra dele
+      const x = Math.round((vw - w) / 2), y = chief ? 34 : 0; dot(g, x, y, w, 17, "#0e0c14", 0.88); dot(g, x, y + 16, w, 1, "#dfb15e", 1);
+      pixelLabel(g, name, vw / 2, y + 8, "display", pop > 0 ? "#ffffff" : "#ffefd7");
     }
     if (hud && stats && !opts.clear) {
       const wave = Math.max(1, sim.wave + (sim.phase === "walk" ? 1 : 0));
       if (wave !== shown) { shown = wave; pop = 0.5; }
       pop = Math.max(0, pop - dt);
       // com o time caído, o alto fica livre para o resumo da run
-      if (wide && !(sim.phase === "dead" && stats.covered)) statsCorner(g, sim.phase === "dead" ? { ...stats, goal: undefined } : stats, hud, whole, chief ? wave : 0); else if (chief && !wide) waveCorner(g, vw, wave);
+      if (wide) statsCorner(g, sim.phase === "dead" ? { ...stats, goal: undefined } : stats, hud, whole, chief ? wave : 0); else if (chief && !wide) waveCorner(g, vw, wave);
       if (!chief && (wide || !opts.mini) && sim.phase !== "dead") wavePlate(g, clear, wave, scene, hud, pop, bigEvery(sim.place));
       if (!chief && !wide && !opts.mini && stats.goal && sim.phase !== "dead" && !omenNow(sim)) pixelLabel(g, stats.goal, clear / 2, 39, "text", "#ffd98a");
       const guest = sim.units.find((u) => !u.dead && isRare(u.kind));

@@ -8,9 +8,9 @@ import { canvas, type Sprite } from "./sprites";
 /** Painel do jogo, desenhado no próprio palco: a placa da onda em cima e, embaixo do chão, os heróis e os números da pessoa. */
 
 type G = CanvasRenderingContext2D;
-export type HudText = { wave: (n: number) => string; scenes: Record<SceneKey, string>; best: string; souls: string; waves: (n: number) => string; /** Nível por extenso e curto, para o palco estreito. */ level: (n: number) => string; lv: (n: number) => string };
+export type HudText = { wave: (n: number) => string; scenes: Record<SceneKey, string>; best: string; souls: string; /** Quanto falta para o herói voltar. */ secs: (n: number) => string; /** Nível por extenso e curto, para o palco estreito. */ level: (n: number) => string; lv: (n: number) => string };
 /** O que muda fora da luta e o motor não sabe. */
-export type HudStats = { /** Recorde já escrito, "4-130". */ best: string; souls: number; names: string[]; /** Nível da carta de cada vaga. */ levels?: (number | undefined)[]; /** Quanto falta para o próximo nível de cada uma, de 0 a 1. */ shares?: (number | undefined)[]; /** Parte da largura coberta pela gaveta aberta, de 0 a 1. */ covered?: number; /** Parte da largura embaixo do menu aberto, à direita: a luta e as plaquinhas dos heróis cabem no que sobra. */ menu?: number; /** O alvo da run, já escrito. */ goal?: string };
+export type HudStats = { /** Recorde já escrito, "4-130". */ best: string; souls: number; names: string[]; /** Nível da carta de cada vaga. */ levels?: (number | undefined)[]; /** Quanto falta para o próximo nível de cada uma, de 0 a 1. */ shares?: (number | undefined)[]; /** Parte da largura embaixo do menu aberto, à direita: a luta e as plaquinhas dos heróis cabem no que sobra. */ menu?: number; /** O alvo da run, já escrito. */ goal?: string };
 export type HudHero = { name: string; level?: number; share?: number; face: Sprite; tall: number; ring: string; hp: number; shield: number; charge: number; dead: boolean; back: number };
 
 /** Altura do painel de baixo: os três heróis e, sob eles, uma faixa com os números. */
@@ -89,7 +89,7 @@ export function consolePanel(g: G, vw: number, heroes: HudHero[], stats: HudStat
     if (level && !(tall && dim)) pixelLabel(g, level, tall ? bx : bx + bw - lw, tall ? top + 19 : top + 8, "text", dim ? "#cdb8aa" : levelColor(h.level!), 1, "left");
     // vida, carga e nível empilhados, com o contorno em comum; o do nível é o mais fino e segue com quem caiu, que também ganha experiência
     if (h.share !== undefined && h.level) bar(g, bx, top + 22 + row, bw, 4, h.share, levelColor(h.level), "#ffffff");
-    if (dim) { pixelLabel(g, fit(text.waves(h.back), "text", bw), bx, top + (tall ? 19 : 17), "text", "#ffcf7a", 1, "left"); return; }
+    if (dim) { pixelLabel(g, fit(text.secs(h.back), "text", bw), bx, top + (tall ? 19 : 17), "text", "#ffcf7a", 1, "left"); return; }
     bar(g, bx, top + 14 + row, bw, 5, h.hp, h.hp > 0.35 ? "#35b86c" : "#d0413c", h.hp > 0.35 ? "#8fe8a8" : "#ff9a84");
     if (h.shield > 0) box(g, bx + 1, top + 15 + row, (bw - 2) * Math.min(1, h.shield), 1, "#cfe4ff");
     // carga do especial; cheia, um brilho corre nela
@@ -112,15 +112,14 @@ export function facts(g: G, vw: number, y: number, stats: HudStats, text: HudTex
 
 /** Números no canto do palco largo. Contra o chefão (`wave`), a barra dele pede espaço: some o nome de cada um e entra a onda. */
 export function statsCorner(g: G, stats: HudStats, text: HudText, fmt: (n: number) => string, wave: number) {
-  if (wave && stats.covered) return;
   const facts = [["best", text.best, stats.best, CREAM], ["souls", text.souls, fmt(stats.souls), "#8fffe0"]] as const;
   facts.forEach(([key, name, value, color], i) => {
     const y = 11 + i * 14;
     icon(g, key, 11, y);
     pixelLabel(g, value, 21, y, "text", color, 1, "left");
-    if (!wave && !stats.covered) pixelLabel(g, name, 25 + labelWidth(value, "text"), y, "text", "#d6e3e0", 1, "left");
+    if (!wave) pixelLabel(g, name, 25 + labelWidth(value, "text"), y, "text", "#d6e3e0", 1, "left");
   });
-  if (!wave && !stats.covered && stats.goal) pixelLabel(g, stats.goal, 5, 39, "text", "#ffd98a", 1, "left");
+  if (!wave && stats.goal) pixelLabel(g, stats.goal, 5, 39, "text", "#ffd98a", 1, "left");
   if (wave) pixelLabel(g, text.wave(wave), 5, 39, "text", CREAM, 1, "left");
 }
 
