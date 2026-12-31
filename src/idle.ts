@@ -40,7 +40,7 @@ export async function idle(env: Env, request: Request): Promise<Response> {
   const start = !row || fresh === true;
   // progresso trazido de fora vale um tanto fixo de jogo, e não o tempo desde a última gravação
   const minutes = start ? SPAN : (now - row.updated_at) / 60_000;
-  const before = start ? newSave() : parseSave(row.save_json), local = import.meta.env.MODE === "development", save = local ? sent : fitted(before, sent), purse = judge(before, save, minutes, now, local, readPurse(row?.purse_json));
+  const before = start ? newSave() : parseSave(row.save_json), local = import.meta.env.MODE === "development", save = local ? sent : fitted(before, sent, minutes, now), purse = judge(before, save, minutes, now, local, readPurse(row?.purse_json));
   if (typeof purse === "string") return bad("ganho maior que o tempo jogado", 422, purse);
 
   // a semana entra no ranking aos poucos: nunca mais do que dá para subir desde a última gravação, contando do começo do local mais longe que já estava aberto

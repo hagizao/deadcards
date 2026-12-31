@@ -6,7 +6,7 @@ import { FORGE } from "./forge";
 import { jewel } from "./jewels";
 import { jewelSale } from "./save";
 import { PRICE, SHARD_PRICE, dayOf, jewelPrice, stockOf } from "./shop";
-import { ENDLESS, FINISHED, HUNTS, PARK, PLACES, curveAt, endlessScore, scoreOf, spotOf, topCurve, xpAtPlace } from "./places";
+import { ENDLESS, FINISHED, PARK, PLACES, curveAt, endlessAt, endlessScore, scoreAt, scoreOf, spotOf, topCurve, xpAtPlace } from "./places";
 import { CHEST_EACH, CHEST_FULL, LIFE, MARKS, MARK_STEPS, chestItems, chestSouls, cratePaid, contractPay, contractsOf, hourly, markPay, markReached, weekOf } from "./goals";
 import { earlyPrice, levelOf, xpAt, RESTART } from "./level";
 import { SEEDS_MAX, TEAM_SIZE, VAULT_MAX, buildOf, newSave, packPaid, packRoom, PACK_MAX, parseSave, storedOf, type Save } from "./save";
@@ -94,8 +94,6 @@ function strongest(a: Save, b: Save): number {
  * As horas param de subir no fim da jornada: dali em diante quem barra é o poder.
  */
 export const needed = (curve: number) => ({ power: (curve > PLACES[PARK].to ? 0 : 1.3) + 0.013 * curve, hours: Math.exp(0.0058 * Math.min(curve, PLACES[PARK].to) - 0.7) / 5 - 0.15 });
-/** Até esta semana o desafio terminava na 930: quem venceu antes de ele endurecer e ainda não tinha gravado não perde a vitória. */
-const EASY_HUNT = { until: 2974, to: 930 };
 const holds = (a: Save, b: Save, curve: number) => { const { power, hours } = needed(curve); return Math.log(strongest(a, b)) >= power && fought(a, b) >= hours; };
 /**
  * Horas de luta que as cartas mostram: a experiência é contada em minutos. Quem foi mais rápido nas simulações levou 2 horas até a onda 200 da curva,
@@ -132,26 +130,38 @@ function prizes(old: Save, next: Save, now: number, /** Minutos que o baú pode 
   return { souls, items, contracts };
 }
 
-/** Quanto rende de experiência o melhor lugar em que a pessoa já luta. */
-const xpRate = (s: Save) => ((s.far ?? 0) >= FINISHED ? xpAtPlace(ENDLESS, Math.max(1, s.endless ?? 0), 0) : xpAtPlace(spotOf(s.far ?? 0).place, 1, 0)).worth;
+/** Quanto rende de experiência o melhor lugar em que a pessoa já luta, ou diz lutar (`claim`). */
+const xpRate = (s: Save) => ((s.far ?? 0) >= FINISHED || (s.claim ?? 0) > PLACES[PARK].to ? xpAtPlace(ENDLESS, Math.max(1, s.endless ?? 0, endlessAt(s.claim ?? 0)), 0) : xpAtPlace(Math.max(spotOf(s.far ?? 0).place, s.claim ? spotOf(scoreAt(s.claim)).place : 0), 1, 0)).worth;
+/** A vitória nova no desafio da semana vale? Pede tempo para as cem ondas e a força do fim da jornada: pedir a da última onda recusaria quem rende mais do que o poder mostra. */
+const beatHunt = (before: Save, old: Save, next: Save, minutes: number, now: number) => next.hunt!.id <= weekOf(now) && next.hunt!.id >= weekOf(now - minutes * 60_000)
+  && (minutes * PURSE.waves[0] >= 100 || (old.hunt?.id === next.hunt!.id && old.hunt.best >= 50)) && holds(before, next, PLACES[PARK].to);
 /**
- * Recorde do infinito que o time não explica não trava a conta: o progresso entra, e o recorde e a semana ficam no máximo que o time aguentaria.
- * O que a pessoa disse ter alcançado fica em `claim`, só para os itens achados lá continuarem valendo.
+ * Recorde que o time não explica não trava a conta: o progresso entra, e a jornada, o infinito e a semana ficam no máximo que o time aguentaria.
+ * O que a pessoa disse ter alcançado fica em `claim`, só para os itens e a experiência de lá continuarem valendo. A vitória no desafio que não vale também sai.
  */
-export function fitted(before: Save, next: Save): Save {
-  const old = next.uid < before.uid ? newSave() : before, deep = next.endless ?? 0, most = Math.max(next.best, deep > (old.endless ?? 0) ? curveAt(ENDLESS, deep) : 0);
-  if (!deep || most <= PLACES[PARK].to || (next.best <= old.best && deep <= (old.endless ?? 0)) || holds(before, next, most)) return next;
-  let reach = most;
+export function fitted(before: Save, sent: Save, minutes = 0, now = Date.now()): Save {
+  const old = sent.uid < before.uid ? newSave() : before;
+  let next = sent;
+  if (sent.hunt?.won && !(old.hunt?.won && old.hunt.id === sent.hunt.id) && !beatHunt(before, old, sent, minutes, now)) next = { ...next, hunt: { id: sent.hunt.id, best: sent.hunt.best } };
+  // moldura guardada só vem de vitória que valeu
+  if (!next.hunt?.won) { const flair = next.flair?.filter((k) => !k.startsWith("mount:") || old.flair?.includes(k)); if (flair && flair.length < next.flair!.length) next = { ...next, flair }; }
+  const far = next.far ?? 0, deep = next.endless ?? 0, farther = far > (old.far ?? 0), deeper = deep > (old.endless ?? 0);
+  const most = Math.max(next.best, farther ? topCurve(far) : 0, deeper ? curveAt(ENDLESS, deep) : 0);
+  if (!(farther || deeper || next.best > old.best) || holds(before, next, most)) return next;
   // o cosmético rende pelo recorde, então o recorde menor também baixa um pouco o poder: ajusta até o resultado passar na própria conta
-  for (let n = 0, save = next; n < 12; n++) {
-    reach = Math.min(reach - 1, Math.floor(most + (Math.log(strongest(before, save)) - needed(most).power) / 0.013));
-    // abaixo do fim da jornada a exigência é outra, e quem não passa nela continua recusado
-    if (reach <= PLACES[PARK].to) return next;
-    let endless = old.endless ?? 0;
-    if (old.best <= reach) while (endless < deep && curveAt(ENDLESS, endless + 1) <= reach) endless++;
-    const best = Math.min(next.best, Math.max(old.best, topCurve(next.far ?? 0), endless ? curveAt(ENDLESS, endless) : 0)), top = endless ? endlessScore(endless) : FINISHED;
-    save = { ...next, best, claim: Math.max(next.best, next.claim ?? 0), endless: endless || undefined, steep: endless ? true : undefined, ...(next.week && { week: { ...next.week, best: Math.min(next.week.best, top) } }) };
-    if (best <= old.best && endless <= (old.endless ?? 0) || holds(before, save, Math.max(best, endless ? curveAt(ENDLESS, endless) : 0))) return save;
+  for (let n = 0, top = most, save = next; n < 12; n++) {
+    const power = Math.log(strongest(before, save)), hours = fought(before, save), fits = (curve: number) => { const need = needed(curve); return power >= need.power && hours >= need.hours; };
+    // começa do que o poder alcança: o número vem do navegador, e descer de um em um desde ele travaria o servidor
+    top = Math.min(top - 1, Math.ceil(power / 0.013));
+    while (top > 0 && !fits(top)) top--;
+    let score = old.far ?? 0;
+    if (old.best <= top) { let high = far; while (score < high) { const mid = Math.ceil((score + high) / 2); if (topCurve(mid) <= top) score = mid; else high = mid - 1; } }
+    const endless = score < FINISHED ? 0 : old.best <= top ? Math.max(old.endless ?? 0, Math.min(deep, endlessAt(top))) : old.endless ?? 0;
+    const best = Math.min(next.best, Math.max(old.best, topCurve(score), endless ? curveAt(ENDLESS, endless) : 0)), limit = endless ? endlessScore(endless) : score;
+    save = { ...next, best, claim: Math.max(next.best, next.claim ?? 0), far: score || undefined, at: next.at !== undefined && next.at <= spotOf(score).place ? next.at : undefined, endless: endless || undefined, steep: endless ? true : undefined, ...(next.week && { week: limit ? { ...next.week, best: Math.min(next.week.best, limit) } : undefined }) };
+    // o degrau de conquista que só o recorde maior alcançava espera por ele
+    if (save.marks) save.marks = Object.fromEntries(Object.entries(save.marks).map(([k, n]) => { const mark = k as (typeof MARKS)[number]; return [k, Math.min(n, Math.max(old.marks?.[mark] ?? 0, markReached(old, mark), markReached(save, mark)))]; }));
+    if ((best <= old.best && score <= (old.far ?? 0) && endless <= (old.endless ?? 0)) || holds(before, save, Math.max(best, topCurve(score), endless ? curveAt(ENDLESS, endless) : 0))) return save;
   }
   return next;
 }
@@ -202,7 +212,7 @@ export function judge(before: Save, next: Save, minutes: number, now = Date.now(
   if (!testing && (farther || deeper || next.best > old.best) && !holds(before, next, Math.max(next.best, farther ? topCurve(next.far!) : 0, deeper ? curveAt(ENDLESS, next.endless!) : 0))) return "power";
   // a caçada da semana pede as cem ondas dela
   const won = !!next.hunt?.won && !(old.hunt?.won && old.hunt.id === next.hunt.id);
-  if (won && !testing && (next.hunt!.id > weekOf(now) || next.hunt!.id < weekOf(now - minutes * 60_000) || (minutes * PURSE.waves[0] < 100 && !(old.hunt?.id === next.hunt!.id && old.hunt.best >= 50)) || !holds(before, next, next.hunt!.id <= EASY_HUNT.until ? EASY_HUNT.to : PLACES[HUNTS[0]].to))) return "hunt";
+  if (won && !testing && !beatHunt(before, old, next, minutes, now)) return "hunt";
   // vitória da semana não some: senão ela seria paga de novo
   if (!testing && old.hunt?.won && old.hunt.id === weekOf(now) && !(next.hunt?.id === old.hunt.id && next.hunt.won)) return "hunt";
   // habilidade só sai da árvore com um reset pago, menos a de carta que ainda estava nos níveis de graça

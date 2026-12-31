@@ -42,10 +42,16 @@ const climbed = (wave: number) => { const n = Math.max(0, wave - 1); return STEE
 /** Até 1.28 o infinito subia 250 pontos em 1000 ondas. O recorde daquela régua vira a onda com a mesma dificuldade nesta. */
 export function steepened(wave: number): number {
   const was = Math.round((250 * (Math.max(1, wave) - 1)) / 999);
-  let now = 1;
-  while (Math.round(climbed(now)) < was) now++;
-  return now;
+  return Math.round(climbed(climbedTo(was))) < was ? climbedTo(was) + 1 : climbedTo(was);
 }
+/** A última onda do infinito que ainda não passa desta subida. Por conta direta: o número vem do navegador, e contar de um em um travaria o servidor. */
+function climbedTo(up: number): number {
+  let wave = 1 + Math.max(0, Math.floor((STEEP.bend * (Math.sqrt(1 + (4 * (up + 0.5)) / (STEEP.per * STEEP.bend)) - 1)) / 2));
+  while (wave > 1 && Math.round(climbed(wave)) > up) wave--;
+  return wave;
+}
+/** Até que onda do infinito vai quem aguenta esta onda da curva; 0 para quem não aguenta nem a primeira. */
+export const endlessAt = (curve: number) => (curve < PLACES[ENDLESS].from ? 0 : climbedTo(curve - PLACES[ENDLESS].from));
 /** Em qual cenário do infinito cai esta onda, contando desde o começo. */
 export const legOf = (wave: number) => Math.floor((Math.max(1, wave) - 1) / LEG);
 /** O local de onde vêm cenário, inimigos, chefão e conjunto desta onda. Só no infinito ele muda no meio da run. */
