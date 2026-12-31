@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { getPlayerOvr, useLabel } from "../../lib/cards";
 import { strings, useT } from "../../lib/i18n";
 import { heroPower, type HeroBuild } from "../../lib/idle/engine";
+import { GAUGES } from "../../lib/idle/keywords";
+import { Term } from "./Effect";
 import type { HeroInfo } from "../../lib/idle/game";
 import { drawBeam, drawCase, drawLeather } from "../../lib/idle/furnitureArt";
 import { levelColor, levelOf } from "../../lib/idle/level";
@@ -163,7 +165,7 @@ function Slot({ choice: { card, xp, level, taken }, on, note, onPick }: { choice
 
 /** Um lado da troca. No celular fica só o texto, para a coleção ter espaço. */
 function Side({ title, card, name, xp, place = 0, power, empty, small }: { /** Local em que a próxima run começa: dele sai o tempo que falta. */ place?: number; /** Carta menor, para a explicação caber embaixo. */ small?: boolean; title: string; card?: Player; name?: string; xp?: number; power?: string; empty?: string }) {
-  const t = useT(IDLE), level = levelOf(xp ?? 0);
+  const t = useT(IDLE), gauge = useT(GAUGES), level = levelOf(xp ?? 0);
   return (
     <div className="flex min-w-0 flex-col gap-1 self-stretch lg:gap-2">
       <h3 className="text-px-dim">{title}</h3>
@@ -174,7 +176,7 @@ function Side({ title, card, name, xp, place = 0, power, empty, small }: { /** L
         <LevelBar xp={xp} />
         {!small && <span className="max-lg:hidden"><LevelLeft xp={xp} place={place} /></span>}
       </> : <p aria-hidden className="lg:h-20" />}
-      {power && <p className="text-px-dim">{t.power} <span className="text-px-gold">{power}</span></p>}
+      {power && <p className="text-px-dim"><Term word={gauge.hero}>{t.power}</Term> <span className="text-px-gold">{power}</span></p>}
     </div>
   );
 }

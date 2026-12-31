@@ -11,6 +11,7 @@ import { heroSheet } from "../../lib/idle/sheet";
 import { SPECIAL_TEXT } from "../../lib/idle/specialText";
 import { IDLE } from "../../lib/idle/text";
 import { itemEffect, jewelText, perkText } from "../../lib/idle/effects";
+import { GAUGES } from "../../lib/idle/keywords";
 import { powersOf } from "../../lib/idle/powers";
 import { Rich } from "./Effect";
 import { FullDialog } from "./FullDialog";
@@ -24,8 +25,8 @@ import { LevelBar, LevelLeft } from "./TreeDialog";
  * Ficha de um herói: quanto bate, o que a ult faz e quanto aguenta. Na luta os números seguem com ela e entra o que ele já fez na run.
  * Com `squad`, é a ficha de quem está montando o time: o que só existe numa run fica de fora.
  */
-export function HeroSheet({ game, view, slot, name, skin, level, xp, squad, onClose }: { squad?: Unit[]; game: Game; view: View; slot: number; name: string; skin: HeroSkin; /** Recruta não tem. */ level?: number; xp: number; onClose: () => void }) {
-  const t = useT(IDLE), s = t.sheet, tell = useT(SPECIAL_TEXT), locale = useLocale(), label = useLabel();
+export function HeroSheet({ game, view, slot, name, skin, power, level, xp, squad, onClose }: { /** O número único de força (`heroPower`). */ power: number; squad?: Unit[]; game: Game; view: View; slot: number; name: string; skin: HeroSkin; /** Recruta não tem. */ level?: number; xp: number; onClose: () => void }) {
+  const t = useT(IDLE), s = t.sheet, gauge = useT(GAUGES).hero, tell = useT(SPECIAL_TEXT), locale = useLocale(), label = useLabel();
   const team = squad ?? lineup(game.getSim()), u = team.find((h) => h.slot === slot);
   if (!u) return null;
   const { attack, special, body, perks } = heroSheet(u, team);
@@ -68,6 +69,10 @@ export function HeroSheet({ game, view, slot, name, skin, level, xp, squad, onCl
           <div className="flex flex-col gap-2 text-shadow-pixel">{who}</div>
           <p className="bg-px-ink/80 px-4 py-3 text-pretty"><Rich>{duty}</Rich></p>
         </div>
+        <section className="flex flex-col gap-x-6 gap-y-1 bg-px-ink/85 px-4 py-3 sm:flex-row sm:items-center">
+          <h3 className="flex shrink-0 items-baseline gap-3 sm:flex-col sm:gap-0"><span className="text-px-gold">{gauge.name}</span> <span className="font-pixel-display text-pixel-hero text-px-gold">{short(power)}</span></h3>
+          <p className="text-pretty">{gauge.text}</p>
+        </section>
         <div className="grid gap-4 md:grid-cols-2">
           <Page title={s.attack} seal="#c04a34" icon={ICONS.attack} big={num(attack.dps)} what={s.dps} share={share((x) => x.attack.dps, attack.dps)} note={attack.area && s.area}
             facts={[[s.hit, num(attack.hit)], [s.rate, num(attack.rate)], [s.crit, pct(attack.crit)], [s.critHit, num(attack.critHit)]]} />

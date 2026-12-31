@@ -3,20 +3,23 @@
  * `find` é uma expressão regular: casa a palavra inteira, sem ligar para maiúsculas. A ordem importa: a primeira que casar vale.
  */
 export type Keyword = { key: string; find: string; name: string; text: string };
-/** As duas palavras da ficha de um item. Ficam fora do dicionário porque "força" aparece em outras frases com outro sentido. */
-type Gauge = Record<"might" | "power", Keyword>;
+/** A força do item, o poder que ele muda e o poder do herói. Ficam fora do dicionário porque "força" aparece em outras frases com outro sentido. */
+type Gauge = Record<"might" | "power" | "hero", Keyword>;
 export const GAUGES: Record<"pt" | "en" | "es", Gauge> = {
   pt: {
     might: { key: "might", find: "", name: "Força", text: "Quanto a peça é forte. Junta a onda em que ela caiu, a raridade e as melhorias: cada melhoria soma quase 8. Entre duas peças da mesma vaga, a de força maior dá mais dano e vida." },
     power: { key: "power", find: "", name: "Poder", text: "Quanto o poder do herói muda se ele usar esta peça no lugar da atual. Conta o dano, a vida e também o efeito da peça." },
+    hero: { key: "hero", find: "", name: "Poder", text: "A força do herói num número só: junta quanto dano ele causa e quanto aguenta. Sobe com nível, itens melhores, melhorias, habilidades da árvore, joias, cosméticos e uma carta com atributos maiores. Use para comparar: quanto maior, mais longe ele chega." },
   },
   en: {
     might: { key: "might", find: "", name: "Strength", text: "How strong the piece is. It combines the wave it dropped on, its rarity and its upgrades: each upgrade adds almost 8. Between two pieces for the same slot, the one with more strength gives more damage and health." },
     power: { key: "power", find: "", name: "Power", text: "How much the hero's power changes if they use this piece instead of the current one. It counts damage, health and the piece's effect." },
+    hero: { key: "hero", find: "", name: "Power", text: "The hero's strength in a single number: how much damage they deal and how much they can take. It goes up with levels, better items, upgrades, tree skills, jewels, cosmetics and a card with higher stats. Use it to compare: the higher it is, the farther they go." },
   },
   es: {
     might: { key: "might", find: "", name: "Fuerza", text: "Qué tan fuerte es la pieza. Junta la oleada en que cayó, la rareza y las mejoras: cada mejora suma casi 8. Entre dos piezas del mismo puesto, la de más fuerza da más daño y vida." },
     power: { key: "power", find: "", name: "Poder", text: "Cuánto cambia el poder del héroe si usa esta pieza en lugar de la actual. Cuenta el daño, la vida y también el efecto de la pieza." },
+    hero: { key: "hero", find: "", name: "Poder", text: "La fuerza del héroe en un solo número: junta cuánto daño causa y cuánto aguanta. Sube con el nivel, mejores objetos, mejoras, habilidades del árbol, joyas, cosméticos y una carta con atributos más altos. Úsalo para comparar: cuanto mayor, más lejos llega." },
   },
 };
 const END = "\\p{L}*";
