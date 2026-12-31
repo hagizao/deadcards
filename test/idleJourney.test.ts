@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { actOf, bigBoss, createSim, lairOf, sceneOf, step, type HeroBuild } from "../src/lib/idle/engine";
 import { BOSS_PLAN, RETURNS, planOf } from "../src/lib/idle/foes";
 import { IDLE } from "../src/lib/idle/text";
-import { cleanSave, soulsMax, unfair } from "../src/lib/idle/fair";
+import { cleanSave, fitted, soulsMax, unfair } from "../src/lib/idle/fair";
+import { COSMETICS, cosmetic } from "../src/lib/idle/cosmetics";
 import { Game } from "../src/lib/idle/game";
 import { hourly, weekOf } from "../src/lib/idle/goals";
 import { RESTART, TOP_LEVEL, earlyPrice, levelOf, seedsFor, xpAt } from "../src/lib/idle/level";
@@ -320,6 +321,18 @@ describe("infinito", () => {
     const ready = { ...open, ...strong };
     expect(unfair(ready, { ...ready, endless: 40 }, 5, NOW)).toBeNull(); expect(unfair(open, { ...open, endless: 40 }, 5, NOW)).toBe("power");
     expect(parseSave(JSON.stringify({ ...deep, week: { id: 1, best: FINISHED + 401 } })).week).toBeUndefined();
+  });
+  it("recorde maior que o time entra limitado, e o que sobra sempre passa no juiz, mesmo com cosmético que rende pelo recorde", () => {
+    const looks = COSMETICS.filter((c) => c.rank === 5).map((c) => c.key), dress = Object.fromEntries(looks.map((k) => [cosmetic(k)!.slot, k]));
+    const had: Save = { ...open, ...strong, gear: strong.gear!.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, { ...i, lvl: 40 }]))), looks, worn: [dress, dress, dress] } as Save;
+    let cut = 0;
+    for (let w = 60; w <= 900; w += 20) {
+      const said: Save = { ...had, endless: w, steep: true, best: Math.max(had.best, curveAt(ENDLESS, w)), week: { id: 1, best: FINISHED + w } }, kept = fitted(had, said);
+      expect(unfair(had, kept, 36 * 60, NOW), `onda ${w}`).toBeNull(); expect(cleanSave(kept), `onda ${w}`).not.toBeNull();
+      expect(kept.week!.best).toBeLessThanOrEqual(FINISHED + (kept.endless ?? 0));
+      if (kept !== said) { cut++; expect(kept.endless ?? 0).toBeLessThan(w); expect(kept.claim).toBe(said.best); }
+    }
+    expect(cut).toBeGreaterThan(10);
   });
   it("time forte pode ganhar mais almas por minuto que o time do começo", () => {
     const far: Save = { ...newSave(), far: FINISHED, best: 1020 }, hour = hourly(1020) * 6;

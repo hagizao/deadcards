@@ -141,13 +141,19 @@ const xpRate = (s: Save) => ((s.far ?? 0) >= FINISHED ? xpAtPlace(ENDLESS, Math.
 export function fitted(before: Save, next: Save): Save {
   const old = next.uid < before.uid ? newSave() : before, deep = next.endless ?? 0, most = Math.max(next.best, deep > (old.endless ?? 0) ? curveAt(ENDLESS, deep) : 0);
   if (!deep || most <= PLACES[PARK].to || (next.best <= old.best && deep <= (old.endless ?? 0)) || holds(before, next, most)) return next;
-  // abaixo do fim da jornada a conta é outra, e quem não passa nela continua recusado
-  const reach = Math.floor((Math.log(strongest(before, next)) - needed(most).power) / 0.013 + most);
-  if (reach <= PLACES[PARK].to || !holds(before, next, reach)) return next;
-  let endless = old.endless ?? 0;
-  if (old.best <= reach) while (endless < deep && curveAt(ENDLESS, endless + 1) <= reach) endless++;
-  const best = Math.min(next.best, Math.max(old.best, topCurve(next.far ?? 0), endless ? curveAt(ENDLESS, endless) : 0)), top = endless ? endlessScore(endless) : FINISHED;
-  return { ...next, best, claim: Math.max(next.best, next.claim ?? 0), endless: endless || undefined, steep: endless ? true : undefined, ...(next.week && { week: { ...next.week, best: Math.min(next.week.best, top) } }) };
+  let reach = most;
+  // o cosmético rende pelo recorde, então o recorde menor também baixa um pouco o poder: ajusta até o resultado passar na própria conta
+  for (let n = 0, save = next; n < 12; n++) {
+    reach = Math.min(reach - 1, Math.floor(most + (Math.log(strongest(before, save)) - needed(most).power) / 0.013));
+    // abaixo do fim da jornada a exigência é outra, e quem não passa nela continua recusado
+    if (reach <= PLACES[PARK].to) return next;
+    let endless = old.endless ?? 0;
+    if (old.best <= reach) while (endless < deep && curveAt(ENDLESS, endless + 1) <= reach) endless++;
+    const best = Math.min(next.best, Math.max(old.best, topCurve(next.far ?? 0), endless ? curveAt(ENDLESS, endless) : 0)), top = endless ? endlessScore(endless) : FINISHED;
+    save = { ...next, best, claim: Math.max(next.best, next.claim ?? 0), endless: endless || undefined, steep: endless ? true : undefined, ...(next.week && { week: { ...next.week, best: Math.min(next.week.best, top) } }) };
+    if (best <= old.best && endless <= (old.endless ?? 0) || holds(before, save, Math.max(best, endless ? curveAt(ENDLESS, endless) : 0))) return save;
+  }
+  return next;
 }
 /** O que não fecha entre o save guardado e o novo, ou `null`. Recusado não se perde: o tempo passa e o mesmo save cabe. */
 export const unfair = (...args: Parameters<typeof judge>): string | null => { const got = judge(...args); return typeof got === "string" ? got : null; };
