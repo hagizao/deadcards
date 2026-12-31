@@ -867,6 +867,8 @@ function cast(sim: Sim, u: Unit, alive: Unit[]) {
   if (u.relic === "echoShard" && ++u.stack % 2 === 0) again();
 }
 
+/** Distância que quem atira guarda de quem está à frente, ao acompanhar a luta. */
+const BEHIND = 16;
 function heroTurn(sim: Sim, u: Unit) {
   const foes = enemies(sim).filter((e) => !e.hidden && e.x < FIELD - 4);
   // corpo a corpo vai até o inimigo e volta para o lugar
@@ -882,8 +884,8 @@ function heroTurn(sim: Sim, u: Unit) {
   if (dash) u.brace = DASH.for;
   u.dashing = dash || undefined;
   const goal = !dash && aiming && u.cd <= 4 && u.ability >= CAST_TICKS ? u.x : u.melee && near ? Math.max(u.home, Math.min(266, near.x - u.range + 4))
-    // quem atira de trás dá uns passos à frente se o inimigo parou fora do alcance (o chefão para longe, brigando com quem correu até ele)
-    : near && !near.moving && near.stun <= 0 && near.x < FIELD - 28 ? Math.max(u.home, near.x - u.range + 8) : u.home;
+    // quem atira acompanha a luta até o inimigo caber no alcance, sem passar de quem luta de perto na frente dele
+    : near ? Math.max(u.home, Math.min(near.x - u.range + 8, ...heroes(sim).filter((h) => h.melee && h.line < u.line).map((h) => h.x - BEHIND))) : u.home;
   const pace = dash ? DASH.pace : u.speed, dx = Math.max(-pace, Math.min(pace, goal - u.x));
   u.x += dx;
   u.moving = Math.abs(dx) > 0.5;

@@ -130,6 +130,9 @@ const LEVEL_WAVES = 0.7;
 /** Força do item: cresce com a onda em que caiu, com a raridade e com as melhorias. */
 export const itemPower = (i: Item) => Math.pow(1.09, depth(i.wave) + i.lvl * LEVEL_WAVES) * RARITY_MULT[rarityRank(i.rarity)];
 
+/** A força que a pessoa lê na ficha: `itemPower` contado em ondas, com raridade e melhorias. Entre duas peças da mesma vaga, a de número maior soma mais. */
+export const itemStrength = (i: Item) => Math.round(i.wave + PACE * (i.lvl * LEVEL_WAVES + Math.log(RARITY_MULT[rarityRank(i.rarity)]) / Math.log(1.09)));
+
 export type Bonus = { atk: number; hp: number; crit: number; haste: number; dodge: number };
 const PER_SLOT: Record<Slot, (p: number, rank: number) => Partial<Bonus>> = {
   weapon: (p) => ({ atk: 5 * p }),
