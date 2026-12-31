@@ -158,11 +158,11 @@ describe("jornada: chefão da semana", () => {
     }
   });
   it("quem rende mais do que o poder mostra pode vencer, e a vitória que não vale sai sem travar o resto do save", () => {
-    const few = { ...old, gear: old.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, { ...i, wave: Math.min(i.wave, 900), lvl: 30 }]))) } as Save, win = { shards: 1, hunt: { id: week, best: 100, won: true as const }, flair: ["mount:mother" as const] };
+    const few = { ...old, gear: old.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, { ...i, wave: Math.min(i.wave, 900), lvl: 30 }]))) } as Save, win = { shards: 1, hunt: { id: week, best: 100, won: true as const }, flair: ["mount:mother" as const], life: { hunts: 1 } };
     expect(unfair(few, { ...few, ...win }, 60, NOW)).toBeNull();
     const bare = { ...old, gear: [{}, {}, {}] } as Save, said = { ...bare, ...win, souls: bare.souls + 5 }, kept = fitted(bare, said, 60, NOW);
     expect(unfair(bare, said, 60, NOW)).toBe("hunt"); expect(unfair(bare, kept, 60, NOW)).toBeNull();
-    expect(kept.hunt).toEqual({ id: week, best: 100 }); expect(kept.flair).toEqual([]); expect(kept.souls).toBe(said.souls);
+    expect(kept.hunt).toEqual({ id: week, best: 100 }); expect(kept.flair).toEqual([]); expect(kept.shards).toBeUndefined(); expect(kept.life?.hunts).toBeUndefined(); expect(fitted(kept, said, 1, NOW).shards).toBeUndefined(); expect(kept.souls).toBe(said.souls);
     // a semana virou e o navegador ainda conta a vitória da anterior: continua gravando
     const later = NOW + 7 * 86_400_000; expect(unfair(kept, fitted(kept, said, 1, later), 1, later)).toBeNull();
   });

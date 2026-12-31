@@ -135,6 +135,8 @@ const xpRate = (s: Save) => ((s.far ?? 0) >= FINISHED || (s.claim ?? 0) > PLACES
 /** A vitória nova no desafio da semana vale? Pede tempo para as cem ondas e a força do fim da jornada: pedir a da última onda recusaria quem rende mais do que o poder mostra. */
 const beatHunt = (before: Save, old: Save, next: Save, minutes: number, now: number) => next.hunt!.id <= weekOf(now) && next.hunt!.id >= weekOf(now - minutes * 60_000)
   && (minutes * PURSE.waves[0] >= 100 || (old.hunt?.id === next.hunt!.id && old.hunt.best >= 50)) && holds(before, next, PLACES[PARK].to);
+/** O degrau de conquista que só o recorde maior alcançava espera por ele. */
+const steady = (old: Save, s: Save): Save => (s.marks ? { ...s, marks: Object.fromEntries(Object.entries(s.marks).map(([k, n]) => { const mark = k as (typeof MARKS)[number]; return [k, Math.min(n, Math.max(old.marks?.[mark] ?? 0, markReached(old, mark), markReached(s, mark)))]; })) } : s);
 /**
  * Recorde que o time não explica não trava a conta: o progresso entra, e a jornada, o infinito e a semana ficam no máximo que o time aguentaria.
  * O que a pessoa disse ter alcançado fica em `claim`, só para os itens e a experiência de lá continuarem valendo. A vitória no desafio que não vale também sai.
@@ -142,7 +144,11 @@ const beatHunt = (before: Save, old: Save, next: Save, minutes: number, now: num
 export function fitted(before: Save, sent: Save, minutes = 0, now = Date.now()): Save {
   const old = sent.uid < before.uid ? newSave() : before;
   let next = sent;
-  if (sent.hunt?.won && !(old.hunt?.won && old.hunt.id === sent.hunt.id) && !beatHunt(before, old, sent, minutes, now)) next = { ...next, hunt: { id: sent.hunt.id, best: sent.hunt.best } };
+  if (sent.hunt?.won && !(old.hunt?.won && old.hunt.id === sent.hunt.id) && !beatHunt(before, old, sent, minutes, now)) {
+    // sem a vitória, o estilhaço e a contagem dela também não entram
+    const had = old.shards ?? 0, wins = old.life?.hunts ?? 0;
+    next = { ...next, hunt: { id: sent.hunt.id, best: sent.hunt.best }, ...((sent.shards ?? 0) > had && { shards: sent.shards! - 1 || undefined }), ...((sent.life?.hunts ?? 0) > wins && { life: { ...sent.life, hunts: sent.life!.hunts! - 1 || undefined } }) };
+  }
   // moldura guardada só vem de vitória que valeu
   if (!next.hunt?.won) { const flair = next.flair?.filter((k) => !k.startsWith("mount:") || old.flair?.includes(k)); if (flair && flair.length < next.flair!.length) next = { ...next, flair }; }
   const far = next.far ?? 0, deep = next.endless ?? 0, farther = far > (old.far ?? 0), deeper = deep > (old.endless ?? 0);
@@ -159,8 +165,7 @@ export function fitted(before: Save, sent: Save, minutes = 0, now = Date.now()):
     const endless = score < FINISHED ? 0 : old.best <= top ? Math.max(old.endless ?? 0, Math.min(deep, endlessAt(top))) : old.endless ?? 0;
     const best = Math.min(next.best, Math.max(old.best, topCurve(score), endless ? curveAt(ENDLESS, endless) : 0)), limit = endless ? endlessScore(endless) : score;
     save = { ...next, best, claim: Math.max(next.best, next.claim ?? 0), far: score || undefined, at: next.at !== undefined && next.at <= spotOf(score).place ? next.at : undefined, endless: endless || undefined, steep: endless ? true : undefined, ...(next.week && { week: limit ? { ...next.week, best: Math.min(next.week.best, limit) } : undefined }) };
-    // o degrau de conquista que só o recorde maior alcançava espera por ele
-    if (save.marks) save.marks = Object.fromEntries(Object.entries(save.marks).map(([k, n]) => { const mark = k as (typeof MARKS)[number]; return [k, Math.min(n, Math.max(old.marks?.[mark] ?? 0, markReached(old, mark), markReached(save, mark)))]; }));
+    save = steady(old, save);
     if ((best <= old.best && score <= (old.far ?? 0) && endless <= (old.endless ?? 0)) || holds(before, save, Math.max(best, topCurve(score), endless ? curveAt(ENDLESS, endless) : 0))) return save;
   }
   return next;
