@@ -83,7 +83,7 @@ describe("Cards Game: ranking da semana", () => {
     expect(await read(2974)).toEqual([FINISHED + 1, FINISHED, 1800]); expect(await read(2973)).toEqual(at);
 
     // aba aberta com o jogo de antes: manda a pontuação da régua antiga e continua na onda 1
-    const { userId, cookie } = await login("aba-velha"), save = { ...newSave(), ...strong, gear, cards: Object.fromEntries(strong.team.map((id) => [id, { xp: 9000, tree: [] }])), best: 1064, far: FINISHED, endless: 181, week: { id: week(), best: FINISHED + 181 } };
+    const { userId, cookie } = await login("aba-velha"), save = { ...newSave(), ...strong, gear, cards: Object.fromEntries(strong.team.map((id) => [id, { xp: 9000, tree: [] }])), best: 1040, far: FINISHED, endless: 181, week: { id: week(), best: FINISHED + 181 } };
     await env.DB.prepare("INSERT INTO idle_saves (user_id, save_json, rev, updated_at) VALUES (?, ?, 'rev-00000001', ?)").bind(userId, JSON.stringify(save), Date.now() - 3_600_000).run();
     expect((await SELF.fetch(`http://test${IDLE_PATH}`, { method: "PUT", headers: headers(cookie), body: JSON.stringify({ save, base: "rev-00000001", rev: "rev-00000002" }) })).status).toBe(200);
     expect(await wave(userId)).toBe(FINISHED + 1);

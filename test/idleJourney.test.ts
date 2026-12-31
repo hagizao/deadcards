@@ -308,6 +308,8 @@ describe("infinito", () => {
     expect(parseSave(JSON.stringify(now))).toEqual(now); expect(cleanSave(old)).toMatchObject({ endless: now.endless, steep: true, best: 1245 });
     expect(hasTitle(now, "abyss")).toBe(true); expect(hasTitle(parseSave(JSON.stringify({ ...open, endless: 500 })), "storm")).toBe(true);
     for (let w = 2; w < 1200; w++) expect(steepened(w)).toBeGreaterThanOrEqual(steepened(w - 1));
+    // a força que cada onda antiga dava cabe no recorde convertido: senão o servidor recusaria o save
+    for (let w = 1; w <= 1200; w++) expect(curveAt(ENDLESS, steepened(w))).toBeGreaterThanOrEqual(Math.round(995 + (250 * (w - 1)) / 999));
     expect(unfair(now, { ...now, souls: now.souls + 1 }, 5, NOW)).toBeNull();
   });
   it("a força do recorde também sobe por ele, e o servidor confere os dois juntos", () => {
