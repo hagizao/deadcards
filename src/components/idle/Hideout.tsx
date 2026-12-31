@@ -20,6 +20,8 @@ import { countdown, useNow } from "./useNow";
 import { usePixelScene, type SceneBox } from "./usePixelScene";
 
 const SPOTS: Spot[] = ["start", "tree", "shop", "rank", "goals", "chest", "team", "next"];
+/** Largura em que o terraço cabe inteiro no desktop, em pontos. Com menos, a macieira sai de cena e leva junto o ranking, os contratos e o baú. */
+const SCENE = 362;
 /** Quanto dura a caminhada de um cenário para o outro, em segundos. */
 const WALK = 1.15;
 const wideScreen = () => matchMedia("(min-width: 80rem)");
@@ -67,7 +69,7 @@ export function Hideout({ view, skins, heroes, free, full, rank, guest, ready, p
     }
     if (!way) setMoving(false);
   }, [skins, formation, heroes, sign, wide, t, points, left, hot, chest, chestName, chestCount, goalsName, goalsNote, deals, goal, menu, names, ready]);
-  const { box } = usePixelScene(ref, 225, 212, draw);
+  const { box } = usePixelScene(ref, 225, wide ? SCENE : 212, draw);
   const at = box && spots(box.w, box.h), dot = box?.dot ?? 1, size = signSizes({ start: t.home.start, tree: t.tree.title, points, next: menu.workshop }), crate = at && box && chestAtSpot(at, size, box.w), low = wide ? STAKE + 1 : 0, board = at && boardAt(at, dot), plank = board && plankAt(board);
   const shop = box && posts(box.w, box.h), last = shop?.pan ? 2 : 1, stop = Math.min(goal, last), pan = shop && stop === 2 ? shop.pan : 0;
   const go = (by: 1 | -1) => { setHot(null); setMoving(true); setGoal(Math.max(0, Math.min(last, stop + by))); room.current?.focus({ preventScroll: true }); };
