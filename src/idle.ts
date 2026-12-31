@@ -1,5 +1,5 @@
 import { currentUser } from "./auth";
-import { PURSE, RANK_TOP, SAVE_MAX, SPAN, cleanSave, headStart, judge, readPurse, type IdleGet, type IdlePut, type Ranking } from "./lib/idle/fair";
+import { PURSE, RANK_TOP, SAVE_MAX, SPAN, cleanSave, fitted, headStart, judge, readPurse, type IdleGet, type IdlePut, type Ranking } from "./lib/idle/fair";
 import { weekOf } from "./lib/idle/goals";
 import { GUIDES_PATH, cleanPlan, codeOf, readCode, type Plan } from "./lib/idle/guides";
 import { LIVE_MAX, WIDGET_PATH, cleanLive, type Live, type WidgetGet } from "./lib/idle/live";
@@ -30,8 +30,8 @@ export async function idle(env: Env, request: Request): Promise<Response> {
   if (text.length > SAVE_MAX) return bad("save grande demais", 413, "size");
   let body: Partial<IdlePut> | null = null;
   try { body = JSON.parse(text) as Partial<IdlePut> | null; } catch { /* recusado logo abaixo */ }
-  const { base, rev, fresh } = body ?? {}, save = cleanSave(body?.save);
-  if (!save || typeof rev !== "string" || !/^[\w-]{8,64}$/.test(rev) || (base !== null && typeof base !== "string")) return bad("save inválido", 400, "invalid");
+  const { base, rev, fresh } = body ?? {}, sent = cleanSave(body?.save);
+  if (!sent || typeof rev !== "string" || !/^[\w-]{8,64}$/.test(rev) || (base !== null && typeof base !== "string")) return bad("save inválido", 400, "invalid");
 
   const row = await read(user.id), now = Date.now();
   // a resposta se perdeu no caminho e a pessoa mandou de novo: já está gravado
@@ -40,7 +40,7 @@ export async function idle(env: Env, request: Request): Promise<Response> {
   const start = !row || fresh === true;
   // progresso trazido de fora vale um tanto fixo de jogo, e não o tempo desde a última gravação
   const minutes = start ? SPAN : (now - row.updated_at) / 60_000;
-  const before = start ? newSave() : parseSave(row.save_json), purse = judge(before, save, minutes, now, import.meta.env.MODE === "development", readPurse(row?.purse_json));
+  const before = start ? newSave() : parseSave(row.save_json), local = import.meta.env.MODE === "development", save = local ? sent : fitted(before, sent, minutes, now), purse = judge(before, save, minutes, now, local, readPurse(row?.purse_json));
   if (typeof purse === "string") return bad("ganho maior que o tempo jogado", 422, purse);
 
   // a semana entra no ranking aos poucos: nunca mais do que dá para subir desde a última gravação, contando do começo do local mais longe que já estava aberto

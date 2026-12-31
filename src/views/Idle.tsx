@@ -80,7 +80,7 @@ export function Idle({ onOpenCard, onProfile }: { onOpenCard: (id: string) => vo
     sync.start();
     return () => { removeEventListener("pagehide", shut); shut(); sync.stop(); };
   }, [game, sync]);
-  const cloud = useSyncExternalStore(sync.subscribe, sync.getState);
+  const cloud = useSyncExternalStore(sync.subscribe, sync.getState), ranked = useSyncExternalStore(sync.subscribe, sync.getRanked);
   const mini = useMini(t.title);
   const fellAt = useCallback((run: Run) => runSpot(t, run), [t]);
   useFallAlert(game, t.alert, fellAt);
@@ -151,7 +151,7 @@ export function Idle({ onOpenCard, onProfile }: { onOpenCard: (id: string) => vo
 
   const camp = view.phase === "dead", guest = cloud === "guest";
   // o ranking só é buscado onde ele aparece, e de novo depois de cada gravação na conta
-  const rank = useRanking(view.home || open === "rank", cloud === "saved" ? String(save.week?.best ?? 0) : "");
+  const rank = useRanking(view.home || open === "rank", ranked);
   // primeira visita: só depois que a conta respondeu, para não ensinar quem já joga em outro aparelho
   const fresh = !prefs.taught && typeof cloud === "string" && cloud !== "loading" && cloud !== "elsewhere" && !save.best && !save.souls && !Object.keys(save.cards ?? {}).length;
   const now = useNow(), prizes = waiting(save, now), chest = chestItems(chestAt(save.chest, now));

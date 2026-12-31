@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest";
 import { actOf, bigBoss, createSim, lairOf, sceneOf, step, type HeroBuild } from "../src/lib/idle/engine";
 import { BOSS_PLAN, RETURNS, planOf } from "../src/lib/idle/foes";
 import { IDLE } from "../src/lib/idle/text";
-import { cleanSave, soulsMax, unfair } from "../src/lib/idle/fair";
+import { cleanSave, fitted, soulsMax, unfair } from "../src/lib/idle/fair";
+import { COSMETICS, cosmetic } from "../src/lib/idle/cosmetics";
 import { Game } from "../src/lib/idle/game";
 import { hourly, weekOf } from "../src/lib/idle/goals";
 import { RESTART, TOP_LEVEL, earlyPrice, levelOf, seedsFor, xpAt } from "../src/lib/idle/level";
 import { rareShare, rarityRank, rollItem } from "../src/lib/idle/items";
-import { ENDLESS, FINISHED, HUNTS, HUNT_TOP, LAP, LEG, PARK, PLACES, curveAt, hitAt, luckAt, scoreAt, scoreOf, spotLabel, spotOf, steepened, topCurve } from "../src/lib/idle/places";
+import { ENDLESS, FINISHED, HUNTS, HUNT_TOP, LAP, LEG, PARK, PLACES, curveAt, endlessAt, hitAt, luckAt, scoreAt, scoreOf, spotLabel, spotOf, steepened, topCurve } from "../src/lib/idle/places";
 import { hasTitle } from "../src/lib/idle/front";
 import { SEEDS_MAX, canRestart, restartCost, endlessOpen, farPlace, newSave, parseSave, seedsNow, startOver, startPlace, trainedOf, type Save } from "../src/lib/idle/save";
 
@@ -156,10 +157,14 @@ describe("jornada: chefão da semana", () => {
       for (let w = 2; w <= HUNT_TOP; w++) { expect(curveAt(p, w)).toBeGreaterThan(curveAt(p, w - 1)); expect(hitAt(p, w) / hitAt(p, w - 1)).toBeGreaterThan(1); expect(hitAt(p, w) / hitAt(p, w - 1)).toBeLessThan(1.15); }
     }
   });
-  it("a vitória da semana em que ele endureceu ainda vale pela régua antiga; dali em diante, não", () => {
-    const at = (n: number) => NOW + n * 7 * 86_400_000, won = (now: number): Save => ({ ...old, shards: 1, hunt: { id: weekOf(now), best: 100, won: true } }), few = { ...old, gear: old.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, { ...i, wave: Math.min(i.wave, 900), lvl: 30 }]))) } as Save;
-    const next = (now: number) => unfair(few, { ...won(now), gear: few.gear }, 60, now), first = 2974 - weekOf(NOW);
-    expect(next(at(first))).toBeNull(); expect(next(at(first + 1))).toBe("hunt");
+  it("quem rende mais do que o poder mostra pode vencer, e a vitória que não vale sai sem travar o resto do save", () => {
+    const few = { ...old, gear: old.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, { ...i, wave: Math.min(i.wave, 900), lvl: 30 }]))) } as Save, win = { shards: 1, hunt: { id: week, best: 100, won: true as const }, flair: ["mount:mother" as const], life: { hunts: 1 } };
+    expect(unfair(few, { ...few, ...win }, 60, NOW)).toBeNull();
+    const bare = { ...old, gear: [{}, {}, {}] } as Save, said = { ...bare, ...win, souls: bare.souls + 5 }, kept = fitted(bare, said, 60, NOW);
+    expect(unfair(bare, said, 60, NOW)).toBe("hunt"); expect(unfair(bare, kept, 60, NOW)).toBeNull();
+    expect(kept.hunt).toEqual({ id: week, best: 100 }); expect(kept.flair).toEqual([]); expect(kept.shards).toBeUndefined(); expect(kept.life?.hunts).toBeUndefined(); expect(fitted(kept, said, 1, NOW).shards).toBeUndefined(); expect(kept.souls).toBe(said.souls);
+    // a semana virou e o navegador ainda conta a vitória da anterior: continua gravando
+    const later = NOW + 7 * 86_400_000; expect(unfair(kept, fitted(kept, said, 1, later), 1, later)).toBeNull();
   });
   it("o estilhaço da vitória passa, e vitória sem tempo para as cem ondas não", () => {
     const won: Save = { ...old, shards: 1, hunt: { id: week, best: 100, won: true } };
@@ -320,6 +325,42 @@ describe("infinito", () => {
     const ready = { ...open, ...strong };
     expect(unfair(ready, { ...ready, endless: 40 }, 5, NOW)).toBeNull(); expect(unfair(open, { ...open, endless: 40 }, 5, NOW)).toBe("power");
     expect(parseSave(JSON.stringify({ ...deep, week: { id: 1, best: FINISHED + 401 } })).week).toBeUndefined();
+  });
+  it("recorde maior que o time entra limitado, e o que sobra sempre passa no juiz, mesmo com cosmético que rende pelo recorde", () => {
+    const looks = COSMETICS.filter((c) => c.rank === 5).map((c) => c.key), dress = Object.fromEntries(looks.map((k) => [cosmetic(k)!.slot, k]));
+    const had: Save = { ...open, ...strong, gear: strong.gear!.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, { ...i, lvl: 40 }]))), looks, worn: [dress, dress, dress] } as Save;
+    let cut = 0;
+    for (let w = 60; w <= 900; w += 20) {
+      const said: Save = { ...had, endless: w, steep: true, best: Math.max(had.best, curveAt(ENDLESS, w)), week: { id: 1, best: FINISHED + w } }, kept = fitted(had, said);
+      expect(unfair(had, kept, 36 * 60, NOW), `onda ${w}`).toBeNull(); expect(cleanSave(kept), `onda ${w}`).not.toBeNull();
+      expect(kept.week!.best).toBeLessThanOrEqual(FINISHED + (kept.endless ?? 0));
+      if (kept !== said) { cut++; expect(kept.endless ?? 0).toBeLessThan(w); expect(kept.claim).toBe(said.best); }
+    }
+    expect(cut).toBeGreaterThan(10);
+  });
+  it("na jornada também: onda que o time não explica fica no máximo dele, e o resto entra", () => {
+    const gear = strong.gear!.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, { ...i, wave: 60, lvl: 5 }]))), had = { ...newSave(), ...strong, gear, far: 60, best: 27 } as Save;
+    for (const far of [1445, 2000, 2300, FINISHED]) {
+      const said: Save = { ...had, far, best: topCurve(far), souls: had.souls + 50, at: spotOf(far).place, week: { id: 1, best: far } }, kept = fitted(had, said, 36 * 60, NOW);
+      expect(unfair(had, said, 36 * 60, NOW), String(far)).toBe("power"); expect(unfair(had, kept, 36 * 60, NOW), String(far)).toBeNull(); expect(cleanSave(kept), String(far)).toMatchObject({ souls: said.souls, claim: said.best });
+      expect(kept.far).toBeGreaterThanOrEqual(60); expect(kept.far).toBeLessThan(far); expect(kept.week!.best).toBeLessThanOrEqual(kept.far!);
+    }
+  });
+  it("número absurdo vindo do navegador é resolvido na hora", () => {
+    const had = { ...open, ...strong } as Save, t = performance.now();
+    for (const endless of [1e6, 1e9, 1e12]) {
+      const said = cleanSave({ ...had, endless, steep: true, best: curveAt(ENDLESS, endless) });
+      if (said) expect(fitted(had, said, 60, NOW).endless ?? 0).toBeLessThan(1000);
+    }
+    expect(performance.now() - t).toBeLessThan(500);
+  });
+  it("onda da régua antiga com a marca da nova não vale: ela nunca passa da força do recorde", () => {
+    const read = (s: Save) => parseSave(JSON.stringify(s)).endless;
+    for (const w of [1, 40, 150, 300]) expect(read({ ...open, endless: w, steep: true, best: Math.max(1020, curveAt(ENDLESS, w)) })).toBe(w);
+    expect(read({ ...open, endless: 300, steep: true, best: 1070 })).toBeLessThan(90);
+    // número absurdo não faz o servidor contar um por um
+    const t = performance.now(); expect(steepened(1e15)).toBeGreaterThan(1e6); expect(performance.now() - t).toBeLessThan(50);
+    for (let c = 995; c < 1500; c++) { const w = endlessAt(c); expect(curveAt(ENDLESS, w)).toBeLessThanOrEqual(c); expect(curveAt(ENDLESS, w + 1)).toBeGreaterThan(c); }
   });
   it("time forte pode ganhar mais almas por minuto que o time do começo", () => {
     const far: Save = { ...newSave(), far: FINISHED, best: 1020 }, hour = hourly(1020) * 6;

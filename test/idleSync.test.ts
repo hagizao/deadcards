@@ -53,6 +53,20 @@ describe("Cards Game: jogo e conta", () => {
     expect(sync.getState()).toBe("guest"); expect(game.paused).toBe(false); expect(puts).toHaveLength(0);
     sync.stop();
   });
+  it("subir no ranking da semana chega à conta em 20 s, e o aviso só vem depois de gravado", async () => {
+    const { game, sync } = await open(played(50)), climb = (best: number, id = 1) => { game.save = { ...game.save, week: { id, best } }; game.onStore?.(game.save, false); };
+    expect(sync.getRanked()).toBe(0);
+    climb(30); await vi.advanceTimersByTimeAsync(19_000);
+    expect(cloud.save!.week).toBeUndefined(); expect(sync.getRanked()).toBe(0);
+    await vi.advanceTimersByTimeAsync(1100);
+    expect(cloud.save!.week?.best).toBe(30); expect(sync.getRanked()).toBeGreaterThan(0);
+    // sem subir, continua a cada minuto
+    const n = puts.length; climb(30); await vi.advanceTimersByTimeAsync(59_000); expect(puts).toHaveLength(n);
+    await vi.advanceTimersByTimeAsync(1100); expect(puts).toHaveLength(n + 1);
+    // semana nova: a pontuação recomeça baixa e também sobe em 20 s
+    climb(2, 2); await vi.advanceTimersByTimeAsync(20_100); expect(cloud.save!.week).toEqual({ id: 2, best: 2 });
+    sync.stop();
+  });
   it("no primeiro login, o progresso do navegador sobe", async () => {
     const { game, sync } = await open(played(50));
     expect(sync.getState()).toBe("saved"); expect(game.paused).toBe(false); expect(trainedOf(cloud.save!, "a").xp).toBe(50);
