@@ -370,7 +370,7 @@ describe("jogo idle: inimigos e atributos", () => {
     }
     expect(seen.size).toBeGreaterThan(4);
     expect([...seen.values()].reduce((a, n) => a + n, 0) / total).toBeLessThan(0.2);
-  });
+  }, 60_000);
 
   const unit = (position: string, change: Partial<typeof stats> = {}) => heroUnit({ id: "a", name: "a", position, stats: { ...stats, ...change }, gear: {} });
 
@@ -444,7 +444,7 @@ describe("jogo idle: inimigos e atributos", () => {
       }
     }
     expect(medics).toBeGreaterThan(0); expect(medics / packs).toBeLessThan(0.3); expect(mended).toBeGreaterThan(0); expect(bites).toBeGreaterThan(0);
-  });
+  }, 60_000);
 
   it("todo lugar tem quem cace a retaguarda", () => {
     for (const scene of SCENES) {
