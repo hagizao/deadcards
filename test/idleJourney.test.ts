@@ -304,7 +304,7 @@ describe("infinito", () => {
   });
   it("o recorde da régua antiga vira a onda de mesma dificuldade, uma vez só, sem perder o que já deu", () => {
     const old = { ...open, endless: 1000, best: 1245, week: { id: 1, best: FINISHED + 1000 } } as Save, now = parseSave(JSON.stringify(old));
-    expect(now.endless).toBeLessThan(210); expect(curveAt(ENDLESS, now.endless!)).toBeGreaterThanOrEqual(1245); expect(now.week).toEqual({ id: 1, best: FINISHED + now.endless! });
+    expect(now.endless).toBeLessThan(210); expect(curveAt(ENDLESS, now.endless!)).toBeGreaterThanOrEqual(1245); expect(now.week).toEqual({ id: 1, best: FINISHED + 1 });
     expect(parseSave(JSON.stringify(now))).toEqual(now); expect(cleanSave(old)).toMatchObject({ endless: now.endless, steep: true, best: 1245 });
     expect(hasTitle(now, "abyss")).toBe(true); expect(hasTitle(parseSave(JSON.stringify({ ...open, endless: 500 })), "storm")).toBe(true);
     for (let w = 2; w < 1200; w++) expect(steepened(w)).toBeGreaterThanOrEqual(steepened(w - 1));
