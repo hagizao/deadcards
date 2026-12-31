@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useLocale, useT } from "../../lib/i18n";
 import type { Game } from "../../lib/idle/game";
-import { LVL_MAX, sellValue, slotOf, smelt, upgradeCost, type Item } from "../../lib/idle/items";
+import { LVL_MAX, itemStrength, sellValue, slotOf, smelt, upgradeCost, type Item } from "../../lib/idle/items";
+import { GAUGES } from "../../lib/idle/keywords";
 import { short } from "../../lib/idle/render";
 import { copiesOf, scrap, sell, type Save } from "../../lib/idle/save";
 import { IDLE } from "../../lib/idle/text";
 import { nameOnPaper, rarityOf, slotFrame } from "../../lib/idle/view";
-import { ItemEffects } from "./Effect";
+import { ItemEffects, Term } from "./Effect";
 import { Copies, Lock } from "./ItemCell";
 import { Iron, ItemBonus, ItemIcon, ItemName, LegendTag, PixelButton, Shard, Soul } from "./pixel";
 import { Paper } from "./Texture";
@@ -24,7 +25,7 @@ export function Part({ game, item }: { game: Game; item: Item }) {
 
 /** Ficha de papel de um item: o que ele soma, quantos iguais a pessoa tem e o que dá para fazer com ele. */
 export function ItemSheet({ pin, worn, wearer, item, delta, save, camp, note, onLock, onUpgrade, children }: { /** Preenche o espaço, com os botões presos embaixo e só o texto rolando. */ pin?: boolean; /** O que o herói usa hoje no lugar deste. */ worn?: Item; wearer?: string; item: Item; delta?: number; save: Save; camp: boolean; note?: string; onLock: () => void; /** Sem isso, a ficha não oferece melhorar. */ onUpgrade?: () => void; children: React.ReactNode }) {
-  const t = useT(IDLE);
+  const t = useT(IDLE), gauge = useT(GAUGES);
   const locale = useLocale();
   const tier = rarityOf(item.rarity), cost = upgradeCost(item), top = item.lvl >= LVL_MAX;
   return (
@@ -35,7 +36,7 @@ export function ItemSheet({ pin, worn, wearer, item, delta, save, camp, note, on
         <div className="flex min-w-0 flex-1 flex-col">
           <p className="text-pretty" style={nameOnPaper(tier.c)}><ItemName item={item} /></p>
           {item.rarity === "eternus" && <LegendTag />}
-          <p className="flex flex-wrap gap-x-3 text-px-paper-dim">{t.tier(tier)}, {t.foundAt(item.wave).toLocaleLowerCase(locale)}{delta !== undefined && delta !== 0 && <span className={delta > 0 ? "text-emerald-900" : "text-px-apple-dark"}>{delta > 0 ? "+" : "−"}{short(Math.abs(delta))} {t.power.toLowerCase()}</span>}</p>
+          <p className="flex flex-wrap gap-x-3 text-px-paper-dim"><span>{t.tier(tier)}, <Term paper word={gauge.might}>{t.foundAt(itemStrength(item)).toLocaleLowerCase(locale)}</Term></span>{delta !== undefined && delta !== 0 && <span className={delta > 0 ? "text-emerald-900" : "text-px-apple-dark"}>{delta > 0 ? "+" : "−"}{short(Math.abs(delta))} <Term paper word={gauge.power}>{t.power.toLowerCase()}</Term></span>}</p>
           <p className="flex flex-wrap gap-x-3 empty:hidden"><ItemBonus item={item} /></p>
           <p className="text-pretty text-px-paper-dim"><Copies of={copiesOf(save, item)} /></p>
           {worn && wearer && <p className="text-pretty">{t.wearing(wearer, t.slots[slotOf(worn)])}, <ItemName item={worn} /> (<ItemBonus item={worn} />)</p>}

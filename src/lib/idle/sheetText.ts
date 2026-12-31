@@ -17,11 +17,11 @@ export const SHEET_TEXT: Record<"pt" | "en" | "es", SheetText> = {
     now: "Vida agora", hp: "Vida", shield: "Escudo agora", cut: "Dano que não passa", dodge: "Chance de esquiva", holds: "Dano que aguenta até cair", kills: "Abates",
     noStack: "Dois da mesma função não somam esta ajuda.",
     jobs: {
-      Frontline: (a) => `Dano modesto e muita resistência: um golpe só tira pouco da vida, e ele se recupera aos poucos. Enquanto está de pé, os companheiros levam ${a.shelter} menos dano. O especial provoca todos os inimigos por ${a.taunt}.`,
+      Frontline: (a) => `Dano modesto e muita resistência: um golpe só tira pouco da vida, e ele se recupera aos poucos. Enquanto está de pé, os companheiros levam ${a.shelter} menos dano. A ult provoca todos os inimigos por ${a.taunt}.`,
       Flex: (a) => `Luta de perto, bate rápido e aguenta mais do que quem fica atrás. Sem um Frontline em pé, os companheiros levam ${a.cover} menos dano enquanto ele luta.`,
       OffCarry: () => "O ataque também fere quem está perto do alvo. Frágil: precisa de alguém na frente.",
       Carry: () => "O maior dano de longe e a menor vida: sem alguém na frente, cai em poucos golpes.",
-      Suporte: (a) => `Cura o time inteiro aos poucos, além do especial. Enquanto está de pé, os companheiros causam ${a.command} mais dano.`,
+      Suporte: (a) => `Cura o time inteiro aos poucos, além da ult. Enquanto está de pé, os companheiros causam ${a.command} mais dano.`,
     },
   } },
   en: { sheet: {
@@ -32,11 +32,11 @@ export const SHEET_TEXT: Record<"pt" | "en" | "es", SheetText> = {
     now: "Health now", hp: "Health", shield: "Shield now", cut: "Damage blocked", dodge: "Dodge chance", holds: "Damage it takes to fall", kills: "Kills",
     noStack: "Two of the same role don't stack this help.",
     jobs: {
-      Frontline: (a) => `Modest damage and very tough: a single hit only takes a little health, and it slowly recovers. While standing, teammates take ${a.shelter} less damage. The special taunts every enemy for ${a.taunt}.`,
+      Frontline: (a) => `Modest damage and very tough: a single hit only takes a little health, and it slowly recovers. While standing, teammates take ${a.shelter} less damage. The ult taunts every enemy for ${a.taunt}.`,
       Flex: (a) => `Fights up close, hits fast and holds longer than those in the back. With no Frontline standing, teammates take ${a.cover} less damage while it fights.`,
       OffCarry: () => "The attack also hurts whoever is near the target. Fragile: needs someone in front.",
       Carry: () => "The highest ranged damage and the lowest health: with no one in front, falls in a few hits.",
-      Suporte: (a) => `Slowly heals the whole team, on top of the special. While standing, teammates deal ${a.command} more damage.`,
+      Suporte: (a) => `Slowly heals the whole team, on top of the ult. While standing, teammates deal ${a.command} more damage.`,
     },
   } },
   es: { sheet: {
@@ -47,11 +47,11 @@ export const SHEET_TEXT: Record<"pt" | "en" | "es", SheetText> = {
     now: "Vida ahora", hp: "Vida", shield: "Escudo ahora", cut: "Daño que no pasa", dodge: "Probabilidad de esquiva", holds: "Daño que aguanta hasta caer", kills: "Bajas",
     noStack: "Dos de la misma función no suman esta ayuda.",
     jobs: {
-      Frontline: (a) => `Daño modesto y mucha resistencia: un golpe solo quita poca vida, y se recupera de a poco. Mientras está en pie, los compañeros reciben ${a.shelter} menos de daño. El especial provoca a todos los enemigos durante ${a.taunt}.`,
+      Frontline: (a) => `Daño modesto y mucha resistencia: un golpe solo quita poca vida, y se recupera de a poco. Mientras está en pie, los compañeros reciben ${a.shelter} menos de daño. La ulti provoca a todos los enemigos durante ${a.taunt}.`,
       Flex: (a) => `Pelea de cerca, golpea rápido y aguanta más que quienes están atrás. Sin un Frontline en pie, los compañeros reciben ${a.cover} menos de daño mientras pelea.`,
       OffCarry: () => "El ataque también hiere a quien está cerca del objetivo. Frágil: necesita a alguien adelante.",
       Carry: () => "El mayor daño a distancia y la menor vida: sin nadie adelante, cae en pocos golpes.",
-      Suporte: (a) => `Cura a todo el equipo de a poco, además del especial. Mientras está en pie, los compañeros causan ${a.command} más de daño.`,
+      Suporte: (a) => `Cura a todo el equipo de a poco, además de la ulti. Mientras está en pie, los compañeros causan ${a.command} más de daño.`,
     },
   } },
 };

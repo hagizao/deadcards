@@ -3,7 +3,7 @@ import { useLocale, useT } from "../../lib/i18n";
 import { drawChest } from "../../lib/idle/furnitureArt";
 import type { Game, View } from "../../lib/idle/game";
 import { RARITY_KEYS } from "../../lib/rarityBands";
-import { rareShare } from "../../lib/idle/items";
+import { itemStrength, rareShare } from "../../lib/idle/items";
 import { CHEST_EACH, CHEST_FULL, CHEST_ITEMS, CRATE, CRATE_MAX, chestAt, chestItems, cratePrice } from "../../lib/idle/goals";
 import { copies, growCrate, storedOf, twin } from "../../lib/idle/save";
 import type { Haul } from "../../lib/idle/rewards";
@@ -38,7 +38,7 @@ export function ChestDialog({ game, view, onClose }: { game: Game; view: View; o
               {haul.items.map((item) => { const tier = rarityOf(item.rarity), here = left.has(item.uid); return (
                 <li key={item.uid} className={`flex min-w-0 items-center gap-3 bg-px-well pr-3 ${here ? "" : "opacity-55"}`}>
                   <span className="flex size-11 shrink-0 items-center justify-center pixel-slot" {...slotFrame(tier.c)}><ItemIcon item={item} className="size-9" /></span>
-                  <span className="flex min-w-0 flex-col"><span className="truncate" style={{ color: tier.c }}><ItemName item={item} /></span><span className="truncate text-px-dim">{t.tier(tier)}, {t.foundAt(item.wave).toLocaleLowerCase(locale)}</span><span className={here ? "" : "text-px-dim"}>{here ? t.store.have(count.get(twin(item)) ?? 0) : t.store.gone}</span></span>
+                  <span className="flex min-w-0 flex-col"><span className="truncate" style={{ color: tier.c }}><ItemName item={item} /></span><span className="truncate text-px-dim">{t.tier(tier)}, {t.foundAt(itemStrength(item)).toLocaleLowerCase(locale)}</span><span className={here ? "" : "text-px-dim"}>{here ? t.store.have(count.get(twin(item)) ?? 0) : t.store.gone}</span></span>
                 </li>
               ); })}
             </ul>

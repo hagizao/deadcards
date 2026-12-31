@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useLocale, useT } from "../../lib/i18n";
 import type { Tally } from "../../lib/idle/engine";
 import type { HeroInfo, View } from "../../lib/idle/game";
+import { itemStrength } from "../../lib/idle/items";
 import { equipBest } from "../../lib/idle/save";
 import { isBig, isRare, type FamilyKey } from "../../lib/idle/foes";
 import { flair } from "../../lib/idle/flair";
@@ -139,7 +140,7 @@ export function RunReport({ view, skins, names, points, heroes, onPoints, onGear
             {finds.map((item) => { const tier = rarityOf(item.rarity); return (
               <li key={item.uid} className="flex min-w-0 items-center gap-3">
                 <span className="flex size-11 shrink-0 items-center justify-center pixel-slot" {...slotFrame(tier.c)}><ItemIcon item={item} className="size-9" /></span>
-                <span className="flex min-w-0 flex-col"><span className="truncate" style={{ color: tier.c }}><ItemName item={item} /></span><span className="truncate text-px-dim">{t.tier(tier)}, {t.foundAt(item.wave).toLocaleLowerCase(locale)}</span></span>
+                <span className="flex min-w-0 flex-col"><span className="truncate" style={{ color: tier.c }}><ItemName item={item} /></span><span className="truncate text-px-dim">{t.tier(tier)}, {t.foundAt(itemStrength(item)).toLocaleLowerCase(locale)}</span></span>
               </li>
             ); })}
           </ul>
