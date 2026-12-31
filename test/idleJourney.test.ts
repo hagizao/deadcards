@@ -7,7 +7,7 @@ import { Game } from "../src/lib/idle/game";
 import { hourly, weekOf } from "../src/lib/idle/goals";
 import { RESTART, TOP_LEVEL, earlyPrice, levelOf, seedsFor, xpAt } from "../src/lib/idle/level";
 import { rareShare, rarityRank, rollItem } from "../src/lib/idle/items";
-import { ENDLESS, FINISHED, HUNTS, LAP, LEG, PARK, PLACES, curveAt, hitAt, luckAt, scoreAt, scoreOf, spotLabel, spotOf, steepened, topCurve } from "../src/lib/idle/places";
+import { ENDLESS, FINISHED, HUNTS, HUNT_TOP, LAP, LEG, PARK, PLACES, curveAt, hitAt, luckAt, scoreAt, scoreOf, spotLabel, spotOf, steepened, topCurve } from "../src/lib/idle/places";
 import { hasTitle } from "../src/lib/idle/front";
 import { SEEDS_MAX, canRestart, restartCost, endlessOpen, farPlace, newSave, parseSave, seedsNow, startOver, startPlace, trainedOf, type Save } from "../src/lib/idle/save";
 
@@ -85,7 +85,7 @@ describe("jornada: cenário e chefões", () => {
       const at = p.endless ? LEG : p.hunt ? 100 : place === PARK ? p.waves : 50, { last } = BOSS_PLAN[p.boss], sim = createSim(3, giant, { place, wave: at - 1 }), used: [string, number][] = [];
       sim.bossAt = sim.wave + 1;
       for (let i = 0; i < 1500 && !used.some(([k]) => k === last); i++) {
-        for (const u of sim.units) if (u.side === "hero") { u.hp = u.maxHp; u.ability = 99; } else if (u.boss && planOf(u.kind).second && u.reborn === undefined && i > 300) u.hp = Math.min(u.hp, 1); else if (u.boss && i > 500) u.hp = Math.min(u.hp, u.maxHp * 0.25); else if (u.boss) u.hp = u.maxHp;
+        for (const u of sim.units) if (u.side === "hero") { u.hp = u.maxHp; u.ability = 99; } else if (u.boss && planOf(u.kind).second && u.reborn === undefined && i > 300) { u.hp = Math.min(u.hp, 1); u.shield = 0; } else if (u.boss && i > 500) u.hp = Math.min(u.hp, u.maxHp * 0.25); else if (u.boss) u.hp = u.maxHp;
         step(sim);
         for (const e of sim.events.splice(0)) if (e.t === "skill") { const u = sim.units.find((x) => x.id === e.id); if (u?.boss) used.push([e.skill, u.stage]); }
         const b = sim.units.find((u) => u.boss); if (b && !(planOf(b.kind).second && b.reborn === undefined)) { b.hp = Math.max(b.hp, b.maxHp * 0.2); b.stun = 0; }
@@ -150,6 +150,17 @@ describe("jornada: chefão da semana", () => {
     }
   });
   it("tem cem ondas e o chefão na última", () => { for (const p of HUNTS) { expect(PLACES[p].waves).toBe(100); expect(PLACES[p].hunt).toBe(true); } });
+  it("as dez últimas ondas têm a força da 175 do infinito, e até lá cada uma pesa mais que a anterior", () => {
+    for (const p of HUNTS) {
+      for (let w = HUNT_TOP; w <= 100; w++) { expect(curveAt(p, w)).toBe(curveAt(ENDLESS, 175)); expect(Math.abs(hitAt(p, w) / hitAt(ENDLESS, 175) - 1)).toBeLessThan(0.01); }
+      for (let w = 2; w <= HUNT_TOP; w++) { expect(curveAt(p, w)).toBeGreaterThan(curveAt(p, w - 1)); expect(hitAt(p, w) / hitAt(p, w - 1)).toBeGreaterThan(1); expect(hitAt(p, w) / hitAt(p, w - 1)).toBeLessThan(1.15); }
+    }
+  });
+  it("a vitória da semana em que ele endureceu ainda vale pela régua antiga; dali em diante, não", () => {
+    const at = (n: number) => NOW + n * 7 * 86_400_000, won = (now: number): Save => ({ ...old, shards: 1, hunt: { id: weekOf(now), best: 100, won: true } }), few = { ...old, gear: old.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, { ...i, wave: Math.min(i.wave, 900), lvl: 30 }]))) } as Save;
+    const next = (now: number) => unfair(few, { ...won(now), gear: few.gear }, 60, now), first = 2974 - weekOf(NOW);
+    expect(next(at(first))).toBeNull(); expect(next(at(first + 1))).toBe("hunt");
+  });
   it("o estilhaço da vitória passa, e vitória sem tempo para as cem ondas não", () => {
     const won: Save = { ...old, shards: 1, hunt: { id: week, best: 100, won: true } };
     expect(unfair(old, won, 60, NOW)).toBeNull();

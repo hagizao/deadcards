@@ -93,6 +93,8 @@ function strongest(a: Save, b: Save): number {
  * As horas param de subir na 1150: dali em diante quem barra é o poder.
  */
 export const needed = (curve: number) => ({ power: (curve > PLACES[PARK].to ? 0.5 : 1.3) + 0.013 * curve, hours: Math.exp(0.0058 * Math.min(curve, 1150) - 0.7) / 5 - 0.15 });
+/** Até esta semana o desafio terminava na 930: quem venceu antes de ele endurecer e ainda não tinha gravado não perde a vitória. */
+const EASY_HUNT = { until: 2974, to: 930 };
 const holds = (a: Save, b: Save, curve: number) => { const { power, hours } = needed(curve); return Math.log(strongest(a, b)) >= power && fought(a, b) >= hours; };
 /**
  * Horas de luta que as cartas mostram: a experiência é contada em minutos. Quem foi mais rápido nas simulações levou 2 horas até a onda 200 da curva,
@@ -178,7 +180,7 @@ export function judge(before: Save, next: Save, minutes: number, now = Date.now(
   if (!testing && (farther || deeper || next.best > old.best) && !holds(before, next, Math.max(next.best, farther ? topCurve(next.far!) : 0, deeper ? curveAt(ENDLESS, next.endless!) : 0))) return "power";
   // a caçada da semana pede as cem ondas dela
   const won = !!next.hunt?.won && !(old.hunt?.won && old.hunt.id === next.hunt.id);
-  if (won && !testing && (next.hunt!.id > weekOf(now) || next.hunt!.id < weekOf(now - minutes * 60_000) || (minutes * PURSE.waves[0] < 100 && !(old.hunt?.id === next.hunt!.id && old.hunt.best >= 50)) || !holds(before, next, PLACES[HUNTS[0]].to))) return "hunt";
+  if (won && !testing && (next.hunt!.id > weekOf(now) || next.hunt!.id < weekOf(now - minutes * 60_000) || (minutes * PURSE.waves[0] < 100 && !(old.hunt?.id === next.hunt!.id && old.hunt.best >= 50)) || !holds(before, next, next.hunt!.id <= EASY_HUNT.until ? EASY_HUNT.to : PLACES[HUNTS[0]].to))) return "hunt";
   // vitória da semana não some: senão ela seria paga de novo
   if (!testing && old.hunt?.won && old.hunt.id === weekOf(now) && !(next.hunt?.id === old.hunt.id && next.hunt.won)) return "hunt";
   // habilidade só sai da árvore com um reset pago, menos a de carta que ainda estava nos níveis de graça

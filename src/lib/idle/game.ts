@@ -126,8 +126,8 @@ export class Game {
     const old = loadRun<{ sim: Sim; run: View["run"]; team: string }>();
     // time caído continua caído, mesmo que as cartas já tenham sido trocadas
     if (!old || old.sim.place === undefined || (old.sim.phase !== "dead" && old.team !== this.infos.map((i) => i.id).join())) return false;
-    // run do infinito de antes de ele ficar mais íngreme: a onda dela não vale o mesmo na régua nova
-    if (old.sim.place === ENDLESS && old.sim.curve !== curveAt(ENDLESS, old.sim.wave)) return false;
+    // run do infinito ou do desafio da semana de antes de eles ficarem mais íngremes: a onda dela não vale o mesmo na régua nova
+    if ((old.sim.place === ENDLESS || PLACES[old.sim.place]?.hunt) && old.sim.curve !== curveAt(old.sim.place, old.sim.wave)) return false;
     this.sim = old.sim;
     // luta guardada por uma versão antiga: completa o que falta com a carta de hoje
     const fresh = createSim(1, this.builds(), undefined, this.save.formation).units;

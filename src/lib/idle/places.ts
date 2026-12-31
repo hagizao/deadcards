@@ -21,8 +21,9 @@ export const PLACES: readonly Place[] = [
   { scene: "docks", waves: 300, boss: "adversary", from: 745, to: 870, hit: [40500, 62000], set: "rats" },
   { scene: "cemetery", waves: 300, boss: "lich", from: 815, to: 930, hit: [69000, 112000], set: "coven" },
   { scene: "park", waves: 300, boss: "king", from: 870, to: 1020, hit: [124000, 215000], set: "baxter" },
-  { scene: "park", waves: 100, boss: "king", from: 800, to: 930, hit: [80000, 130000], set: "rats", hunt: true },
-  { scene: "park", waves: 100, boss: "mother", from: 800, to: 930, hit: [80000, 130000], set: "coven", hunt: true },
+  // o desafio da semana sobe da Necrópole até a força da onda 175 do infinito e fica nela nas dez últimas ondas (`HUNT_TOP`); o segundo golpe é o de onde ele alcança o infinito
+  { scene: "park", waves: 100, boss: "king", from: 800, to: 1349, hit: [80000, 300000], set: "rats", hunt: true },
+  { scene: "park", waves: 100, boss: "mother", from: 800, to: 1349, hit: [80000, 300000], set: "coven", hunt: true },
   // o infinito é para quem já venceu tudo: começa na força da onda 250 da noite do Maelstrom e, na onda 25, já passou do fim dela. `to` e o segundo golpe são só a régua: quem diz em que onda se chega lá é o `STEEP`
   { scene: "sewer", waves: Infinity, boss: "midboss", from: 995, to: 1245, hit: [300000, 9000000], set: "rats", endless: true },
 ];
@@ -66,9 +67,12 @@ export const BOSS_EVERY = 50;
 /** Em que parte do caminho até o próximo chefão o cenário muda: o lugar como ele é, algo errado no ar, e a vizinhança do chefão. */
 export const ACTS_AT = [0.36, 0.72] as const;
 
+/** Em que onda o desafio da semana chega à força final dele. Dali até o chefão ela não sobe mais. */
+export const HUNT_TOP = 91;
 /** A onda da curva de dificuldade: é ela que dá a força de inimigos, itens e almas. */
 export function curveAt(place: number, wave: number): number {
-  const { waves, from, to } = PLACES[place];
+  const { waves, from, to, hunt } = PLACES[place];
+  if (hunt) return Math.round(from + ((to - from) * (Math.min(HUNT_TOP, Math.max(1, wave)) - 1)) / (HUNT_TOP - 1));
   if (place === ENDLESS) return Math.round(from + climbed(wave));
   return Math.max(1, Math.round(from + ((to - from) * (Math.max(1, wave) - 1)) / (waves - 1)));
 }
@@ -78,8 +82,11 @@ export function curveAt(place: number, wave: number): number {
  * Os maiores batem um múltiplo disto (`TIERS`, `CAPTAIN` e `BOSS_PLAN`).
  */
 export function hitAt(place: number, wave: number): number {
-  const { waves, from, to, hit: [low, high] } = PLACES[place];
-  if (place === ENDLESS) return low * Math.pow(high / low, climbed(wave) / (to - from));
+  const { waves, from, hit: [low, high], hunt } = PLACES[place], end = PLACES[ENDLESS];
+  // no infinito, e no desafio da semana depois de alcançá-lo, o golpe sai da curva
+  const steep = (up: number) => end.hit[0] * Math.pow(end.hit[1] / end.hit[0], up / (end.to - end.from));
+  if (place === ENDLESS) return steep(climbed(wave));
+  if (hunt) { const at = curveAt(place, wave); return at >= end.from ? steep(at - end.from) : low * Math.pow(high / low, (at - from) / (end.from - from)); }
   return low * Math.pow(high / low, (Math.max(1, wave) - 1) / (waves - 1));
 }
 
