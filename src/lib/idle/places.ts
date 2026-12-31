@@ -23,8 +23,8 @@ export const PLACES: readonly Place[] = [
   { scene: "park", waves: 300, boss: "king", from: 870, to: 1020, hit: [124000, 215000], set: "baxter" },
   { scene: "park", waves: 100, boss: "king", from: 800, to: 930, hit: [80000, 130000], set: "rats", hunt: true },
   { scene: "park", waves: 100, boss: "mother", from: 800, to: 930, hit: [80000, 130000], set: "coven", hunt: true },
-  // o infinito é para quem já venceu tudo: começa na força da onda 250 da noite do Maelstrom e, na onda 100, já passou do fim dela
-  { scene: "sewer", waves: Infinity, boss: "midboss", from: 995, to: 1245, hit: [300000, 6500000], set: "rats", endless: true },
+  // o infinito é para quem já venceu tudo: começa na força da onda 250 da noite do Maelstrom e, na onda 25, já passou do fim dela. `to` e o segundo golpe são só a régua: quem diz em que onda se chega lá é o `STEEP`
+  { scene: "sewer", waves: Infinity, boss: "midboss", from: 995, to: 1245, hit: [300000, 9000000], set: "rats", endless: true },
 ];
 /** O último local: a noite do Maelstrom. */
 export const PARK = 9;
@@ -33,8 +33,18 @@ export const HUNTS = [10, 11] as const;
 /** O infinito: sempre da onda 1, com os dez cenários em ordem e o chefão de cada um na última onda dele. */
 export const ENDLESS = 12;
 /** Ondas de cada cenário do infinito, e quantas dão uma volta inteira. */
-export const LEG = 100;
+export const LEG = 25;
 export const LAP = LEG * (PARK + 1);
+/** Quanto a curva sobe por onda no infinito e em quantas ondas esse passo dobra. Na jornada cada onda vale perto de meio ponto; aqui começa em 1,2 e só acelera, para sempre haver um fim. */
+const STEEP = { per: 1.2, bend: 250 };
+const climbed = (wave: number) => { const n = Math.max(0, wave - 1); return STEEP.per * n * (1 + n / STEEP.bend); };
+/** Até 1.28 o infinito subia 250 pontos em 1000 ondas. O recorde daquela régua vira a onda com a mesma dificuldade nesta. */
+export function steepened(wave: number): number {
+  const was = Math.round((250 * (Math.max(1, wave) - 1)) / 999);
+  let now = 1;
+  while (Math.round(climbed(now)) < was) now++;
+  return now;
+}
 /** Em qual cenário do infinito cai esta onda, contando desde o começo. */
 export const legOf = (wave: number) => Math.floor((Math.max(1, wave) - 1) / LEG);
 /** O local de onde vêm cenário, inimigos, chefão e conjunto desta onda. Só no infinito ele muda no meio da run. */
@@ -58,8 +68,9 @@ export const ACTS_AT = [0.36, 0.72] as const;
 
 /** A onda da curva de dificuldade: é ela que dá a força de inimigos, itens e almas. */
 export function curveAt(place: number, wave: number): number {
-  const { waves, from, to } = PLACES[place], span = Number.isFinite(waves) ? waves : LAP;
-  return Math.max(1, Math.round(from + ((to - from) * (Math.max(1, wave) - 1)) / (span - 1)));
+  const { waves, from, to } = PLACES[place];
+  if (place === ENDLESS) return Math.round(from + climbed(wave));
+  return Math.max(1, Math.round(from + ((to - from) * (Math.max(1, wave) - 1)) / (waves - 1)));
 }
 
 /**
@@ -67,8 +78,9 @@ export function curveAt(place: number, wave: number): number {
  * Os maiores batem um múltiplo disto (`TIERS`, `CAPTAIN` e `BOSS_PLAN`).
  */
 export function hitAt(place: number, wave: number): number {
-  const { waves, hit: [low, high] } = PLACES[place], span = Number.isFinite(waves) ? waves : LAP;
-  return low * Math.pow(high / low, (Math.max(1, wave) - 1) / (span - 1));
+  const { waves, from, to, hit: [low, high] } = PLACES[place];
+  if (place === ENDLESS) return low * Math.pow(high / low, climbed(wave) / (to - from));
+  return low * Math.pow(high / low, (Math.max(1, wave) - 1) / (waves - 1));
 }
 
 // ---------- pontuação: um número só para "onde a pessoa chegou" ----------

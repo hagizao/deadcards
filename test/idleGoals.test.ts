@@ -83,7 +83,7 @@ describe("contratos e conquistas", () => {
     expect(nextGoal(0, HUNTS[0], 31)).toEqual({ kind: "boss", left: 69, at: 100 });
     // no infinito valem o recorde dele e o próximo chefão de passagem
     expect(nextGoal(140, ENDLESS, 120)).toEqual({ kind: "record", left: 21, at: 141 });
-    expect(nextGoal(140, ENDLESS, 160)).toEqual({ kind: "boss", left: 40, at: 200 });
+    expect(nextGoal(140, ENDLESS, 160)).toEqual({ kind: "boss", left: 15, at: 175 });
   });
   it("a semana vira na segunda-feira à meia-noite de Brasília", () => {
     const monday = Date.UTC(2026, 11, 28, 3);

@@ -67,9 +67,9 @@ Onda mais alta da curva em 30 h, em 4 simulações de cada time:
 
 ### Modo infinito
 
-Os dez cenários numa run só, com o chefão do lugar a cada 100 ondas; na onda 1.000 já apareceram os dez. Depois a volta recomeça, com a força ainda subindo, e a Arquimãe divide a vez com o Rei Oculto no décimo lugar. Abre com a jornada inteira vencida: a onda 1 tem a força da onda 250 da Noite do Maelstrom, e na onda 100 já passou do fim dela (curva de 995 a 1.245 em mil ondas). No ranking da semana, fica acima de toda a jornada.
+Os dez cenários numa run só, com o chefão do lugar a cada 25 ondas; na onda 250 já apareceram os dez. Depois a volta recomeça, com a força ainda subindo, e a Arquimãe divide a vez com o Rei Oculto no décimo lugar. Abre com a jornada inteira vencida: a onda 1 tem a força da onda 250 da Noite do Maelstrom, e na onda 25 já passou do fim dela. Cada onda pesa mais que a anterior (`STEEP`): a força que até a 1.28 chegava na onda 1.000 agora chega perto da 135. O recorde antigo vira a onda de mesma dificuldade. No ranking da semana, fica acima de toda a jornada.
 
-Medido com 4 saves de 150 h, 8 runs cada: de 298 a 555 ondas por run, em 48 a 87 minutos.
+Medido com um time de 200 h que fazia 390 a 631 ondas: agora faz 95 a 120, em 19 a 25 minutos.
 
 ### Itens melhores mais longe
 

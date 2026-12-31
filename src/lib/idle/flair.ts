@@ -31,7 +31,7 @@ export type Trophy = { place: number; wave: number } | { endless: number } | { h
 /** O chefão final de cada local dá a moldura dele; os primeiros da jornada e os grandes do infinito também dão uma. */
 const MOUNTS: Record<CardMount, Trophy> = {
   rope: { place: 0, wave: 50 }, planks: { place: 1, wave: 50 }, sewer: last(0), marquee: last(1), gator: last(2), stage: last(3), dragon: last(4), jersey: last(5), iron: last(6), abyss: last(7), crypt: last(8), antlers: last(9),
-  mother: { hunt: HUNTS[1] }, deco: { endless: 200 }, neon: { endless: 500 },
+  mother: { hunt: HUNTS[1] }, deco: { endless: 25 }, neon: { endless: 75 },
 };
 /** A moldura da foto sai do chefe do meio do caminho, na onda 100. */
 const FRAMES: PhotoFrame[] = ["wood", "bulbs", "cogs", "film", "brass", "vine", "glass", "kraken", "bone", "crown"];

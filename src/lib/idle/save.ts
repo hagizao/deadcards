@@ -8,7 +8,7 @@ import { FLAIRS, type FlairId } from "./flair";
 import { cleanMet } from "./beasts";
 import { cleanGuides, type Guide } from "./guides";
 import { dayOf, gearOf, jewelPrice, stockOf, type Offer } from "./shop";
-import { FINISHED, PARK, scoreAt, spotOf } from "./places";
+import { FINISHED, PARK, endlessScore, scoreAt, spotOf, steepened } from "./places";
 import { barrier, resetCost, treeNode, validTree } from "./tree";
 import { RARITY_KEYS } from "../rarityBands";
 import { IRON, LVL_MAX, RELICS, SELL, SET_KEYS, SLOTS, SMELT, gearPrice, itemPower, rand, rarityRank, relicOf, sellValue, shardChance, slotOf, smelt, upgradeCost, type Gear, type Item, type Slot, type Smelt, RELIC_RANK, settledRelic } from "./items";
@@ -62,6 +62,8 @@ export type Save = {
   far?: number; at?: number; stay?: boolean;
   /** A maior onda do infinito. */
   endless?: number;
+  /** O recorde do infinito já está na régua nova (`steepened`). */
+  steep?: true;
   /** O chefão desta semana. */
   hunt?: Hunt;
   /** Sementes ganhas em recomeços, e quantos deles foram adiantados com almas. */
@@ -156,9 +158,9 @@ export function parseSave(raw: string | null): Save {
     // save de antes do limite: o que passou de 99 fica em 99
     const cap = (i: Item) => (i.lvl > LVL_MAX ? { ...i, lvl: LVL_MAX } : i);
     // save de antes dos locais: a jornada continua de onde a força do recorde estava
-    const far = count(s.far) !== undefined ? Math.min(FINISHED, s.far!) : s.best > 0 ? scoreAt(s.best) : undefined, endless = (far ?? 0) >= FINISHED ? count(s.endless) : undefined, at = Number.isInteger(s.at) && s.at! >= 0 && s.at! <= spotOf(far ?? 0).place ? s.at : undefined;
+    const far = count(s.far) !== undefined ? Math.min(FINISHED, s.far!) : s.best > 0 ? scoreAt(s.best) : undefined, deep = (far ?? 0) >= FINISHED ? count(s.endless) : undefined, endless = deep && !s.steep ? steepened(deep) : deep, at = Number.isInteger(s.at) && s.at! >= 0 && s.at! <= spotOf(far ?? 0).place ? s.at : undefined;
     const loan = Array.isArray(s.loan) && s.loan.length === TEAM_SIZE && s.loan.every((id) => typeof id === "string" && id.length <= 80) ? s.loan : undefined;
-    const whole: Save = { ...s, played: count(s.played), gems: gems.length ? gems : undefined, loan, far, at, endless, stay: s.stay === true || undefined, met: cleanMet(s.met), ...cleanGuides(s.guides, s.follow), flair: cleanFlair(s.flair), seeds: count(s.seeds) && Math.min(SEEDS_MAX, s.seeds!), early: count(s.early) && Math.min(SEEDS_MAX, s.early!), crate: count(s.crate) && Math.min(CRATE_MAX, s.crate!), ...cleanGoals({ ...s, far, endless }), bag: s.bag.map(cap), vault: Array.isArray(s.vault) && s.vault.length ? s.vault.map(cap) : undefined, gear: s.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, cap(i)])) as Gear), iron: count(s.iron), shards: count(s.shards), deck: count(s.deck), pack, plan: tidyPlan(plan), outfit, rule, resets, jewels: jewels.length ? jewels : undefined, adorn: jewels.length ? adorn : undefined, shop, ...(s.cards && { cards: Object.fromEntries(cards) }), formation: fine ? f : undefined, ...(looks.length > 0 && { looks, worn }) };
+    const whole: Save = { ...s, played: count(s.played), gems: gems.length ? gems : undefined, loan, far, at, endless, steep: endless ? true : undefined, stay: s.stay === true || undefined, met: cleanMet(s.met), ...cleanGuides(s.guides, s.follow), flair: cleanFlair(s.flair), seeds: count(s.seeds) && Math.min(SEEDS_MAX, s.seeds!), early: count(s.early) && Math.min(SEEDS_MAX, s.early!), crate: count(s.crate) && Math.min(CRATE_MAX, s.crate!), ...cleanGoals({ ...s, far, endless, ...(!s.steep && s.week && s.week.best > FINISHED && { week: { ...s.week, best: endlessScore(steepened(s.week.best - FINISHED)) } }) }), bag: s.bag.map(cap), vault: Array.isArray(s.vault) && s.vault.length ? s.vault.map(cap) : undefined, gear: s.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, cap(i)])) as Gear), iron: count(s.iron), shards: count(s.shards), deck: count(s.deck), pack, plan: tidyPlan(plan), outfit, rule, resets, jewels: jewels.length ? jewels : undefined, adorn: jewels.length ? adorn : undefined, shop, ...(s.cards && { cards: Object.fromEntries(cards) }), formation: fine ? f : undefined, ...(looks.length > 0 && { looks, worn }) };
     return { ...whole, front: cleanFront(whole) };
   } catch { return newSave(); }
 }

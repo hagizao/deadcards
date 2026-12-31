@@ -70,7 +70,7 @@ describe("Cards Game: ranking da semana", () => {
     await env.DB.prepare("INSERT INTO idle_saves (user_id, save_json, rev, updated_at) VALUES (?, ?, 'rev-00000001', ?)").bind(userId, JSON.stringify({ ...save, gear, cards: Object.fromEntries(strong.team.map((id) => [id, { xp: 9000, tree: [] }])) }), Date.now()).run();
     const send = (more: object, base: string | null, rev: string) => SELF.fetch(`http://test${IDLE_PATH}`, { method: "PUT", headers: headers(cookie), body: JSON.stringify({ save: { ...save, gear, cards: Object.fromEntries(strong.team.map((id) => [id, { xp: 9000, tree: [] }])), ...more }, base, rev }) });
     await env.DB.prepare("UPDATE idle_saves SET updated_at = ? WHERE user_id = ?").bind(Date.now() - 60_000, userId).run();
-    expect((await send({ endless: 12, week: { id: week(), best: FINISHED + 12 } }, "rev-00000001", "rev-00000002")).status).toBe(200);
+    expect((await send({ endless: 12, steep: true, week: { id: week(), best: FINISHED + 12 } }, "rev-00000001", "rev-00000002")).status).toBe(200);
     expect(await wave(userId)).toBe(FINISHED + 12);
   });
 
