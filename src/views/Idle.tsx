@@ -51,7 +51,8 @@ import { setPrefs, usePrefs } from "../lib/idle/prefs";
 import { short } from "../lib/idle/render";
 import { levelOf, levelShare, pointsAt } from "../lib/idle/level";
 import { FORGE } from "../lib/idle/forge";
-import { equipBest, loadSave, TEAM_SIZE, trainedOf } from "../lib/idle/save";
+import { heroPower } from "../lib/idle/engine";
+import { buildOf, equipBest, loadSave, TEAM_SIZE, trainedOf } from "../lib/idle/save";
 import { seatIn } from "../lib/idle/swap";
 import { Sync } from "../lib/idle/sync";
 import { spent } from "../lib/idle/tree";
@@ -307,8 +308,8 @@ export function Idle({ onOpenCard, onProfile }: { onOpenCard: (id: string) => vo
       {open === "goals" && <GoalsDialog game={game} view={view} onClose={() => setOpen(null)} />}
       {open === "chest" && <ChestDialog game={game} view={view} onClose={() => setOpen(null)} />}
       {open === "rank" && <RankingDialog rank={rank} guest={guest} onClose={() => setOpen(null)} />}
-      {sheet !== null && <HeroSheet game={game} view={view} slot={sheet} name={names[sheet]} skin={skins[sheet]} level={levels[sheet]} xp={trainedOf(save, heroes[sheet].id).xp} onClose={() => setSheet(null)} />}
-      {profile !== null && <HeroSheet game={game} view={view} squad={game.muster()} slot={profile} name={names[profile]} skin={skins[profile]} level={levels[profile]} xp={trainedOf(save, heroes[profile].id).xp} onClose={() => setProfile(null)} />}
+      {sheet !== null && <HeroSheet game={game} view={view} slot={sheet} name={names[sheet]} skin={skins[sheet]} power={heroPower(buildOf(save, heroes[sheet], sheet))} level={levels[sheet]} xp={trainedOf(save, heroes[sheet].id).xp} onClose={() => setSheet(null)} />}
+      {profile !== null && <HeroSheet game={game} view={view} squad={game.muster()} slot={profile} name={names[profile]} skin={skins[profile]} power={heroPower(buildOf(save, heroes[profile], profile))} level={levels[profile]} xp={trainedOf(save, heroes[profile].id).xp} onClose={() => setProfile(null)} />}
       {open === "giveUp" && (
         <PixelDialog title={t.giveUp.title} onClose={() => setOpen(null)}>
           {(close) => (

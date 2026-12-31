@@ -4,7 +4,7 @@ import { CAPTAIN, FAMILIES, RARES, TIERS, camp, traitsOf } from "../src/lib/idle
 import { BAR, BEAT, FORM, readTune, SCORE, scoreOf, TUNES } from "../src/lib/idle/music";
 import { RUN_BAR, RUN_BEAT, RUN_FORM, RUN_TUNES } from "../src/lib/idle/runMusic";
 import { parsePrefs } from "../src/lib/idle/prefs";
-import { itemPower, upgradeCost, rand, rollBossLoot, rollRarity, rarityRank, type Gear, type Item } from "../src/lib/idle/items";
+import { itemPower, itemStrength, upgradeCost, rand, rollBossLoot, rollRarity, rarityRank, type Gear, type Item } from "../src/lib/idle/items";
 import { Game } from "../src/lib/idle/game";
 import { ART_HEROES } from "../src/lib/idle/heroes";
 import { akin, dressed, dyer, paletteOf, redye } from "../src/lib/idle/dye";
@@ -429,7 +429,8 @@ describe("jogo idle: inimigos e atributos", () => {
 
   it("alguns bandos têm curandeiro, a maioria não, e o lobisomem se cura ao morder", () => {
     let packs = 0, medics = 0, mended = 0, bites = 0;
-    for (let seed = 1; seed <= 30; seed++) {
+    // o lobisomem é raro: segue sorteando até um morder
+    for (let seed = 1; seed <= 30 || (!bites && seed <= 200); seed++) {
       const sim = createSim(seed, team(), { place: 2 });
       let bitten = 0, seen = -1;
       for (let i = 0; i < 6000 && sim.phase !== "dead"; i++) {
@@ -703,9 +704,11 @@ describe("jogo idle: cosméticos", () => {
   });
 
   it("a luta sem cosmético é a mesma, e as habilidades agem", () => {
-    const run = (look?: HeroBuild["look"]) => { const sim = createSim(11, team().map((b) => ({ ...b, look }))); play(sim, 400_000); return sim; };
+    const run = (look?: HeroBuild["look"], seed = 11) => { const sim = createSim(seed, team().map((b) => ({ ...b, look }))); play(sim, 400_000); return sim; };
     expect(run({}).tick).toBe(run().tick);
-    expect(run({ hat: "apple", face: "oni", back: "moon" }).wave).toBeGreaterThan(run().wave);
+    // uma luta só depende demais do sorteio: soma várias
+    const waves = (look?: HeroBuild["look"]) => Array.from({ length: 12 }, (_, i) => run(look, 11 + i).wave).reduce((x, y) => x + y, 0);
+    expect(waves({ hat: "apple", face: "oni", back: "moon" })).toBeGreaterThan(waves());
     const sim = createSim(11, team().map((b) => ({ ...b, look: { back: "wings" as const } })));
     while (sim.phase === "walk") step(sim);
     expect(sim.units.filter((u) => u.side === "hero").every((u) => u.shield > 0)).toBe(true);
@@ -987,4 +990,50 @@ it("quem atira de trás alcança o chefão que parou longe", () => {
   }
   expect(boss).toBeGreaterThan(500);
   expect(still / boss).toBeLessThan(0.1);
+});
+
+it("quem atira acompanha a frente e não fica sem alvo enquanto ela luta, nem passa dela", () => {
+  let fight = 0, idle = 0, ahead = 0;
+  for (const key of ["1-1-1", "1-2"] as const) for (let n = 1; n <= 4; n++) {
+    const sim = createSim(n * 7919, team(), {}, { key });
+    for (let i = 0; i < 3000 && sim.phase !== "dead"; i++) {
+      keep(sim); step(sim); sim.events.length = 0;
+      const foes = sim.units.filter((u) => u.side === "enemy" && !u.dead && !u.hidden && u.x < 316), front = sim.units.find((u) => u.side === "hero" && u.melee)!;
+      if (sim.phase !== "fight" || !foes.length) continue;
+      const near = Math.min(...foes.map((e) => e.x));
+      if (near - front.x > front.range + 8) continue;
+      for (const u of sim.units) if (u.side === "hero" && !u.melee) { fight++; if (u.cd <= 0 && near - u.x > u.range) idle++; if (u.x > front.x) ahead++; }
+    }
+  }
+  expect(fight).toBeGreaterThan(2000);
+  expect(idle / fight).toBeLessThan(0.03);
+  expect(ahead).toBe(0);
+});
+
+it("a força da ficha conta as melhorias e segue o que a peça soma", () => {
+  const old = { ...item(1, "coven:weapon", 175, "oracle"), lvl: 34 }, fresh = { ...item(2, "coven:weapon", 299, "oracle"), lvl: 9 };
+  expect(itemPower(old)).toBeGreaterThan(itemPower(fresh));
+  expect(itemStrength(old)).toBeGreaterThan(itemStrength(fresh));
+  expect(itemStrength(item(3, "coven:weapon", 50))).toBe(50);
+  const all = [1, 60, 175, 400].flatMap((wave) => (["initiate", "archon", "eternus"] as const).flatMap((rarity) => [0, 9, 40].map((lvl) => ({ ...item(4, "coven:weapon", wave, rarity), lvl })))).sort((a, b) => itemPower(a) - itemPower(b)).map(itemStrength);
+  expect(all).toEqual([...all].sort((a, b) => a - b));
+});
+
+it("a luta fica no meio do mapa: ninguém para na borda direita, e quem luta de perto não espera ali", () => {
+  let near = 0, stuck = 0, far = 0, seen = 0;
+  for (let n = 1; n <= 4; n++) for (const place of [0, 4]) {
+    const sim = createSim(n * 7919, team(), { place });
+    for (let i = 0; i < 3000 && sim.phase !== "dead"; i++) {
+      keep(sim); step(sim); sim.events.length = 0;
+      if (sim.phase !== "fight") continue;
+      const front = sim.units.find((u) => u.side === "hero" && u.melee)!;
+      near++; if (front.cd < -10 && front.stun <= 0) stuck++;
+      expect(front.x).toBeLessThanOrEqual(200);
+      // quem está solto não estaciona perto da borda
+      for (const e of sim.units) if (e.side === "enemy" && !e.dead && !e.hidden && !e.stun && !e.cast && e.x < 316) { seen++; if (!e.moving && e.x > 280) far++; }
+    }
+  }
+  expect(near).toBeGreaterThan(5000);
+  expect(stuck / near).toBeLessThan(0.05);
+  expect(far / seen).toBeLessThan(0.01);
 });

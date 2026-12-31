@@ -11,14 +11,14 @@ import { IDLE } from "../../lib/idle/text";
 export function Rich({ paper, children }: { /** Em cima do papel, onde o ouro não se lê. */ paper?: boolean; children: string }) {
   const words = useT(KEYWORDS);
   return <>{bits(children, words).map((b, i) => {
-    const body = b.word ? <Term word={b.word}>{b.text}</Term> : b.text;
+    const body = b.word ? <Term word={b.word} paper={paper}>{b.text}</Term> : b.text;
     return b.strong ? <strong key={i} className={`font-normal ${paper ? "text-px-apple-dark" : "text-px-gold"}`}>{body}</strong> : <span key={i}>{body}</span>;
   })}</>;
 }
 
 const GAP = 10, EDGE = 12;
 /** Uma palavra do dicionário: o mouse, o foco ou o toque abrem a caixa que explica, por cima de tudo e sem sair da tela. */
-function Term({ word, children }: { word: Keyword; children: string }) {
+export function Term({ word, paper, children }: { word: Keyword; /** Em cima do papel, onde o branco não se lê. */ paper?: boolean; children: string }) {
   const id = useId(), at = useRef<HTMLButtonElement>(null), [open, setOpen] = useState(false);
   const place = (box: HTMLSpanElement | null) => {
     if (!box || !at.current) return;
@@ -31,7 +31,7 @@ function Term({ word, children }: { word: Keyword; children: string }) {
   return <>
     <button ref={at} type="button" aria-describedby={open ? id : undefined} onPointerEnter={(e) => { if (e.pointerType === "mouse") setOpen(true); }} onPointerLeave={(e) => { if (e.pointerType === "mouse") setOpen(false); }} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}
       onClick={(e) => { e.stopPropagation(); setOpen(true); }} onKeyDown={(e) => { if (e.key === "Escape" && open) { e.preventDefault(); e.stopPropagation(); setOpen(false); } }}
-      className="relative inline cursor-help text-left underline decoration-dotted decoration-2 underline-offset-4 before:absolute before:-inset-2 before:content-[''] hover:text-white focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-current active:brightness-90">{children}</button>
+      className={`relative inline cursor-help text-left underline decoration-dotted decoration-2 underline-offset-4 before:absolute before:-inset-2 before:content-[''] ${paper ? "hover:text-px-ink" : "hover:text-white"} focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-current active:brightness-90`}>{children}</button>
     {open && <span ref={place} id={id} role="tooltip" popover="manual" className="pixel-panel pointer-events-none inset-auto m-0 w-max max-w-[min(22rem,calc(100vw-1.5rem))] flex-col gap-1 overflow-visible px-4 py-3 text-left font-pixel text-pixel text-pretty whitespace-normal text-dl-text normal-case pixel-tan text-shadow-none open:flex"><span className="text-px-gold">{word.name}</span><span>{word.text}</span></span>}
   </>;
 }

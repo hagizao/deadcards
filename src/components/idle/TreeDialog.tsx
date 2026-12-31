@@ -10,7 +10,7 @@ import { playSound } from "../../lib/idle/sound";
 import { guideFor, nextNode, type Guide } from "../../lib/idle/guides";
 import { GUIDES } from "../../lib/idle/guidesText";
 import { IDLE, nodeName } from "../../lib/idle/text";
-import { ARM_COLOR, ARM_KEYS, TREE, barrier, mastery, resetCost, resetPrice, spent, talentsOf, treeNode, treePerks, type Arm, type TreeNode } from "../../lib/idle/tree";
+import { ARM_COLOR, ARM_KEYS, MASTERY, TREE, barrier, mastery, resetCost, resetPrice, spent, talentsOf, treeNode, treePerks, type Arm, type TreeNode } from "../../lib/idle/tree";
 import { REACH, nodeArt, nodeSize, treeMap, type Look } from "../../lib/idle/treeArt";
 import { HeroSwitch, Tabs, type TeamTab } from "./Tabs";
 import { MENU } from "../../lib/idle/menuText";
@@ -107,7 +107,7 @@ function Guided({ guide, tree, onShow }: { guide: Guide; tree: string[]; onShow:
   );
 }
 
-/** Os seis braços: quanto já foi gasto em cada um e o 1% por habilidade que ele rendeu. Clicar leva o mapa até lá. */
+/** Os seis braços: quanto já foi gasto em cada um e o que o 1% por habilidade dele aumenta, também antes da primeira. Clicar leva o mapa até lá. */
 function Arms({ tree, onGo }: { tree: string[]; onGo: (arm: Arm) => void }) {
   const t = useT(IDLE);
   return (
@@ -116,9 +116,10 @@ function Arms({ tree, onGo }: { tree: string[]; onGo: (arm: Arm) => void }) {
         const grown = Math.round(mastery(tree, arm) * 100);
         return (
           <li key={arm} className="min-w-0">
-            <button type="button" onClick={() => onGo(arm)} title={grown ? `+${grown}% ${t.tree.mastery[arm]}` : undefined} className="flex min-h-14 w-full cursor-pointer flex-col justify-center text-left transition-[filter,background-color] hover:bg-px-well hover:brightness-130 focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 sm:px-2">
+            <button type="button" onClick={() => onGo(arm)} className="flex size-full min-h-14 cursor-pointer flex-col py-1 text-left transition-[filter,background-color] hover:bg-px-well hover:brightness-130 focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-zinc-100 active:brightness-90 sm:px-2">
               <span style={{ color: ARM_COLOR[arm] }}>{t.arms[arm]}</span>
-              <span className="flex gap-3 text-px-dim">{t.tree.spent(spent(tree, arm), armCost[arm])}{grown > 0 && <span key={grown} className="animate-[achPop_260ms_ease-out] text-dl-text motion-reduce:animate-none">+{grown}%<span className="sr-only"> {t.tree.mastery[arm]}</span></span>}</span>
+              <span className="text-px-dim">{t.tree.spent(spent(tree, arm), armCost[arm])}</span>
+              <span key={grown} className={`text-pretty ${grown ? "animate-[achPop_260ms_ease-out] text-dl-text motion-reduce:animate-none" : "text-px-dim"}`}>+{grown}% {t.tree.mastery[arm]}</span>
             </button>
           </li>
         );
@@ -209,6 +210,7 @@ export function NodeSheet({ node, on }: { node: TreeNode; on: boolean }) {
       </div>
       <p className="text-pretty">{talent ? <Rich paper>{talent[1]}</Rich> : <PerkText paper perks={node.perks} />}</p>
       {talent?.[2] && <p className="text-pretty text-px-apple-dark">{t.tree.price}: <Rich paper>{talent[2]}</Rich></p>}
+      <p className="text-pretty text-px-paper-dim">{t.tree.also(`${Math.round(MASTERY * 100)}% ${t.tree.mastery[node.arm]}`)}</p>
     </>
   );
 }

@@ -21,7 +21,7 @@ export const TRAINING: Record<"pt" | "en" | "es", TrainingText> = {
     panel: {
       damage: "Os números que saltam são o *dano*. Quer ver quanto o herói bate por segundo? Na luta, clique no painel dele.",
       life: "A barra *verde* é a vida. Ficou *vermelha*? Ele está quase caindo.",
-      special: "A *amarela* é o golpe especial carregando. Encheu, ele solta sozinho!",
+      special: "A *amarela* é a ult, o golpe mais forte, carregando. Encheu, ele solta sozinho!",
       level: "E a *branca*, fininha, é a experiência. Encheu, *subiu de nível*.",
     },
     fight: "Pode relaxar: eles *lutam sozinhos*, onda atrás de onda.", drop: "Opa, *caiu um item*! Na luta, ele pula sozinho para a sua mochila.", pick: "Guardar o item", doom: "Cuidado... cada onda vem *mais forte* que a outra.",
@@ -40,7 +40,7 @@ export const TRAINING: Record<"pt" | "en" | "es", TrainingText> = {
     panel: {
       damage: "The numbers that pop up are *damage*. Want to see a hero's damage per second? Click their panel during a fight.",
       life: "The *green* bar is health. Turned *red*? They are about to fall.",
-      special: "The *yellow* one is the special move charging. Once full, they unleash it on their own!",
+      special: "The *yellow* one is the ult, their strongest move, charging. Once full, they unleash it on their own!",
       level: "And the thin *white* one is experience. When it fills, they *level up*.",
     },
     fight: "Sit back: they *fight on their own*, wave after wave.", drop: "Oh, *an item dropped*! In a fight, it hops into your backpack on its own.", pick: "Store the item", doom: "Careful... each wave hits *harder* than the last.",
@@ -59,7 +59,7 @@ export const TRAINING: Record<"pt" | "en" | "es", TrainingText> = {
     panel: {
       damage: "Los números que saltan son el *daño*. ¿Quieres ver cuánto pega por segundo? En la pelea, haz clic en su panel.",
       life: "La barra *verde* es la vida. ¿Se puso *roja*? Está por caer.",
-      special: "La *amarilla* es el golpe especial cargando. Cuando se llena, ¡lo suelta solo!",
+      special: "La *amarilla* es la ulti, el golpe más fuerte, cargando. Cuando se llena, ¡lo suelta solo!",
       level: "Y la *blanca*, finita, es la experiencia. Cuando se llena, *sube de nivel*.",
     },
     fight: "Relájate: *pelean solos*, oleada tras oleada.", drop: "¡Uy, *cayó un objeto*! En la pelea salta solo a tu mochila.", pick: "Guardar el objeto", doom: "Cuidado... cada oleada viene *más fuerte* que la anterior.",

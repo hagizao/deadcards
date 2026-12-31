@@ -57,7 +57,7 @@ describe("peças de perfil", () => {
     // na última onda ainda não; com o próximo local aberto, sim
     expect(hasFlair(far(2, 200), "mount:gator")).toBe(false); expect(hasFlair(far(3, 1), "mount:gator")).toBe(true);
     expect(hasFlair(far(2, 100), "frame:cogs")).toBe(false); expect(hasFlair(far(2, 101), "frame:cogs")).toBe(true);
-    expect(hasFlair({ ...newSave(), far: FINISHED }, "mount:antlers")).toBe(true); expect(hasFlair({ ...newSave(), far: FINISHED, endless: 201 }, "mount:deco")).toBe(true);
+    expect(hasFlair({ ...newSave(), far: FINISHED }, "mount:antlers")).toBe(true); expect(hasFlair({ ...newSave(), far: FINISHED, endless: 55 }, "mount:deco")).toBe(true);
     expect(newTrophies(far(2, 200), far(3, 1))).toEqual(["mount:gator"]);
     // cada chefão da jornada e os dois da caçada têm a sua
     const bosses = PLACES.filter((p) => !p.endless).map((p) => bossMount(PLACES.indexOf(p)));
@@ -99,7 +99,7 @@ describe("títulos e vitrine", () => {
     expect(hasTitle({ ...none, cards }, "trio")).toBe(true); expect(hasTitle({ ...none, cards: { a: cards.a, b: cards.b } }, "trio")).toBe(false);
     expect(hasTitle({ ...none, vault: [{ uid: 1, def: "rats:head", rarity: "eternus", wave: 9, lvl: 0 }] }, "golden")).toBe(true);
     expect(hasTitle(far(PARK, 300), "maelstrom")).toBe(false); expect(hasTitle({ ...none, far: FINISHED }, "maelstrom")).toBe(true);
-    expect(hasTitle({ ...none, endless: 500 }, "storm")).toBe(true); expect(hasTitle({ ...none, endless: 999 }, "abyss")).toBe(false);
+    expect(hasTitle({ ...none, endless: 100 }, "storm")).toBe(true); expect(hasTitle({ ...none, endless: 174 }, "abyss")).toBe(false);
     expect([...new Set(TITLES.map(titleRank))].sort()).toEqual([0, 1, 2]);
   });
   it("mostra até três conquistas: com a quarta, a mais antiga sai", () => {

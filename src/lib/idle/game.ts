@@ -6,7 +6,7 @@ import { meet } from "./beasts";
 import { itemPower, type Item } from "./items";
 import { flair, flairPrice, rollFlair, type FlairId } from "./flair";
 import { addFlair, bossMount, hasFlair, newTrophies } from "./front";
-import { HOLD, ENDLESS, PARK, PLACES, endlessScore, scoreOf } from "./places";
+import { HOLD, ENDLESS, PARK, PLACES, curveAt, endlessScore, scoreOf } from "./places";
 import { levelOf, xpAt } from "./level";
 import { huntOf, huntPlace, nextGoal, weekOf, type Count, type Goal } from "./goals";
 import { claimAll, openChest, settle, tally, today, type Haul } from "./rewards";
@@ -126,6 +126,8 @@ export class Game {
     const old = loadRun<{ sim: Sim; run: View["run"]; team: string }>();
     // time caído continua caído, mesmo que as cartas já tenham sido trocadas
     if (!old || old.sim.place === undefined || (old.sim.phase !== "dead" && old.team !== this.infos.map((i) => i.id).join())) return false;
+    // run do infinito ou do desafio da semana de antes de eles ficarem mais íngremes: a onda dela não vale o mesmo na régua nova
+    if ((old.sim.place === ENDLESS || PLACES[old.sim.place]?.hunt) && old.sim.curve !== curveAt(old.sim.place, old.sim.wave)) return false;
     this.sim = old.sim;
     // luta guardada por uma versão antiga: completa o que falta com a carta de hoje
     const fresh = createSim(1, this.builds(), undefined, this.save.formation).units;
@@ -414,7 +416,7 @@ export class Game {
     }
     if (hunt && wave && (wave > huntOf(s, Date.now()).best)) s = { ...s, hunt: { ...huntOf(s, Date.now()), best: wave } };
     if (score > (s.far ?? 0)) { s = { ...s, far: score }; this.run.record = true; }
-    if (endless && wave > (s.endless ?? 0)) { s = { ...s, endless: wave }; this.run.record = true; }
+    if (endless && wave > (s.endless ?? 0)) { s = { ...s, endless: wave, steep: true }; this.run.record = true; }
     if (wave && !hunt && curve > s.best) {
       const open = openPieces(s), first = s.best < UNVEILS[0] && curve >= UNVEILS[0] && !s.deck;
       s = { ...s, best: curve, ...(first && { deck: seed() + 1 }) };

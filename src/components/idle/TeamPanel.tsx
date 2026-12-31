@@ -2,6 +2,8 @@ import { useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from "
 import { useLabel } from "../../lib/cards";
 import { useT } from "../../lib/i18n";
 import { heroPower } from "../../lib/idle/engine";
+import { GAUGES } from "../../lib/idle/keywords";
+import { Term } from "./Effect";
 import type { Game, HeroInfo, View } from "../../lib/idle/game";
 import { cosmetic, rivalOf, seatOf, type LookSlot } from "../../lib/idle/cosmetics";
 import type { Item, Slot } from "../../lib/idle/items";
@@ -31,7 +33,7 @@ export type Pick = { slot: Slot | LookSlot | JewelSlot; uid?: number; key?: stri
 
 /** Um herói por vez: nome e nível em cima, ele de corpo inteiro no meio e as nove vagas em volta. Tocar numa vaga mostra só o que serve nela. */
 export function HeroPanel({ game, info, skin, special, lent, view, hero, picked, onPick, onSend, onSheet }: { game: Game; info: HeroInfo; skin: HeroSkin; special: boolean; lent: boolean; view: View; hero: number; picked: Pick["slot"] | null; onPick: (slot: Pick["slot"]) => void; /** Uma peça foi arrastada para outro herói. */ onSend: (to: number, slot: Pick["slot"]) => void; /** Abre a ficha com os números e a ult. */ onSheet: () => void }) {
-  const t = useT(IDLE), m = useT(MENU), role = useLabel();
+  const t = useT(IDLE), gauge = useT(GAUGES), m = useT(MENU), role = useLabel();
   const { name, position } = info, gear = view.save.gear[hero], look = view.save.worn?.[hero], adorn = view.save.adorn?.[hero], state = view.heroes[hero], down = state?.dead && view.phase !== "dead";
   const { xp } = trainedOf(view.save, info.id), level = levelOf(xp), recruit = info.id.startsWith("recruit-");
   const camp = view.phase === "dead", change = (how: (s: Save) => Save) => { if (camp) { game.edit(how); playSound("coin"); } };
@@ -55,7 +57,7 @@ export function HeroPanel({ game, info, skin, special, lent, view, hero, picked,
     <article ref={holdStill} data-drop={hero} aria-label={name} className="flex min-w-0 shrink-0 flex-col gap-3 lg:w-80 2xl:w-96">
       <div className="flex flex-col gap-1 text-shadow-pixel">
         <h3 className="truncate font-pixel-display text-pixel-title text-px-gold" title={name}>{name}</h3>
-        <p className="flex flex-wrap items-baseline justify-between gap-x-3"><span>{role(position)}{special && <span className="text-px-dim">, {t.special.toLowerCase()}</span>}</span>{down ? <span className="text-amber-200">{t.returnsIn(state.back)}</span> : <span className="text-px-dim">{t.power} <span className="text-px-gold">{short(heroPower(buildOf(view.save, info, hero)))}</span></span>}</p>
+        <p className="flex flex-wrap items-baseline justify-between gap-x-3"><span>{role(position)}{special && <span className="text-px-dim">, {t.special.toLowerCase()}</span>}</span>{down ? <span className="text-amber-200">{t.returnsIn(state.back)}</span> : <span className="text-px-dim"><Term word={gauge.hero}>{t.power}</Term> <span className="text-px-gold">{short(heroPower(buildOf(view.save, info, hero)))}</span></span>}</p>
         {lent && <LentBadge />}
         {!recruit && <><LevelBar xp={xp} thin /><p className="flex flex-wrap justify-between gap-x-3"><span style={{ color: levelColor(level) }}>{t.level.name(level)}</span><LevelLeft xp={xp} place={startPlace(view.save)} /></p></>}
       </div>

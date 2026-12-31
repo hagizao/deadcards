@@ -70,8 +70,23 @@ describe("Cards Game: ranking da semana", () => {
     await env.DB.prepare("INSERT INTO idle_saves (user_id, save_json, rev, updated_at) VALUES (?, ?, 'rev-00000001', ?)").bind(userId, JSON.stringify({ ...save, gear, cards: Object.fromEntries(strong.team.map((id) => [id, { xp: 9000, tree: [] }])) }), Date.now()).run();
     const send = (more: object, base: string | null, rev: string) => SELF.fetch(`http://test${IDLE_PATH}`, { method: "PUT", headers: headers(cookie), body: JSON.stringify({ save: { ...save, gear, cards: Object.fromEntries(strong.team.map((id) => [id, { xp: 9000, tree: [] }])), ...more }, base, rev }) });
     await env.DB.prepare("UPDATE idle_saves SET updated_at = ? WHERE user_id = ?").bind(Date.now() - 60_000, userId).run();
-    expect((await send({ endless: 12, week: { id: week(), best: FINISHED + 12 } }, "rev-00000001", "rev-00000002")).status).toBe(200);
+    expect((await send({ endless: 12, steep: true, week: { id: week(), best: FINISHED + 12 } }, "rev-00000001", "rev-00000002")).status).toBe(200);
     expect(await wave(userId)).toBe(FINISHED + 12);
+  });
+
+  it("na semana em que o infinito endureceu, quem já estava nele volta para a onda 1, e o save antigo não desfaz isso", async () => {
+    const people = await Promise.all(["longe", "venceu", "jornada"].map((n) => login(n))), at = [FINISHED + 181, FINISHED, 1800];
+    const put = (id: string, w: number, n: number) => env.DB.prepare("INSERT INTO idle_weeks (week, user_id, wave, at) VALUES (?, ?, ?, 1)").bind(w, id, n).run();
+    for (const [i, p] of people.entries()) for (const w of [2973, 2974]) await put(p.userId, w, at[i]);
+    for (const q of env.TEST_MIGRATIONS.find((m) => m.name.startsWith("0029"))!.queries) await env.DB.prepare(q).run();
+    const read = (w: number) => Promise.all(people.map((p) => env.DB.prepare("SELECT wave FROM idle_weeks WHERE week = ? AND user_id = ?").bind(w, p.userId).first<number>("wave")));
+    expect(await read(2974)).toEqual([FINISHED + 1, FINISHED, 1800]); expect(await read(2973)).toEqual(at);
+
+    // aba aberta com o jogo de antes: manda a pontuação da régua antiga e continua na onda 1
+    const { userId, cookie } = await login("aba-velha"), save = { ...newSave(), ...strong, gear, cards: Object.fromEntries(strong.team.map((id) => [id, { xp: 9000, tree: [] }])), best: 1040, far: FINISHED, endless: 181, week: { id: week(), best: FINISHED + 181 } };
+    await env.DB.prepare("INSERT INTO idle_saves (user_id, save_json, rev, updated_at) VALUES (?, ?, 'rev-00000001', ?)").bind(userId, JSON.stringify(save), Date.now() - 3_600_000).run();
+    expect((await SELF.fetch(`http://test${IDLE_PATH}`, { method: "PUT", headers: headers(cookie), body: JSON.stringify({ save, base: "rev-00000001", rev: "rev-00000002" }) })).status).toBe(200);
+    expect(await wave(userId)).toBe(FINISHED + 1);
   });
 
   it("mostra os dez primeiros e a posição de quem ficou de fora, sem sobrenome", async () => {
