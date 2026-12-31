@@ -254,6 +254,7 @@ Fonte do design system: `src/index.css` (tokens `@theme`, `noir-glass`, `noir-gl
 - 2026-12-29: Cards Game, palavras do jogo (cegar, marcar, ult) têm sublinhado pontilhado e abrem uma caixa com a explicação no mouse, no foco ou no toque. Só a primeira de cada texto, para não poluir.
 - 2026-12-30: Cards Game, experiência: cada local rende mais que o anterior, inimigo forte vale mais e local fácil demais para o nível rende pouco. A tela Jornada mostra quanto o local rende e até que nível, e avisa quando ele já é fácil para o time. O tempo que falta para o próximo nível conta com isso.
 - 2026-12-31: Cards Game, clareza dos textos: a habilidade forte do herói se chama só "ult" em todo lugar, e "especial" fica para as cartas especiais. A força de um item junta onda, raridade e melhorias, e as palavras "força" e "poder" da ficha explicam o que são. Cada caminho da árvore mostra o que aumenta antes da primeira habilidade.
+- 2026-12-31: Cards Game, a luta acontece no meio do mapa: todo inimigo entra depressa e vem até perto do centro, mesmo o que atira, e quem luta de perto não passa dali. Antes o time atravessava a tela atrás de quem parava na borda.
 
 ## Perguntas abertas
 - Celular fraco aguenta a maleta 3D? Hoje ela cai para 1x pixel e sem bloom quando os primeiros quadros passam de 25 ms; falta testar num aparelho real.

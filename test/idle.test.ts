@@ -1018,3 +1018,22 @@ it("a força da ficha conta as melhorias e segue o que a peça soma", () => {
   const all = [1, 60, 175, 400].flatMap((wave) => (["initiate", "archon", "eternus"] as const).flatMap((rarity) => [0, 9, 40].map((lvl) => ({ ...item(4, "coven:weapon", wave, rarity), lvl })))).sort((a, b) => itemPower(a) - itemPower(b)).map(itemStrength);
   expect(all).toEqual([...all].sort((a, b) => a - b));
 });
+
+it("a luta fica no meio do mapa: ninguém para na borda direita, e quem luta de perto não espera ali", () => {
+  let near = 0, stuck = 0, far = 0, seen = 0;
+  for (let n = 1; n <= 4; n++) for (const place of [0, 4]) {
+    const sim = createSim(n * 7919, team(), { place });
+    for (let i = 0; i < 3000 && sim.phase !== "dead"; i++) {
+      keep(sim); step(sim); sim.events.length = 0;
+      if (sim.phase !== "fight") continue;
+      const front = sim.units.find((u) => u.side === "hero" && u.melee)!;
+      near++; if (front.cd < -10 && front.stun <= 0) stuck++;
+      expect(front.x).toBeLessThanOrEqual(200);
+      // quem está solto não estaciona perto da borda
+      for (const e of sim.units) if (e.side === "enemy" && !e.dead && !e.hidden && !e.stun && !e.cast && e.x < 316) { seen++; if (!e.moving && e.x > 280) far++; }
+    }
+  }
+  expect(near).toBeGreaterThan(5000);
+  expect(stuck / near).toBeLessThan(0.05);
+  expect(far / seen).toBeLessThan(0.01);
+});

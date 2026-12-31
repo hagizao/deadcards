@@ -139,6 +139,8 @@ export type Sim = {
 export const BOSS_GAP = [6, 12] as const;
 const WALK_TICKS = 20;
 /** Passo de quem corre para o lugar: o herói entre um alvo e outro, e o acampamento que ainda não chegou na briga. */
+/** Onde a luta acontece: todo inimigo vem até `foe`, mesmo o que atira de longe, e quem luta de perto não passa de `hero`. Sem isso o time atravessava o mapa atrás de quem parava na borda. */
+const MIDDLE = { foe: 212, hero: 200, /** Até onde dá para soltar a ult em quem ainda vem. */ reach: 310 };
 const HERO_PACE = 7, RUSH = { away: 16, near: 1.8, stop: 70, /** Quem caça a retaguarda. */ hunt: 2.4 };
 const ROLE_ORDER = ["Frontline", "Flex", "OffCarry", "Carry", "Suporte"];
 /** Como o time entra: quantos em cada linha, da frente para trás. */
@@ -874,16 +876,16 @@ function heroTurn(sim: Sim, u: Unit) {
   // corpo a corpo vai até o inimigo e volta para o lugar
   const near = foes.reduce<Unit | null>((a, e) => (!a || e.x < a.x ? e : a), null);
   // antes de chegar, quem luta de perto para e dá um tiro de longe
-  const gap = near ? near.x - u.x : 0, aiming = u.melee && gap > u.range + 26 && gap <= SHOT_RANGE;
+  const gap = near ? near.x - u.x : 0, held = u.melee && !!near && near.x - u.range > MIDDLE.hero, aiming = u.melee && gap > u.range + (held ? 4 : 26) && gap <= SHOT_RANGE;
   // com o especial começado ele não para para mirar: vai até o inimigo, senão nunca solta e segura a vez dos outros
   // com o especial pronto e a vez livre, ele não atravessa a tela andando: chega de uma vez
   const calm = soothes(u);
   if (u.ability === CAST_TICKS && near) u.held = (u.held ?? 0) + 1;
-  const ready = u.ability <= CAST_TICKS && (calm || (!heroes(sim).some((h) => h !== u && casting(h)) && (u.ability < CAST_TICKS || longest(sim, u)))), dash = u.melee && ready && gap >= DASH.near;
+  const ready = u.ability <= CAST_TICKS && (calm || u.ability < CAST_TICKS || !u.melee || (!!near && near.x <= MIDDLE.reach)) && (calm || (!heroes(sim).some((h) => h !== u && casting(h)) && (u.ability < CAST_TICKS || longest(sim, u)))), dash = u.melee && ready && gap >= DASH.near && u.x < MIDDLE.hero - 1;
   if (dash && !u.dashing) sim.events.push({ t: "dash", id: u.id });
   if (dash) u.brace = DASH.for;
   u.dashing = dash || undefined;
-  const goal = !dash && aiming && u.cd <= 4 && u.ability >= CAST_TICKS ? u.x : u.melee && near ? Math.max(u.home, Math.min(266, near.x - u.range + 4))
+  const goal = !dash && aiming && u.cd <= 4 && u.ability >= CAST_TICKS ? u.x : u.melee && near ? Math.max(u.home, Math.min(MIDDLE.hero, near.x - u.range + 4))
     // quem atira acompanha a luta até o inimigo caber no alcance, sem passar de quem luta de perto na frente dele
     : near ? Math.max(u.home, Math.min(near.x - u.range + 8, ...heroes(sim).filter((h) => h.melee && h.line < u.line).map((h) => h.x - BEHIND))) : u.home;
   const pace = dash ? DASH.pace : u.speed, dx = Math.max(-pace, Math.min(pace, goal - u.x));
@@ -900,7 +902,7 @@ function heroTurn(sim: Sim, u: Unit) {
   if (!alive.length) return;
   // um especial de cada vez: espera o dos outros acabar e, no corpo a corpo, chegar perto do inimigo
   if (u.ability !== CAST_TICKS || (ready && !dash)) u.ability--;
-  if (u.ability <= 0 && (calm || !u.melee || gap < 60)) cast(sim, u, alive);
+  if (u.ability <= 0 && (calm || !u.melee || gap < 88)) cast(sim, u, alive);
   const haste = 1 + (u.fury > 0 ? 0.4 : 0) + (has(u, "firstGear") && sim.fightTicks < 80 ? 1 : 0) + (has(u, "frenzy") && u.hp < u.maxHp / 2 ? 1 : 0);
   u.cd -= haste;
   if (u.cd > 0 || u.ability < CAST_TICKS) return;
@@ -1052,10 +1054,11 @@ function enemyTurn(sim: Sim, u: Unit, rage: number) {
   }
   // cada linha espera atrás da que está na frente dela; quem atira de longe já ataca de lá, quem luta de perto espera a vez
   const wait = queue(sim, u) * LINE_GAP, dist = u.x - front.x - wait, turn = !u.melee || !wait;
-  u.moving = !u.cast && (dist > u.range || u.x > FIELD - 30);
+  const late = u.x - MIDDLE.foe - wait;
+  u.moving = !u.cast && (dist > u.range || late > 0);
   // longe da briga ele aperta o passo; perto, volta ao andar dele
-  const pace = u.speed * (u.hunt ? RUSH.hunt : 1) * (dist - u.range > RUSH.stop ? RUSH.near : 1);
-  if (u.moving) u.x -= Math.min(pace, Math.max(u.speed * 0.3, dist - u.range + 1));
+  const pace = u.speed * (u.hunt ? RUSH.hunt : 1) * (late > 0 || dist - u.range > RUSH.stop ? RUSH.near : 1);
+  if (u.moving) u.x -= Math.min(pace, Math.max(u.speed * 0.3, dist - u.range + 1, late));
   // passou do alvo, porque alguém o provocou: volta
   else if (u.melee && !u.cast && dist < -u.range) { u.x += Math.min(pace, -dist - u.range + 1); u.moving = true; }
   if (u.cast) {
