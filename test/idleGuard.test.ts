@@ -112,11 +112,11 @@ describe("servidor: quem tenta trapacear", () => {
     expect(judge(base, { ...base, far: scoreOf(3, 1), best: 455 }, 600, NOW)).toBe("power");
     expect(judge({ ...base, far: FINISHED, best: 1020 }, { ...base, far: FINISHED, best: 1100, endless: 800 }, 600, NOW)).toBe("power");
   });
-  it("a exigência de poder só afrouxa no infinito, e a de horas para de subir na 1150", () => {
+  it("a exigência de poder só afrouxa no infinito, e a de horas para de subir no fim da jornada", () => {
     const spare = (curve: number) => needed(curve).power - 0.013 * curve;
     for (const curve of [1, 500, 1020]) expect(spare(curve)).toBeCloseTo(1.3);
-    for (const curve of [1021, 1300]) expect(spare(curve)).toBeCloseTo(0.5);
-    expect(needed(1150).hours).toBeGreaterThan(needed(1020).hours * 2); expect(needed(1400).hours).toBe(needed(1150).hours);
+    for (const curve of [1021, 1300]) expect(spare(curve)).toBeCloseTo(0);
+    expect(needed(1020).hours).toBeGreaterThan(needed(870).hours * 2); expect(needed(1400).hours).toBe(needed(1020).hours);
   });
   it("saldo estragado vale cheio, e nunca passa do teto", () => {
     expect(readPurse("nada")).toEqual(readPurse(null));

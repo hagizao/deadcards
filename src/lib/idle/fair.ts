@@ -6,7 +6,7 @@ import { FORGE } from "./forge";
 import { jewel } from "./jewels";
 import { jewelSale } from "./save";
 import { PRICE, SHARD_PRICE, dayOf, jewelPrice, stockOf } from "./shop";
-import { ENDLESS, FINISHED, HUNTS, PARK, PLACES, curveAt, scoreOf, spotOf, topCurve, xpAtPlace } from "./places";
+import { ENDLESS, FINISHED, HUNTS, PARK, PLACES, curveAt, endlessScore, scoreOf, spotOf, topCurve, xpAtPlace } from "./places";
 import { CHEST_EACH, CHEST_FULL, LIFE, MARKS, MARK_STEPS, chestItems, chestSouls, cratePaid, contractPay, contractsOf, hourly, markPay, markReached, weekOf } from "./goals";
 import { earlyPrice, levelOf, xpAt, RESTART } from "./level";
 import { SEEDS_MAX, TEAM_SIZE, VAULT_MAX, buildOf, newSave, packPaid, packRoom, PACK_MAX, parseSave, storedOf, type Save } from "./save";
@@ -37,11 +37,11 @@ export function cleanSave(raw: unknown): Save | null {
   const whole = (n: number) => Number.isInteger(n) && n >= 0;
   if (!whole(s.best) || s.best > Math.max(topCurve(s.far ?? 0), s.endless ? curveAt(ENDLESS, s.endless) : 0) || !whole(s.uid) || !(s.souls >= 0) || s.team.length > 3 || !s.team.every((id) => typeof id === "string" && id.length <= 80)) return null;
   const all = items(s);
-  if (all.length > VAULT_MAX + packRoom(PACK_MAX) + 60 || new Set(all.map((i) => i.uid)).size !== all.length || !all.every((i) => whole(i.uid) && whole(i.lvl) && whole(i.wave) && i.uid < s.uid && i.wave <= Math.max(1, s.best) + 1)) return null;
+  if (all.length > VAULT_MAX + packRoom(PACK_MAX) + 60 || new Set(all.map((i) => i.uid)).size !== all.length || !all.every((i) => whole(i.uid) && whole(i.lvl) && whole(i.wave) && i.uid < s.uid && i.wave <= Math.max(1, s.best, s.claim ?? 0) + 1)) return null;
   if (Object.keys(s.cards ?? {}).some((id) => id.length > 80)) return null;
   const slim = ({ uid, def, rarity, wave, lvl, lock }: Item): Item => ({ uid, def, rarity, wave, lvl, ...(lock && { lock: true }) });
   return {
-    team: s.team, ...(s.loan && { loan: s.loan }), souls: s.souls, best: s.best, ...(s.far && { far: s.far }), ...(s.at !== undefined && { at: s.at }), ...(s.stay && { stay: true }), ...(s.endless && { endless: s.endless, steep: true as const }), ...(s.hunt && { hunt: s.hunt }), ...(s.seeds && { seeds: s.seeds }), ...(s.early && { early: s.early }), ...(s.crate && { crate: s.crate }), uid: s.uid, bag: s.bag.map(slim), ...(s.vault && { vault: s.vault.map(slim) }), ...(s.iron && { iron: s.iron }), ...(s.shards && { shards: s.shards }), ...(s.deck && { deck: s.deck }), ...(s.cards && { cards: s.cards }),
+    team: s.team, ...(s.loan && { loan: s.loan }), souls: s.souls, best: s.best, ...(s.claim && s.claim > s.best && { claim: s.claim }), ...(s.far && { far: s.far }), ...(s.at !== undefined && { at: s.at }), ...(s.stay && { stay: true }), ...(s.endless && { endless: s.endless, steep: true as const }), ...(s.hunt && { hunt: s.hunt }), ...(s.seeds && { seeds: s.seeds }), ...(s.early && { early: s.early }), ...(s.crate && { crate: s.crate }), uid: s.uid, bag: s.bag.map(slim), ...(s.vault && { vault: s.vault.map(slim) }), ...(s.iron && { iron: s.iron }), ...(s.shards && { shards: s.shards }), ...(s.deck && { deck: s.deck }), ...(s.cards && { cards: s.cards }),
     gear: s.gear.map((g) => Object.fromEntries(Object.entries(g).map(([k, i]) => [k, slim(i)]))),
     ...(s.formation && { formation: { key: s.formation.key, ...(s.formation.order && { order: s.formation.order }) } }), ...(s.looks && { looks: [...new Set(s.looks)], worn: s.worn }),
     ...(s.flair && { flair: s.flair }), ...(s.front && { front: s.front }), ...(s.jewels && { jewels: s.jewels, adorn: s.adorn, ...(s.gems?.length && { gems: s.gems }) }), ...(s.played && { played: s.played }), ...(s.shop && { shop: s.shop }), ...(s.plan && { plan: s.plan }), ...(s.outfit && { outfit: s.outfit }), ...(s.rule && { rule: s.rule }), ...(s.resets && { resets: s.resets }), pack: s.pack,
@@ -89,10 +89,11 @@ function strongest(a: Save, b: Save): number {
 }
 /**
  * O time enviado aguentaria esta onda da curva? Nas simulações, com cartas de 70 a 95 e três times, o logaritmo do poder acompanha a onda quase
- * em linha reta: o menor de jogo limpo foi e^(1,87 + 0,013 × onda) na jornada e e^(0,76 + 0,013 × onda) no infinito. Aqui se pede um pouco menos.
- * As horas param de subir na 1150: dali em diante quem barra é o poder.
+ * em linha reta: o menor de jogo limpo foi e^(1,87 + 0,013 × onda) na jornada. No infinito
+ * mais íngreme da 1.29 ele desceu a e^(0,40 + 0,013 × onda) em poucas runs, e o recorde de uma pessoa é a melhor de centenas. Aqui se pede menos.
+ * As horas param de subir no fim da jornada: dali em diante quem barra é o poder.
  */
-export const needed = (curve: number) => ({ power: (curve > PLACES[PARK].to ? 0.5 : 1.3) + 0.013 * curve, hours: Math.exp(0.0058 * Math.min(curve, 1150) - 0.7) / 5 - 0.15 });
+export const needed = (curve: number) => ({ power: (curve > PLACES[PARK].to ? 0 : 1.3) + 0.013 * curve, hours: Math.exp(0.0058 * Math.min(curve, PLACES[PARK].to) - 0.7) / 5 - 0.15 });
 /** Até esta semana o desafio terminava na 930: quem venceu antes de ele endurecer e ainda não tinha gravado não perde a vitória. */
 const EASY_HUNT = { until: 2974, to: 930 };
 const holds = (a: Save, b: Save, curve: number) => { const { power, hours } = needed(curve); return Math.log(strongest(a, b)) >= power && fought(a, b) >= hours; };
@@ -133,6 +134,21 @@ function prizes(old: Save, next: Save, now: number, /** Minutos que o baú pode 
 
 /** Quanto rende de experiência o melhor lugar em que a pessoa já luta. */
 const xpRate = (s: Save) => ((s.far ?? 0) >= FINISHED ? xpAtPlace(ENDLESS, Math.max(1, s.endless ?? 0), 0) : xpAtPlace(spotOf(s.far ?? 0).place, 1, 0)).worth;
+/**
+ * Recorde do infinito que o time não explica não trava a conta: o progresso entra, e o recorde e a semana ficam no máximo que o time aguentaria.
+ * O que a pessoa disse ter alcançado fica em `claim`, só para os itens achados lá continuarem valendo.
+ */
+export function fitted(before: Save, next: Save): Save {
+  const old = next.uid < before.uid ? newSave() : before, deep = next.endless ?? 0, most = Math.max(next.best, deep > (old.endless ?? 0) ? curveAt(ENDLESS, deep) : 0);
+  if (!deep || most <= PLACES[PARK].to || (next.best <= old.best && deep <= (old.endless ?? 0)) || holds(before, next, most)) return next;
+  // abaixo do fim da jornada a conta é outra, e quem não passa nela continua recusado
+  const reach = Math.floor((Math.log(strongest(before, next)) - needed(most).power) / 0.013 + most);
+  if (reach <= PLACES[PARK].to || !holds(before, next, reach)) return next;
+  let endless = old.endless ?? 0;
+  if (old.best <= reach) while (endless < deep && curveAt(ENDLESS, endless + 1) <= reach) endless++;
+  const best = Math.min(next.best, Math.max(old.best, topCurve(next.far ?? 0), endless ? curveAt(ENDLESS, endless) : 0)), top = endless ? endlessScore(endless) : FINISHED;
+  return { ...next, best, claim: Math.max(next.best, next.claim ?? 0), endless: endless || undefined, steep: endless ? true : undefined, ...(next.week && { week: { ...next.week, best: Math.min(next.week.best, top) } }) };
+}
 /** O que não fecha entre o save guardado e o novo, ou `null`. Recusado não se perde: o tempo passa e o mesmo save cabe. */
 export const unfair = (...args: Parameters<typeof judge>): string | null => { const got = judge(...args); return typeof got === "string" ? got : null; };
 /** Confere o save novo e devolve o saldo que sobra, ou o nome do que não fecha. */
@@ -176,7 +192,7 @@ export function judge(before: Save, next: Save, minutes: number, now = Date.now(
   // recomeçar a carta ou desmanchar a joia não desfaz a conquista já recebida: só o degrau novo é conferido
   if (MARKS.some((k) => (next.marks?.[k] ?? 0) > Math.max(old.marks?.[k] ?? 0, Math.min(MARK_STEPS[k].length, Math.max(markReached(old, k), markReached(next, k)))))) return "marks";
   const farther = (next.far ?? 0) > (old.far ?? 0), deeper = (next.endless ?? 0) > (old.endless ?? 0);
-  if (over("waves", Math.max(next.best - old.best, (next.far ?? 0) - (old.far ?? 0), (next.endless ?? 0) - (old.endless ?? 0)))) return "best";
+  if (over("waves", Math.max(Math.max(next.best, next.claim ?? 0) - Math.max(old.best, old.claim ?? 0), (next.far ?? 0) - (old.far ?? 0), (next.endless ?? 0) - (old.endless ?? 0)))) return "best";
   if (!testing && (farther || deeper || next.best > old.best) && !holds(before, next, Math.max(next.best, farther ? topCurve(next.far!) : 0, deeper ? curveAt(ENDLESS, next.endless!) : 0))) return "power";
   // a caçada da semana pede as cem ondas dela
   const won = !!next.hunt?.won && !(old.hunt?.won && old.hunt.id === next.hunt.id);
