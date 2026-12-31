@@ -25,7 +25,7 @@ Tempos medidos em 2026-12-30, com o equilíbrio geral e a habilidade própria do
 | 9 | Cemitério | 300 | 815 a 930 | 42 a 75 h |
 | 10 | Central Park | 300 | 870 a 1020 | 61 a 87 h |
 
-- **Chefão da semana:** curva de 800 a 1.349, que é a força da onda 175 do infinito, da onda 91 até o chefão. Aberto para todos desde a primeira run. Na simulação, o time de 30 h cai na 2, o de 60 h entre 21 e 32, e os de 150 h e mais, entre 54 e 64: ninguém vence ainda, e é de propósito. Almas, experiência e itens lá valem no máximo o que a pessoa já alcançou na jornada, para não virar atalho.
+- **Chefão da semana:** curva de 800 a 1.349, que é a força da onda 262 do infinito, da onda 91 até o chefão. Aberto para todos desde a primeira run. Na simulação, o time de 30 h cai na 2, o de 60 h entre 21 e 32, e os de 150 h e mais, entre 54 e 64: ninguém vence ainda, e é de propósito. Almas, experiência e itens lá valem no máximo o que a pessoa já alcançou na jornada, para não virar atalho.
 - **Duas vidas:** o Rei Oculto e a Arquimãe têm duas vidas em todo lugar em que aparecem. Quando a primeira acaba, a forma cai, o Patrono se refaz inteiro por 2,6 s sem levar dano e vira a segunda forma, com dois golpes novos (Pulso e Explosão do poço) e o golpe final. Cada vida é menor que a única de antes, então a luta dura quase o mesmo.
 - **Funções:** o time equilibrado é o mais forte. A Frontline aguenta mais, provoca os inimigos e se cura; o Suporte cura o time todo e deixa os outros mais fortes; o Flex cobre a frente quando não há Frontline; o Carry tem o maior dano e a menor vida.
 - **Inimigos com papel:** os de barra laranja caçam a retaguarda, a não ser que alguém os provoque; os de barra verde com uma cruz são curandeiros (16% dos bandos, a partir da onda 20) e dá para interromper a cura. Lobisomem, Ghoul e Spawn do tier 3 e o Simon Pardoner se curam um pouco a cada golpe.
@@ -67,9 +67,9 @@ Onda mais alta da curva em 30 h, em 4 simulações de cada time:
 
 ### Modo infinito
 
-Os dez cenários numa run só, com o chefão do lugar a cada 25 ondas; na onda 250 já apareceram os dez. Depois a volta recomeça, com a força ainda subindo, e a Arquimãe divide a vez com o Rei Oculto no décimo lugar. Abre com a jornada inteira vencida: a onda 1 tem a força da onda 250 da Noite do Maelstrom, e na onda 25 já passou do fim dela. Cada onda pesa mais que a anterior (`STEEP`): a força que até a 1.28 chegava na onda 1.000 agora chega perto da 135. O recorde antigo vira a onda de mesma dificuldade. No ranking da semana, fica acima de toda a jornada.
+Os dez cenários numa run só, com o chefão do lugar a cada 25 ondas; na onda 250 já apareceram os dez. Depois a volta recomeça, com a força ainda subindo, e a Arquimãe divide a vez com o Rei Oculto no décimo lugar. Abre com a jornada inteira vencida: a onda 1 tem a força da onda 250 da Noite do Maelstrom, e perto da onda 30 já passou do fim dela. Cada onda pesa mais que a anterior (`STEEP`): a força que até a 1.28 chegava na onda 1.000 agora chega perto da 200. O recorde antigo vira a onda de mesma dificuldade. No ranking da semana, fica acima de toda a jornada.
 
-Medido com um time de 200 h que fazia 390 a 631 ondas: agora faz 95 a 120, em 19 a 25 minutos.
+Medido com um time de 200 h que fazia 390 a 631 ondas: agora faz 122 a 166, em 22 a 37 minutos. A onda 300 bate uns 100 milhões no golpe mais fraco e é a parede de propósito.
 
 ### Itens melhores mais longe
 

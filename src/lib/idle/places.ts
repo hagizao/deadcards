@@ -21,10 +21,10 @@ export const PLACES: readonly Place[] = [
   { scene: "docks", waves: 300, boss: "adversary", from: 745, to: 870, hit: [40500, 62000], set: "rats" },
   { scene: "cemetery", waves: 300, boss: "lich", from: 815, to: 930, hit: [69000, 112000], set: "coven" },
   { scene: "park", waves: 300, boss: "king", from: 870, to: 1020, hit: [124000, 215000], set: "baxter" },
-  // o desafio da semana sobe da Necrópole até a força da onda 175 do infinito e fica nela nas dez últimas ondas (`HUNT_TOP`); o segundo golpe é o de onde ele alcança o infinito
+  // o desafio da semana sobe da Necrópole até a força da onda 262 do infinito e fica nela nas dez últimas ondas (`HUNT_TOP`); o segundo golpe é o de onde ele alcança o infinito
   { scene: "park", waves: 100, boss: "king", from: 800, to: 1349, hit: [80000, 300000], set: "rats", hunt: true },
   { scene: "park", waves: 100, boss: "mother", from: 800, to: 1349, hit: [80000, 300000], set: "coven", hunt: true },
-  // o infinito é para quem já venceu tudo: começa na força da onda 250 da noite do Maelstrom e, na onda 25, já passou do fim dela. `to` e o segundo golpe são só a régua: quem diz em que onda se chega lá é o `STEEP`
+  // o infinito é para quem já venceu tudo: começa na força da onda 250 da noite do Maelstrom e, perto da onda 30, já passou do fim dela. `to` e o segundo golpe são só a régua: quem diz em que onda se chega lá é o `STEEP`
   { scene: "sewer", waves: Infinity, boss: "midboss", from: 995, to: 1245, hit: [300000, 9000000], set: "rats", endless: true },
 ];
 /** O último local: a noite do Maelstrom. */
@@ -36,8 +36,8 @@ export const ENDLESS = 12;
 /** Ondas de cada cenário do infinito, e quantas dão uma volta inteira. */
 export const LEG = 25;
 export const LAP = LEG * (PARK + 1);
-/** Quanto a curva sobe por onda no infinito e em quantas ondas esse passo dobra. Na jornada cada onda vale perto de meio ponto; aqui começa em 1,2 e só acelera, para sempre haver um fim. */
-const STEEP = { per: 1.2, bend: 250 };
+/** Quanto a curva sobe por onda no infinito e em quantas ondas esse passo dobra. Na jornada cada onda vale perto de meio ponto; aqui começa em 0,8 e só acelera, para sempre haver um fim. */
+const STEEP = { per: 0.8, bend: 375 };
 const climbed = (wave: number) => { const n = Math.max(0, wave - 1); return STEEP.per * n * (1 + n / STEEP.bend); };
 /** Até 1.28 o infinito subia 250 pontos em 1000 ondas. O recorde daquela régua vira a onda com a mesma dificuldade nesta. */
 export function steepened(wave: number): number {

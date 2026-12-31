@@ -150,9 +150,9 @@ describe("jornada: chefão da semana", () => {
     }
   });
   it("tem cem ondas e o chefão na última", () => { for (const p of HUNTS) { expect(PLACES[p].waves).toBe(100); expect(PLACES[p].hunt).toBe(true); } });
-  it("as dez últimas ondas têm a força da 175 do infinito, e até lá cada uma pesa mais que a anterior", () => {
+  it("as dez últimas ondas têm a força da 262 do infinito, e até lá cada uma pesa mais que a anterior", () => {
     for (const p of HUNTS) {
-      for (let w = HUNT_TOP; w <= 100; w++) { expect(curveAt(p, w)).toBe(curveAt(ENDLESS, 175)); expect(Math.abs(hitAt(p, w) / hitAt(ENDLESS, 175) - 1)).toBeLessThan(0.01); }
+      for (let w = HUNT_TOP; w <= 100; w++) { expect(curveAt(p, w)).toBe(curveAt(ENDLESS, 262)); expect(Math.abs(hitAt(p, w) / hitAt(ENDLESS, 262) - 1)).toBeLessThan(0.01); }
       for (let w = 2; w <= HUNT_TOP; w++) { expect(curveAt(p, w)).toBeGreaterThan(curveAt(p, w - 1)); expect(hitAt(p, w) / hitAt(p, w - 1)).toBeGreaterThan(1); expect(hitAt(p, w) / hitAt(p, w - 1)).toBeLessThan(1.15); }
     }
   });
@@ -256,9 +256,9 @@ describe("infinito", () => {
     expect([bigBoss(ENDLESS, LAP + LEG), bigBoss(ENDLESS, LAP * 2)]).toEqual([PLACES[0].boss, "mother"]);
     expect(curveAt(ENDLESS, LAP * 2)).toBeGreaterThan(curveAt(ENDLESS, LAP) + 200);
   });
-  it("começa na força da onda 250 do último local e passa do fim dele antes do primeiro chefão", () => {
+  it("começa na força da onda 250 do último local e passa do fim dele logo depois do primeiro chefão", () => {
     expect(Math.abs(curveAt(ENDLESS, 1) - curveAt(PARK, 250))).toBeLessThanOrEqual(1);
-    expect(curveAt(ENDLESS, LEG + 1)).toBeGreaterThanOrEqual(PLACES[PARK].to);
+    expect(curveAt(ENDLESS, LEG + 8)).toBeGreaterThanOrEqual(PLACES[PARK].to);
   });
   it("quanto mais longe o local, maior a chance de item de Oracle para cima, e a maior é no infinito", () => {
     const shares = Array.from({ length: PARK + 1 }, (_, i) => rareShare(luckAt(i, 1)));
@@ -298,13 +298,13 @@ describe("infinito", () => {
   });
   it("cada onda pesa mais que a anterior, e o golpe sobe junto", () => {
     const step = (wave: number) => curveAt(ENDLESS, wave + 25) - curveAt(ENDLESS, wave);
-    expect(step(26)).toBeGreaterThan(step(1)); expect(step(201)).toBeGreaterThan(step(26) * 1.8);
-    // o que antes levava mil ondas agora chega antes da 150
-    expect(curveAt(ENDLESS, 150)).toBeGreaterThan(1245); expect(hitAt(ENDLESS, 150)).toBeGreaterThan(hitAt(ENDLESS, 1) * 25);
+    expect(step(26)).toBeGreaterThan(step(1)); expect(step(201)).toBeGreaterThan(step(26) * 1.6);
+    // o que antes levava mil ondas agora chega perto da 200, e a 300 é a parede
+    expect(curveAt(ENDLESS, 210)).toBeGreaterThan(1245); expect(hitAt(ENDLESS, 300) / hitAt(ENDLESS, 1)).toBeGreaterThan(300); expect(hitAt(ENDLESS, 210)).toBeGreaterThan(hitAt(ENDLESS, 1) * 25);
   });
   it("o recorde da régua antiga vira a onda de mesma dificuldade, uma vez só, sem perder o que já deu", () => {
     const old = { ...open, endless: 1000, best: 1245, week: { id: 1, best: FINISHED + 1000 } } as Save, now = parseSave(JSON.stringify(old));
-    expect(now.endless).toBeLessThan(150); expect(curveAt(ENDLESS, now.endless!)).toBeGreaterThanOrEqual(1245); expect(now.week).toEqual({ id: 1, best: FINISHED + now.endless! });
+    expect(now.endless).toBeLessThan(210); expect(curveAt(ENDLESS, now.endless!)).toBeGreaterThanOrEqual(1245); expect(now.week).toEqual({ id: 1, best: FINISHED + now.endless! });
     expect(parseSave(JSON.stringify(now))).toEqual(now); expect(cleanSave(old)).toMatchObject({ endless: now.endless, steep: true, best: 1245 });
     expect(hasTitle(now, "abyss")).toBe(true); expect(hasTitle(parseSave(JSON.stringify({ ...open, endless: 500 })), "storm")).toBe(true);
     for (let w = 2; w < 1200; w++) expect(steepened(w)).toBeGreaterThanOrEqual(steepened(w - 1));

@@ -30,7 +30,7 @@ const EARN = {
   trio: (s: Save) => Object.values(s.cards ?? {}).filter((c) => (c.again ?? 0) > 0 || levelOf(c.xp) >= 50).length >= 3,
   garden: (s: Save) => (s.seeds ?? 0) >= 25, decor: (s: Save) => FLAIRS.filter((f) => hasFlair(s, f.id)).length >= 20,
   golden: (s: Save) => [...s.bag, ...(s.vault ?? []), ...s.gear.flatMap((g) => Object.values(g))].some((i) => i?.rarity === "eternus"),
-  storm: (s: Save) => (s.endless ?? 0) >= 75, abyss: (s: Save) => (s.endless ?? 0) >= 125,
+  storm: (s: Save) => (s.endless ?? 0) >= 100, abyss: (s: Save) => (s.endless ?? 0) >= 175,
 } as const;
 export type Title = keyof typeof EARN;
 export const TITLES = Object.keys(EARN) as Title[];
